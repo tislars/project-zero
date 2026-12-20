@@ -233,7 +233,7 @@ def test_components_sorted_largest_first():
 
 
 def named_squares():
-    gdf = squares().assign(name=["A", "B", "C"], adm0_a3=["NLD", "BEL", "NLD"])
+    gdf = squares().assign(name=["A", "B", "C"], adm0_a3=["NLD", "BEL", "NLD"], owner=["NLD", "BEL", "NLD"])
     return gdf
 
 
@@ -257,7 +257,7 @@ def test_province_records_follow_schema():
 def test_label_point_lies_inside_concave_province():
     u_shape = Polygon([(0, 0), (30, 0), (30, 30), (20, 30), (20, 10), (10, 10), (10, 30), (0, 30)])
     gdf = build_map.assign_ids(
-        gpd.GeoDataFrame({"adm1_code": ["U"], "name": ["U"], "adm0_a3": ["NLD"]}, geometry=[u_shape], crs=build_map.MAP_CRS)
+        gpd.GeoDataFrame({"adm1_code": ["U"], "name": ["U"], "adm0_a3": ["NLD"], "owner": ["NLD"]}, geometry=[u_shape], crs=build_map.MAP_CRS)
     )
     extent = (0, 0, 30, 30)
     ids = build_map.rasterise(gdf, extent, width=30)
@@ -442,3 +442,48 @@ def test_split_borders_are_wavy_not_straight():
     border = west.boundary.intersection(east.boundary)
     assert border.length > 1.15 * 40 * KM
     assert min(west.area, east.area) > 0.8 * 3200 * KM * KM
+
+
+def test_owners_1939_follow_overrides_and_default_to_today():
+    gdf = named_squares().assign(adm0_a3=["DEU", "AUT", "NLD"])
+    assert build_map.owners_1939(gdf, {"AUT": "DEU"}).tolist() == ["DEU", "DEU", "NLD"]
+
+
+def test_capital_is_the_province_holding_the_capital_city():
+    gdf = named_squares().assign(owner=["NLD", "BEL", "NLD"])
+    cities = gpd.GeoDataFrame(
+        {"adm0cap": [1, 1, 0, 1], "adm0_a3": ["NLD", "BEL", "NLD", "AUT"]},
+        geometry=gpd.points_from_xy([25, 15, 5, 5], [5, 5, 5, 5]),
+        crs=gdf.crs,
+    )
+    assert build_map.capitals(gdf, cities) == {"NLD": 3, "BEL": 2}
+
+
+def test_validate_owners_accepts_known_countries_with_their_capital():
+    gdf = named_squares().assign(owner=["NLD", "BEL", "NLD"])
+    build_map.validate_owners(gdf, {"NLD": {}, "BEL": {}}, {"NLD": 1, "BEL": 2})
+
+
+@pytest.mark.parametrize("countries, capitals, message", [
+    ({"NLD": {}}, {"NLD": 1}, "BEL"),  # owner missing from countries
+    ({"NLD": {}, "BEL": {}}, {"NLD": 1}, "no capital"),
+    ({"NLD": {}, "BEL": {}}, {"NLD": 1, "BEL": 1}, "not its own"),
+    ({"NLD": {}, "BEL": {}, "LUX": {}}, {"NLD": 1, "BEL": 2}, "LUX"),  # country without provinces
+])
+def test_validate_owners_rejects(countries, capitals, message):
+    gdf = named_squares().assign(owner=["NLD", "BEL", "NLD"])
+    with pytest.raises(ValueError, match=message):
+        build_map.validate_owners(gdf, countries, capitals)
+
+
+def test_country_records_hold_tag_name_colour_and_capital():
+    countries = {"NLD": {"name": "Netherlands", "colour": "#e08a3c"}}
+    assert build_map.country_records(countries, {"NLD": 3}) == [
+        {"tag": "NLD", "name": "Netherlands", "colour": "#e08a3c", "capital": 3},
+    ]
+
+
+def test_preview_can_colour_by_country():
+    ids = np.array([[1, 1, 2, 2]], dtype=np.uint16)
+    preview = build_map.render_preview(ids, {1: (10, 20, 30), 2: (10, 20, 30)})
+    assert preview[0, 0].tolist() == [10, 20, 30]

@@ -15,3 +15,8 @@ unlinks:
   - [GBR-2765, GBR-2771]  # Hackney - Southwark (sliver across the City)
   - [GBR-2768, GBR-2769]  # Lambeth - Lewisham (sliver across Southwark)
   - [CHE-174, DEU-1591]   # Thurgau - Bayern (across Lake Constance)
+
+# 1939 owners where they differ from today's, by Natural Earth adm0_a3 code.
+# Alsace-Lorraine (French) and the Saar (German) already match today's borders.
+owners_1939:
+  AUT: DEU  # Anschluss, March 1938

@@ -1,0 +1,56 @@
+[
+ {
+  "tag": "BEL",
+  "name": "Belgium",
+  "colour": "#c9a94f",
+  "capital": 14
+ },
+ {
+  "tag": "CHE",
+  "name": "Switzerland",
+  "colour": "#9c6fb0",
+  "capital": 24
+ },
+ {
+  "tag": "DEU",
+  "name": "Germany",
+  "colour": "#7d7d6b",
+  "capital": 70
+ },
+ {
+  "tag": "DNK",
+  "name": "Denmark",
+  "colour": "#b0889c",
+  "capital": 80
+ },
+ {
+  "tag": "FRA",
+  "name": "France",
+  "colour": "#6f8fbf",
+  "capital": 162
+ },
+ {
+  "tag": "GBR",
+  "name": "United Kingdom",
+  "colour": "#c47a6e",
+  "capital": 205
+ },
+ {
+  "tag": "IRL",
+  "name": "Ireland",
+  "colour": "#7fae6f",
+  "capital": 215
+ },
+ {
+  "tag": "LUX",
+  "name": "Luxembourg",
+  "colour": "#8fb3b0",
+  "capital": 224
+ },
+ {
+  "tag": "NLD",
+  "name": "Netherlands",
+  "colour": "#d9944f",
+  "capital": 228
+ }
+]
