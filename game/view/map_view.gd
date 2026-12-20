@@ -40,6 +40,10 @@ var _countries: Array = []
 @onready var _resources: ResourceBar = $Ui/ResourceBar
 @onready var _debug: Control = $Ui/DebugPanel
 @onready var _declare_war: Button = $Ui/ProvincePanel/Box/DeclareWar
+@onready var _build: Control = $Ui/ProvincePanel/Box/Build
+@onready var _queue: Label = $Ui/ProvincePanel/Box/Build/Queue
+## Unit type -> its build button in the panel.
+var _build_buttons: Dictionary[String, Button] = {}
 @onready var _start_screen: StartScreen = $Ui/StartScreen
 @onready var _debug_country: OptionButton = $Ui/DebugPanel/Country
 
@@ -76,6 +80,15 @@ func _ready() -> void:
 	_units.setup(_provinces, colours)
 	_camera.tapped.connect(_on_tapped)
 	_declare_war.pressed.connect(_on_declare_war_pressed)
+	for unit_type: String in state.unit_types:
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(0, 72)
+		button.add_theme_font_size_override("font_size", 22)
+		button.text = _build_text(unit_type)
+		button.pressed.connect(_on_build_pressed.bind(unit_type))
+		_build.add_child(button)
+		_build.move_child(button, _build.get_child_count() - 2)
+		_build_buttons[unit_type] = button
 	_start_screen.setup(_countries)
 	_start_screen.picked.connect(_on_country_picked)
 	_start_screen.visible = not scenario.is_empty() and state.player.is_empty()
@@ -117,7 +130,7 @@ func _on_events(list: Array[Dictionary]) -> void:
 				lut_changed = true
 			"country_defeated":
 				_show_toast("%s capitulates" % _country_name(event["country"]), 3.0)
-	if lut_changed or _units.selected_unit != 0 or _inspected != 0:
+	if lut_changed or _units.selected_unit != 0 or _inspected != 0 or _selected != 0:
 		if lut_changed:
 			_lut_texture.update(province_lut)
 		_show_selected()
@@ -219,6 +232,7 @@ func _show_selected() -> void:
 	_panel.visible = _selected != 0 or unit != 0
 	_debug.visible = _selected != 0 and OS.is_debug_build()
 	_declare_war.visible = false
+	_build.visible = false
 	if unit != 0:
 		_name.text = _unit_text(unit)
 		return
@@ -233,6 +247,44 @@ func _show_selected() -> void:
 	var enemies: Array[String] = _tags.filter(func(tag: String) -> bool: return state.at_war(owner_tag, tag))
 	if not enemies.is_empty():
 		_name.text += "\nat war with " + ", ".join(enemies)
+	_show_factory()
+
+
+## The build panel, for a factory province the player owns and controls.
+func _show_factory() -> void:
+	var tag: String = state.player
+	_build.visible = not tag.is_empty() and state.is_factory(_selected) and state.owner_of(_selected) == tag and state.controller_of(_selected) == tag
+	if not _build.visible:
+		return
+	for unit_type: String in _build_buttons:
+		_build_buttons[unit_type].disabled = not state.can_build(tag, _selected, unit_type)
+	var orders: Array = state.queue(_selected)
+	if orders.is_empty():
+		_queue.text = "Factory: idle"
+		return
+	var names: Array[String] = []
+	for order: Dictionary in orders:
+		names.append(order["type"].capitalize())
+	_queue.text = "Building %s, %s left" % [names[0], _duration(orders[0]["hours_left"])]
+	if names.size() > 1:
+		_queue.text += "\nthen " + ", ".join(names.slice(1))
+
+
+func _build_text(unit_type: String) -> String:
+	var data: Dictionary = state.unit_types[unit_type]
+	var costs: Array[String] = []
+	for resource: String in data["cost"]:
+		costs.append("%d %s" % [data["cost"][resource], resource])
+	return "Build %s\n%s, %d days" % [unit_type, ", ".join(costs), data["build_days"]]
+
+
+func _duration(hours: int) -> String:
+	return "%d hours" % hours if hours < 24 else "%d days" % ceili(hours / 24.0)
+
+
+func _on_build_pressed(unit_type: String) -> void:
+	BuildUnitCommand.new(state.player, _selected, unit_type).apply(state)
+	_show_selected()
 
 
 func _unit_text(unit: int) -> String:
@@ -243,6 +295,5 @@ func _unit_text(unit: int) -> String:
 		return text + "in battle at %s" % _provinces.get_province(front)["name"]
 	if data["route"].is_empty():
 		return text + "in %s" % _provinces.get_province(data["province"])["name"]
-	var hours: int = state.eta_hours(unit)
-	var eta: String = "%d hours" % hours if hours < 24 else "%d days" % ceili(hours / 24.0)
+	var eta: String = _duration(state.eta_hours(unit))
 	return text + "marching to %s, %s" % [_provinces.get_province(data["route"].back())["name"], eta]
