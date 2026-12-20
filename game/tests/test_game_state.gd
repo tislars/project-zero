@@ -95,7 +95,8 @@ func test_save_round_trip_through_json_text_is_lossless() -> void:
 
 func test_full_precision_floats_survive_the_round_trip() -> void:
 	var state: GameState = _state()
-	state.units[1] = {"progress_km": 35.0 / 3.0}
+	state.add_unit("NLD", 1)
+	state.units[1]["progress_km"] = 35.0 / 3.0
 	var loaded: GameState = GameState.from_json(state.to_json(), _provinces())
 	assert_eq(loaded.units[1]["progress_km"], 35.0 / 3.0)
 	assert_true(loaded.units.has(1), "unit IDs come back as ints")
