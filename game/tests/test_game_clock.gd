@@ -47,3 +47,14 @@ func test_date_reads_like_a_calendar() -> void:
 	assert_eq(Hud.format_date(0), "1 Sep 1939, 00:00")
 	assert_eq(Hud.format_date(30 * 24 + 6), "1 Oct 1939, 06:00")
 	assert_eq(Hud.format_date(122 * 24 + 23), "1 Jan 1940, 23:00")
+
+
+func test_changing_speed_drops_saved_up_time() -> void:
+	var clock := GameClock.new()
+	add_child_autofree(clock)
+	clock.state = GameState.create(ProvinceIndex.load_from("res://tests/fixtures/provinces_small.json"), ["BEL", "NLD"] as Array[String])
+	clock.speed = 1
+	clock._process(2.4)
+	clock.speed = 5
+	clock._process(0.01)
+	assert_eq(clock.state.hour, 0)

@@ -15,6 +15,7 @@ var state: GameState
 var speed: int = 0:
 	set(value):
 		speed = clampi(value, 0, MAX_SPEED)
+		_carry = 0.0  # seconds saved up at one speed would be several ticks at a faster one
 		speed_changed.emit(speed)
 var _carry: float = 0.0
 

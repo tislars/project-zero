@@ -147,3 +147,9 @@ func test_starts_paused_and_the_hud_speeds_up_time() -> void:
 	view.get_node("Ui/Hud/Bar/Pause").pressed.emit()
 	clock._process(1.0)
 	assert_eq(date.text, "1 Sep 1939, 02:00")
+
+
+func test_taps_on_the_hud_stay_off_the_map() -> void:
+	var view: MapView = _view()
+	assert_eq(view.get_node("Ui/Hud").mouse_filter, Control.MOUSE_FILTER_STOP)
+	assert_eq(view.get_node("Ui/Hud/Bar/X1").mouse_filter, Control.MOUSE_FILTER_STOP)
