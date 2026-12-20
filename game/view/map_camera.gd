@@ -50,8 +50,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_screen_drag(drag: InputEventScreenDrag) -> void:
-	# drag.relative is unreliable with two fingers on the web export, so measure from the tracked position.
-	var previous: Vector2 = _touches.get(drag.index, drag.position - drag.relative)
+	# drag.relative is unreliable on the web export (measured per changedTouches slot, not per finger).
+	# An untracked finger starts here: its first drag moves nothing.
+	var previous: Vector2 = _touches.get(drag.index, drag.position)
 	var moved: Vector2 = drag.position - previous
 	_touches[drag.index] = drag.position
 	if _touches.size() == 1:
