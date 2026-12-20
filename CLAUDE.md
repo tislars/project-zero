@@ -14,11 +14,12 @@ Project Zero (working title) is an offline single-player WW2 strategy game for A
 2. In `game/sim/` and `tools/`, work test-first: write a failing test, then the code.
 3. Run `make test` before every commit. For view work, also run `make shot`, look at the screenshot yourself and add it to the PR.
 4. Open a PR with `Closes #<nr>`, a short description, the screenshot, and tablet test steps (what to tap, what should happen).
-5. Never merge. Lars reviews and merges.
-6. Stay within the issue's scope. If you spot something else, open a new issue with `gh issue create`.
-7. Keep the host clean: run all tooling (Godot, Python, Android SDK) in the Docker image via the Makefile. Add dependencies to `docker/Dockerfile`, never to the host. See ADR-002.
-8. Record any decision with consequences as a short ADR in `docs/DECISIONS.md`.
-9. If something affects the game's feel or style and you are unsure, ask in the PR or issue rather than guessing.
+5. After opening or updating a PR, run the `reviewer` subagent on it and fix what it finds.
+6. Merge your own PR with `gh pr merge --squash --delete-branch` once `make test` passes and the reviewer says **Ready to merge**. Never bypass checks. Leave the merge to Lars when the PR asks him a question (rule 10) or changes how the game looks or feels: say so in the PR and move on to the next issue.
+7. Stay within the issue's scope. If you spot something else, open a new issue with `gh issue create`.
+8. Keep the host clean: run all tooling (Godot, Python, Android SDK) in the Docker image via the Makefile. Add dependencies to `docker/Dockerfile`, never to the host. See ADR-002.
+9. Record any decision with consequences as a short ADR in `docs/DECISIONS.md`.
+10. If something affects the game's feel or style and you are unsure, ask in the PR or issue rather than guessing.
 
 ## Conventions
 

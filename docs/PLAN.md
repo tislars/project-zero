@@ -12,7 +12,7 @@ Workflow:
 
 1. One GitHub repo, `project-zero`, holding this plan (`docs/PLAN.md`) and a `CLAUDE.md` for the agent.
 2. Issues per milestone. Each issue fits in one agent session (1–3 hours) and has acceptance criteria and a test.
-3. Lars reviews every PR on the tablet. The agent never merges.
+3. A reviewer subagent checks every PR; the agent merges when it passes. Lars tests on the tablet and reviews anything about look and feel.
 4. After each milestone: play it for fifteen minutes and adjust the plan. Only then write the next issues.
 
 ## 2. References
@@ -137,8 +137,8 @@ The cycle for each issue:
 1. Lars picks an issue.
 2. The agent creates a branch and works test-first.
 3. The agent opens a PR with a screenshot and test steps.
-4. Lars tests on the tablet and reviews.
-5. Lars merges. Feedback goes in PR comments.
+4. The reviewer subagent reviews. Lars tests on the tablet when the PR changes what he sees.
+5. The agent merges after review, or Lars merges when the PR waits on him. Feedback goes in PR comments or new issues.
 
 ## 7. Milestones
 
@@ -162,7 +162,7 @@ The cycle for each issue:
 | 1939 borders are wrong | One correction issue per country |
 | Jagged borders when zoomed in | Pixel-perfect first; HQX or a distance field later |
 | Texture memory on the tablet | Start at 4096 wide, measure on the device, add tiles only when needed |
-| Agent works outside scope | Small issues, scope rule in CLAUDE.md, Lars merges |
+| Agent works outside scope | Small issues, scope rule in CLAUDE.md, reviewer subagent before every merge |
 | Map data licensing | Ship Natural Earth only |
 
 ## 9. Open decisions
