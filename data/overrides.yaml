@@ -45,3 +45,24 @@ names:
   BEL-3474: Brussels
   GBR-4809: City of London
   CZE-10369: Plzeň               # name_en ends in a stray hyphen
+
+# ADR-019. Natural Earth has no resource data: the heavy-industry and oil regions of
+# 1939 are hand-picked, by province name among the country's own 1939 provinces.
+# Steel: 3 a day each. Oil: the daily yield; the rest of a country's oil is imported
+# (scenario_1939.yaml). Factories: big cities and capitals, adjusted here.
+resources:
+  steel:
+    DEU: [Essen, Dortmund, Düsseldorf, Saarbrücken, Opole, Moravian-Silesian, Plzeň]
+    POL: [Katowice]
+    FRA: [Moselle, Meurthe-et-Moselle, Nord]
+    BEL: [Hainaut, Liège]
+    LUX: [Luxembourg]
+    GBR: [Birmingham, Manchester, Leeds, Glasgow, Durham]
+    ITA: [Milan, Turin]
+    ESP: [Biscay]
+  oil:
+    DEU: {Hanover: 1, Vienna: 1}
+    POL: {Podkarpackie 2: 1}
+  factories:
+    add: {}
+    remove: {}

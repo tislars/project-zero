@@ -252,6 +252,8 @@ def test_province_records_follow_schema():
         "centroid": [5, 10],
         "position_km": build_map.position_km(build_map.label_point(gdf.geometry.iloc[0])),
         "neighbours": [2],
+        "resources": {},
+        "factory": False,
     }
 
 
@@ -641,3 +643,49 @@ def test_scenario_records_reject_an_unknown_type():
     scenario = {"wars": [], "divisions": {"DEU": {"Berlin": {"cavalry": 1}}}}
     with pytest.raises(ValueError, match="unknown unit type cavalry"):
         build_map.scenario_records(scenario, scenario_provinces(), {"DEU": {}}, {"infantry"})
+
+
+def economy_provinces():
+    return gpd.GeoDataFrame(
+        {"id": [1, 2, 3], "name": ["Essen", "Drenthe", "Paris"], "owner": ["DEU", "NLD", "FRA"]},
+        geometry=[box(i, 0, i + 1, 1) for i in range(3)],
+    )
+
+
+def city(population):
+    return {"name": "x", "point": shapely.Point(0, 0), "population": population, "capital": False}
+
+
+def test_economy_gives_manpower_steel_oil_and_factories():
+    cities = {1: city(1_742_135), 3: city(10_000)}
+    rules = {"steel": {"DEU": ["Essen"]}, "oil": {"NLD": {"Drenthe": 2}}}
+    assert build_map.economy(economy_provinces(), cities, {"FRA": 3}, rules) == {
+        1: {"resources": {"manpower": 1.94, "steel": 3}, "factory": True},  # 0.2 + 1.74 M people; big city
+        2: {"resources": {"manpower": 0.2, "oil": 2}, "factory": False},
+        3: {"resources": {"manpower": 0.21}, "factory": True},  # the capital
+    }
+
+
+def test_economy_factory_overrides():
+    rules = {"steel": {}, "oil": {}, "factories": {"add": {"NLD": ["Drenthe"]}, "remove": {"FRA": ["Paris"]}}}
+    economy = build_map.economy(economy_provinces(), {}, {"FRA": 3}, rules)
+    assert economy[2]["factory"] and not economy[3]["factory"]
+
+
+@pytest.mark.parametrize("rules, error", [
+    ({"steel": {"DEU": ["Atlantis"]}, "oil": {}}, "Atlantis is not a DEU province"),
+    ({"steel": {"NLD": ["Essen"]}, "oil": {}}, "Essen is not a NLD province"),
+    ({"steel": {}, "oil": {"DEU": {"Essen": 0}}}, "oil"),
+])
+def test_economy_rejects_bad_rules(rules, error):
+    with pytest.raises(ValueError, match=error):
+        build_map.economy(economy_provinces(), {}, {}, rules)
+
+
+def test_province_records_carry_the_economy():
+    gdf = named_squares().assign(adm1_code=["A-1", "A-2", "A-3"], owner=["NLD", "NLD", "NLD"])
+    economy = {1: {"resources": {"manpower": 0.2, "steel": 3}, "factory": True}}
+    records = build_map.province_records(gdf, {1: [2], 2: [1, 3], 3: [2]}, (0, -5, 30, 15), 30, economy=economy)
+    assert records[0]["resources"] == {"manpower": 0.2, "steel": 3}
+    assert records[0]["factory"] is True
+    assert records[1]["resources"] == {} and records[1]["factory"] is False
