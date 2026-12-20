@@ -47,6 +47,12 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_start")
 layout_mode = 2
 theme_override_constants/separation = 20
 
+[node name="Continue" type="Button" parent="Panel/Box"]
+visible = false
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+
 [node name="Title" type="Label" parent="Panel/Box"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 36

@@ -12,6 +12,10 @@ const CONTROLLER_ROW := 1
 
 ## The starting position for a new game; empty for a blank map (tests).
 @export var scenario: String = Scenario.PATH_1939
+## Set by Continue before the scene reloads: start from the autosave instead of the scenario.
+static var resume := false
+## Reloads the scene; tests replace it.
+var restart: Callable = func() -> void: get_tree().reload_current_scene()
 var state: GameState
 ## One column per province ID, one row for the owner and one for the controller: the country's colour,
 ## and in alpha its number (0 for none), so the shader can tell countries apart for borders and stripes.
@@ -52,9 +56,13 @@ func _ready() -> void:
 	_ids = _map.texture.get_image()
 	_provinces = ProvinceIndex.load_from(PROVINCES_PATH)
 	_load_countries()
-	state = GameState.create(_provinces, _tags)
-	if not scenario.is_empty():
-		Scenario.apply(Scenario.load_from(scenario), state)
+	if resume:
+		resume = false
+		state = SaveFile.read(_provinces)
+	if state == null:
+		state = GameState.create(_provinces, _tags)
+		if not scenario.is_empty():
+			Scenario.apply(Scenario.load_from(scenario), state)
 	_build_province_lut()
 	state.events.connect(_on_events)
 	_clock.state = state
@@ -89,9 +97,31 @@ func _ready() -> void:
 		_build.add_child(button)
 		_build.move_child(button, _build.get_child_count() - 2)
 		_build_buttons[unit_type] = button
-	_start_screen.setup(_countries)
+	_start_screen.setup(_countries, _saved_text())
 	_start_screen.picked.connect(_on_country_picked)
+	_start_screen.continued.connect(_on_continue_pressed)
 	_start_screen.visible = not scenario.is_empty() and state.player.is_empty()
+	if not state.player.is_empty():
+		_camera.focus(MapUnits.map_point(_provinces.get_province(_capitals[state.player])), 1.0)
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and state != null and not state.player.is_empty():
+		SaveFile.write(state)
+
+
+## "Germany, 3 Sep 1939" for the saved game, or empty when there is none.
+func _saved_text() -> String:
+	var saved: Dictionary = SaveFile.peek()
+	if saved.is_empty() or saved["player"] == "":
+		return ""
+	var date: String = Hud.format_date(int(saved["hour"]))
+	return "%s, %s" % [_country_name(saved["player"]), date.substr(0, date.find(","))]
+
+
+func _on_continue_pressed() -> void:
+	resume = true
+	restart.call()
 
 
 func _load_countries() -> void:
@@ -128,6 +158,9 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"controller_changed":
 				province_lut.set_pixel(event["province"], CONTROLLER_ROW, _texel(state.controller_of(event["province"])))
 				lut_changed = true
+			"time_changed":
+				if event["hour"] % 24 == 0 and not state.player.is_empty():
+					SaveFile.write(state)
 			"country_defeated":
 				_show_toast("%s capitulates" % _country_name(event["country"]), 3.0)
 	if lut_changed or _units.selected_unit != 0 or _inspected != 0 or _selected != 0:
