@@ -11,9 +11,9 @@ func _init(p_province: int, p_tag: String) -> void:
 	tag = p_tag
 
 
-## False, and nothing changes, for an unknown province or an empty tag.
-func apply(state: WorldState) -> bool:
-	if tag.is_empty() or state.owner_of(province).is_empty():
+## False, and nothing changes, for an unknown province or country.
+func apply(state: GameState) -> bool:
+	if not state.has_country(tag) or state.owner_of(province).is_empty():
 		return false
 	state.set_controller(province, tag)
 	return true

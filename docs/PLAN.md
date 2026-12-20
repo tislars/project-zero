@@ -97,7 +97,7 @@ Game rules live in pure GDScript classes (`RefCounted`, no nodes). The view only
 - **GameState:** provinces, countries, units, the date and the RNG seed. It serialises to JSON, which doubles as the save game.
 - **Commands:** every action is an object (`MoveUnitCommand`, `BuildCommand`) that is validated, then applied. The player and the AI use the same commands.
 - **Fixed tick:** one tick is one hour of game time. Speed (pause, ×1–×5) only sets the ticks per second. A fixed seed keeps everything deterministic.
-- **Events:** each tick returns a list such as `ProvinceOwnerChanged`, `UnitArrived` or `BattleStarted`. The view updates only what changed.
+- **Events:** each tick and command reports what changed as a list of small dictionaries, such as `{"type": "owner_changed", "province": 12}` or `{"type": "unit_arrived", "unit": 3}`, through one `GameState.events` signal (ADR-016). The view updates only what changed.
 - **Pathfinding:** `AStar2D` over the neighbour graph, weighted by terrain cost.
 
 ```

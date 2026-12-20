@@ -123,3 +123,11 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 - Distances are within a few percent of the real ones across Europe; Amsterdam to Paris comes out at 429 km.
 - Units stand on the city, where a player expects them, and march city to city.
 - EPSG:3035 is made for Europe. When the map grows to the world (M6), distances need a global approach, such as great-circle distances.
+
+## ADR-016: Events as dictionaries through one signal
+**Decision:** `GameState` reports every change through one signal, `events(list)`, carrying dictionaries with a `type` and the IDs involved, such as `{"type": "controller_changed", "province": 300}`. `tick()` also returns its list, for tests. The save is `to_dict()` as JSON with full-precision floats; map data is not in it and is passed back in on load.
+
+**Consequences:**
+- The view has one entry point (`MapView._on_events`) and uploads the LUT once per emitted list. A command emits its own list; `tick()` collects everything its rules change into one list, so a tick uploads once however many provinces change.
+- Dictionaries are JSON-friendly and need no class per event type; the price is no type checking on event fields, so tests check the exact dictionaries.
+- JSON turns ints into floats and int keys into strings, so `from_dict` converts them back.

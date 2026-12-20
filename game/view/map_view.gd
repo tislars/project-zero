@@ -10,7 +10,7 @@ const COUNTRIES_PATH := "res://data/countries.json"
 const OWNER_ROW := 0
 const CONTROLLER_ROW := 1
 
-var state: WorldState
+var state: GameState
 ## One column per province ID, one row for the owner and one for the controller: the country's colour,
 ## and in alpha its number (0 for none), so the shader can tell countries apart for borders and stripes.
 ## A change rewrites one texel; provinces.png never changes.
@@ -34,10 +34,10 @@ var _selected: int = 0
 func _ready() -> void:
 	_ids = _map.texture.get_image()
 	_provinces = ProvinceIndex.load_from(PROVINCES_PATH)
-	state = WorldState.from_provinces(_provinces)
+	_load_countries()
+	state = GameState.create(_provinces, _tags)
 	_build_province_lut()
-	state.owner_changed.connect(_on_owner_changed)
-	state.controller_changed.connect(_on_controller_changed)
+	state.events.connect(_on_events)
 	for tag: String in _tags:
 		_debug_country.add_item(tag)
 	$Ui/DebugPanel/Give.pressed.connect(_on_give_pressed)
@@ -49,12 +49,15 @@ func _ready() -> void:
 	_camera.tapped.connect(_on_tapped)
 
 
-func _build_province_lut() -> void:
+func _load_countries() -> void:
 	var countries: Array = JSON.parse_string(FileAccess.get_file_as_string(COUNTRIES_PATH))
 	assert(countries.size() < 255, "country numbers live in one 8-bit channel")
 	for i: int in countries.size():
 		_tags.append(countries[i]["tag"])
 		_country_texels[countries[i]["tag"]] = Color(Color.html(countries[i]["colour"]), (i + 1) / 255.0)
+
+
+func _build_province_lut() -> void:
 	# shortcut: one column per ID caps IDs at the GPU's max texture width (4096 or more); wrap into more rows past that.
 	province_lut = Image.create(_provinces.ids().max() + 1, 2, false, Image.FORMAT_RGBA8)
 	for id: int in _provinces.ids():
@@ -68,16 +71,19 @@ func _texel(tag: String) -> Color:
 	return _country_texels.get(tag, Color.TRANSPARENT)
 
 
-func _on_owner_changed(province: int) -> void:
-	province_lut.set_pixel(province, OWNER_ROW, _texel(state.owner_of(province)))
-	_lut_texture.update(province_lut)
-	_show_selected()
-
-
-func _on_controller_changed(province: int) -> void:
-	province_lut.set_pixel(province, CONTROLLER_ROW, _texel(state.controller_of(province)))
-	_lut_texture.update(province_lut)
-	_show_selected()
+func _on_events(list: Array[Dictionary]) -> void:
+	var lut_changed := false
+	for event: Dictionary in list:
+		match event["type"]:
+			"owner_changed":
+				province_lut.set_pixel(event["province"], OWNER_ROW, _texel(state.owner_of(event["province"])))
+				lut_changed = true
+			"controller_changed":
+				province_lut.set_pixel(event["province"], CONTROLLER_ROW, _texel(state.controller_of(event["province"])))
+				lut_changed = true
+	if lut_changed:
+		_lut_texture.update(province_lut)
+		_show_selected()
 
 
 func _on_give_pressed() -> void:
