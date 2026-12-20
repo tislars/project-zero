@@ -487,3 +487,9 @@ def test_preview_can_colour_by_country():
     ids = np.array([[1, 1, 2, 2]], dtype=np.uint16)
     preview = build_map.render_preview(ids, {1: (10, 20, 30), 2: (10, 20, 30)})
     assert preview[0, 0].tolist() == [10, 20, 30]
+
+
+def test_owners_1939_by_province_code_win_and_follow_split_pieces():
+    gdf = named_squares().assign(adm0_a3=["POL", "POL", "RUS"], adm1_code=["POL-1-2", "POL-2", "RUS-9"])
+    owners = {"POL-1": "DEU", "RUS-9": "DEU", "RUS": "SOV"}
+    assert build_map.owners_1939(gdf, owners).tolist() == ["DEU", "POL", "DEU"]

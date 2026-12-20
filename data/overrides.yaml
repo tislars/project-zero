@@ -9,6 +9,7 @@ links:
   - [GBR-2110, GBR-2141]  # Cornwall - Plymouth (Tamar)
   - [GBR-2022, GBR-2023]  # East Lothian - Edinburgh (gap in the data)
   - [GBR-2080, GBR-4809]  # Westminster - City (gap in the data)
+  - [ITA-5411, ITA-5395]  # Messina - Reggio Calabria (Strait of Messina)
 
 # Links the buffer finds that are not real borders.
 unlinks:
@@ -16,7 +17,15 @@ unlinks:
   - [GBR-2768, GBR-2769]  # Lambeth - Lewisham (sliver across Southwark)
   - [CHE-174, DEU-1591]   # Thurgau - Bayern (across Lake Constance)
 
-# 1939 owners where they differ from today's, by Natural Earth adm0_a3 code.
-# Alsace-Lorraine (French) and the Saar (German) already match today's borders.
+# 1939 owners where they differ from today's, by adm0_a3 country code or adm1_code.
+# An adm1_code wins over its country. Alsace-Lorraine (French) and the Saar (German)
+# already match today's borders. Today's Polish voivodeships that were mostly German
+# in 1939 go to Germany whole, a voivodeship-level approximation of the 1939 border.
 owners_1939:
-  AUT: DEU  # Anschluss, March 1938
+  AUT: DEU       # Anschluss, March 1938
+  RUS-2324: DEU  # Kaliningrad, northern East Prussia
+  POL-3139: DEU  # Warmian-Masurian, southern East Prussia
+  POL-3141: DEU  # Lower Silesian
+  POL-3167: DEU  # Opole
+  POL-3143: DEU  # Lubusz
+  POL-3142: DEU  # West Pomeranian

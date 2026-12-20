@@ -10,4 +10,7 @@ countries:
   GBR: {name: United Kingdom, colour: "#c47a6e"}
   IRL: {name: Ireland, colour: "#7fae6f"}
   LUX: {name: Luxembourg, colour: "#8fb3b0"}
+  ESP: {name: Spain, colour: "#d3b77a"}
+  ITA: {name: Italy, colour: "#6fa38f"}
   NLD: {name: Netherlands, colour: "#d9944f"}
+  POL: {name: Poland, colour: "#c46f86"}

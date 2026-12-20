@@ -9,6 +9,7 @@ from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
+import pandas as pd
 import yaml
 from PIL import Image
 from rasterio import features, transform
@@ -410,8 +411,17 @@ def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, wid
 
 
 def owners_1939(gdf: gpd.GeoDataFrame, owners: dict):
-    """The 1939 owner per province: today's country unless overrides.yaml maps it to another."""
-    return gdf["adm0_a3"].map(lambda country: owners.get(country, country))
+    """The 1939 owner per province: today's country unless overrides.yaml maps its adm1_code or country to another.
+
+    Split pieces (`<adm1_code>-<n>`) follow their original code."""
+    return pd.Series(
+        [owners.get(_base_code(code)) or owners.get(country, country) for code, country in zip(gdf["adm1_code"], gdf["adm0_a3"])],
+        index=gdf.index,
+    )
+
+
+def _base_code(code: str) -> str:
+    return "-".join(code.split("-")[:2])
 
 
 def capitals(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame) -> dict:
