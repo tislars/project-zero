@@ -17,8 +17,12 @@ const GAP := 6.0  # screen pixels kept free around each label
 
 var camera: MapCamera
 ## Android reports about 160 dpi per density step; larger screens get larger text and the same layout.
-var ui_scale: float = maxf(1.0, DisplayServer.screen_get_dpi() / 160.0)
+var ui_scale: float = maxf(1.0, DisplayServer.screen_get_dpi() / 160.0):
+	set(value):
+		ui_scale = value
+		_measure()
 var _items: Array[Dictionary] = []
+var _widest: float = 0.0
 var _last_view := Vector3.INF
 
 
@@ -38,6 +42,16 @@ func setup(provinces: ProvinceIndex) -> void:
 		})
 	_items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a["kind"] < b["kind"] or (a["kind"] == b["kind"] and (a["rank"] > b["rank"] or (a["rank"] == b["rank"] and a["text"] < b["text"]))))
+	_measure()
+
+
+## Text sizes don't depend on the view, so they're measured once rather than on every pan.
+func _measure() -> void:
+	var font: Font = get_theme_default_font()
+	_widest = 0.0
+	for item: Dictionary in _items:
+		item["size"] = font.get_string_size(item["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size(item["kind"]))
+		_widest = maxf(_widest, item["size"].x + DOT_RADIUS * ui_scale * 3.0)
 	queue_redraw()
 
 
@@ -50,23 +64,34 @@ func _process(_delta: float) -> void:
 
 ## The labels that fit at this view: text, kind, anchor (the city dot or the name's centre) and rect, in screen pixels.
 func place(center: Vector2, cam_zoom: float, view_size: Vector2) -> Array[Dictionary]:
-	var font: Font = get_theme_default_font()
+	# A label that only partly fits stays, so labels at the edge don't flicker in and out while panning.
 	var screen := Rect2(Vector2.ZERO, view_size)
+	var reach: Rect2 = screen.grow(_widest)
+	# Past MAX_ZOOM a threshold would never be reached; keep it at most half way on very dense screens.
+	var city_zoom: float = minf(CITY_ZOOM * ui_scale, MapCamera.MAX_ZOOM / 2.0)
+	var name_zoom: float = minf(NAME_ZOOM * ui_scale, MapCamera.MAX_ZOOM / 2.0)
+	var dot: float = DOT_RADIUS * ui_scale
 	var placed: Array[Dictionary] = []
 	for item: Dictionary in _items:
 		var kind: int = item["kind"]
-		if (kind == Kind.CITY and cam_zoom < CITY_ZOOM * ui_scale) or (kind == Kind.NAME and cam_zoom < NAME_ZOOM * ui_scale):
+		if (kind == Kind.CITY and cam_zoom < city_zoom) or (kind == Kind.NAME and cam_zoom < name_zoom):
 			continue
 		var anchor: Vector2 = (item["world"] - center) * cam_zoom + view_size / 2.0
-		var size: Vector2 = font.get_string_size(item["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size(kind))
-		var rect := Rect2(anchor - Vector2(size.x / 2.0, size.y / 2.0), size) if kind == Kind.NAME \
-			else Rect2(anchor + Vector2(DOT_RADIUS * ui_scale * 2.0, -size.y / 2.0), size).merge(Rect2(anchor - Vector2.ONE * DOT_RADIUS * ui_scale, Vector2.ONE * DOT_RADIUS * ui_scale * 2.0))
-		if not screen.encloses(rect):
+		if not reach.has_point(anchor):
+			continue
+		var size: Vector2 = item["size"]
+		var rect := Rect2(anchor - size / 2.0, size) if kind == Kind.NAME \
+			else Rect2(anchor + Vector2(dot * 2.0, -size.y / 2.0), size).merge(Rect2(anchor - Vector2.ONE * dot, Vector2.ONE * dot * 2.0))
+		if not screen.intersects(rect):
 			continue
 		var padded: Rect2 = rect.grow(GAP * ui_scale)
-		if placed.any(func(other: Dictionary) -> bool: return padded.intersects(other["rect"])):
-			continue
-		placed.append({"text": item["text"], "kind": kind, "anchor": anchor, "rect": rect})
+		var free := true
+		for other: Dictionary in placed:
+			if padded.intersects(other["rect"]):
+				free = false
+				break
+		if free:
+			placed.append({"text": item["text"], "kind": kind, "anchor": anchor, "rect": rect, "size": size})
 	return placed
 
 
@@ -82,7 +107,7 @@ func _draw() -> void:
 		var kind: int = label["kind"]
 		var rect: Rect2 = label["rect"]
 		var font_size: int = _font_size(kind)
-		var baseline := Vector2(rect.end.x - font.get_string_size(label["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x,
+		var baseline := Vector2(rect.end.x - label["size"].x,
 			rect.get_center().y + (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0)
 		if kind != Kind.NAME:
 			var radius: float = DOT_RADIUS * ui_scale * (1.4 if kind == Kind.CAPITAL else 1.0)

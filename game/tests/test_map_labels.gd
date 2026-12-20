@@ -33,11 +33,28 @@ func test_zoomed_in_shows_cities_and_province_names() -> void:
 	assert_true(kinds.has(MapLabels.Kind.NAME))
 
 
-func test_placed_labels_never_overlap_and_stay_on_screen() -> void:
+func test_placed_labels_never_overlap_and_touch_the_screen() -> void:
 	var labels: MapLabels = _labels()
 	for zoom: float in [0.3, 0.6, 1.2, 2.5, MapCamera.MAX_ZOOM]:
 		var placed: Array[Dictionary] = labels.place(labels.camera.map_size * Vector2(0.55, 0.45), zoom, VIEW)
 		for i: int in placed.size():
-			assert_true(Rect2(Vector2.ZERO, VIEW).encloses(placed[i]["rect"]))
+			assert_true(Rect2(Vector2.ZERO, VIEW).intersects(placed[i]["rect"]))
 			for j: int in range(i + 1, placed.size()):
 				assert_false(placed[i]["rect"].intersects(placed[j]["rect"]), "zoom %s: %s / %s" % [zoom, placed[i]["text"], placed[j]["text"]])
+
+
+func test_province_names_still_show_on_very_dense_screens() -> void:
+	var labels: MapLabels = _labels()
+	labels.ui_scale = 4.0
+	var placed: Array[Dictionary] = labels.place(labels.camera.map_size / 2.0, MapCamera.MAX_ZOOM, VIEW)
+	assert_true(_kinds(placed).has(MapLabels.Kind.NAME))
+
+
+func test_layout_is_cheap_enough_to_run_every_frame() -> void:
+	var labels: MapLabels = _labels()
+	var start: int = Time.get_ticks_usec()
+	for i: int in 20:
+		labels.place(labels.camera.map_size / 2.0, 1.5, VIEW)
+	var each_ms: float = (Time.get_ticks_usec() - start) / 20.0 / 1000.0
+	gut.p("place() %.2f ms" % each_ms)
+	assert_lt(each_ms, 3.0)
