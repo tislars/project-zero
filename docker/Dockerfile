@@ -8,7 +8,7 @@ ARG ANDROID_CMDLINE_TOOLS=17093898
 RUN mkdir -p /usr/share/man/man1 \
     && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates wget unzip libfontconfig1 python3-pytest openjdk-17-jdk-headless \
-        xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libx11-6 libxcursor1 libxinerama1 libxext6 libxrandr2 libxrender1 libxi6 \
+        xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libx11-6 libxcursor1 libxinerama1 libxext6 libxrandr2 libxrender1 libxi6 libxkbcommon0 \
     && rm -rf /var/lib/apt/lists/*
 
 ENV XDG_DATA_HOME=/opt/godot/data \
@@ -26,6 +26,7 @@ RUN base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION
     && mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot \
     && mkdir -p "$XDG_DATA_HOME/godot/export_templates/${GODOT_TEMPLATES}" \
     && unzip -q -j "Godot_v${GODOT_VERSION}_export_templates.tpz" templates/version.txt templates/android_debug.apk templates/android_release.apk \
+            templates/web_nothreads_debug.zip templates/web_nothreads_release.zip \
         -d "$XDG_DATA_HOME/godot/export_templates/${GODOT_TEMPLATES}" \
     && rm -rf /tmp/dl
 

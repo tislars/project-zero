@@ -38,7 +38,11 @@ shot: image ## Screenshot to out/shot.png (SCENE=res://... for another scene)
 		godot --path game --rendering-driver opengl3 --audio-driver Dummy -s res://tools/screenshot.gd -- --scene=$(SCENE)
 	$(RUN) python3 -c "import struct; w, h = struct.unpack('>II', open('out/shot.png', 'rb').read()[16:24]); print(f'out/shot.png {w}x{h}'); assert w >= 1280 and h >= 800"
 
-web: ## Web export to out/web/ (M0-5)
+web: image ## Web export to out/web/
+	@rm -rf out/web && mkdir -p out/web
+	$(GODOT) --import
+	$(GODOT) --export-debug Web ../out/web/index.html
+	@test -s out/web/index.html && test -s out/web/index.wasm
 
 apk: image ## Debug APK to out/project-zero.apk
 	@mkdir -p out
