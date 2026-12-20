@@ -422,3 +422,10 @@ func test_the_build_button_is_greyed_out_when_you_cannot_afford_it() -> void:
 func test_no_build_panel_on_a_foreign_or_non_factory_province() -> void:
 	var view: MapView = _germany_at("Paris")
 	assert_false(view.get_node("Ui/ProvincePanel/Box/Build").visible)
+
+
+func test_picking_a_country_hands_the_others_to_the_ai() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	assert_false(view.state.ai_enabled)
+	view._on_country_picked("DEU")
+	assert_true(view.state.ai_enabled)

@@ -6,7 +6,7 @@ extends RefCounted
 
 signal events(list: Array[Dictionary])
 
-const SAVE_VERSION := 7
+const SAVE_VERSION := 8
 const UNITS_PATH := "res://data/units.json"
 ## ADR-018: a unit recovers 1 strength per 6 hours on ground its country controls.
 const RECOVERY_PER_HOUR := 1.0 / 6.0
@@ -26,6 +26,8 @@ var player: String = ""
 ## Country tag -> its resources in stock (ADR-019), and its daily oil import.
 var stockpiles: Dictionary[String, Dictionary] = {}
 var oil_imports: Dictionary[String, float] = {}
+## Whether the computer runs the countries other than the player's (ADR-021); off on a blank map.
+var ai_enabled: bool = false
 ## Factory province -> divisions ordered there, in order: {owner, type, hours_left}. Only the first is
 ## being built.
 var _queues: Dictionary[int, Array] = {}
@@ -169,6 +171,8 @@ func tick() -> Array[Dictionary]:
 	_build()
 	if hour % 24 == 0:
 		_collect_income()
+	if ai_enabled and hour % Ai.EVERY_HOURS == 0:
+		Ai.run(self)
 	_ticking = false
 	var happened: Array[Dictionary] = _tick_events
 	_tick_events = []
@@ -433,6 +437,18 @@ func _damage(unit: int, amount: float) -> void:
 		_report({"type": "unit_damaged", "unit": unit})
 
 
+func neighbours(province: int) -> Array:
+	return _provinces.get_province(province)["neighbours"]
+
+
+func provinces_controlled_by(country: String) -> Array[int]:
+	var result: Array[int] = []
+	for province: int in _controller:
+		if _controller[province] == country:
+			result.append(province)
+	return result
+
+
 func country_tags() -> Array[String]:
 	return _countries
 
@@ -551,6 +567,7 @@ func to_dict() -> Dictionary:
 		"units": units.duplicate(true),
 		"wars": _wars.keys(),
 		"player": player,
+		"ai_enabled": ai_enabled,
 		"stockpiles": stockpiles.duplicate(true),
 		"oil_imports": oil_imports.duplicate(),
 		"queues": _queues.duplicate(true),
@@ -591,6 +608,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["back_from"] = int(unit["back_from"])
 		state.units[int(key)] = unit
 	state.player = data["player"]
+	state.ai_enabled = data["ai_enabled"]
 	for tag: String in data["stockpiles"]:
 		state.stockpiles[tag] = data["stockpiles"][tag]
 	for key: Variant in data["queues"]:
