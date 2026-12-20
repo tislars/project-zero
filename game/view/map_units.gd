@@ -86,16 +86,29 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 	var ids: Array = state.units.keys()
 	ids.sort()
 	var gap: float = size.length() * FRONT_GAP / cam_zoom
+	var fronts: Dictionary = {}
 	for id: int in ids:
 		var unit: Dictionary = state.units[id]
 		var at: Vector2 = unit_point(id, tick_fraction)
+		var front: String = ""
 		if unit["progress_km"] > 0.0:
 			# Attackers stop at the front, just short of the defenders' counter, whatever the zoom.
 			var target: Vector2 = _points[unit["route"][0]]
-			if at.distance_to(target) < gap and state.enemies_in(unit["owner"], unit["route"][0]):
-				at = target + (_points[unit["province"]] - target).normalized() * gap
+			var origin: Vector2 = _points[unit["province"]]
+			var stop: float = minf(gap, origin.distance_to(target))
+			if at.distance_to(target) < stop and state.enemies_in(unit["owner"], unit["route"][0]):
+				at = target + (origin - target).normalized() * stop
+				front = "%d>%d>%s" % [unit["province"], unit["route"][0], unit["owner"]]
 		var anchor: Vector2 = (at - center) * cam_zoom + view_size / 2.0
 		if not screen.has_point(anchor):
+			continue
+		if not front.is_empty():
+			# Divisions attacking from the same province along the same leg share one counter.
+			if fronts.has(front):
+				fronts[front]["units"].append(id)
+				continue
+			fronts[front] = {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor - size / 2.0, size), "marching": true}
+			counters.append(fronts[front])
 			continue
 		if not unit["route"].is_empty():
 			var marching := {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor - size / 2.0, size), "marching": true}

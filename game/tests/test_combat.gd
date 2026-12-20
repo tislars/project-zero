@@ -163,3 +163,12 @@ func test_a_unit_that_dies_in_one_battle_is_left_out_of_the_next() -> void:
 		state.tick()
 	assert_false(state.units.has(1), "the West unit is destroyed")
 	assert_false(state._ticking, "every tick finished")
+
+
+func test_battle_provinces_lists_the_provinces_under_attack() -> void:
+	var state: GameState = _battle(["infantry"], ["infantry"])
+	assert_eq(state.battle_provinces(), [] as Array[int])
+	_tick_until(state, func() -> bool: return state.battle_at(SOUTH))
+	assert_eq(state.battle_provinces(), [SOUTH] as Array[int])
+	assert_true(state.attacking(1))
+	assert_false(state.attacking(2), "the defender is in battle but not attacking")

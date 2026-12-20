@@ -207,7 +207,7 @@ func add_unit(owner_tag: String, province: int, unit_type: String = "infantry") 
 ## on, ADR-017), else the province it stands in.
 func route_start(unit: int) -> int:
 	var data: Dictionary = units[unit]
-	return data["route"][0] if data["progress_km"] > 0.0 and not _attacking(unit) else data["province"]
+	return data["route"][0] if data["progress_km"] > 0.0 and not attacking(unit) else data["province"]
 
 
 ## Sends a unit along a route that starts at route_start(unit). A unit attacking at a border that gets
@@ -215,10 +215,10 @@ func route_start(unit: int) -> int:
 func set_route(unit: int, route: PackedInt32Array) -> void:
 	var data: Dictionary = units[unit]
 	var legs: Array = Array(route)
-	var attacking: bool = _attacking(unit)
-	if data["progress_km"] <= 0.0 or attacking:
+	var is_attacking: bool = attacking(unit)
+	if data["progress_km"] <= 0.0 or is_attacking:
 		legs = legs.slice(1)
-	if attacking and (legs.is_empty() or legs[0] != data["route"][0]):
+	if is_attacking and (legs.is_empty() or legs[0] != data["route"][0]):
 		data["back_from"] = data["route"][0]
 		data["progress_km"] = -data["progress_km"]
 	data["route"] = legs
@@ -268,7 +268,7 @@ func in_battle(unit: int) -> bool:
 
 
 ## In battle at a border, attacking the province beyond (not defending its own).
-func _attacking(unit: int) -> bool:
+func attacking(unit: int) -> bool:
 	return _fighting.has(unit) and not units[unit]["route"].is_empty() and units[unit]["progress_km"] > 0.0
 
 
