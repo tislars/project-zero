@@ -134,6 +134,8 @@ func test_losing_focus_forgets_fingers() -> void:
 	camera._unhandled_input(_touch(1, Vector2(700, 400)))
 	camera._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	camera._unhandled_input(_drag(0, Vector2(500, 400), Vector2(400, 400)))
+	assert_eq(camera.position, Vector2(2000, 1800), "first drag of an untracked finger only starts tracking")
+	camera._unhandled_input(_drag(0, Vector2(400, 400), Vector2(300, 400)))
 	assert_eq(camera.zoom.x, 1.0)
 	assert_eq(camera.position, Vector2(2100, 1800))
 
