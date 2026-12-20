@@ -401,7 +401,7 @@ def label_point(geometry):
     west, south, east, north = part.bounds
     inner = polylabel(part, tolerance=max(east - west, north - south) / 100)
     centroid = part.centroid
-    edge = part.exterior
+    edge = part.boundary
     if part.contains(centroid) and edge.distance(centroid) >= 0.6 * edge.distance(inner):
         return centroid
     return inner

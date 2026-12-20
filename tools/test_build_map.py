@@ -555,3 +555,9 @@ def test_label_point_is_the_centroid_when_it_sits_well_inside():
     long_box = box(0, 0, 40, 10)
     point = build_map.label_point(long_box)
     assert (round(point.x), round(point.y)) == (20, 5)
+
+
+def test_label_point_keeps_clear_of_an_enclave_hole():
+    ring = box(0, 0, 40, 40).difference(box(21, 17, 27, 23))  # centroid sits just beside the hole
+    point = build_map.label_point(ring)
+    assert ring.boundary.distance(point) > 5
