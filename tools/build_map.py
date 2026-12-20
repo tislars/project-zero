@@ -143,7 +143,9 @@ def split_large(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, target_m2: floa
             rows.append(row)
             continue
         inside = cities[cities.within(row["geometry"])].sort_values(["pop_max", "name"], ascending=[False, True])
-        parts = partition(row["geometry"], count, inside.geometry)
+        mainland = max(getattr(row["geometry"], "geoms", [row["geometry"]]), key=lambda g: g.area)
+        parts = partition(mainland, count, inside[inside.within(mainland)].geometry)
+        parts = add_islands(parts, row["geometry"].difference(mainland))
         codes = []
         for n, part in enumerate(parts, start=1):
             local = inside[inside.within(part)]
@@ -156,7 +158,7 @@ def split_large(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, target_m2: floa
 
 
 def partition(geometry, count: int, seeds: gpd.GeoSeries) -> list:
-    """Cuts geometry into `count` parts of about equal area: a centroidal Voronoi tessellation of grid points
+    """Cuts a polygon into `count` parts of about equal area: a centroidal Voronoi tessellation of grid points
     inside it, started from the largest cities. Parts are ordered north to south, then west to east."""
     west, south, east, north = geometry.bounds
     step = (geometry.area / SPLIT_SAMPLES) ** 0.5
@@ -175,19 +177,53 @@ def partition(geometry, count: int, seeds: gpd.GeoSeries) -> list:
         owner = np.argmin(np.linalg.norm(points[:, None, :] - centres[None, :, :], axis=2), axis=1)
         centres = np.array([points[owner == k].mean(axis=0) if (owner == k).any() else centres[k] for k in range(count)])
     cells = shapely.voronoi_polygons(MultiPoint(centres), extend_to=geometry).geoms
-    parts = [cell.intersection(geometry) for cell in cells]
-    parts = [p for p in parts if not p.is_empty]
+    parts = remove_pockets([p for p in (cell.intersection(geometry) for cell in cells) if not p.is_empty])
     return sorted(parts, key=lambda p: (-round(p.centroid.y), round(p.centroid.x)))
+
+
+def add_islands(parts: list, islands) -> list:
+    """Gives every island to the nearest part."""
+    parts = list(parts)
+    for island in getattr(islands, "geoms", [islands]) if not islands.is_empty else []:
+        nearest = min(range(len(parts)), key=lambda k: (parts[k].distance(island), k))
+        parts[nearest] = parts[nearest].union(island)
+    return parts
+
+
+def remove_pockets(parts: list) -> list:
+    """Moves every bit of a part that isn't its largest and borders another part to the part it shares
+    the longest border with. Bits that border nothing (islands) stay."""
+    parts = list(parts)
+    for k in range(len(parts)):
+        bits = sorted(getattr(parts[k], "geoms", [parts[k]]), key=lambda b: -b.area)
+        for bit in bits[1:]:
+            shared = {j: bit.boundary.intersection(parts[j].boundary).length for j in range(len(parts)) if j != k}
+            best = max(shared, key=lambda j: (shared[j], -j), default=None)
+            if best is not None and shared[best] > 0:
+                parts[k] = parts[k].difference(bit)
+                parts[best] = parts[best].union(bit)
+    return parts
+
+
+def _follow(code: str, aliases: dict) -> str:
+    while code in aliases:
+        code = aliases[code]
+    return code
+
+
+def _current(code: str, aliases: dict, pieces: dict) -> list:
+    return sorted({_follow(c, aliases) for c in pieces.get(_follow(code, aliases), [_follow(code, aliases)])})
 
 
 def resolve_code(code: str, other: str, gdf: gpd.GeoDataFrame, aliases: dict, pieces: dict) -> str:
     """The current province for an adm1_code from overrides.yaml after merging and splitting.
-    A split province resolves to the piece nearest the other end of the link."""
-    options = pieces.get(aliases.get(code, code), [aliases.get(code, code)])
+    A split province resolves to the piece nearest the other end of the link. Aliases may come from merges
+    both before and after the split."""
+    options = _current(code, aliases, pieces)
     if len(options) == 1:
         return options[0]
     geometry = gdf.set_index("adm1_code").geometry
-    there = shapely.union_all([geometry[c] for c in pieces.get(aliases.get(other, other), [aliases.get(other, other)])])
+    there = shapely.union_all([geometry[c] for c in _current(other, aliases, pieces)])
     return min(options, key=lambda c: (geometry[c].distance(there), c))
 
 
@@ -387,7 +423,9 @@ def main() -> None:
         selected, aliases = merge_small(selected, target)
         selected = name_after_big_cities(selected, cities, set(aliases.values()))
         selected, pieces = split_large(selected, cities, target)
-        log.info("balanced to ~%d km²: %d merged away, %d split", regions["province_area_km2"], len(aliases), len(pieces))
+        selected, remerged = merge_small(selected, target)  # islands split off as tiny pieces
+        aliases |= remerged
+        log.info("balanced to ~%d km²: %d merged away, %d split", regions["province_area_km2"], len(aliases) - len(remerged), len(pieces))
     provinces = assign_ids(project(selected))
     for country, count in count_by_country(provinces).items():
         log.info("%s %d", country, count)

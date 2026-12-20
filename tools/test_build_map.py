@@ -4,6 +4,8 @@ import json
 import geopandas as gpd
 import numpy as np
 import pytest
+import shapely
+import shapely.affinity
 from PIL import Image
 from shapely.geometry import Polygon, box
 
@@ -390,3 +392,44 @@ def test_merged_province_with_a_big_city_is_named_after_it():
     cities = cities_km(("London", 8_000_000, 1, 1), ("Canterbury", 50_000, 3, 1), ("Exeter", 2_000_000, 5, 1))
     named = build_map.name_after_big_cities(gdf, cities, survivors={"GB-1", "GB-2"})
     assert list(named["name"]) == ["London", "Kent", "Devon"]
+
+
+def test_pockets_go_to_the_piece_they_border_and_islands_stay():
+    west = shapely.union_all([box(0, 0, 2, 2), box(5, 0, 6, 1), box(0, 5, 1, 6)])
+    east = box(2, 0, 5, 2)
+    fixed = build_map.remove_pockets([west, east])
+    assert fixed[0].equals(shapely.union_all([box(0, 0, 2, 2), box(0, 5, 1, 6)]))
+    assert fixed[1].equals(shapely.union_all([box(2, 0, 5, 2), box(5, 0, 6, 1)]))
+
+
+def test_merge_alias_chain_points_to_final_survivor():
+    gdf = regions_km(
+        ("NL-1", "A", "NL", (0, 0, 1, 1)),
+        ("NL-2", "B", "NL", (1, 0, 2.5, 1)),
+        ("NL-3", "C", "NL", (2.5, 0, 6.5, 1)),
+    )
+    merged, aliases = build_map.merge_small(gdf, target_m2=6 * KM * KM)
+    assert list(merged["adm1_code"]) == ["NL-3"]
+    assert aliases == {"NL-1": "NL-3", "NL-2": "NL-3"}
+
+
+def test_small_split_piece_merges_and_overrides_follow_both_steps():
+    aliases = {"GB-9": "GB-1", "GB-1-2": "GB-1-1"}
+    pieces = {"GB-1": ["GB-1-1", "GB-1-2"]}
+    gdf = regions_km(("GB-1-1", "Inverness", "GB", (0, 0, 4, 4)), ("FR-1", "Calais", "FR", (5, 0, 6, 1)))
+    assert build_map.resolve_code("GB-9", "FR-1", gdf, aliases, pieces) == "GB-1-1"
+    assert build_map.resolve_code("GB-1-2", "FR-1", gdf, aliases, pieces) == "GB-1-1"
+
+
+def test_split_cuts_the_mainland_and_islands_join_the_nearest_piece():
+    land = shapely.union_all([box(0, 0, 8, 2), box(8.5, 0, 9.5, 1), box(-3, 0, -2, 1)])
+    gdf = gpd.GeoDataFrame(
+        {"adm1_code": ["DK-1"], "name": ["Islands"], "iso_a2": ["DK"]},
+        geometry=[shapely.affinity.scale(land, KM, KM, origin=(0, 0))],
+        crs=EQUAL_AREA,
+    )
+    split, _ = build_map.split_large(gdf, cities_km(), target_m2=9 * KM * KM)
+    assert len(split) == 2
+    west, east = sorted(split.geometry, key=lambda g: g.bounds[0])
+    assert west.bounds[0] == pytest.approx(-3 * KM) and west.bounds[2] == pytest.approx(4 * KM, abs=0.1 * KM)
+    assert east.bounds[0] == pytest.approx(4 * KM, abs=0.1 * KM) and east.bounds[2] == pytest.approx(9.5 * KM)

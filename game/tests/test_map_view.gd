@@ -14,6 +14,11 @@ func before_all() -> void:
 			_label_point = Vector2(centroid[0], centroid[1])
 
 
+
+func test_the_test_province_exists() -> void:
+	assert_ne(_province, 0, "%s is not in provinces.json; pick another province" % PROVINCE_NAME)
+
+
 func _view() -> MapView:
 	return add_child_autofree(load("res://view/map_view.tscn").instantiate())
 

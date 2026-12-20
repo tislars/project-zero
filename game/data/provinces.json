@@ -144,7 +144,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3282,
+   3284,
    2709
   ],
   "neighbours": [
@@ -164,8 +164,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3135,
-   2728
+   3136,
+   2727
   ],
   "neighbours": [
    8,
@@ -758,8 +758,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2898,
-   1548
+   2899,
+   1551
   ],
   "neighbours": [
    39,
@@ -777,8 +777,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2717,
-   1588
+   2718,
+   1590
   ],
   "neighbours": [
    38,
@@ -795,7 +795,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3026,
+   3030,
    1624
   ],
   "neighbours": [
@@ -815,8 +815,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3099,
-   1723
+   3101,
+   1725
   ],
   "neighbours": [
    40,
@@ -837,8 +837,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2752,
-   1702
+   2750,
+   1704
   ],
   "neighbours": [
    25,
@@ -859,7 +859,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2969,
+   2970,
    1733
   ],
   "neighbours": [
@@ -880,7 +880,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3039,
+   3040,
    1850
   ],
   "neighbours": [
@@ -901,8 +901,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3138,
-   2004
+   3137,
+   2009
   ],
   "neighbours": [
    35,
@@ -910,7 +910,8 @@
    46,
    52,
    54,
-   63
+   63,
+   64
   ]
  },
  {
@@ -929,7 +930,6 @@
    45,
    52,
    55,
-   63,
    64,
    65,
    67
@@ -944,12 +944,11 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2954,
-   1380
+   2953,
+   1381
   ],
   "neighbours": [
    48,
-   77,
    78
   ]
  },
@@ -962,8 +961,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3063,
-   1473
+   3065,
+   1476
   ],
   "neighbours": [
    40,
@@ -1084,7 +1083,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3028,
+   3027,
    2207
   ],
   "neighbours": [
@@ -1276,7 +1275,6 @@
    41,
    44,
    45,
-   46,
    62,
    64
   ]
@@ -1290,10 +1288,11 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3344,
+   3347,
    1867
   ],
   "neighbours": [
+   45,
    46,
    62,
    63,
@@ -1449,8 +1448,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3403,
-   1470
+   3389,
+   1482
   ],
   "neighbours": [
    68,
@@ -1467,8 +1466,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3533,
-   1501
+   3525,
+   1506
   ],
   "neighbours": [
    68,
@@ -1485,8 +1484,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3273,
-   1525
+   3240,
+   1532
   ],
   "neighbours": [
    40,
@@ -1505,7 +1504,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2884,
+   2882,
    1009
   ],
   "neighbours": [
@@ -1523,7 +1522,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3011,
+   3010,
    998
   ],
   "neighbours": [
@@ -1541,11 +1540,10 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2908,
-   1184
+   2874,
+   1133
   ],
   "neighbours": [
-   47,
    75,
    76,
    78
@@ -1560,8 +1558,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3105,
-   1200
+   2907,
+   1225
   ],
   "neighbours": [
    47,
@@ -3391,8 +3389,7 @@
   "neighbours": [
    170,
    171,
-   197,
-   199
+   198
   ]
  },
  {
@@ -3411,6 +3408,7 @@
    169,
    171,
    172,
+   198,
    199,
    200
   ]
@@ -3895,14 +3893,14 @@
  {
   "id": 196,
   "adm1_code": "GBR-2745-1",
-  "name": "Lerwick",
+  "name": "Kirkwall",
   "country_1939": "GBR",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   1430,
-   157
+   1023,
+   588
   ],
   "neighbours": [
    197
@@ -3911,17 +3909,16 @@
  {
   "id": 197,
   "adm1_code": "GBR-2745-2",
-  "name": "Kirkwall",
+  "name": "Highland 2",
   "country_1939": "GBR",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   1010,
-   592
+   931,
+   650
   ],
   "neighbours": [
-   169,
    196,
    198,
    199
@@ -3930,16 +3927,18 @@
  {
   "id": 198,
   "adm1_code": "GBR-2745-3",
-  "name": "Highland 3",
+  "name": "Inverness",
   "country_1939": "GBR",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   673,
-   591
+   996,
+   807
   ],
   "neighbours": [
+   169,
+   170,
    197,
    199
   ]
@@ -3947,17 +3946,16 @@
  {
   "id": 199,
   "adm1_code": "GBR-2745-4",
-  "name": "Inverness",
+  "name": "Fort William",
   "country_1939": "GBR",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   927,
-   806
+   887,
+   835
   ],
   "neighbours": [
-   169,
    170,
    197,
    198,
