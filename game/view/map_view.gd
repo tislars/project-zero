@@ -37,6 +37,7 @@ var _countries: Array = []
 @onready var _toast: Label = $Ui/Toast
 @onready var _clock: GameClock = $Clock
 @onready var _hud: Hud = $Ui/Hud
+@onready var _resources: ResourceBar = $Ui/ResourceBar
 @onready var _debug: Control = $Ui/DebugPanel
 @onready var _declare_war: Button = $Ui/ProvincePanel/Box/DeclareWar
 @onready var _start_screen: StartScreen = $Ui/StartScreen
@@ -54,6 +55,7 @@ func _ready() -> void:
 	state.events.connect(_on_events)
 	_clock.state = state
 	_hud.clock = _clock
+	_resources.state = state
 	for tag: String in _tags:
 		_debug_country.add_item(tag)
 	$Ui/DebugPanel/Give.pressed.connect(_on_give_pressed)
@@ -186,6 +188,7 @@ func _commands(unit: int) -> bool:
 func _on_country_picked(tag: String) -> void:
 	state.player = tag
 	_start_screen.visible = false
+	_resources.refresh()
 	_camera.focus(MapUnits.map_point(_provinces.get_province(_capitals[tag])), 1.0)
 
 

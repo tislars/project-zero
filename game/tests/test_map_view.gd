@@ -367,3 +367,21 @@ func test_a_destroyed_counter_fades_out() -> void:
 	assert_true(view._units._fading.has(1))
 	await wait_seconds(MapUnits.FADE_SECONDS + 0.2)
 	assert_false(view._units._fading.has(1))
+
+
+func test_the_resource_bar_shows_the_players_stock_and_income() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	var bar: ResourceBar = view.get_node("Ui/ResourceBar")
+	assert_false(bar.visible, "no country chosen yet")
+	view._on_country_picked("DEU")
+	assert_true(bar.visible)
+	var income: Dictionary = view.state.daily_income("DEU")
+	assert_eq(bar.get_node("Text").text, ResourceBar.format({"manpower": 200.0, "steel": 60.0, "oil": 40.0}, income))
+	assert_string_starts_with(bar.get_node("Text").text, "Manpower 200 (+")
+	for i: int in 24:
+		view.state.tick()
+	assert_string_starts_with(bar.get_node("Text").text, "Manpower %d (+" % floori(200.0 + income["manpower"]))
+
+
+func test_resource_bar_format() -> void:
+	assert_eq(ResourceBar.format({"manpower": 54.9, "steel": 9.0, "oil": 5.0}, {"manpower": 53.6, "steel": 9.0, "oil": 5.0}), "Manpower 54 (+54)    Steel 9 (+9)    Oil 5 (+5)")

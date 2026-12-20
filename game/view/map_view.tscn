@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="7_hud"]
 [ext_resource type="Script" path="res://view/map_units.gd" id="8_units"]
 [ext_resource type="PackedScene" path="res://ui/start_screen.tscn" id="9_start"]
+[ext_resource type="PackedScene" path="res://ui/resource_bar.tscn" id="10_resources"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_map"]
 shader = ExtResource("3_shader")
@@ -129,5 +130,7 @@ theme_override_font_sizes/font_size = 28
 text = "Declare war"
 
 [node name="Hud" parent="Ui" instance=ExtResource("7_hud")]
+
+[node name="ResourceBar" parent="Ui" instance=ExtResource("10_resources")]
 
 [node name="StartScreen" parent="Ui" instance=ExtResource("9_start")]

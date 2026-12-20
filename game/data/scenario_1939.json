@@ -304,5 +304,21 @@
    "province": 298,
    "type": "infantry"
   }
- ]
+ ],
+ "oil_imports": {
+  "DEU": 5,
+  "GBR": 8,
+  "FRA": 6,
+  "ITA": 4,
+  "ESP": 2,
+  "NLD": 2,
+  "BEL": 2
+ },
+ "stockpiles": {
+  "DEU": {
+   "manpower": 200,
+   "steel": 60,
+   "oil": 40
+  }
+ }
 }
