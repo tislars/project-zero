@@ -11,3 +11,4 @@ __pycache__/
 # Data and build output
 data/raw/
 out/
+game/tmp_shot/
