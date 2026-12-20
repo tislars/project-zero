@@ -110,6 +110,15 @@ func set_route(unit: int, route: PackedInt32Array) -> void:
 	_report({"type": "unit_ordered", "unit": unit})
 
 
+## How far a marching unit is along its current leg, 0 to 1, extra_hours from now; 0 for a unit that stands.
+func leg_fraction(unit: int, extra_hours: float = 0.0) -> float:
+	var data: Dictionary = units[unit]
+	if data["route"].is_empty():
+		return 0.0
+	var leg: float = _leg_km(data["province"], data["route"][0])
+	return clampf((data["progress_km"] + INFANTRY_KM_PER_HOUR * extra_hours) / leg, 0.0, 1.0) if leg > 0.0 else 1.0
+
+
 func eta_hours(unit: int) -> int:
 	var data: Dictionary = units[unit]
 	if data["route"].is_empty():

@@ -149,6 +149,8 @@ func _show_toast(text: String) -> void:
 
 
 func _show_selected() -> void:
+	if not state.units.has(_units.selected_unit):
+		_units.selected_unit = 0
 	var unit: int = _units.selected_unit
 	_panel.visible = _selected != 0 or unit != 0
 	_debug.visible = _selected != 0 and OS.is_debug_build()

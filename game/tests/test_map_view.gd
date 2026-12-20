@@ -157,7 +157,7 @@ func test_taps_on_the_hud_stay_off_the_map() -> void:
 
 func test_spawn_button_puts_a_division_in_the_selected_province() -> void:
 	var view: MapView = _view()
-	var id: int = view.state.owner_of(1).is_empty() and 2 or 1
+	var id: int = _province
 	view._selected = id
 	view.get_node("Ui/DebugPanel/Country").select(0)
 	view.get_node("Ui/DebugPanel/Spawn").pressed.emit()
@@ -177,6 +177,12 @@ func _province_point(view: MapView, id: int) -> Vector2:
 	return _screen_point(view, MapUnits.map_point(view._provinces.get_province(id)))
 
 
+func _counter_point(view: MapView) -> Vector2:
+	var units: MapUnits = view.get_node("Ui/Units")
+	var camera: MapCamera = view.get_node("Camera")
+	return units.layout(camera.position, camera.zoom.x, units.size, 0.0)[0]["rect"].get_center()
+
+
 func _view_with_division(city: String) -> MapView:
 	var view: MapView = _view()
 	var camera: MapCamera = view.get_node("Camera")
@@ -188,11 +194,11 @@ func _view_with_division(city: String) -> MapView:
 func test_tapping_a_counter_selects_the_unit_over_the_province() -> void:
 	var view: MapView = _view_with_division("Amsterdam")
 	var units: MapUnits = view.get_node("Ui/Units")
-	view._on_tapped(_province_point(view, _city(view, "Amsterdam")))
+	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_unit, 1)
 	assert_eq(view._selected, 0, "the province under the counter stays unselected")
 	assert_eq(view.get_node("Ui/ProvincePanel/ProvinceName").text, "Infantry division (NLD)\nin Amsterdam")
-	view._on_tapped(_province_point(view, _city(view, "Amsterdam")))
+	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_unit, 0, "a second tap deselects")
 
 
@@ -200,7 +206,7 @@ func test_with_a_unit_selected_a_tap_on_a_province_orders_the_move() -> void:
 	var view: MapView = _view_with_division("Amsterdam")
 	var units: MapUnits = view.get_node("Ui/Units")
 	var paris: int = _city(view, "Paris")
-	view._on_tapped(_province_point(view, _city(view, "Amsterdam")))
+	view._on_tapped(_counter_point(view))
 	view._on_tapped(_province_point(view, paris))
 	assert_eq(view.state.units[1]["route"].back(), paris)
 	assert_eq(units.selected_unit, 1, "the unit stays selected")
@@ -210,7 +216,7 @@ func test_with_a_unit_selected_a_tap_on_a_province_orders_the_move() -> void:
 
 func test_a_province_without_a_route_shows_no_route() -> void:
 	var view: MapView = _view_with_division("Amsterdam")
-	view._on_tapped(_province_point(view, _city(view, "Amsterdam")))
+	view._on_tapped(_counter_point(view))
 	view._on_tapped(_province_point(view, _city(view, "Dublin")))
 	assert_eq(view.state.units[1]["route"], [])
 	assert_true(view.get_node("Ui/Toast").visible)
