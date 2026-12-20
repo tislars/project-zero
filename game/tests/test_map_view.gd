@@ -67,24 +67,24 @@ func test_tapping_the_selected_province_again_deselects_it() -> void:
 	assert_true(panel.visible)
 
 
-func test_owner_lut_holds_each_province_owner_colour() -> void:
+func test_province_lut_holds_each_province_owner_colour() -> void:
 	var view: MapView = _view()
 	var nld: Color = Color.html(_country("NLD")["colour"])
-	assert_true(Color(view.owner_lut.get_pixel(_province, 0), 1.0).is_equal_approx(nld))
-	assert_eq(view.owner_lut.get_pixel(0, 0).a8, 0, "sea has no owner")
+	assert_true(Color(view.province_lut.get_pixel(_province, 0), 1.0).is_equal_approx(nld))
+	assert_eq(view.province_lut.get_pixel(0, 0).a8, 0, "sea has no owner")
 
 
 func test_owner_change_updates_only_that_texel() -> void:
 	var view: MapView = _view()
-	var before: Image = view.owner_lut.duplicate()
+	var before: Image = view.province_lut.duplicate()
 	view.state.set_owner(_province, "DEU")
 	var deu: Color = Color.html(_country("DEU")["colour"])
-	var texel: Color = view.owner_lut.get_pixel(_province, 0)
+	var texel: Color = view.province_lut.get_pixel(_province, 0)
 	assert_true(Color(texel, 1.0).is_equal_approx(Color(deu, 1.0)))
 	assert_ne(texel.a8, before.get_pixel(_province, 0).a8, "alpha tells countries apart for the border")
 	var changed := 0
 	for x: int in before.get_width():
-		if before.get_pixel(x, 0) != view.owner_lut.get_pixel(x, 0):
+		if before.get_pixel(x, 0) != view.province_lut.get_pixel(x, 0):
 			changed += 1
 	assert_eq(changed, 1)
 
@@ -104,3 +104,31 @@ func test_selection_reaches_the_shader_and_clears_on_a_second_tap() -> void:
 	assert_eq(material.get_shader_parameter("selected_id"), _province)
 	camera.tapped.emit(tap)
 	assert_eq(material.get_shader_parameter("selected_id"), 0)
+
+
+func test_debug_button_hands_control_and_stripes_the_texel() -> void:
+	var view: MapView = _view()
+	var camera: MapCamera = view.get_node("Camera")
+	camera.tapped.emit(_screen_point(view, _label_point + Vector2(0.5, 0.5)))
+	var debug: Control = view.get_node("Ui/DebugPanel")
+	assert_true(debug.visible)
+	var country: OptionButton = debug.get_node("Country")
+	for i: int in country.item_count:
+		if country.get_item_text(i) == "DEU":
+			country.select(i)
+	var before: Image = view.province_lut.duplicate()
+	debug.get_node("Give").pressed.emit()
+	assert_eq(view.state.controller_of(_province), "DEU")
+	assert_eq(view.state.owner_of(_province), "NLD")
+	assert_eq(view.province_lut.get_pixel(_province, MapView.CONTROLLER_ROW).a8, _number(view, "DEU"))
+	assert_eq(view.province_lut.get_pixel(_province, MapView.OWNER_ROW), before.get_pixel(_province, MapView.OWNER_ROW))
+	assert_eq(view.get_node("Ui/ProvincePanel/ProvinceName").text, PROVINCE_NAME + "\nNLD (held by DEU)")
+
+
+func test_debug_panel_hides_without_a_selection() -> void:
+	assert_false(_view().get_node("Ui/DebugPanel").visible)
+
+
+func _number(view: MapView, tag: String) -> int:
+	var countries: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json"))
+	return countries.map(func(c: Dictionary) -> String: return c["tag"]).find(tag) + 1
