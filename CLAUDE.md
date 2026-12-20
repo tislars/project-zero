@@ -1,0 +1,42 @@
+# CLAUDE.md – Project Zero
+
+Project Zero (working title) is an offline single-player WW2 strategy game for Android tablets. It is built in Godot 4 with GDScript, in the style of Call of War / Supremacy 1942. Read `docs/PLAN.md` for the architecture and milestones. Decisions are recorded in `docs/DECISIONS.md`.
+
+## Context
+
+- You run on a home server (gemstone). Lars drives you from an Android tablet over SSH and tmux, often while travelling.
+- Lars can only see the game on the tablet. Always deliver something he can look at: a screenshot (`make shot`), a web build (`make web`) or an APK (`make apk`).
+- Keep messages short. Lars reads them on a tablet screen.
+
+## Working rules
+
+1. One issue per branch: `feat/<nr>-short-name` or `fix/<nr>-short-name`.
+2. In `game/sim/` and `tools/`, work test-first: write a failing test, then the code.
+3. Run `make test` before every commit. For view work, also run `make shot`, look at the screenshot yourself and add it to the PR.
+4. Open a PR with `Closes #<nr>`, a short description, the screenshot, and tablet test steps (what to tap, what should happen).
+5. Never merge. Lars reviews and merges.
+6. Stay within the issue's scope. If you spot something else, open a new issue with `gh issue create`.
+7. Record any decision with consequences as a short ADR in `docs/DECISIONS.md`.
+8. If something affects the game's feel or style and you are unsure, ask in the PR or issue rather than guessing.
+
+## Conventions
+
+- Everything is in English: code, identifiers, commits, file names, issues, PRs and docs.
+- GDScript with static types (`var x: int`), one class per file, `class_name` where useful.
+- `game/sim/` contains no nodes and no scenes, only `RefCounted` classes. The simulation is deterministic given a fixed seed.
+- The view (`game/view/`, `game/ui/`) reads the state and reacts to events. It contains no game rules.
+- Province IDs: ID = R + G×256 in `provinces.png`. Lossless PNG, with filtering and mipmaps off.
+- Map data: ship only Natural Earth (public domain). Use GPL sources for reference only.
+- Project name: the display name lives only in `project.godot` and the export presets, so it is easy to change later.
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `make map` | Runs `tools/build_map.py` and produces `game/data/provinces.png`, `provinces.json` and `out/preview.png` |
+| `make test` | pytest (tools) and GUT headless (game) |
+| `make shot` | Screenshot of the main scene under Xvfb to `out/shot.png` |
+| `make web` | Web export to `out/web/` |
+| `make apk` | Debug APK to `out/project-zero.apk` |
+
+If a command doesn't exist yet, it belongs to issues M0-1 to M0-5.
