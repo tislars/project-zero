@@ -52,7 +52,7 @@ func test_tap_shows_name_and_country_and_sea_hides_it() -> void:
 	assert_false(panel.visible)
 	camera.tapped.emit(_screen_point(view, _label_point + Vector2(0.5, 0.5)))
 	assert_true(panel.visible)
-	assert_eq(view.get_node("Ui/ProvincePanel/ProvinceName").text, PROVINCE_NAME + "\nNLD")
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, PROVINCE_NAME + "\nNLD")
 	camera.tapped.emit(_screen_point(view, Vector2(200, 200)))
 	assert_false(panel.visible)
 
@@ -124,7 +124,7 @@ func test_debug_button_hands_control_and_stripes_the_texel() -> void:
 	assert_eq(view.state.owner_of(_province), "NLD")
 	assert_eq(view.province_lut.get_pixel(_province, MapView.CONTROLLER_ROW).a8, _number(view, "DEU"))
 	assert_eq(view.province_lut.get_pixel(_province, MapView.OWNER_ROW), before.get_pixel(_province, MapView.OWNER_ROW))
-	assert_eq(view.get_node("Ui/ProvincePanel/ProvinceName").text, PROVINCE_NAME + "\nNLD (held by DEU)")
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, PROVINCE_NAME + "\nNLD (held by DEU)")
 
 
 func test_debug_panel_hides_without_a_selection() -> void:
@@ -201,7 +201,7 @@ func test_tapping_a_counter_selects_the_unit_over_the_province() -> void:
 	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_unit, 1)
 	assert_eq(view._selected, 0, "the province under the counter stays unselected")
-	assert_eq(view.get_node("Ui/ProvincePanel/ProvinceName").text, "Infantry division (NLD)\nin Amsterdam")
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD)\nin Amsterdam")
 	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_unit, 0, "a second tap deselects")
 
@@ -215,7 +215,7 @@ func test_with_a_unit_selected_a_tap_on_a_province_orders_the_move() -> void:
 	assert_eq(view.state.units[1]["route"].back(), paris)
 	assert_eq(units.selected_unit, 1, "the unit stays selected")
 	var days: int = ceili(view.state.eta_hours(1) / 24.0)
-	assert_eq(view.get_node("Ui/ProvincePanel/ProvinceName").text, "Infantry division (NLD)\nmarching to Paris, %d days" % days)
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD)\nmarching to Paris, %d days" % days)
 
 
 func test_a_province_without_a_route_shows_no_route() -> void:
@@ -256,4 +256,77 @@ func test_debug_war_button_declares_war_on_the_selected_owner() -> void:
 	country.select(view._tags.find("DEU"))
 	view.get_node("Ui/DebugPanel/War").pressed.emit()
 	assert_true(view.state.at_war("DEU", "NLD"))
-	assert_string_contains(view.get_node("Ui/ProvincePanel/ProvinceName").text, "at war with DEU")
+	assert_string_contains(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "at war with DEU")
+
+
+func test_a_new_game_asks_for_a_country_and_a_blank_map_does_not() -> void:
+	assert_false(_view().get_node("Ui/StartScreen").visible)
+	var view: MapView = _view(Scenario.PATH_1939)
+	assert_true(view.get_node("Ui/StartScreen").visible)
+	assert_eq(view.get_node("Ui/StartScreen/Panel/Box/List").get_child_count(), view._tags.size())
+
+
+func test_picking_a_country_makes_it_the_player_and_opens_on_its_capital() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view.get_node("Ui/StartScreen").picked.emit("DEU")
+	assert_eq(view.state.player, "DEU")
+	assert_false(view.get_node("Ui/StartScreen").visible)
+	var camera: MapCamera = view.get_node("Camera")
+	var berlin: Vector2 = MapUnits.map_point(view._provinces.get_province(view._capitals["DEU"]))
+	assert_lt(camera.position.distance_to(berlin), 1.0)
+	assert_eq(view.get_node("Clock").speed, 0, "starts paused")
+
+
+func test_a_foreign_unit_shows_its_owner_but_takes_no_orders() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	view.state.player = "DEU"
+	var units: MapUnits = view.get_node("Ui/Units")
+	view._on_tapped(_counter_point(view))
+	assert_eq(units.selected_unit, 0)
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD)\nin Amsterdam")
+	view._on_tapped(_province_point(view, _city(view, "Paris")))
+	assert_eq(view.state.units[1]["route"], [], "no order")
+
+
+func test_your_own_unit_is_selectable() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	view.state.player = "NLD"
+	view._on_tapped(_counter_point(view))
+	assert_eq(view.get_node("Ui/Units").selected_unit, 1)
+
+
+func test_declare_war_button_on_a_foreign_province() -> void:
+	var view: MapView = _view()
+	view.state.player = "DEU"
+	var button: Button = view.get_node("Ui/ProvincePanel/Box/DeclareWar")
+	view._on_tapped(_screen_point(view, _label_point + Vector2(0.5, 0.5)))
+	assert_true(button.visible, "Drenthe is Dutch and at peace")
+	button.pressed.emit()
+	assert_true(view.state.at_war("DEU", "NLD"))
+	assert_false(button.visible, "already at war")
+	view.state.player = "NLD"
+	view._show_selected()
+	assert_false(button.visible, "not on your own ground")
+
+
+func test_with_your_unit_selected_a_tap_on_an_enemy_counter_marches_on_its_province() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	view.state.player = "NLD"
+	var antwerp: int = _city(view, "Antwerp")
+	SpawnUnitCommand.new("BEL", antwerp).apply(view.state)
+	view._on_tapped(_counter_point(view))
+	var units: MapUnits = view.get_node("Ui/Units")
+	var camera: MapCamera = view.get_node("Camera")
+	camera.focus(MapUnits.map_point(view._provinces.get_province(antwerp)), 0.8)
+	var enemy: Dictionary = units.layout(camera.position, camera.zoom.x, units.size, 0.0).filter(func(c: Dictionary) -> bool: return c["owner"] == "BEL")[0]
+	view._on_tapped(enemy["rect"].get_center())
+	assert_eq(view.state.units[1]["route"].back(), antwerp)
+	assert_eq(units.selected_unit, 1, "your division stays selected")
+
+
+func test_an_inspected_unit_stays_up_to_date() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	view.state.player = "DEU"
+	view._on_tapped(_counter_point(view))
+	MoveUnitCommand.new(1, _city(view, "Paris")).apply(view.state)
+	assert_string_contains(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "marching to Paris")

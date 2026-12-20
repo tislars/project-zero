@@ -109,3 +109,11 @@ func test_same_seed_and_ticks_give_the_same_save() -> void:
 		a.tick()
 		b.tick()
 	assert_eq(a.to_json(), b.to_json())
+
+
+func test_the_player_country_is_saved() -> void:
+	var provinces := ProvinceIndex.load_from("res://tests/fixtures/provinces_small.json")
+	var state := GameState.create(provinces, ["BEL", "NLD"] as Array[String])
+	assert_eq(state.player, "")
+	state.player = "NLD"
+	assert_eq(GameState.from_json(state.to_json(), provinces).player, "NLD")

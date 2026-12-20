@@ -30,6 +30,10 @@ func _on_viewport_resized() -> void:
 	_apply(position, maxf(zoom.x, min_zoom(_view_size(), map_size)))
 
 
+func focus(center: Vector2, new_zoom: float) -> void:
+	_apply(center, new_zoom)
+
+
 func reset_view() -> void:
 	_apply(map_size / 2.0, min_zoom(_view_size(), map_size))
 

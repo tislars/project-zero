@@ -6,7 +6,7 @@ extends RefCounted
 
 signal events(list: Array[Dictionary])
 
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const UNITS_PATH := "res://data/units.json"
 ## ADR-018: a unit recovers 1 strength per 6 hours on ground its country controls.
 const RECOVERY_PER_HOUR := 1.0 / 6.0
@@ -21,6 +21,8 @@ const START_UNIX := -957312000
 var hour: int = 0
 var rng_seed: int = 0
 var next_unit_id: int = 1
+## The country the player commands (ADR-020); empty before one is chosen.
+var player: String = ""
 ## Unit ID -> {id, owner, type, strength (0–100), province, route (provinces still to enter),
 ## progress_km along the leg to route[0], back_from}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack.
@@ -441,6 +443,7 @@ func to_dict() -> Dictionary:
 		"controller": _controller.duplicate(),
 		"units": units.duplicate(true),
 		"wars": _wars.keys(),
+		"player": player,
 		"rng_state": str(_rng.state),
 		"battles": _battles.keys(),
 	}
@@ -477,6 +480,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["strength"] = float(unit["strength"])
 		unit["back_from"] = int(unit["back_from"])
 		state.units[int(key)] = unit
+	state.player = data["player"]
 	state._rng.seed = state.rng_seed
 	state._rng.state = int(data["rng_state"])
 	for key: Variant in data["battles"]:

@@ -23,17 +23,23 @@ var _tags: Array[String] = []
 var _ids: Image
 var _provinces: ProvinceIndex
 var _selected: int = 0
+## A unit of another country, shown in the panel but not under the player's orders.
+var _inspected: int = 0
+var _capitals: Dictionary[String, int] = {}
+var _countries: Array = []
 
 @onready var _map: Sprite2D = $Map
 @onready var _camera: MapCamera = $Camera
 @onready var _panel: Control = $Ui/ProvincePanel
-@onready var _name: Label = $Ui/ProvincePanel/ProvinceName
+@onready var _name: Label = $Ui/ProvincePanel/Box/ProvinceName
 @onready var _labels: MapLabels = $Ui/Labels
 @onready var _units: MapUnits = $Ui/Units
 @onready var _toast: Label = $Ui/Toast
 @onready var _clock: GameClock = $Clock
 @onready var _hud: Hud = $Ui/Hud
 @onready var _debug: Control = $Ui/DebugPanel
+@onready var _declare_war: Button = $Ui/ProvincePanel/Box/DeclareWar
+@onready var _start_screen: StartScreen = $Ui/StartScreen
 @onready var _debug_country: OptionButton = $Ui/DebugPanel/Country
 
 
@@ -67,13 +73,19 @@ func _ready() -> void:
 		colours[tag] = Color(_country_texels[tag], 1.0)
 	_units.setup(_provinces, colours)
 	_camera.tapped.connect(_on_tapped)
+	_declare_war.pressed.connect(_on_declare_war_pressed)
+	_start_screen.setup(_countries)
+	_start_screen.picked.connect(_on_country_picked)
+	_start_screen.visible = not scenario.is_empty() and state.player.is_empty()
 
 
 func _load_countries() -> void:
 	var countries: Array = JSON.parse_string(FileAccess.get_file_as_string(COUNTRIES_PATH))
+	_countries = countries
 	assert(countries.size() < 255, "country numbers live in one 8-bit channel")
 	for i: int in countries.size():
 		_tags.append(countries[i]["tag"])
+		_capitals[countries[i]["tag"]] = int(countries[i]["capital"])
 		_country_texels[countries[i]["tag"]] = Color(Color.html(countries[i]["colour"]), (i + 1) / 255.0)
 
 
@@ -101,7 +113,7 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"controller_changed":
 				province_lut.set_pixel(event["province"], CONTROLLER_ROW, _texel(state.controller_of(event["province"])))
 				lut_changed = true
-	if lut_changed or _units.selected_unit != 0:
+	if lut_changed or _units.selected_unit != 0 or _inspected != 0:
 		if lut_changed:
 			_lut_texture.update(province_lut)
 		_show_selected()
@@ -137,7 +149,17 @@ func province_at(screen_point: Vector2) -> int:
 func _on_tapped(screen_point: Vector2) -> void:
 	var unit: int = _units.counter_at(screen_point)
 	var id: int = province_at(screen_point)
-	if unit != 0:
+	var inspected: int = 0
+	if unit != 0 and not _commands(unit) and _units.selected_unit != 0:
+		# Your division is selected and you tap an enemy counter: march on that province.
+		if not MoveUnitCommand.new(_units.selected_unit, state.units[unit]["province"]).apply(state):
+			_show_toast("No route")
+		id = 0
+	elif unit != 0 and not _commands(unit):
+		inspected = 0 if unit == _inspected else unit
+		_units.selected_unit = 0
+		id = 0
+	elif unit != 0:
 		_units.selected_unit = 0 if unit == _units.selected_unit else unit
 		id = 0
 	elif _units.selected_unit != 0:
@@ -149,7 +171,24 @@ func _on_tapped(screen_point: Vector2) -> void:
 	elif id == _selected:
 		id = 0
 	_selected = id
+	_inspected = inspected
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", _selected)
+	_show_selected()
+
+
+## Whether the player may give this unit orders: their own, or any unit before a country is chosen.
+func _commands(unit: int) -> bool:
+	return state.player.is_empty() or state.units[unit]["owner"] == state.player
+
+
+func _on_country_picked(tag: String) -> void:
+	state.player = tag
+	_start_screen.visible = false
+	_camera.focus(MapUnits.map_point(_provinces.get_province(_capitals[tag])), 1.0)
+
+
+func _on_declare_war_pressed() -> void:
+	DeclareWarCommand.new(state.player, state.owner_of(_selected)).apply(state)
 	_show_selected()
 
 
@@ -162,15 +201,19 @@ func _show_toast(text: String) -> void:
 func _show_selected() -> void:
 	if not state.units.has(_units.selected_unit):
 		_units.selected_unit = 0
-	var unit: int = _units.selected_unit
+	if not state.units.has(_inspected):
+		_inspected = 0
+	var unit: int = _units.selected_unit if _units.selected_unit != 0 else _inspected
 	_panel.visible = _selected != 0 or unit != 0
 	_debug.visible = _selected != 0 and OS.is_debug_build()
+	_declare_war.visible = false
 	if unit != 0:
 		_name.text = _unit_text(unit)
 		return
 	if not _panel.visible:
 		return
 	var owner_tag: String = state.owner_of(_selected)
+	_declare_war.visible = not state.player.is_empty() and owner_tag != state.player and not state.at_war(state.player, owner_tag)
 	var controller: String = state.controller_of(_selected)
 	_name.text = "%s\n%s" % [_provinces.get_province(_selected)["name"], owner_tag]
 	if controller != owner_tag:
