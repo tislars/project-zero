@@ -209,3 +209,21 @@ def test_add_links_rejects_unknown_code():
     gdf = neighbour_squares()
     with pytest.raises(ValueError, match="NOPE"):
         build_map.add_links(build_map.compute_neighbours(gdf, buffer=1), gdf, [["A", "NOPE"]])
+
+
+def test_remove_links_disconnects_both_ways():
+    gdf = neighbour_squares()
+    neighbours = build_map.compute_neighbours(gdf, buffer=1)
+    build_map.remove_links(neighbours, gdf, [["B", "C"]])
+    assert neighbours[2] == [1]
+    assert neighbours[3] == []
+
+
+def test_remove_links_rejects_pair_that_is_not_linked():
+    gdf = neighbour_squares()
+    with pytest.raises(ValueError, match="not neighbours"):
+        build_map.remove_links(build_map.compute_neighbours(gdf, buffer=1), gdf, [["A", "D"]])
+
+
+def test_components_sorted_largest_first():
+    assert build_map.components({1: [2], 2: [1, 3], 3: [2], 4: [], 5: [6], 6: [5]}) == [[1, 2, 3], [5, 6], [4]]

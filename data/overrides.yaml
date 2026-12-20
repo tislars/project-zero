@@ -1,6 +1,17 @@
 # Manual fixes on top of Natural Earth admin-1. Provinces are named by adm1_code.
 
-# Extra neighbour links across water, both ways.
+# Extra neighbour links, both ways: crossings over water, and real borders
+# where Natural Earth leaves a gap wider than the neighbour buffer.
 links:
   - [GBR-3409, FRA-5334]  # Kent - Pas-de-Calais (Channel)
   - [DNK-3420, DNK-3417]  # Sjælland - Syddanmark (Great Belt)
+  - [IRL-1444, IRL-718]   # Waterford - Wexford (Waterford Harbour)
+  - [GBR-2110, GBR-2141]  # Cornwall - Plymouth (Tamar)
+  - [GBR-2022, GBR-2023]  # East Lothian - Edinburgh (gap in the data)
+  - [GBR-2080, GBR-4809]  # Westminster - City (gap in the data)
+
+# Links the buffer finds that are not real borders.
+unlinks:
+  - [GBR-2765, GBR-2771]  # Hackney - Southwark (sliver across the City)
+  - [GBR-2768, GBR-2769]  # Lambeth - Lewisham (sliver across Southwark)
+  - [CHE-174, DEU-1591]   # Thurgau - Bayern (across Lake Constance)

@@ -26,7 +26,7 @@ PROVINCES_PNG = ROOT / "game" / "data" / "provinces.png"
 DEFAULT_WIDTH = 4096
 MIN_PIXELS = 50
 EXTENT_MARGIN = 0.01
-NEIGHBOUR_BUFFER_M = 1000  # bridges narrow rivers and slivers between admin-1 polygons
+NEIGHBOUR_BUFFER_M = 1000  # Miller metres, about 600 m on the ground at 52°N; bridges rivers and slivers
 
 log = logging.getLogger("build_map")
 
@@ -144,15 +144,45 @@ def compute_neighbours(gdf: gpd.GeoDataFrame, buffer: float) -> dict:
     return {province: sorted(others) for province, others in neighbours.items()}
 
 
-def add_links(neighbours: dict, gdf: gpd.GeoDataFrame, links: list) -> None:
+def link_ids(gdf: gpd.GeoDataFrame, pairs: list) -> list:
     id_by_code = dict(zip(gdf["adm1_code"], gdf["id"].astype(int)))
-    for a, b in links:
-        for code in (a, b):
-            if code not in id_by_code:
-                raise ValueError(f"unknown adm1_code in overrides: {code}")
-        first, second = id_by_code[a], id_by_code[b]
+    for code in (code for pair in pairs for code in pair):
+        if code not in id_by_code:
+            raise ValueError(f"unknown adm1_code in overrides: {code}")
+    return [(id_by_code[a], id_by_code[b]) for a, b in pairs]
+
+
+def add_links(neighbours: dict, gdf: gpd.GeoDataFrame, links: list) -> None:
+    for first, second in link_ids(gdf, links):
         neighbours[first] = sorted(set(neighbours[first]) | {second})
         neighbours[second] = sorted(set(neighbours[second]) | {first})
+
+
+def remove_links(neighbours: dict, gdf: gpd.GeoDataFrame, unlinks: list) -> None:
+    for (first, second), pair in zip(link_ids(gdf, unlinks), unlinks):
+        if second not in neighbours[first]:
+            raise ValueError(f"{pair} are not neighbours, so the unlink is stale")
+        neighbours[first] = [p for p in neighbours[first] if p != second]
+        neighbours[second] = [p for p in neighbours[second] if p != first]
+
+
+def components(neighbours: dict) -> list:
+    """Connected groups of provinces, largest first."""
+    seen, groups = set(), []
+    for start in sorted(neighbours):
+        if start in seen:
+            continue
+        group, stack = [], [start]
+        seen.add(start)
+        while stack:
+            province = stack.pop()
+            group.append(province)
+            for other in neighbours[province]:
+                if other not in seen:
+                    seen.add(other)
+                    stack.append(other)
+        groups.append(sorted(group))
+    return sorted(groups, key=lambda g: (-len(g), g[0]))
 
 
 def write_png(rgb: np.ndarray, path: Path) -> None:
@@ -173,10 +203,16 @@ def main() -> None:
         log.info("%s %d", country, count)
     log.info("total %d", len(provinces))
 
+    overrides = yaml.safe_load(OVERRIDES_FILE.read_text())
     neighbours = compute_neighbours(provinces, NEIGHBOUR_BUFFER_M)
-    add_links(neighbours, provinces, yaml.safe_load(OVERRIDES_FILE.read_text())["links"])
-    isolated = provinces.loc[provinces["id"].isin([p for p, n in neighbours.items() if not n]), "name"]
-    log.info("neighbour links %d, isolated %d: %s", sum(map(len, neighbours.values())) // 2, len(isolated), ", ".join(isolated))
+    add_links(neighbours, provinces, overrides["links"])
+    remove_links(neighbours, provinces, overrides["unlinks"])
+    log.info("neighbour links %d", sum(map(len, neighbours.values())) // 2)
+    name_by_id = dict(zip(provinces["id"].astype(int), provinces["name"]))
+    groups = components(neighbours)
+    log.info("connected groups %d, main group %d provinces", len(groups), len(groups[0]))
+    for group in groups[1:]:
+        log.info("  cut off: %s", ", ".join(name_by_id[p] for p in group[:3]) + (f" +{len(group) - 3}" if len(group) > 3 else ""))
 
     ids = rasterise(provinces, raster_extent(provinces, regions["bounds"]), args.width)
     validate_raster(ids, provinces["id"].tolist(), MIN_PIXELS)
