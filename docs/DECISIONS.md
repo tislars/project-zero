@@ -164,11 +164,11 @@ Damage one unit deals per hour = attack × strength/100 × random factor × 4 ÷
 - **Oil:** Western Europe had very little, so each country gets a fixed daily import from the scenario, plus small yields where they existed. Oil limits how fast a country can build armour; upkeep, which would cap how much armour it can keep, comes later.
 
 Starting yields per game day:
-- **Manpower:** 1 per province, plus 1 per 100,000 people in its city.
+- **Manpower:** 0.2 per province, plus 1 per million people in its city (Natural Earth's figures are modern metro populations). That gives Germany about 54 a day, the Netherlands 5 and France 41.
 - **Steel:** 3 per steel province.
 - **Oil import:** Germany 5, Britain 8, France 6, Italy 4, the rest 1–2.
 
-Every country starts with 3 days of its income in stock, and with at least enough for two infantry divisions. Germany starts with 200 manpower, 60 steel and 40 oil, so it can afford two armour divisions on the first day.
+`scenario_1939.yaml` sets each country's starting stock. The default is 3 days of income, and at least enough for two infantry divisions. Germany's stock is set higher on purpose, at 200 manpower, 60 steel and 40 oil, so it can afford two armour divisions on the first day.
 
 Factory provinces, where divisions are built, are those with a city of at least 400,000 people, plus every capital, adjusted in `overrides.yaml`. Occupied provinces yield half. Costs: infantry costs 10 manpower and 5 steel and takes 3 days; armour costs 5 manpower, 15 steel and 10 oil and takes 6 days.
 
