@@ -5,6 +5,16 @@ var _province: int
 var _label_point: Vector2
 
 
+
+func before_each() -> void:
+	SaveFile.path = "user://test_autosave.json"
+	SaveFile.remove()
+	MapView.resume = false
+
+
+func after_each() -> void:
+	SaveFile.remove()
+
 func before_all() -> void:
 	var index := ProvinceIndex.load_from("res://data/provinces.json")
 	for id: int in index.ids():
@@ -429,3 +439,47 @@ func test_picking_a_country_hands_the_others_to_the_ai() -> void:
 	assert_false(view.state.ai_enabled)
 	view._on_country_picked("DEU")
 	assert_true(view.state.ai_enabled)
+
+
+func test_the_game_saves_itself_at_midnight() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	for i: int in 24:
+		view.state.tick()
+	assert_eq(SaveFile.peek(), {}, "no save before a country is picked")
+	view._on_country_picked("DEU")
+	for i: int in 24:
+		view.state.tick()
+	assert_eq(int(SaveFile.peek()["hour"]), 48)
+
+
+func test_the_start_screen_offers_continue_with_a_save() -> void:
+	assert_false(_view(Scenario.PATH_1939).get_node("Ui/StartScreen/Panel/Box/Continue").visible, "no save")
+	var first: MapView = _view(Scenario.PATH_1939)
+	first._on_country_picked("DEU")
+	for i: int in 72:
+		first.state.tick()
+	var view: MapView = _view(Scenario.PATH_1939)
+	var resume: Button = view.get_node("Ui/StartScreen/Panel/Box/Continue")
+	assert_true(resume.visible)
+	assert_eq(resume.text, "Continue: Germany, 4 Sep 1939")
+	var restarted := [false]
+	view.restart = func() -> void: restarted[0] = true
+	resume.pressed.emit()
+	assert_true(MapView.resume)
+	assert_true(restarted[0])
+
+
+func test_continue_picks_up_the_saved_game() -> void:
+	var first: MapView = _view(Scenario.PATH_1939)
+	first._on_country_picked("DEU")
+	for i: int in 48:
+		first.state.tick()
+	MapView.resume = true
+	var view: MapView = _view(Scenario.PATH_1939)
+	assert_false(MapView.resume, "used once")
+	assert_eq(view.state.hour, 48)
+	# The save itself, not first.state: Godot's JSON parser can round a float's last digit.
+	assert_eq(view.state.to_json(), SaveFile.read(view._provinces).to_json())
+	assert_false(view.get_node("Ui/StartScreen").visible)
+	assert_eq(view.get_node("Clock").speed, 0, "paused")
+	assert_true(view.get_node("Ui/ResourceBar").visible)

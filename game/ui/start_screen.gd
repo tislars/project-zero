@@ -1,14 +1,20 @@
 class_name StartScreen
 extends Control
-## The country choice at the start of a new game: one button per country, with its colour.
+## The country choice at the start of a new game: one button per country, with its colour. With a saved
+## game, a Continue button above it.
 
 signal picked(tag: String)
+signal continued
 
 const ROW_HEIGHT := 64.0
 
 
-## countries: countries.json entries, in order.
-func setup(countries: Array) -> void:
+## countries: countries.json entries, in order. saved: the Continue button's text, empty for none.
+func setup(countries: Array, saved: String = "") -> void:
+	var resume: Button = $Panel/Box/Continue
+	resume.visible = not saved.is_empty()
+	resume.text = "Continue: " + saved
+	resume.pressed.connect(func() -> void: continued.emit())
 	var list: GridContainer = $Panel/Box/List
 	for country: Dictionary in countries:
 		var button := Button.new()
