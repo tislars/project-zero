@@ -22,9 +22,9 @@ var _provinces: ProvinceIndex
 var _countries: Array[String] = []
 var _owner: Dictionary[int, String] = {}
 var _controller: Dictionary[int, String] = {}
-## While a tick runs, changes collect here and go out as one list at its end.
 ## Pairs of countries at war, keyed by _war_key.
 var _wars: Dictionary[String, bool] = {}
+## While a tick runs, changes collect here and go out as one list at its end.
 var _tick_events: Array[Dictionary] = []
 var _ticking := false
 
