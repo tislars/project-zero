@@ -525,7 +525,7 @@ def unit_records(units: dict) -> dict:
         for key in ("speed_km_day", "attack", "defence", "cost", "build_days"):
             if key not in unit:
                 raise ValueError(f"unit type {name} has no {key}")
-        for key in ("speed_km_day", "build_days"):
+        for key in ("speed_km_day", "attack", "defence", "build_days"):
             if unit[key] <= 0:
                 raise ValueError(f"unit type {name}: {key} must be positive")
         for resource in unit["cost"]:
