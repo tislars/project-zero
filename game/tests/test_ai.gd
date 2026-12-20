@@ -89,7 +89,7 @@ func test_divisions_under_attack_hold_their_ground() -> void:
 
 
 func test_the_ai_is_deterministic_and_survives_a_save() -> void:
-	var a: GameState = _state(4)
+	var a: GameState = _with_factory(_state(2))
 	SpawnUnitCommand.new("BEL", EAST).apply(a)
 	for i: int in 3:
 		a.tick()
@@ -98,6 +98,7 @@ func test_the_ai_is_deterministic_and_survives_a_save() -> void:
 	for i: int in 30:
 		a.tick()
 		b.tick()
+	assert_false(a.queue(WEST).is_empty(), "production is part of what's compared")
 	assert_eq(b.to_json(), a.to_json())
 
 
@@ -221,3 +222,48 @@ func test_a_division_on_its_way_does_not_guard_the_capital() -> void:
 	for i: int in 6:
 		state.tick()
 	assert_eq(state.units[1]["route"], [], "the only division standing in the capital stays")
+
+
+## West is a Dutch factory; the Netherlands has plenty in stock.
+func _with_factory(state: GameState, stock: Dictionary = {"manpower": 100.0, "steel": 100.0, "oil": 100.0}) -> GameState:
+	for id: int in state._provinces.ids():
+		state._provinces.get_province(id)["factory"] = id == WEST
+	state.stockpiles["NLD"] = stock.duplicate()
+	return state
+
+
+func _ordered(state: GameState) -> int:
+	return state.queue(WEST).size()
+
+
+func test_an_ai_country_at_war_builds_up_to_its_target() -> void:
+	var state: GameState = _with_factory(_state(1))
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	for i: int in 24:
+		state.tick()
+	# Two front provinces (North, South): target 1.5 × 2 + 1 = 4 divisions, one stands already.
+	assert_eq(_ordered(state), 3)
+	assert_eq(state.queue(WEST).filter(func(o: Dictionary) -> bool: return o["type"] == "armour").size(), 1, "about one in four is armour")
+
+
+func test_ai_production_keeps_a_reserve() -> void:
+	var state: GameState = _with_factory(_state(1), {"manpower": 25.0, "steel": 12.0, "oil": 0.0})
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	for i: int in 24:
+		state.tick()
+	assert_eq(_ordered(state), 1, "one infantry; the second would eat the reserve")
+	assert_gte(state.stockpile("NLD")["manpower"], Ai.RESERVE["manpower"])
+
+
+func test_no_building_in_peace_or_for_the_player() -> void:
+	var calm := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
+	calm.ai_enabled = true
+	_with_factory(calm)
+	for i: int in 24:
+		calm.tick()
+	assert_eq(_ordered(calm), 0, "at peace")
+	var mine: GameState = _with_factory(_state(1))
+	mine.player = "NLD"
+	for i: int in 24:
+		mine.tick()
+	assert_eq(_ordered(mine), 0, "the player's country")
