@@ -49,6 +49,7 @@ var _countries: Array = []
 ## Unit type -> its build button in the panel.
 var _build_buttons: Dictionary[String, Button] = {}
 @onready var _start_screen: StartScreen = $Ui/StartScreen
+@onready var _end_screen: EndScreen = $Ui/EndScreen
 @onready var _debug_country: OptionButton = $Ui/DebugPanel/Country
 
 
@@ -100,13 +101,15 @@ func _ready() -> void:
 	_start_screen.setup(_countries, _saved_text())
 	_start_screen.picked.connect(_on_country_picked)
 	_start_screen.continued.connect(_on_continue_pressed)
+	_end_screen.new_game.connect(_on_new_game_pressed)
 	_start_screen.visible = not scenario.is_empty() and state.player.is_empty()
 	if not state.player.is_empty():
 		_camera.focus(MapUnits.map_point(_provinces.get_province(_capitals[state.player])), 1.0)
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and state != null and not state.player.is_empty():
+	# Not while the end screen is up: the game is over and its save already removed.
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and state != null and not state.player.is_empty() and not _end_screen.visible:
 		SaveFile.write(state)
 
 
@@ -117,6 +120,29 @@ func _saved_text() -> String:
 		return ""
 	var date: String = Hud.format_date(int(saved["hour"]))
 	return "%s, %s" % [_country_name(saved["player"]), date.substr(0, date.find(","))]
+
+
+## The game is decided: pause, drop the autosave so Continue can't bring it back, and say how it ended.
+func _on_game_over(outcome: String) -> void:
+	_clock.speed = 0
+	SaveFile.remove()
+	var date: String = Hud.format_date(state.hour)
+	date = date.substr(0, date.find(","))
+	if outcome == "lost":
+		_end_screen.open("Defeat", "%s capitulated on %s." % [_country_name(state.player), date], false)
+		return
+	var beaten: Array[String] = []
+	for tag: String in _tags:
+		if tag != state.player and state.is_defeated(tag) and state.owner_of(state.capitals[tag]) == state.player:
+			beaten.append(_country_name(tag))
+	var names: String = beaten[0] if beaten.size() == 1 else ", ".join(beaten.slice(0, -1)) + " and " + beaten[-1]
+	_end_screen.open("Victory", "%s defeated %s by %s." % [_country_name(state.player), names, date], true)
+
+
+func _on_new_game_pressed() -> void:
+	SaveFile.remove()
+	resume = false
+	restart.call()
 
 
 func _on_continue_pressed() -> void:
@@ -161,6 +187,8 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"time_changed":
 				if event["hour"] % 24 == 0 and not state.player.is_empty():
 					SaveFile.write(state)
+			"game_over":
+				_on_game_over(event["outcome"])
 			"country_defeated":
 				_show_toast("%s capitulates" % _country_name(event["country"]), 3.0)
 	if lut_changed or _units.selected_unit != 0 or _inspected != 0 or _selected != 0:
