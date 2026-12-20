@@ -16,15 +16,16 @@ help: ## List targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
 
 image: ## Build the Docker toolchain image
-	docker build -t $(IMAGE) docker
+	docker build -t $(IMAGE) --build-context tools=tools docker
 
 check: image ## Open the Godot project headless and quit
 	$(GODOT) --quit
 
-map: ## Build provinces.png, provinces.json and out/preview.png (M1)
+map: image ## Build the map data from Natural Earth
+	$(RUN) python3 tools/build_map.py
 
 test: image ## Run pytest (tools/) and GUT headless (game/tests/)
-	$(RUN) sh -c 'pytest -q tools; status=$$?; [ $$status -eq 0 ] || [ $$status -eq 5 ]'
+	$(RUN) pytest -q -p no:cacheprovider tools
 	$(GODOT) --import
 	@mkdir -p out
 	@# GUT skips test scripts that fail to parse and still reports success, so fail on any script error.

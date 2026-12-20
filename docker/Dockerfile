@@ -9,7 +9,7 @@ ARG ANDROID_CMDLINE_TOOLS_SHA1=004febf4fc1c08a429c3a8bb9811ce5b48c69652
 # The JDK's postinst needs the man1 directory, which slim images strip.
 RUN mkdir -p /usr/share/man/man1 \
     && apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates wget unzip libfontconfig1 python3-pytest openjdk-17-jdk-headless \
+    && apt-get install -y --no-install-recommends ca-certificates wget unzip libfontconfig1 python3-venv openjdk-17-jdk-headless \
         xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libx11-6 libxcursor1 libxinerama1 libxext6 libxrandr2 libxrender1 libxi6 libxkbcommon0 \
     && rm -rf /var/lib/apt/lists/*
 
@@ -40,6 +40,10 @@ RUN wget -q "https://dl.google.com/android/repository/commandlinetools-linux-${A
     && rm /tmp/clt.zip \
     && yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null \
     && "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.1.0" "platforms;android-36" > /dev/null
+
+COPY --from=tools requirements.txt /tmp/requirements.txt
+RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -q -r /tmp/requirements.txt
+ENV PATH=/opt/venv/bin:$PATH
 
 RUN mkdir -p "$XDG_CONFIG_HOME/godot" "$XDG_CACHE_HOME" && chmod -R a+rwX /opt/godot && chmod -R a+rX "$ANDROID_HOME"
 
