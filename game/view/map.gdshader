@@ -42,7 +42,9 @@ float paper(vec2 map_pixel, float map_pixels_per_screen_pixel) {
 	float grain = 0.0;
 	for (int i = 0; i < 3; i++) {
 		float visible = clamp(PAPER_OCTAVES[i].x / map_pixels_per_screen_pixel - 1.0, 0.0, 1.0);
-		grain += (value_noise(map_pixel / PAPER_OCTAVES[i].x) - 0.5) * PAPER_OCTAVES[i].y * visible;
+		if (visible > 0.0) {
+			grain += (value_noise(map_pixel / PAPER_OCTAVES[i].x) - 0.5) * PAPER_OCTAVES[i].y * visible;
+		}
 	}
 	return grain;
 }
