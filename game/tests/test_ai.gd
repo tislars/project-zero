@@ -89,7 +89,7 @@ func test_divisions_under_attack_hold_their_ground() -> void:
 
 
 func test_the_ai_is_deterministic_and_survives_a_save() -> void:
-	var a: GameState = _with_factory(_state(4))
+	var a: GameState = _with_factory(_state(2))
 	SpawnUnitCommand.new("BEL", EAST).apply(a)
 	for i: int in 3:
 		a.tick()
@@ -98,6 +98,7 @@ func test_the_ai_is_deterministic_and_survives_a_save() -> void:
 	for i: int in 30:
 		a.tick()
 		b.tick()
+	assert_false(a.queue(WEST).is_empty(), "production is part of what's compared")
 	assert_eq(b.to_json(), a.to_json())
 
 
