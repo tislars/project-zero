@@ -16,6 +16,7 @@ from shapely.geometry import box
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
 REGIONS_FILE = ROOT / "data" / "regions.yaml"
+OVERRIDES_FILE = ROOT / "data" / "overrides.yaml"
 ADMIN1_FILE = "ne_10m_admin_1_states_provinces.zip"
 ADMIN1_URL = f"https://naciscdn.org/naturalearth/10m/cultural/{ADMIN1_FILE}"
 # Natural Earth 5.1.1. A new release can change provinces and their IDs, so bump this on purpose only.
@@ -25,6 +26,7 @@ PROVINCES_PNG = ROOT / "game" / "data" / "provinces.png"
 DEFAULT_WIDTH = 4096
 MIN_PIXELS = 50
 EXTENT_MARGIN = 0.01
+NEIGHBOUR_BUFFER_M = 1000  # bridges narrow rivers and slivers between admin-1 polygons
 
 log = logging.getLogger("build_map")
 
@@ -79,6 +81,8 @@ def count_by_country(gdf: gpd.GeoDataFrame) -> dict:
 
 def assign_ids(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     """IDs 1..N in adm1_code order, so they only change when the source data does."""
+    if not gdf["adm1_code"].is_unique:
+        raise ValueError("adm1_code must be unique to give stable IDs")
     ordered = gdf.sort_values("adm1_code").reset_index(drop=True)
     return ordered.assign(id=np.arange(1, len(ordered) + 1, dtype=np.uint16))
 
@@ -128,6 +132,29 @@ def validate_raster(ids: np.ndarray, expected: list, min_pixels: int) -> None:
             log.warning("province %d has %d pixels", province, count)
 
 
+def compute_neighbours(gdf: gpd.GeoDataFrame, buffer: float) -> dict:
+    """Provinces within `buffer` map units of each other are neighbours."""
+    ids = gdf["id"].astype(int).tolist()
+    neighbours = {province: set() for province in ids}
+    left, right = gdf.sindex.query(gdf.geometry.buffer(buffer), predicate="intersects")
+    for a, b in zip(left, right):
+        if a != b:
+            neighbours[ids[a]].add(ids[b])
+            neighbours[ids[b]].add(ids[a])
+    return {province: sorted(others) for province, others in neighbours.items()}
+
+
+def add_links(neighbours: dict, gdf: gpd.GeoDataFrame, links: list) -> None:
+    id_by_code = dict(zip(gdf["adm1_code"], gdf["id"].astype(int)))
+    for a, b in links:
+        for code in (a, b):
+            if code not in id_by_code:
+                raise ValueError(f"unknown adm1_code in overrides: {code}")
+        first, second = id_by_code[a], id_by_code[b]
+        neighbours[first] = sorted(set(neighbours[first]) | {second})
+        neighbours[second] = sorted(set(neighbours[second]) | {first})
+
+
 def write_png(rgb: np.ndarray, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(rgb, mode="RGB").save(path, optimize=True)
@@ -145,6 +172,11 @@ def main() -> None:
     for country, count in count_by_country(provinces).items():
         log.info("%s %d", country, count)
     log.info("total %d", len(provinces))
+
+    neighbours = compute_neighbours(provinces, NEIGHBOUR_BUFFER_M)
+    add_links(neighbours, provinces, yaml.safe_load(OVERRIDES_FILE.read_text())["links"])
+    isolated = provinces.loc[provinces["id"].isin([p for p, n in neighbours.items() if not n]), "name"]
+    log.info("neighbour links %d, isolated %d: %s", sum(map(len, neighbours.values())) // 2, len(isolated), ", ".join(isolated))
 
     ids = rasterise(provinces, raster_extent(provinces, regions["bounds"]), args.width)
     validate_raster(ids, provinces["id"].tolist(), MIN_PIXELS)

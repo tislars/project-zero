@@ -1,0 +1,6 @@
+# Manual fixes on top of Natural Earth admin-1. Provinces are named by adm1_code.
+
+# Extra neighbour links across water, both ways.
+links:
+  - [GBR-3409, FRA-5334]  # Kent - Pas-de-Calais (Channel)
+  - [DNK-3420, DNK-3417]  # Sjælland - Syddanmark (Great Belt)

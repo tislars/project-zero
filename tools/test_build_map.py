@@ -135,8 +135,9 @@ def test_raster_extent_is_clipped_to_bounds():
     clipped_west, _, clipped_east, _ = build_map.project(
         gpd.GeoDataFrame(geometry=[box(-11, 42, 17, 61)], crs=WGS84)
     ).total_bounds
-    assert west == pytest.approx(clipped_west, rel=0.05)
-    assert east == pytest.approx(clipped_east, rel=0.05)
+    margin = build_map.EXTENT_MARGIN * (clipped_east - clipped_west) * 1.5
+    assert west == pytest.approx(clipped_west, abs=margin)
+    assert east == pytest.approx(clipped_east, abs=margin)
 
 
 def test_validate_fails_on_missing_province():
@@ -165,3 +166,46 @@ def test_write_png_is_lossless_rgb(tmp_path):
         assert image.mode == "RGB"
         decoded = np.asarray(image).astype(np.uint32)
     assert (decoded[..., 0] + decoded[..., 1] * 256).tolist() == ids.tolist()
+
+
+def test_assign_ids_rejects_duplicate_codes():
+    gdf = gpd.GeoDataFrame({"adm1_code": ["X-1", "X-1"]}, geometry=[box(0, 0, 1, 1), box(1, 0, 2, 1)])
+    with pytest.raises(ValueError, match="adm1_code"):
+        build_map.assign_ids(gdf)
+
+
+def neighbour_squares():
+    # A and B share an edge; C is 0.5 m from B (a sliver); D is far away.
+    gdf = gpd.GeoDataFrame(
+        {"adm1_code": ["A", "B", "C", "D"]},
+        geometry=[box(0, 0, 10, 10), box(10, 0, 20, 10), box(20.5, 0, 30, 10), box(100, 0, 110, 10)],
+        crs=build_map.MAP_CRS,
+    )
+    return build_map.assign_ids(gdf)
+
+
+def test_neighbours_touch_and_bridge_slivers():
+    neighbours = build_map.compute_neighbours(neighbour_squares(), buffer=1)
+    assert neighbours == {1: [2], 2: [1, 3], 3: [2], 4: []}
+
+
+def test_neighbours_are_symmetric_without_self():
+    neighbours = build_map.compute_neighbours(neighbour_squares(), buffer=1)
+    for province, others in neighbours.items():
+        assert province not in others
+        for other in others:
+            assert province in neighbours[other]
+
+
+def test_add_links_connects_both_ways():
+    gdf = neighbour_squares()
+    neighbours = build_map.compute_neighbours(gdf, buffer=1)
+    build_map.add_links(neighbours, gdf, [["A", "D"]])
+    assert neighbours[1] == [2, 4]
+    assert neighbours[4] == [1]
+
+
+def test_add_links_rejects_unknown_code():
+    gdf = neighbour_squares()
+    with pytest.raises(ValueError, match="NOPE"):
+        build_map.add_links(build_map.compute_neighbours(gdf, buffer=1), gdf, [["A", "NOPE"]])
