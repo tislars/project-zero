@@ -11,12 +11,19 @@ const LIFT := 30.0
 const INK := Color(0.09, 0.07, 0.05)
 const PAPER := Color(0.95, 0.92, 0.84)
 const SHADOW := Color(0, 0, 0, 0.35)
+const HIGHLIGHT := Color(1.0, 0.85, 0.2)
+const DASH := 10.0
 const BADGE_FONT_SIZE := 15
 
 var state: GameState
 var clock: GameClock
 var camera: MapCamera
 var labels: MapLabels
+## The unit given orders; it lights up and shows its route.
+var selected_unit: int = 0:
+	set(value):
+		selected_unit = value
+		queue_redraw()
 var ui_scale: float = maxf(1.0, DisplayServer.screen_get_dpi() / 160.0)
 var _provinces: ProvinceIndex
 var _colours: Dictionary[String, Color] = {}
@@ -90,11 +97,30 @@ func unit_point(unit: int, tick_fraction: float) -> Vector2:
 	var at: Vector2 = _points[data["province"]]
 	return at if data["route"].is_empty() else at.lerp(_points[data["route"][0]], state.leg_fraction(unit, tick_fraction))
 
+## The route still ahead of a unit, in map pixels, starting where its counter is.
+func route_points(unit: int, tick_fraction: float) -> PackedVector2Array:
+	var points := PackedVector2Array([unit_point(unit, tick_fraction)])
+	for province: int in state.units[unit]["route"]:
+		points.append(_points[province])
+	return points
+
+
+## The first unit of the topmost counter under a screen point; 0 if none.
+func counter_at(screen_point: Vector2) -> int:
+	var counters: Array[Dictionary] = layout(camera.position, camera.zoom.x, size, clock.tick_fraction())
+	for i: int in range(counters.size() - 1, -1, -1):
+		if (counters[i]["rect"] as Rect2).grow(6.0 * ui_scale).has_point(screen_point):
+			return counters[i]["units"][0]
+	return 0
+
 
 func _draw() -> void:
 	if state == null:
 		return
-	var counters: Array[Dictionary] = layout(camera.position, camera.zoom.x, size, clock.tick_fraction())
+	var fraction: float = clock.tick_fraction()
+	if state.units.has(selected_unit):
+		_draw_route(selected_unit, fraction)
+	var counters: Array[Dictionary] = layout(camera.position, camera.zoom.x, size, fraction)
 	var rects: Array[Rect2] = []
 	for counter: Dictionary in counters:
 		rects.append(counter["rect"])
@@ -102,9 +128,23 @@ func _draw() -> void:
 	labels.blocked = rects
 
 
+func _draw_route(unit: int, fraction: float) -> void:
+	var points: PackedVector2Array = route_points(unit, fraction)
+	var colour: Color = _colours.get(state.units[unit]["owner"], Color.GRAY)
+	for i: int in points.size():
+		points[i] = (points[i] - camera.position) * camera.zoom.x + size / 2.0
+	for i: int in points.size() - 1:
+		draw_dashed_line(points[i], points[i + 1], INK, 5.0 * ui_scale, DASH * ui_scale, true, true)
+		draw_dashed_line(points[i], points[i + 1], colour, 3.0 * ui_scale, DASH * ui_scale, true, true)
+	draw_circle(points[points.size() - 1], 6.0 * ui_scale, INK)
+	draw_circle(points[points.size() - 1], 4.0 * ui_scale, colour)
+
+
 func _draw_counter(counter: Dictionary) -> void:
 	var rect: Rect2 = counter["rect"]
 	var line: float = 2.0 * ui_scale
+	if counter["units"].has(selected_unit):
+		draw_rect(rect.grow(line * 4.0), HIGHLIGHT)
 	draw_rect(Rect2(rect.position + Vector2(line, line) * 1.5, rect.size).grow(line * 2.0), SHADOW)
 	draw_rect(rect.grow(line * 2.0), INK)
 	draw_rect(rect.grow(line), PAPER)  # keeps a counter visible on its own country's colour

@@ -70,6 +70,23 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 [node name="ProvinceName" type="Label" parent="Ui/ProvincePanel"]
 theme_override_font_sizes/font_size = 28
 
+[node name="Toast" type="Label" parent="Ui"]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -120.0
+offset_top = 120.0
+offset_right = 120.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 32
+text = "No route"
+horizontal_alignment = 1
+
 [node name="DebugPanel" type="HBoxContainer" parent="Ui"]
 visible = false
 anchors_preset = 2
