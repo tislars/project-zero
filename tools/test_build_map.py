@@ -493,3 +493,9 @@ def test_owners_1939_by_province_code_win_and_follow_split_pieces():
     gdf = named_squares().assign(adm0_a3=["POL", "POL", "RUS"], adm1_code=["POL-1-2", "POL-2", "RUS-9"])
     owners = {"POL-1": "DEU", "RUS-9": "DEU", "RUS": "SOV"}
     assert build_map.owners_1939(gdf, owners).tolist() == ["DEU", "POL", "DEU"]
+
+
+def test_owners_1939_rejects_codes_that_match_nothing():
+    gdf = named_squares().assign(adm0_a3=["POL", "POL", "RUS"], adm1_code=["POL-1-2", "POL-2", "RUS-9"])
+    with pytest.raises(ValueError, match="POL-7"):
+        build_map.owners_1939(gdf, {"POL-7": "DEU"})

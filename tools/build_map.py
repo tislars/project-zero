@@ -414,6 +414,9 @@ def owners_1939(gdf: gpd.GeoDataFrame, owners: dict):
     """The 1939 owner per province: today's country unless overrides.yaml maps its adm1_code or country to another.
 
     Split pieces (`<adm1_code>-<n>`) follow their original code."""
+    known = set(gdf["adm0_a3"]) | {_base_code(code) for code in gdf["adm1_code"]}
+    if unknown := set(owners) - known:
+        raise ValueError(f"owners_1939 codes match no province or country: {sorted(unknown)}")
     return pd.Series(
         [owners.get(_base_code(code)) or owners.get(country, country) for code, country in zip(gdf["adm1_code"], gdf["adm0_a3"])],
         index=gdf.index,
