@@ -9,6 +9,7 @@ from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
+import pyproj
 import pandas as pd
 import yaml
 from PIL import Image
@@ -31,6 +32,7 @@ CITIES_FILE = "ne_10m_populated_places.zip"
 CITIES_URL = f"https://naciscdn.org/naturalearth/10m/cultural/{CITIES_FILE}"
 CITIES_SHA256 = "cd149186f03d2603e0410da399b980a4357d0ac32d3a2305a49ed3dffcc41d7b"
 MAP_CRS = "ESRI:54003"  # Miller cylindrical, ADR-008
+KM_CRS = "EPSG:3035"  # ETRS89 Lambert Azimuthal Equal-Area: distances within a few percent across Europe (ADR-015)
 AREA_CRS = "ESRI:54009"  # Mollweide, equal-area: province sizes are balanced in this CRS (#33)
 MERGE_BELOW = 0.5  # a province under this share of the target area merges into a neighbour
 SPLIT_ABOVE = 1.5  # a province over this share of the target area is split
@@ -439,6 +441,7 @@ def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, wid
             "terrain": None,
             "city": _city_record(cities.get(int(row.id)), to_pixel),
             "centroid": [int(col), int(line)],
+            "position_km": position_km(cities[int(row.id)]["point"] if int(row.id) in cities else point),
             "neighbours": neighbours[int(row.id)],
         })
     return records
@@ -493,6 +496,18 @@ def country_records(countries: dict, capital_ids: dict) -> list:
         {"tag": tag, "name": c["name"], "colour": c["colour"], "capital": capital_ids[tag]}
         for tag, c in sorted(countries.items())
     ]
+
+
+_TO_KM = None
+
+
+def position_km(point) -> list:
+    """A MAP_CRS point as [x, y] km in KM_CRS, rounded to 0.1 km."""
+    global _TO_KM
+    if _TO_KM is None:
+        _TO_KM = pyproj.Transformer.from_crs(MAP_CRS, KM_CRS, always_xy=True)
+    x, y = _TO_KM.transform(point.x, point.y)
+    return [round(x / 1000, 1), round(y / 1000, 1)]
 
 
 def _city_record(city: dict | None, to_pixel) -> dict | None:
