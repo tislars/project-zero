@@ -133,3 +133,22 @@ func test_a_city_under_a_counter_keeps_its_name_beside_it() -> void:
 	assert_eq(paris.size(), 1)
 	assert_gt(paris[0]["rect"].position.x, counter.end.x)
 	assert_false(paris[0]["rect"].intersects(counter))
+
+
+func test_an_attacking_counter_stands_at_the_front_line() -> void:
+	var state: GameState = _state()
+	var units: MapUnits = _units(state)
+	state.set_owner(3, "BEL")
+	state.set_controller(3, "BEL")
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	SpawnUnitCommand.new("NLD", 1).apply(state)
+	SpawnUnitCommand.new("BEL", 3).apply(state)
+	MoveUnitCommand.new(1, 3).apply(state)
+	state.units[1]["progress_km"] = 100.4
+	state.tick()
+	assert_true(state.in_battle(1))
+	var attacker: Dictionary = units.layout(_point(1), 1.0, Vector2(800, 600), 0.5).filter(func(c: Dictionary) -> bool: return c["owner"] == "NLD")[0]
+	var gap: float = MapUnits.COUNTER_SIZE.length() * MapUnits.FRONT_GAP
+	assert_almost_eq(attacker["map"].distance_to(_point(3)), gap, 0.01, "just short of the defenders")
+	assert_almost_eq((attacker["map"] - _point(3)).angle(), (_point(1) - _point(3)).angle(), 0.001, "on the side it came from")
+	assert_eq(state.battle_provinces(), [3] as Array[int])

@@ -252,6 +252,13 @@ func unit_leg(unit: int, extra_hours: float = 0.0) -> Dictionary:
 	return {"from": data["province"], "to": data["route"][0], "fraction": leg_fraction(unit, extra_hours)}
 
 
+## Provinces under attack, in ID order.
+func battle_provinces() -> Array[int]:
+	var result: Array[int] = _battles.keys()
+	result.sort()
+	return result
+
+
 func battle_at(province: int) -> bool:
 	return _battles.has(province)
 
@@ -294,7 +301,7 @@ func _march() -> void:
 			data["back_from"] = 0
 		while not data["route"].is_empty() and data["progress_km"] >= _leg_km(data["province"], data["route"][0]):
 			var next: int = data["route"][0]
-			if _enemies_in(data["owner"], next):
+			if enemies_in(data["owner"], next):
 				data["progress_km"] = _leg_km(data["province"], next)  # stops at the border and attacks
 				break
 			data["progress_km"] -= _leg_km(data["province"], next)
@@ -311,7 +318,8 @@ func _march() -> void:
 			_report({"type": "unit_arrived", "unit": id})
 
 
-func _enemies_in(country: String, province: int) -> bool:
+## Whether a country at war with this one has units in the province.
+func enemies_in(country: String, province: int) -> bool:
 	for data: Dictionary in units.values():
 		if data["province"] == province and at_war(country, data["owner"]):
 			return true
@@ -328,7 +336,7 @@ func _attackers() -> Dictionary:
 		if data["route"].is_empty() or data["progress_km"] <= 0.0:
 			continue
 		var target: int = data["route"][0]
-		if data["progress_km"] >= _leg_km(data["province"], target) and _enemies_in(data["owner"], target):
+		if data["progress_km"] >= _leg_km(data["province"], target) and enemies_in(data["owner"], target):
 			if not result.has(target):
 				result[target] = []
 			result[target].append(id)

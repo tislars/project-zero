@@ -3,7 +3,9 @@ extends Control
 ## Unit counters, drawn in screen space like the labels: a box in the owner's colour with the NATO
 ## infantry cross and a paper ring, standing on the province's city (or label point). Units standing in the same province
 ## share one counter with a number. A marching unit slides along its leg, interpolated between ticks.
-## Labels give way to standing counters.
+## Labels give way to standing counters. A strength bar sits under each counter; units attacking a
+## province stand at the front line part way along their leg, and crossed swords mark the province.
+## A destroyed unit's counter fades out.
 
 const COUNTER_SIZE := Vector2(34, 24)
 const INK := Color(0.09, 0.07, 0.05)
@@ -12,6 +14,11 @@ const SHADOW := Color(0, 0, 0, 0.35)
 const HIGHLIGHT := Color(1.0, 0.85, 0.2)
 const DASH := 10.0
 const BADGE_FONT_SIZE := 15
+## How far from the attacked province's point an attacking counter stands, in counter diagonals.
+const FRONT_GAP := 1.3
+const FADE_SECONDS := 0.8
+const BAR_LOW := Color(0.8, 0.15, 0.1)
+const BAR_HIGH := Color(0.25, 0.7, 0.2)
 
 var state: GameState
 var clock: GameClock
@@ -28,6 +35,10 @@ var _colours: Dictionary[String, Color] = {}
 var _points: Dictionary[int, Vector2] = {}
 var _last_view := Vector3.INF
 var _dirty := true
+## Where each drawn unit last stood and who owned it, so a destroyed unit can fade out where it was.
+var _last_seen: Dictionary[int, Dictionary] = {}
+## Destroyed units still fading: unit ID -> {map, owner, left (seconds)}.
+var _fading: Dictionary[int, Dictionary] = {}
 
 
 func setup(provinces: ProvinceIndex, colours: Dictionary[String, Color]) -> void:
@@ -35,7 +46,14 @@ func setup(provinces: ProvinceIndex, colours: Dictionary[String, Color]) -> void
 	_colours = colours
 	for id: int in provinces.ids():
 		_points[id] = map_point(provinces.get_province(id))
-	state.events.connect(func(_list: Array[Dictionary]) -> void: _dirty = true)
+	state.events.connect(_on_events)
+
+
+func _on_events(list: Array[Dictionary]) -> void:
+	_dirty = true
+	for event: Dictionary in list:
+		if event["type"] == "unit_destroyed" and _last_seen.has(event["unit"]):
+			_fading[event["unit"]] = _last_seen[event["unit"]].merged({"left": FADE_SECONDS})
 
 
 ## Where a province's units stand on the map, in map pixels: its city, else its label point (as position_km).
@@ -45,10 +63,14 @@ static func map_point(province: Dictionary) -> Vector2:
 	return Vector2(at[0], at[1]) + Vector2(0.5, 0.5)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	for id: int in _fading.keys():
+		_fading[id]["left"] -= delta
+		if _fading[id]["left"] <= 0.0:
+			_fading.erase(id)
 	var view := Vector3(camera.position.x, camera.position.y, camera.zoom.x)
 	var marching: bool = clock.speed > 0 and state.units.values().any(func(u: Dictionary) -> bool: return not u["route"].is_empty() or u["progress_km"] < 0.0)
-	if view != _last_view or marching or _dirty:
+	if view != _last_view or marching or _dirty or not _fading.is_empty():
 		_last_view = view
 		_dirty = false
 		queue_redraw()
@@ -63,9 +85,15 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 	var counters: Array[Dictionary] = []
 	var ids: Array = state.units.keys()
 	ids.sort()
+	var gap: float = size.length() * FRONT_GAP / cam_zoom
 	for id: int in ids:
 		var unit: Dictionary = state.units[id]
 		var at: Vector2 = unit_point(id, tick_fraction)
+		if unit["progress_km"] > 0.0:
+			# Attackers stop at the front, just short of the defenders' counter, whatever the zoom.
+			var target: Vector2 = _points[unit["route"][0]]
+			if at.distance_to(target) < gap and state.enemies_in(unit["owner"], unit["route"][0]):
+				at = target + (_points[unit["province"]] - target).normalized() * gap
 		var anchor: Vector2 = (at - center) * cam_zoom + view_size / 2.0
 		if not screen.has_point(anchor):
 			continue
@@ -118,13 +146,34 @@ func _draw() -> void:
 	if state.units.has(selected_unit):
 		_draw_route(selected_unit, fraction)
 	var counters: Array[Dictionary] = layout(camera.position, camera.zoom.x, size, fraction)
+	for id: int in _fading:
+		var anchor: Vector2 = (_fading[id]["map"] - camera.position) * camera.zoom.x + size / 2.0
+		var rect := Rect2(anchor - COUNTER_SIZE * ui_scale / 2.0, COUNTER_SIZE * ui_scale)
+		_draw_counter({"units": [], "owner": _fading[id]["owner"], "rect": rect}, _fading[id]["left"] / FADE_SECONDS)
+	_last_seen.clear()
 	var rects: Array[Rect2] = []
 	for counter: Dictionary in counters:
+		for id: int in counter["units"]:
+			_last_seen[id] = {"map": counter["map"], "owner": counter["owner"]}
 		# Only standing counters push labels aside, so names don't pop in and out as a unit walks by.
 		if not counter["marching"]:
 			rects.append(counter["rect"])
 		_draw_counter(counter)
+	for province: int in state.battle_provinces():
+		_draw_swords((_points[province] - camera.position) * camera.zoom.x + size / 2.0 - Vector2(0, COUNTER_SIZE.y * 1.3 * ui_scale))
 	labels.blocked = rects
+
+
+func _draw_swords(at: Vector2) -> void:
+	var r: float = 13.0 * ui_scale
+	draw_circle(at, r + 2.0 * ui_scale, INK)
+	draw_circle(at, r + 0.5 * ui_scale, PAPER)
+	for side: float in [-1.0, 1.0]:
+		var tip := at + Vector2(side * -0.65, -0.65) * r
+		var hilt := at + Vector2(side * 0.6, 0.6) * r
+		draw_line(tip, hilt, INK, 2.5 * ui_scale, true)
+		var guard: Vector2 = at.lerp(hilt, 0.55)
+		draw_line(guard + Vector2(side * 0.25, -0.25) * r, guard - Vector2(side * 0.25, -0.25) * r, INK, 2.0 * ui_scale, true)
 
 
 func _draw_route(unit: int, fraction: float) -> void:
@@ -139,18 +188,25 @@ func _draw_route(unit: int, fraction: float) -> void:
 	draw_circle(points[points.size() - 1], 4.0 * ui_scale, colour)
 
 
-func _draw_counter(counter: Dictionary) -> void:
+func _draw_counter(counter: Dictionary, alpha: float = 1.0) -> void:
 	var rect: Rect2 = counter["rect"]
 	var line: float = 2.0 * ui_scale
+	var ink := Color(INK, alpha)
 	if counter["units"].has(selected_unit):
 		draw_rect(rect.grow(line * 4.0), HIGHLIGHT)
-	draw_rect(Rect2(rect.position + Vector2(line, line) * 1.5, rect.size).grow(line * 2.0), SHADOW)
-	draw_rect(rect.grow(line * 2.0), INK)
-	draw_rect(rect.grow(line), PAPER)  # keeps a counter visible on its own country's colour
-	draw_rect(rect, _colours.get(counter["owner"], Color.GRAY))
-	draw_rect(rect, INK, false, line * 0.6)
-	draw_line(rect.position, rect.end, INK, line * 0.75, true)
-	draw_line(Vector2(rect.position.x, rect.end.y), Vector2(rect.end.x, rect.position.y), INK, line * 0.75, true)
+	draw_rect(Rect2(rect.position + Vector2(line, line) * 1.5, rect.size).grow(line * 2.0), Color(SHADOW, SHADOW.a * alpha))
+	draw_rect(rect.grow(line * 2.0), ink)
+	draw_rect(rect.grow(line), Color(PAPER, alpha))  # keeps a counter visible on its own country's colour
+	draw_rect(rect, Color(_colours.get(counter["owner"], Color.GRAY), alpha))
+	draw_rect(rect, ink, false, line * 0.6)
+	draw_line(rect.position, rect.end, ink, line * 0.75, true)
+	draw_line(Vector2(rect.position.x, rect.end.y), Vector2(rect.end.x, rect.position.y), ink, line * 0.75, true)
+	if counter["units"].is_empty():
+		return
+	var strength: float = counter["units"].reduce(func(sum: float, id: int) -> float: return sum + state.units[id]["strength"], 0.0) / counter["units"].size() / 100.0
+	var bar := Rect2(rect.position.x - line, rect.end.y + line * 2.0, rect.size.x + line * 2.0, line * 2.5)
+	draw_rect(bar.grow(line * 0.5), INK)
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * strength, bar.size.y)), BAR_LOW.lerp(BAR_HIGH, strength))
 	var count: int = counter["units"].size()
 	if count > 1:
 		var font: Font = get_theme_default_font()

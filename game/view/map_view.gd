@@ -113,6 +113,8 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"controller_changed":
 				province_lut.set_pixel(event["province"], CONTROLLER_ROW, _texel(state.controller_of(event["province"])))
 				lut_changed = true
+			"country_defeated":
+				_show_toast("%s capitulates" % _country_name(event["country"]), 3.0)
 	if lut_changed or _units.selected_unit != 0 or _inspected != 0:
 		if lut_changed:
 			_lut_texture.update(province_lut)
@@ -192,10 +194,17 @@ func _on_declare_war_pressed() -> void:
 	_show_selected()
 
 
-func _show_toast(text: String) -> void:
+func _show_toast(text: String, seconds: float = 1.5) -> void:
 	_toast.text = text
 	_toast.visible = true
-	get_tree().create_timer(1.5).timeout.connect(func() -> void: _toast.visible = false)
+	get_tree().create_timer(seconds).timeout.connect(func() -> void: _toast.visible = _toast.visible and _toast.text != text)
+
+
+func _country_name(tag: String) -> String:
+	for country: Dictionary in _countries:
+		if country["tag"] == tag:
+			return country["name"]
+	return tag
 
 
 func _show_selected() -> void:
@@ -225,7 +234,10 @@ func _show_selected() -> void:
 
 func _unit_text(unit: int) -> String:
 	var data: Dictionary = state.units[unit]
-	var text := "Infantry division (%s)\n" % data["owner"]
+	var text := "%s division (%s), %d%% strength\n" % [data["type"].capitalize(), data["owner"], ceili(data["strength"])]
+	if state.in_battle(unit):
+		var front: int = data["route"][0] if data["progress_km"] > 0.0 and not data["route"].is_empty() else data["province"]
+		return text + "in battle at %s" % _provinces.get_province(front)["name"]
 	if data["route"].is_empty():
 		return text + "in %s" % _provinces.get_province(data["province"])["name"]
 	var hours: int = state.eta_hours(unit)
