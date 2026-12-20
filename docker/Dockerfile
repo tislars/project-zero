@@ -8,6 +8,7 @@ ARG ANDROID_CMDLINE_TOOLS=17093898
 RUN mkdir -p /usr/share/man/man1 \
     && apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates wget unzip libfontconfig1 python3-pytest openjdk-17-jdk-headless \
+        xvfb xauth libgl1 libgl1-mesa-dri libglx-mesa0 libegl1 libx11-6 libxcursor1 libxinerama1 libxext6 libxrandr2 libxrender1 libxi6 \
     && rm -rf /var/lib/apt/lists/*
 
 ENV XDG_DATA_HOME=/opt/godot/data \
