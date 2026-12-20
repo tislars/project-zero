@@ -1,12 +1,17 @@
 """Build the province map data from Natural Earth admin-1."""
 
+import argparse
 import hashlib
 import logging
 import urllib.request
 from pathlib import Path
 
 import geopandas as gpd
+import numpy as np
 import yaml
+from PIL import Image
+from rasterio import features, transform
+from shapely.geometry import box
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
@@ -16,6 +21,10 @@ ADMIN1_URL = f"https://naciscdn.org/naturalearth/10m/cultural/{ADMIN1_FILE}"
 # Natural Earth 5.1.1. A new release can change provinces and their IDs, so bump this on purpose only.
 ADMIN1_SHA256 = "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05"
 MAP_CRS = "ESRI:54003"  # Miller cylindrical, ADR-008
+PROVINCES_PNG = ROOT / "game" / "data" / "provinces.png"
+DEFAULT_WIDTH = 4096
+MIN_PIXELS = 50
+EXTENT_MARGIN = 0.01
 
 log = logging.getLogger("build_map")
 
@@ -68,14 +77,79 @@ def count_by_country(gdf: gpd.GeoDataFrame) -> dict:
     return dict(sorted(gdf["iso_a2"].value_counts().items()))
 
 
+def assign_ids(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """IDs 1..N in adm1_code order, so they only change when the source data does."""
+    ordered = gdf.sort_values("adm1_code").reset_index(drop=True)
+    return ordered.assign(id=np.arange(1, len(ordered) + 1, dtype=np.uint16))
+
+
+def raster_extent(gdf: gpd.GeoDataFrame, bounds: tuple) -> tuple:
+    """The provinces' extent, clipped to the region bounds, plus a small margin."""
+    bw, bs, be, bn = gpd.GeoSeries([box(*bounds)], crs="EPSG:4326").to_crs(gdf.crs).total_bounds
+    w, s, e, n = gdf.total_bounds
+    w, s, e, n = max(w, bw), max(s, bs), min(e, be), min(n, bn)
+    pad = EXTENT_MARGIN * max(e - w, n - s)
+    return (w - pad, s - pad, e + pad, n + pad)
+
+
+def rasterise(gdf: gpd.GeoDataFrame, extent: tuple, width: int) -> np.ndarray:
+    west, south, east, north = extent
+    height = round(width * (north - south) / (east - west))
+    return features.rasterize(
+        zip(gdf.geometry, gdf["id"].astype(int)),
+        out_shape=(height, width),
+        transform=transform.from_bounds(west, south, east, north, width, height),
+        fill=0,
+        all_touched=False,
+        dtype="uint16",
+    )
+
+
+def encode_ids(ids: np.ndarray) -> np.ndarray:
+    """ID = R + G*256, B = 0 (CLAUDE.md)."""
+    rgb = np.zeros((*ids.shape, 3), dtype=np.uint8)
+    rgb[..., 0] = ids & 0xFF
+    rgb[..., 1] = ids >> 8
+    return rgb
+
+
+def validate_raster(ids: np.ndarray, expected: list, min_pixels: int) -> None:
+    values, counts = np.unique(ids, return_counts=True)
+    pixels = dict(zip(values.tolist(), counts.tolist()))
+    pixels.pop(0, None)
+    missing = sorted(set(expected) - pixels.keys())
+    if missing:
+        raise ValueError(f"provinces missing from the raster: {missing}")
+    unknown = sorted(pixels.keys() - set(expected))
+    if unknown:
+        raise ValueError(f"unknown IDs in the raster: {unknown}")
+    for province, count in sorted(pixels.items()):
+        if count < min_pixels:
+            log.warning("province %d has %d pixels", province, count)
+
+
+def write_png(rgb: np.ndarray, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(rgb, mode="RGB").save(path, optimize=True)
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--width", type=int, default=DEFAULT_WIDTH, help="raster width in pixels")
+    args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+
     regions = load_regions(REGIONS_FILE)
     admin1 = gpd.read_file(f"zip://{ensure_admin1(RAW_DIR)}")
-    provinces = project(filter_provinces(admin1, regions["countries"], regions["bounds"]))
+    provinces = assign_ids(project(filter_provinces(admin1, regions["countries"], regions["bounds"])))
     for country, count in count_by_country(provinces).items():
         log.info("%s %d", country, count)
     log.info("total %d", len(provinces))
+
+    ids = rasterise(provinces, raster_extent(provinces, regions["bounds"]), args.width)
+    validate_raster(ids, provinces["id"].tolist(), MIN_PIXELS)
+    write_png(encode_ids(ids), PROVINCES_PNG)
+    log.info("wrote %s (%dx%d)", PROVINCES_PNG.relative_to(ROOT), ids.shape[1], ids.shape[0])
 
 
 if __name__ == "__main__":
