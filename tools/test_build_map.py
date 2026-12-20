@@ -1,7 +1,9 @@
 import hashlib
 
 import geopandas as gpd
+import numpy as np
 import pytest
+from PIL import Image
 from shapely.geometry import box
 
 import build_map
@@ -96,3 +98,70 @@ def test_ensure_admin1_rejects_and_removes_bad_download(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="checksum"):
         build_map.ensure_admin1(tmp_path)
     assert not (tmp_path / build_map.ADMIN1_FILE).exists()
+
+
+def squares():
+    gdf = gpd.GeoDataFrame(
+        {"adm1_code": ["C-3", "A-1", "B-2"], "iso_a2": ["NL", "NL", "BE"]},
+        geometry=[box(20, 0, 30, 10), box(0, 0, 10, 10), box(10, 0, 20, 10)],
+        crs=build_map.MAP_CRS,
+    )
+    return build_map.assign_ids(gdf)
+
+
+def test_assign_ids_is_stable_and_starts_at_one():
+    gdf = squares()
+    assert dict(zip(gdf["adm1_code"], gdf["id"])) == {"A-1": 1, "B-2": 2, "C-3": 3}
+
+
+def test_encode_id_in_red_and_green():
+    ids = np.array([[0, 1, 300]], dtype=np.uint16)
+    rgb = build_map.encode_ids(ids)
+    assert rgb.tolist() == [[[0, 0, 0], [1, 0, 0], [44, 1, 0]]]
+
+
+def test_rasterise_three_squares_without_antialiasing():
+    gdf = squares()
+    ids = build_map.rasterise(gdf, extent=(0, -5, 30, 15), width=30)
+    assert ids.shape == (20, 30)
+    assert set(np.unique(ids)) == {0, 1, 2, 3}
+    assert ids[0, 0] == 0  # above the squares: sea
+    assert ids[10, 5] == 1 and ids[10, 15] == 2 and ids[10, 25] == 3
+
+
+def test_raster_extent_is_clipped_to_bounds():
+    gdf = gpd.GeoDataFrame(geometry=[box(-14, 42, 17, 61)], crs=WGS84)
+    west, _, east, _ = build_map.raster_extent(build_map.project(gdf), bounds=(-11, 35, 20, 61))
+    clipped_west, _, clipped_east, _ = build_map.project(
+        gpd.GeoDataFrame(geometry=[box(-11, 42, 17, 61)], crs=WGS84)
+    ).total_bounds
+    assert west == pytest.approx(clipped_west, rel=0.05)
+    assert east == pytest.approx(clipped_east, rel=0.05)
+
+
+def test_validate_fails_on_missing_province():
+    ids = np.array([[0, 1, 1]], dtype=np.uint16)
+    with pytest.raises(ValueError, match="missing"):
+        build_map.validate_raster(ids, expected=[1, 2], min_pixels=1)
+
+
+def test_validate_fails_on_unknown_id():
+    ids = np.array([[0, 1, 7]], dtype=np.uint16)
+    with pytest.raises(ValueError, match="unknown"):
+        build_map.validate_raster(ids, expected=[1], min_pixels=1)
+
+
+def test_validate_warns_on_small_province(caplog):
+    ids = np.array([[1, 1, 1, 2]], dtype=np.uint16)
+    build_map.validate_raster(ids, expected=[1, 2], min_pixels=2)
+    assert "2 has 1 pixels" in caplog.text
+
+
+def test_write_png_is_lossless_rgb(tmp_path):
+    ids = np.array([[0, 1], [300, 65535]], dtype=np.uint16)
+    path = tmp_path / "provinces.png"
+    build_map.write_png(build_map.encode_ids(ids), path)
+    with Image.open(path) as image:
+        assert image.mode == "RGB"
+        decoded = np.asarray(image).astype(np.uint32)
+    assert (decoded[..., 0] + decoded[..., 1] * 256).tolist() == ids.tolist()

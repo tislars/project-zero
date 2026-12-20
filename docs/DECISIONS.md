@@ -65,3 +65,11 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 **Decision:** Project to Miller cylindrical (`ESRI:54003`). Python dependencies are pinned in `tools/requirements.txt` and installed in a venv in the Docker image; pyproj stays at 3.7.2 because the image's Python is 3.11.
 
 **Consequences:** North–south shapes look closer to the familiar atlas map than equirectangular, without Mercator's blow-up of Scandinavia. Miller is defined for the whole world, so M6 can reuse it. Distances and areas are not true, so game rules must use the neighbour graph, not pixel distances.
+
+## ADR-009: Province IDs follow Natural Earth's adm1_code order
+
+**Context:** `provinces.png` encodes one ID per province (R + G×256). Saves, the owner LUT and `provinces.json` all refer to these IDs, so they must not shuffle between runs.
+
+**Decision:** Sort the kept provinces by Natural Earth's `adm1_code` and number them 1..N. ID 0 is sea or no land. The source zip is pinned by checksum (#34), and the PNG is imported lossless, without mipmaps and with 3D detection off, so Godot reads the exact IDs.
+
+**Consequences:** The same data always gives the same IDs. Adding a country, or merging and splitting provinces (#33), renumbers the provinces after it. That is fine before there are saves; once saves exist, a change needs a migration or stable IDs from `overrides.yaml`.
