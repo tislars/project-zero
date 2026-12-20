@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://view/map_view.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://data/provinces.png" id="2_ids"]
 [ext_resource type="Shader" path="res://view/map.gdshader" id="3_shader"]
+[ext_resource type="Script" path="res://view/map_camera.gd" id="4_camera"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_map"]
 shader = ExtResource("3_shader")
@@ -15,3 +16,6 @@ texture_filter = 1
 material = SubResource("ShaderMaterial_map")
 texture = ExtResource("2_ids")
 centered = false
+
+[node name="Camera" type="Camera2D" parent="."]
+script = ExtResource("4_camera")
