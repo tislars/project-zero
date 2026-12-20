@@ -525,3 +525,17 @@ func test_defeat_offers_only_a_new_game() -> void:
 	screen.get_node("Panel/Box/NewGame").pressed.emit()
 	assert_true(restarted[0])
 	assert_false(MapView.resume)
+
+
+func test_leaving_the_app_on_the_end_screen_does_not_save_the_finished_game() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("NLD")
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	view.restart = func() -> void: pass
+	_netherlands_falls(view)
+	view._notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	assert_eq(SaveFile.peek(), {})
+	view._on_country_picked("DEU")
+	view.get_node("Ui/EndScreen").visible = false
+	view._notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
+	assert_false(SaveFile.peek().is_empty(), "after Keep playing, leaving the app saves again")

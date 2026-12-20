@@ -108,7 +108,8 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and state != null and not state.player.is_empty():
+	# Not while the end screen is up: the game is over and its save already removed.
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and state != null and not state.player.is_empty() and not _end_screen.visible:
 		SaveFile.write(state)
 
 
