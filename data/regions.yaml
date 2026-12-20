@@ -1,0 +1,5 @@
+# ISO 3166-1 alpha-2 codes, as in Natural Earth's iso_a2 column.
+countries: [NL, BE, LU, FR, DE, GB, IE, CH, AT, DK]
+# [west, south, east, north] in degrees. Provinces whose representative point
+# falls outside are dropped, e.g. French overseas regions.
+bounds: [-11, 35, 20, 61]

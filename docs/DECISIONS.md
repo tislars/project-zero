@@ -57,3 +57,11 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 **Decision:** Export the web build with `variant/thread_support=false` (the `web_nothreads_*` templates).
 
 **Consequences:** It runs from any static file server, including `tailscale serve`. Audio mixes on the main thread, which can crackle under load; fine for testing. The APK is the real target, so this affects only quick browser checks.
+
+## ADR-008: Miller projection for the map
+
+**Context:** `build_map.py` needs one fixed projection before rasterising. PLAN §4 suggests Miller or equirectangular.
+
+**Decision:** Project to Miller cylindrical (`ESRI:54003`). Python dependencies are pinned in `tools/requirements.txt` and installed in a venv in the Docker image; pyproj stays at 3.7.2 because the image's Python is 3.11.
+
+**Consequences:** North–south shapes look closer to the familiar atlas map than equirectangular, without Mercator's blow-up of Scandinavia. Miller is defined for the whole world, so M6 can reuse it. Distances and areas are not true, so game rules must use the neighbour graph, not pixel distances.
