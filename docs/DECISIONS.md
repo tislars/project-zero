@@ -123,6 +123,7 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 - Distances are within a few percent of the real ones across Europe; Amsterdam to Paris comes out at 429 km.
 - Units stand on the city, where a player expects them, and march city to city.
 - EPSG:3035 is made for Europe. When the map grows to the world (M6), distances need a global approach, such as great-circle distances.
+
 ## ADR-016: Events as dictionaries through one signal
 **Decision:** `GameState` reports every change through one signal, `events(list)`, carrying dictionaries with a `type` and the IDs involved, such as `{"type": "controller_changed", "province": 300}`. `tick()` also returns its list, for tests. The save is `to_dict()` as JSON with full-precision floats; map data is not in it and is passed back in on load.
 
