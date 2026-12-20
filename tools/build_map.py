@@ -46,6 +46,8 @@ BIG_CITY_POP = 1_000_000  # a merged province containing a city this big is name
 PROVINCES_PNG = ROOT / "game" / "data" / "provinces.png"
 PROVINCES_JSON = ROOT / "game" / "data" / "provinces.json"
 COUNTRIES_JSON = ROOT / "game" / "data" / "countries.json"
+SCENARIO_FILE = ROOT / "data" / "scenario_1939.yaml"
+SCENARIO_JSON = ROOT / "game" / "data" / "scenario_1939.json"
 PREVIEW_PNG = ROOT / "out" / "preview.png"
 SEA_COLOUR = (46, 66, 82)
 DEFAULT_WIDTH = 4096
@@ -514,7 +516,28 @@ def _city_record(city: dict | None, to_pixel) -> dict | None:
     return {"name": city["name"], "position": [int(col), int(line)], "population": city["population"], "capital": city["capital"]}
 
 
-def write_json(records: list, path: Path) -> None:
+def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict) -> dict:
+    """scenario_1939.json: wars as tag pairs, and one entry per starting division with its province ID.
+    Divisions name their provinces, looked up among the country's own 1939 provinces."""
+    def known(tag: str) -> str:
+        if tag not in countries:
+            raise ValueError(f"scenario: unknown country {tag}")
+        return tag
+
+    for a, b in scenario["wars"]:
+        if known(a) == known(b):
+            raise ValueError(f"scenario: {a} at war with itself")
+    divisions = []
+    for tag, placed in scenario["divisions"].items():
+        own = dict(zip(gdf.loc[gdf["owner"] == known(tag), "name"], gdf.loc[gdf["owner"] == tag, "id"].astype(int)))
+        for name, count in placed.items():
+            if name not in own:
+                raise ValueError(f"scenario: {name} is not a {tag} province")
+            divisions += [{"owner": tag, "province": own[name], "type": "infantry"}] * count
+    return {"wars": [list(pair) for pair in scenario["wars"]], "divisions": divisions}
+
+
+def write_json(records: list | dict, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(records, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
@@ -592,6 +615,8 @@ def main() -> None:
     log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
     write_json(country_records(countries, capital_ids), COUNTRIES_JSON)
     log.info("wrote %s", COUNTRIES_JSON.relative_to(ROOT))
+    write_json(scenario_records(yaml.safe_load(SCENARIO_FILE.read_text()), provinces, countries), SCENARIO_JSON)
+    log.info("wrote %s", SCENARIO_JSON.relative_to(ROOT))
     colour_by_tag = {tag: tuple(bytes.fromhex(c["colour"][1:])) for tag, c in countries.items()}
     write_png(render_preview(ids, {int(r.id): colour_by_tag[r.owner] for r in provinces.itertuples()}), PREVIEW_PNG)
     log.info("wrote %s", PREVIEW_PNG.relative_to(ROOT))

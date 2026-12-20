@@ -2,7 +2,7 @@ class_name MapView
 extends Node2D
 ## Shows provinces.png through the ID shader, coloured by owner and striped where another country is in
 ## control, with a camera to pan and zoom it. A tap selects a province; tapping it again or the sea
-## deselects it. Debug builds get buttons that hand control of the selected province to a country or spawn a division there.
+## deselects it. Debug builds get buttons that hand control of the selected province to a country, spawn a division there or declare war on its owner.
 
 const PROVINCES_PATH := "res://data/provinces.json"
 const COUNTRIES_PATH := "res://data/countries.json"
@@ -10,6 +10,8 @@ const COUNTRIES_PATH := "res://data/countries.json"
 const OWNER_ROW := 0
 const CONTROLLER_ROW := 1
 
+## The starting position for a new game; empty for a blank map (tests).
+@export var scenario: String = Scenario.PATH_1939
 var state: GameState
 ## One column per province ID, one row for the owner and one for the controller: the country's colour,
 ## and in alpha its number (0 for none), so the shader can tell countries apart for borders and stripes.
@@ -40,6 +42,8 @@ func _ready() -> void:
 	_provinces = ProvinceIndex.load_from(PROVINCES_PATH)
 	_load_countries()
 	state = GameState.create(_provinces, _tags)
+	if not scenario.is_empty():
+		Scenario.apply(Scenario.load_from(scenario), state)
 	_build_province_lut()
 	state.events.connect(_on_events)
 	_clock.state = state
@@ -48,6 +52,7 @@ func _ready() -> void:
 		_debug_country.add_item(tag)
 	$Ui/DebugPanel/Give.pressed.connect(_on_give_pressed)
 	$Ui/DebugPanel/Spawn.pressed.connect(_on_spawn_pressed)
+	$Ui/DebugPanel/War.pressed.connect(_on_war_pressed)
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", 0)
 	_camera.map_size = _map.texture.get_size()
 	_camera.reset_view()
@@ -112,6 +117,12 @@ func _on_spawn_pressed() -> void:
 		SpawnUnitCommand.new(_tags[_debug_country.selected], _selected).apply(state)
 
 
+func _on_war_pressed() -> void:
+	if _selected != 0 and _debug_country.selected >= 0:
+		DeclareWarCommand.new(_tags[_debug_country.selected], state.owner_of(_selected)).apply(state)
+		_show_selected()
+
+
 ## The province ID under a screen point; 0 for sea and outside the map.
 func province_at(screen_point: Vector2) -> int:
 	var world: Vector2 = MapCamera.screen_to_world(screen_point, _camera.position, _camera.zoom.x, get_viewport_rect().size)
@@ -164,6 +175,9 @@ func _show_selected() -> void:
 	_name.text = "%s\n%s" % [_provinces.get_province(_selected)["name"], owner_tag]
 	if controller != owner_tag:
 		_name.text += " (held by %s)" % controller
+	var enemies: Array[String] = _tags.filter(func(tag: String) -> bool: return state.at_war(owner_tag, tag))
+	if not enemies.is_empty():
+		_name.text += "\nat war with " + ", ".join(enemies)
 
 
 func _unit_text(unit: int) -> String:

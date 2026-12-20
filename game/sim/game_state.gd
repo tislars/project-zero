@@ -6,7 +6,7 @@ extends RefCounted
 
 signal events(list: Array[Dictionary])
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 ## ADR-014: infantry marches 40 km per game day.
 const INFANTRY_KM_PER_HOUR := 40.0 / 24.0
 ## 1939-09-01 00:00 UTC; game hour 0.
@@ -22,6 +22,8 @@ var _provinces: ProvinceIndex
 var _countries: Array[String] = []
 var _owner: Dictionary[int, String] = {}
 var _controller: Dictionary[int, String] = {}
+## Pairs of countries at war, keyed by _war_key.
+var _wars: Dictionary[String, bool] = {}
 ## While a tick runs, changes collect here and go out as one list at its end.
 var _tick_events: Array[Dictionary] = []
 var _ticking := false
@@ -83,6 +85,19 @@ func tick() -> Array[Dictionary]:
 	_tick_events = []
 	events.emit(happened)
 	return happened
+
+
+func at_war(a: String, b: String) -> bool:
+	return _wars.has(_war_key(a, b))
+
+
+func declare_war(attacker: String, target: String) -> void:
+	_wars[_war_key(attacker, target)] = true
+	_report({"type": "war_declared", "attacker": attacker, "target": target})
+
+
+static func _war_key(a: String, b: String) -> String:
+	return a + "|" + b if a < b else b + "|" + a
 
 
 func add_unit(owner_tag: String, province: int) -> int:
@@ -171,6 +186,7 @@ func to_dict() -> Dictionary:
 		"owner": _owner.duplicate(),
 		"controller": _controller.duplicate(),
 		"units": units.duplicate(true),
+		"wars": _wars.keys(),
 	}
 
 
@@ -203,5 +219,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["route"] = unit["route"].map(func(p: float) -> int: return int(p))
 		unit["progress_km"] = float(unit["progress_km"])
 		state.units[int(key)] = unit
+	for key: Variant in data["wars"]:
+		state._wars[key] = true
 	assert(state._owner.size() == provinces.size(), "save does not match the map")
 	return state
