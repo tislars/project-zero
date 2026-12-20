@@ -26,6 +26,8 @@ var next_unit_id: int = 1
 ## into its province from back_from, after breaking off an attack.
 var units: Dictionary[int, Dictionary] = {}
 var router: Router
+## Country tag -> its capital province, from the map's capital cities.
+var capitals: Dictionary[String, int] = {}
 ## Unit type -> speed_km_day, attack, defence, cost, build_days (data/units.yaml).
 var unit_types: Dictionary = {}
 var _km_per_hour: Dictionary[String, float] = {}
@@ -60,6 +62,10 @@ static func create(provinces: ProvinceIndex, country_tags: Array[String], p_seed
 func _use_map(provinces: ProvinceIndex) -> void:
 	_provinces = provinces
 	router = Router.new(provinces)
+	for id: int in provinces.ids():
+		var city: Variant = provinces.get_province(id)["city"]
+		if city is Dictionary and city["capital"]:
+			capitals[provinces.get_province(id)["country_1939"]] = id
 	if _type_cache.is_empty():
 		_type_cache = JSON.parse_string(FileAccess.get_file_as_string(UNITS_PATH))
 	unit_types = _type_cache
@@ -93,6 +99,51 @@ func set_controller(province: int, tag: String) -> void:
 	if _controller.get(province) != tag:
 		_controller[province] = tag
 		_report({"type": "controller_changed", "province": province})
+		_check_capitulation(_owner[province])
+
+
+## A country that has lost its capital and at least half of its provinces to its enemies capitulates
+## (ADR-018): each province goes to the enemy holding it, the rest to whoever holds the capital. Its
+## divisions are disbanded and its wars end.
+func _check_capitulation(country: String) -> void:
+	if not capitals.has(country) or _owner[capitals[country]] != country:
+		return
+	var victor: String = _controller[capitals[country]]
+	if not at_war(country, victor):
+		return
+	var own: Array[int] = []
+	var lost := 0
+	for province: int in _owner:
+		if _owner[province] == country:
+			own.append(province)
+			if at_war(country, _controller[province]):
+				lost += 1
+	if lost * 2 < own.size():
+		return
+	own.sort()
+	for province: int in own:
+		var taker: String = _controller[province] if at_war(country, _controller[province]) else victor
+		_owner[province] = taker
+		_report({"type": "owner_changed", "province": province})
+		if _controller[province] != taker:
+			_controller[province] = taker
+			_report({"type": "controller_changed", "province": province})
+	var ids: Array[int] = units.keys()
+	ids.sort()
+	for id: int in ids:
+		if units[id]["owner"] == country:
+			units.erase(id)
+			_fighting.erase(id)
+			_report({"type": "unit_destroyed", "unit": id})
+	for key: String in _wars.keys():
+		if key.split("|").has(country):
+			_wars.erase(key)
+	_report({"type": "country_defeated", "country": country, "by": victor})
+	_update_battles()
+
+
+func is_defeated(country: String) -> bool:
+	return capitals.has(country) and _owner[capitals[country]] != country
 
 
 ## Advances one game hour and returns (and emits) what changed.
@@ -228,6 +279,8 @@ func _march() -> void:
 	var ids: Array[int] = units.keys()
 	ids.sort()
 	for id: int in ids:
+		if not units.has(id):
+			continue  # disbanded this hour, when its country capitulated
 		var data: Dictionary = units[id]
 		if data["route"].is_empty() and data["progress_km"] >= 0.0:
 			continue
@@ -245,6 +298,12 @@ func _march() -> void:
 			data["progress_km"] -= _leg_km(data["province"], next)
 			data["province"] = data["route"].pop_front()
 			_report({"type": "unit_moved", "unit": id, "province": data["province"]})
+			if at_war(data["owner"], _controller[data["province"]]):
+				set_controller(data["province"], data["owner"])
+			if not units.has(id):
+				break
+		if not units.has(id):
+			continue
 		if data["route"].is_empty():
 			data["progress_km"] = 0.0
 			_report({"type": "unit_arrived", "unit": id})
