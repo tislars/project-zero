@@ -131,3 +131,11 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 - The view has one entry point (`MapView._on_events`) and uploads the LUT once per emitted list. A command emits its own list; `tick()` collects everything its rules change into one list, so a tick uploads once however many provinces change.
 - Dictionaries are JSON-friendly and need no class per event type; the price is no type checking on event fields, so tests check the exact dictionaries.
 - JSON turns ints into floats and int keys into strings, so `from_dict` converts them back.
+
+## ADR-017: A new order starts after the current leg
+**Decision:** a unit always stands in one province or marches one leg toward the next. A new order mid-leg starts from the province it is heading to: it finishes the leg, keeping its progress, then follows the new route. A unit that stands still starts from its own province.
+
+**Consequences:**
+- No marching is thrown away and units never jump back on the map; the view can always draw a unit on its leg.
+- Turning round mid-leg takes the time to finish the leg and walk back. In M4 that means no instant retreat out of a fight, which matches how real marching columns behave.
+- A marching unit can't stop halfway; the nearest stop is the end of its current leg.

@@ -93,13 +93,19 @@ func add_unit(owner_tag: String, province: int) -> int:
 	return id
 
 
-## Sends a unit along a route that starts at its province. It keeps its progress when the first leg stays
-## the same; otherwise it turns back to its province at once.
+## Where a new order starts from: the province a marching unit is heading to (it finishes the leg it is
+## on, ADR-017), else the province it stands in.
+func route_start(unit: int) -> int:
+	var data: Dictionary = units[unit]
+	return data["route"][0] if data["progress_km"] > 0.0 else data["province"]
+
+
+## Sends a unit along a route that starts at route_start(unit).
 func set_route(unit: int, route: PackedInt32Array) -> void:
 	var data: Dictionary = units[unit]
-	var legs: Array = Array(route).slice(1)
-	if legs.is_empty() or data["route"].is_empty() or legs[0] != data["route"][0]:
-		data["progress_km"] = 0.0
+	var legs: Array = Array(route)
+	if data["progress_km"] == 0.0:
+		legs = legs.slice(1)
 	data["route"] = legs
 	_report({"type": "unit_ordered", "unit": unit})
 

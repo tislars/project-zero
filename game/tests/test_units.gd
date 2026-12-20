@@ -110,22 +110,33 @@ func test_a_new_order_replaces_the_route() -> void:
 	MoveUnitCommand.new(id, EAST).apply(state)
 	for i: int in 10:
 		state.tick()
+	var progress: float = state.units[id]["progress_km"]
 	MoveUnitCommand.new(id, SOUTH).apply(state)
 	assert_eq(state.units[id]["route"], [SOUTH])
-	assert_gt(state.units[id]["progress_km"], 0.0, "same first leg: keeps its progress")
+	assert_eq(state.units[id]["progress_km"], progress, "it finishes the leg it is on")
 	MoveUnitCommand.new(id, NORTH).apply(state)
-	assert_eq(state.units[id]["route"], [NORTH])
-	assert_eq(state.units[id]["progress_km"], 0.0, "other leg: turns back to its province")
+	assert_eq(state.units[id]["route"], [SOUTH, WEST, NORTH], "first to South, then on from there")
+	assert_eq(state.units[id]["progress_km"], progress)
 
 
-func test_ordering_a_unit_to_its_own_province_stops_it() -> void:
+func test_ordering_a_standing_unit_to_its_own_province_keeps_it_there() -> void:
+	var state: GameState = _state()
+	var id: int = _spawn(state)
+	assert_true(MoveUnitCommand.new(id, WEST).apply(state))
+	assert_eq(state.units[id]["route"], [])
+	for i: int in 10:
+		state.tick()
+	assert_eq(state.units[id]["province"], WEST)
+
+
+func test_a_marching_unit_sent_home_finishes_its_leg_and_comes_back() -> void:
 	var state: GameState = _state()
 	var id: int = _spawn(state)
 	MoveUnitCommand.new(id, EAST).apply(state)
 	state.tick()
 	assert_true(MoveUnitCommand.new(id, WEST).apply(state))
-	assert_eq(state.units[id]["route"], [])
-	assert_eq(state.units[id]["progress_km"], 0.0)
+	assert_eq(state.units[id]["route"], [SOUTH, WEST])
+	assert_eq(state.eta_hours(id), ceili((Vector2(100, -10).length() * 2.0 - GameState.INFANTRY_KM_PER_HOUR) / GameState.INFANTRY_KM_PER_HOUR))
 
 
 func test_invalid_moves_are_refused() -> void:
