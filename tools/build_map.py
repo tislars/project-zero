@@ -1,5 +1,6 @@
 """Build the province map data from Natural Earth admin-1."""
 
+import hashlib
 import logging
 import urllib.request
 from pathlib import Path
@@ -12,6 +13,8 @@ RAW_DIR = ROOT / "data" / "raw"
 REGIONS_FILE = ROOT / "data" / "regions.yaml"
 ADMIN1_FILE = "ne_10m_admin_1_states_provinces.zip"
 ADMIN1_URL = f"https://naciscdn.org/naturalearth/10m/cultural/{ADMIN1_FILE}"
+# Natural Earth 5.1.1. A new release can change provinces and their IDs, so bump this on purpose only.
+ADMIN1_SHA256 = "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05"
 MAP_CRS = "ESRI:54003"  # Miller cylindrical, ADR-008
 
 log = logging.getLogger("build_map")
@@ -31,12 +34,22 @@ def download(url: str, target: Path) -> None:
     partial.rename(target)
 
 
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def ensure_admin1(raw_dir: Path) -> Path:
     target = Path(raw_dir) / ADMIN1_FILE
-    if not target.exists():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        log.info("Downloading %s", ADMIN1_URL)
-        download(ADMIN1_URL, target)
+    if target.exists():
+        if sha256(target) != ADMIN1_SHA256:
+            raise ValueError(f"{target} does not match the pinned checksum; delete it to download again")
+        return target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    log.info("Downloading %s", ADMIN1_URL)
+    download(ADMIN1_URL, target)
+    if sha256(target) != ADMIN1_SHA256:
+        target.unlink()
+        raise ValueError(f"{ADMIN1_URL} does not match the pinned checksum; Natural Earth may have a new release")
     return target
 
 
