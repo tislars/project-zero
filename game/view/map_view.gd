@@ -2,7 +2,7 @@ class_name MapView
 extends Node2D
 ## Shows provinces.png through the ID shader, coloured by owner and striped where another country is in
 ## control, with a camera to pan and zoom it. A tap selects a province; tapping it again or the sea
-## deselects it. Debug builds get a button that hands control of the selected province to a country.
+## deselects it. Debug builds get buttons that hand control of the selected province to a country or spawn a division there.
 
 const PROVINCES_PATH := "res://data/provinces.json"
 const COUNTRIES_PATH := "res://data/countries.json"
@@ -27,6 +27,7 @@ var _selected: int = 0
 @onready var _panel: Control = $Ui/ProvincePanel
 @onready var _name: Label = $Ui/ProvincePanel/ProvinceName
 @onready var _labels: MapLabels = $Ui/Labels
+@onready var _units: MapUnits = $Ui/Units
 @onready var _clock: GameClock = $Clock
 @onready var _hud: Hud = $Ui/Hud
 @onready var _debug: Control = $Ui/DebugPanel
@@ -45,11 +46,20 @@ func _ready() -> void:
 	for tag: String in _tags:
 		_debug_country.add_item(tag)
 	$Ui/DebugPanel/Give.pressed.connect(_on_give_pressed)
+	$Ui/DebugPanel/Spawn.pressed.connect(_on_spawn_pressed)
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", 0)
 	_camera.map_size = _map.texture.get_size()
 	_camera.reset_view()
 	_labels.camera = _camera
 	_labels.setup(_provinces)
+	_units.state = state
+	_units.clock = _clock
+	_units.camera = _camera
+	_units.labels = _labels
+	var colours: Dictionary[String, Color] = {}
+	for tag: String in _tags:
+		colours[tag] = Color(_country_texels[tag], 1.0)
+	_units.setup(_provinces, colours)
 	_camera.tapped.connect(_on_tapped)
 
 
@@ -93,6 +103,11 @@ func _on_events(list: Array[Dictionary]) -> void:
 func _on_give_pressed() -> void:
 	if _selected != 0 and _debug_country.selected >= 0:
 		SetControllerCommand.new(_selected, _tags[_debug_country.selected]).apply(state)
+
+
+func _on_spawn_pressed() -> void:
+	if _selected != 0 and _debug_country.selected >= 0:
+		SpawnUnitCommand.new(_tags[_debug_country.selected], _selected).apply(state)
 
 
 ## The province ID under a screen point; 0 for sea and outside the map.

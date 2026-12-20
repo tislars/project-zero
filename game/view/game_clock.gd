@@ -27,6 +27,11 @@ func _process(delta: float) -> void:
 		state.tick()
 
 
+## How far the clock is into the next tick, 0 to 1, for smooth movement between ticks.
+func tick_fraction() -> float:
+	return clampf(_carry / (SECONDS_PER_TICK_AT_X1 / speed), 0.0, 1.0) if speed > 0 else 0.0
+
+
 ## Ticks due this frame and the time carried into the next one, as [ticks, carry].
 static func advance(carry: float, delta: float, at_speed: int) -> Array:
 	if at_speed <= 0:

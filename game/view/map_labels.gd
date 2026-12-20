@@ -24,6 +24,12 @@ var ui_scale: float = maxf(1.0, DisplayServer.screen_get_dpi() / 160.0):
 var _items: Array[Dictionary] = []
 var _widest: float = 0.0
 var _last_view := Vector3.INF
+## Screen rects labels must keep clear of, such as unit counters.
+var blocked: Array[Rect2] = []:
+	set(value):
+		if value != blocked:
+			blocked = value
+			queue_redraw()
 
 
 func setup(provinces: ProvinceIndex) -> void:
@@ -86,6 +92,10 @@ func place(center: Vector2, cam_zoom: float, view_size: Vector2) -> Array[Dictio
 			continue
 		var padded: Rect2 = rect.grow(GAP * ui_scale)
 		var free := true
+		for other: Rect2 in blocked:
+			if padded.intersects(other):
+				free = false
+				break
 		for other: Dictionary in placed:
 			if padded.intersects(other["rect"]):
 				free = false
