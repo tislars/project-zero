@@ -1,0 +1,5 @@
+# Unit types (ADR-018 for speed and combat, ADR-019 for cost and build time).
+# Starting values, to be tuned on the tablet.
+units:
+  infantry: {speed_km_day: 40, attack: 4, defence: 4, cost: {manpower: 10, steel: 5}, build_days: 3}
+  armour: {speed_km_day: 60, attack: 8, defence: 3, cost: {manpower: 5, steel: 15, oil: 10}, build_days: 6}

@@ -6,18 +6,25 @@ extends RefCounted
 
 signal events(list: Array[Dictionary])
 
-const SAVE_VERSION := 2
-## ADR-014: infantry marches 40 km per game day.
-const INFANTRY_KM_PER_HOUR := 40.0 / 24.0
+const SAVE_VERSION := 3
+const UNITS_PATH := "res://data/units.json"
+## ADR-018: a unit recovers 1 strength per 6 hours on ground its country controls.
+const RECOVERY_PER_HOUR := 1.0 / 6.0
+
+static var _type_cache: Dictionary = {}
 ## 1939-09-01 00:00 UTC; game hour 0.
 const START_UNIX := -957312000
 
 var hour: int = 0
 var rng_seed: int = 0
 var next_unit_id: int = 1
-## Unit ID -> {id, owner, type, province, route (provinces still to enter), progress_km along the leg to route[0]}.
+## Unit ID -> {id, owner, type, strength (0–100), province, route (provinces still to enter),
+## progress_km along the leg to route[0]}.
 var units: Dictionary[int, Dictionary] = {}
 var router: Router
+## Unit type -> speed_km_day, attack, defence, cost, build_days (data/units.yaml).
+var unit_types: Dictionary = {}
+var _km_per_hour: Dictionary[String, float] = {}
 var _provinces: ProvinceIndex
 var _countries: Array[String] = []
 var _owner: Dictionary[int, String] = {}
@@ -44,6 +51,11 @@ static func create(provinces: ProvinceIndex, country_tags: Array[String], p_seed
 func _use_map(provinces: ProvinceIndex) -> void:
 	_provinces = provinces
 	router = Router.new(provinces)
+	if _type_cache.is_empty():
+		_type_cache = JSON.parse_string(FileAccess.get_file_as_string(UNITS_PATH))
+	unit_types = _type_cache
+	for unit_type: String in unit_types:
+		_km_per_hour[unit_type] = unit_types[unit_type]["speed_km_day"] / 24.0
 
 
 func has_province(province: int) -> bool:
@@ -80,6 +92,7 @@ func tick() -> Array[Dictionary]:
 	hour += 1
 	_tick_events = [{"type": "time_changed", "hour": hour}]
 	_march()
+	_recover()
 	_ticking = false
 	var happened: Array[Dictionary] = _tick_events
 	_tick_events = []
@@ -100,10 +113,10 @@ static func _war_key(a: String, b: String) -> String:
 	return a + "|" + b if a < b else b + "|" + a
 
 
-func add_unit(owner_tag: String, province: int) -> int:
+func add_unit(owner_tag: String, province: int, unit_type: String = "infantry") -> int:
 	var id: int = next_unit_id
 	next_unit_id += 1
-	units[id] = {"id": id, "owner": owner_tag, "type": "infantry", "province": province, "route": [], "progress_km": 0.0}
+	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0}
 	_report({"type": "unit_spawned", "unit": id})
 	return id
 
@@ -125,13 +138,17 @@ func set_route(unit: int, route: PackedInt32Array) -> void:
 	_report({"type": "unit_ordered", "unit": unit})
 
 
+func km_per_hour(unit: int) -> float:
+	return _km_per_hour[units[unit]["type"]]
+
+
 ## How far a marching unit is along its current leg, 0 to 1, extra_hours from now; 0 for a unit that stands.
 func leg_fraction(unit: int, extra_hours: float = 0.0) -> float:
 	var data: Dictionary = units[unit]
 	if data["route"].is_empty():
 		return 0.0
 	var leg: float = _leg_km(data["province"], data["route"][0])
-	return clampf((data["progress_km"] + INFANTRY_KM_PER_HOUR * extra_hours) / leg, 0.0, 1.0) if leg > 0.0 else 1.0
+	return clampf((data["progress_km"] + km_per_hour(unit) * extra_hours) / leg, 0.0, 1.0) if leg > 0.0 else 1.0
 
 
 func eta_hours(unit: int) -> int:
@@ -139,7 +156,7 @@ func eta_hours(unit: int) -> int:
 	if data["route"].is_empty():
 		return 0
 	var path := PackedInt32Array([data["province"]] + data["route"])
-	return ceili((router.route_km(path) - data["progress_km"]) / INFANTRY_KM_PER_HOUR - 0.000001)
+	return ceili((router.route_km(path) - data["progress_km"]) / km_per_hour(unit) - 0.000001)
 
 
 func _leg_km(from: int, to: int) -> float:
@@ -153,7 +170,7 @@ func _march() -> void:
 		var data: Dictionary = units[id]
 		if data["route"].is_empty():
 			continue
-		data["progress_km"] += INFANTRY_KM_PER_HOUR
+		data["progress_km"] += km_per_hour(id)
 		while not data["route"].is_empty() and data["progress_km"] >= _leg_km(data["province"], data["route"][0]):
 			data["progress_km"] -= _leg_km(data["province"], data["route"][0])
 			data["province"] = data["route"].pop_front()
@@ -161,6 +178,12 @@ func _march() -> void:
 		if data["route"].is_empty():
 			data["progress_km"] = 0.0
 			_report({"type": "unit_arrived", "unit": id})
+
+
+func _recover() -> void:
+	for data: Dictionary in units.values():
+		if data["strength"] < 100.0 and _controller[data["province"]] == data["owner"]:
+			data["strength"] = minf(100.0, data["strength"] + RECOVERY_PER_HOUR)
 
 
 func _report(event: Dictionary) -> void:
@@ -218,6 +241,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["province"] = int(unit["province"])
 		unit["route"] = unit["route"].map(func(p: float) -> int: return int(p))
 		unit["progress_km"] = float(unit["progress_km"])
+		unit["strength"] = float(unit["strength"])
 		state.units[int(key)] = unit
 	for key: Variant in data["wars"]:
 		state._wars[key] = true

@@ -1,5 +1,7 @@
 extends GutTest
 
+const KM_PER_HOUR := 40.0 / 24.0  # infantry
+
 const FIXTURE := "res://tests/fixtures/route_graph.json"
 const TAGS: Array[String] = ["NLD", "BEL"]
 const WEST := 1
@@ -53,12 +55,12 @@ func test_entering_a_province_carries_the_leftover_km() -> void:
 	var id: int = _spawn(state)
 	MoveUnitCommand.new(id, EAST).apply(state)
 	var leg: float = Vector2(100, -10).length()
-	var ticks: int = ceili(leg / GameState.INFANTRY_KM_PER_HOUR)
+	var ticks: int = ceili(leg / KM_PER_HOUR)
 	for i: int in ticks:
 		state.tick()
 	assert_eq(state.units[id]["province"], SOUTH)
 	assert_eq(state.units[id]["route"], [EAST])
-	assert_almost_eq(state.units[id]["progress_km"], ticks * GameState.INFANTRY_KM_PER_HOUR - leg, 0.001)
+	assert_almost_eq(state.units[id]["progress_km"], ticks * KM_PER_HOUR - leg, 0.001)
 
 
 func test_arrival_reports_moves_and_ends_the_route() -> void:
@@ -99,9 +101,9 @@ func test_eta_counts_the_hours_left() -> void:
 	assert_eq(state.eta_hours(id), 0)
 	MoveUnitCommand.new(id, EAST).apply(state)
 	var km: float = Vector2(100, -10).length() * 2.0
-	assert_eq(state.eta_hours(id), ceili(km / GameState.INFANTRY_KM_PER_HOUR))
+	assert_eq(state.eta_hours(id), ceili(km / KM_PER_HOUR))
 	state.tick()
-	assert_eq(state.eta_hours(id), ceili((km - GameState.INFANTRY_KM_PER_HOUR) / GameState.INFANTRY_KM_PER_HOUR))
+	assert_eq(state.eta_hours(id), ceili((km - KM_PER_HOUR) / KM_PER_HOUR))
 
 
 func test_a_new_order_replaces_the_route() -> void:
@@ -136,7 +138,7 @@ func test_a_marching_unit_sent_home_finishes_its_leg_and_comes_back() -> void:
 	state.tick()
 	assert_true(MoveUnitCommand.new(id, WEST).apply(state))
 	assert_eq(state.units[id]["route"], [SOUTH, WEST])
-	assert_eq(state.eta_hours(id), ceili((Vector2(100, -10).length() * 2.0 - GameState.INFANTRY_KM_PER_HOUR) / GameState.INFANTRY_KM_PER_HOUR))
+	assert_eq(state.eta_hours(id), ceili((Vector2(100, -10).length() * 2.0 - KM_PER_HOUR) / KM_PER_HOUR))
 
 
 func test_invalid_moves_are_refused() -> void:
@@ -206,5 +208,5 @@ func test_leg_fraction_tells_the_view_how_far_along_the_leg_a_unit_is() -> void:
 	for i: int in 30:
 		state.tick()
 	var leg: float = Vector2(100, -10).length()
-	assert_almost_eq(state.leg_fraction(id), 30.0 * GameState.INFANTRY_KM_PER_HOUR / leg, 0.0001)
-	assert_almost_eq(state.leg_fraction(id, 0.5), 30.5 * GameState.INFANTRY_KM_PER_HOUR / leg, 0.0001)
+	assert_almost_eq(state.leg_fraction(id), 30.0 * KM_PER_HOUR / leg, 0.0001)
+	assert_almost_eq(state.leg_fraction(id, 0.5), 30.5 * KM_PER_HOUR / leg, 0.0001)

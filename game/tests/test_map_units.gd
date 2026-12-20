@@ -1,5 +1,7 @@
 extends GutTest
 
+const KM_PER_HOUR := 40.0 / 24.0  # infantry
+
 const FIXTURE := "res://tests/fixtures/route_graph.json"
 
 
@@ -57,7 +59,7 @@ func test_a_marching_counter_slides_along_its_leg() -> void:
 	for i: int in 30:
 		state.tick()
 	var at: Vector2 = units.layout(Vector2(60, 50), 1.0, Vector2(800, 600), 0.5)[0]["map"]
-	assert_almost_eq(at.distance_to(from) / from.distance_to(to), 30.5 * GameState.INFANTRY_KM_PER_HOUR / leg, 0.001)
+	assert_almost_eq(at.distance_to(from) / from.distance_to(to), 30.5 * KM_PER_HOUR / leg, 0.001)
 
 
 func test_counters_off_screen_are_skipped() -> void:
