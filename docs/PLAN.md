@@ -159,7 +159,7 @@ The cycle for each issue:
 | --- | --- | --- |
 | #55 Province positions in km | tools | – |
 | #56 GameState replaces WorldState | sim | – |
-| #57 Game clock: hourly tick, pause and speeds, date in the HUD | sim, ui | #56 |
+| #57 Game clock: pause and speeds, date in the HUD | ui | #56 |
 | #58 Routes with A* over the neighbour graph | sim | #55 |
 | #59 Divisions and MoveUnitCommand | sim | #56, #58 |
 | #60 Unit counters on the map | view | #59 |
