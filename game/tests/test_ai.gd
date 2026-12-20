@@ -309,6 +309,6 @@ func test_half_a_year_of_1939_with_an_idle_player_holds_the_front() -> void:
 		state.tick()
 	var moved: Array = provinces.ids().filter(func(id: int) -> bool: return state.controller_of(id) != start[id])
 	gut.p("180 days: %d divisions, %d s" % [state.units.size(), (Time.get_ticks_msec() - began) / 1000])
-	assert_eq(moved, [], "the AI never invades, and nothing else moves the front")
+	assert_eq(moved, [], "the AI never invades; the probes on #110 cover a front under pressure")
 	assert_true(state.country_tags().all(func(tag: String) -> bool: return not state.is_defeated(tag)))
 	assert_lt(state.units.size(), 300, "armies stay in the tens per country")
