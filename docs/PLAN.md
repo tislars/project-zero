@@ -134,7 +134,7 @@ project-zero/
 
 The cycle for each issue:
 
-1. Lars picks an issue.
+1. The agent picks the next open issue (CLAUDE.md rule 11), or Lars points to one.
 2. The agent creates a branch and works test-first.
 3. The agent opens a PR with a screenshot and test steps.
 4. The reviewer subagent reviews. Lars tests on the tablet when the PR changes what he sees.
