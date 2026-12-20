@@ -14,3 +14,4 @@ countries:
   ITA: {name: Italy, colour: "#6fa38f"}
   NLD: {name: Netherlands, colour: "#d9944f"}
   POL: {name: Poland, colour: "#c46f86"}
+  PRT: {name: Portugal, colour: "#8fa65a"}

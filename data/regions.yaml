@@ -1,8 +1,8 @@
 # ISO 3166-1 alpha-2 codes, as in Natural Earth's iso_a2 column.
-countries: [NL, BE, LU, FR, DE, GB, IE, CH, AT, DK, PL, IT, ES, RU]
+countries: [NL, BE, LU, FR, DE, GB, IE, CH, AT, DK, PL, IT, ES, PT, CZ, RU]
 # [west, south, east, north] in degrees. Provinces whose representative point
-# falls outside are dropped, e.g. French overseas regions, Ceuta, Melilla and all of
-# Russia except Kaliningrad.
+# falls outside are dropped, e.g. French overseas regions, Ceuta, Melilla, the Azores,
+# Madeira and all of Russia except Kaliningrad.
 bounds: [-11, 36, 25, 61]
 # Target province size; provinces are merged and split within their country to about this area (#33).
 province_area_km2: 7000

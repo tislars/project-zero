@@ -23,6 +23,7 @@ unlinks:
 # in 1939 go to Germany whole, a voivodeship-level approximation of the 1939 border.
 owners_1939:
   AUT: DEU       # Anschluss, March 1938
+  CZE: DEU       # Bohemia and Moravia, occupied March 1939
   RUS-2324: DEU  # Kaliningrad, northern East Prussia
   POL-3139: DEU  # Warmian-Masurian, southern East Prussia
   POL-3141: DEU  # Lower Silesian
