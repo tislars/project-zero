@@ -1,0 +1,136 @@
+extends GutTest
+
+const FIXTURE := "res://tests/fixtures/route_graph.json"
+const WEST := 1
+const NORTH := 2
+const SOUTH := 3
+const EAST := 4
+const LEG_HOURS := 61  # West to South is 100.5 km; infantry does 40 km a day
+
+
+## NLD at war with BEL; BEL holds South with the given divisions, NLD stands in West with its own.
+func _battle(attackers: Array, defenders: Array, p_seed: int = 1) -> GameState:
+	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String], p_seed)
+	state.set_owner(SOUTH, "BEL")
+	state.set_controller(SOUTH, "BEL")
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	for unit_type: String in attackers:
+		SpawnUnitCommand.new("NLD", WEST, unit_type).apply(state)
+	for unit_type: String in defenders:
+		SpawnUnitCommand.new("BEL", SOUTH, unit_type).apply(state)
+	for id: int in range(1, attackers.size() + 1):
+		assert_true(MoveUnitCommand.new(id, SOUTH).apply(state))
+	return state
+
+
+func _tick_until(state: GameState, done: Callable, limit: int = 24 * 10) -> Array[Dictionary]:
+	var seen: Array[Dictionary] = []
+	for i: int in limit:
+		seen.append_array(state.tick())
+		if done.call():
+			break
+	return seen
+
+
+func _types(events: Array[Dictionary], type: String) -> Array:
+	return events.filter(func(e: Dictionary) -> bool: return e["type"] == type)
+
+
+func test_an_attacker_stops_at_the_border_and_a_battle_starts() -> void:
+	var state: GameState = _battle(["infantry"], ["infantry"])
+	var seen: Array[Dictionary] = _tick_until(state, func() -> bool: return state.battle_at(SOUTH))
+	assert_true(state.battle_at(SOUTH))
+	assert_eq(_types(seen, "battle_started"), [{"type": "battle_started", "province": SOUTH}])
+	assert_eq(state.units[1]["province"], WEST, "it hasn't entered")
+	assert_eq(state.leg_fraction(1), 1.0, "it stands at the border")
+	assert_true(state.in_battle(1))
+	assert_true(state.in_battle(2))
+
+
+func test_first_hour_of_battle_follows_the_formula() -> void:
+	var state: GameState = _battle(["infantry"], ["infantry"])
+	_tick_until(state, func() -> bool: return state.battle_at(SOUTH))
+	var before_a: float = state.units[1]["strength"]
+	var before_d: float = state.units[2]["strength"]
+	state.tick()
+	var lost_a: float = before_a - state.units[1]["strength"]
+	var lost_d: float = before_d - state.units[2]["strength"]
+	assert_between(lost_d, 3.2 * 0.8 * 0.99, 3.2 * 1.2, "4 × 4 ÷ (4 × 1.25), random 0.8–1.2")
+	assert_between(lost_a, 4.0 * 0.8 * 0.99, 4.0 * 1.2, "4 × 4 ÷ 4")
+
+
+func test_one_infantry_division_cannot_take_a_dug_in_one() -> void:
+	for p_seed: int in range(1, 6):
+		var state: GameState = _battle(["infantry"], ["infantry"], p_seed)
+		_tick_until(state, func() -> bool: return state.battle_at(SOUTH))
+		var start: int = state.hour
+		var seen: Array[Dictionary] = _tick_until(state, func() -> bool: return not state.battle_at(SOUTH))
+		assert_false(state.units.has(1), "seed %d: the attacker is destroyed" % p_seed)
+		assert_true(state.units.has(2), "seed %d: the defender holds" % p_seed)
+		assert_between(state.hour - start, 24, 72, "seed %d: 1–3 days" % p_seed)
+		assert_eq(_types(seen, "unit_destroyed"), [{"type": "unit_destroyed", "unit": 1}])
+		assert_eq(_types(seen, "battle_ended"), [{"type": "battle_ended", "province": SOUTH}])
+
+
+func test_two_armour_divisions_break_through_and_move_in() -> void:
+	var state: GameState = _battle(["armour", "armour"], ["infantry"])
+	_tick_until(state, func() -> bool: return state.battle_at(SOUTH))
+	var start: int = state.hour
+	_tick_until(state, func() -> bool: return not state.battle_at(SOUTH))
+	assert_false(state.units.has(3))
+	assert_between(state.hour - start, 6, 14, "about 9 hours")
+	state.tick()
+	assert_eq(state.units[1]["province"], SOUTH)
+	assert_eq(state.units[2]["province"], SOUTH)
+
+
+func test_no_recovery_in_battle() -> void:
+	var state: GameState = _battle(["infantry"], ["infantry", "infantry", "infantry"])
+	_tick_until(state, func() -> bool: return state.battle_at(SOUTH))
+	state.units[2]["strength"] = 50.0
+	state.tick()
+	assert_lt(state.units[2]["strength"], 50.0, "a defender in battle doesn't recover")
+
+
+func test_a_new_order_breaks_off_and_walks_back() -> void:
+	var state: GameState = _battle(["infantry"], ["infantry"])
+	_tick_until(state, func() -> bool: return state.battle_at(SOUTH))
+	state.tick()
+	assert_true(MoveUnitCommand.new(1, WEST).apply(state))
+	assert_false(state.in_battle(1))
+	assert_false(state.battle_at(SOUTH))
+	assert_between(state.eta_hours(1), LEG_HOURS - 2, LEG_HOURS + 1, "it walks the whole leg back")
+	_tick_until(state, func() -> bool: return state.eta_hours(1) == 0)
+	assert_eq(state.units[1]["province"], WEST)
+	assert_eq(state.units[1]["progress_km"], 0.0)
+
+
+func test_breaking_off_to_elsewhere_first_walks_back() -> void:
+	var state: GameState = _battle(["infantry"], ["infantry"])
+	_tick_until(state, func() -> bool: return state.battle_at(SOUTH))
+	assert_true(MoveUnitCommand.new(1, NORTH).apply(state))
+	assert_eq(state.units[1]["route"], [NORTH])
+	assert_gt(state.eta_hours(1), LEG_HOURS, "back to West first, then on to North")
+
+
+func test_battles_are_deterministic_and_survive_a_save() -> void:
+	var a: GameState = _battle(["infantry", "armour"], ["infantry", "infantry"], 7)
+	var b: GameState = _battle(["infantry", "armour"], ["infantry", "infantry"], 7)
+	for i: int in LEG_HOURS + 5:
+		a.tick()
+		b.tick()
+	assert_eq(a.to_json(), b.to_json())
+	var loaded: GameState = GameState.from_json(a.to_json(), ProvinceIndex.load_from(FIXTURE))
+	for i: int in 60:
+		a.tick()
+		loaded.tick()
+	assert_eq(loaded.to_json(), a.to_json())
+
+
+func test_a_different_seed_gives_a_different_battle() -> void:
+	var a: GameState = _battle(["infantry"], ["infantry"], 1)
+	var b: GameState = _battle(["infantry"], ["infantry"], 2)
+	for i: int in LEG_HOURS + 5:
+		a.tick()
+		b.tick()
+	assert_ne(a.units[2]["strength"], b.units[2]["strength"])

@@ -89,8 +89,10 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 ## Where a unit is on the map now, in map pixels: its province's point, or part way along its leg.
 func unit_point(unit: int, tick_fraction: float) -> Vector2:
 	var data: Dictionary = state.units[unit]
-	var at: Vector2 = _points[data["province"]]
-	return at if data["route"].is_empty() else at.lerp(_points[data["route"][0]], state.leg_fraction(unit, tick_fraction))
+	if data["route"].is_empty() and data["progress_km"] >= 0.0:
+		return _points[data["province"]]
+	var leg: Dictionary = state.unit_leg(unit, tick_fraction)
+	return _points[leg["from"]].lerp(_points[leg["to"]], leg["fraction"])
 
 ## The route still ahead of a unit, in map pixels, starting where its counter is.
 func route_points(unit: int, tick_fraction: float) -> PackedVector2Array:
