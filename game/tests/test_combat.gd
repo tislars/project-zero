@@ -134,3 +134,26 @@ func test_a_different_seed_gives_a_different_battle() -> void:
 		a.tick()
 		b.tick()
 	assert_ne(a.units[2]["strength"], b.units[2]["strength"])
+
+
+func test_a_defender_in_battle_can_be_ordered_away() -> void:
+	var state: GameState = _battle(["infantry"], ["infantry"])
+	_tick_until(state, func() -> bool: return state.battle_at(SOUTH))
+	assert_true(MoveUnitCommand.new(2, EAST).apply(state))
+	assert_eq(state.units[2]["route"], [EAST])
+	assert_eq(state.units[2]["progress_km"], 0.0, "a defender stands in its province; nothing to walk back")
+
+
+func test_a_unit_that_dies_in_one_battle_is_left_out_of_the_next() -> void:
+	# West attacks South while four armour divisions attack West: the West unit fights in two battles.
+	var state: GameState = _battle(["infantry"], ["infantry"])
+	state.set_owner(EAST, "BEL")
+	state.set_controller(EAST, "BEL")
+	state.set_controller(NORTH, "BEL")
+	for i: int in 4:
+		SpawnUnitCommand.new("BEL", NORTH, "armour").apply(state)
+		assert_true(MoveUnitCommand.new(state.next_unit_id - 1, WEST).apply(state))
+	for i: int in 24 * 6:
+		state.tick()
+	assert_false(state.units.has(1), "the West unit is destroyed")
+	assert_false(state._ticking, "every tick finished")

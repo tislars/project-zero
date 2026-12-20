@@ -47,7 +47,7 @@ static func map_point(province: Dictionary) -> Vector2:
 
 func _process(_delta: float) -> void:
 	var view := Vector3(camera.position.x, camera.position.y, camera.zoom.x)
-	var marching: bool = clock.speed > 0 and state.units.values().any(func(u: Dictionary) -> bool: return not u["route"].is_empty())
+	var marching: bool = clock.speed > 0 and state.units.values().any(func(u: Dictionary) -> bool: return not u["route"].is_empty() or u["progress_km"] < 0.0)
 	if view != _last_view or marching or _dirty:
 		_last_view = view
 		_dirty = false

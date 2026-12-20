@@ -154,7 +154,7 @@ func add_unit(owner_tag: String, province: int, unit_type: String = "infantry") 
 ## on, ADR-017), else the province it stands in.
 func route_start(unit: int) -> int:
 	var data: Dictionary = units[unit]
-	return data["route"][0] if data["progress_km"] > 0.0 and not _fighting.has(unit) else data["province"]
+	return data["route"][0] if data["progress_km"] > 0.0 and not _attacking(unit) else data["province"]
 
 
 ## Sends a unit along a route that starts at route_start(unit). A unit attacking at a border that gets
@@ -162,9 +162,10 @@ func route_start(unit: int) -> int:
 func set_route(unit: int, route: PackedInt32Array) -> void:
 	var data: Dictionary = units[unit]
 	var legs: Array = Array(route)
-	if data["progress_km"] <= 0.0 or _fighting.has(unit):
+	var attacking: bool = _attacking(unit)
+	if data["progress_km"] <= 0.0 or attacking:
 		legs = legs.slice(1)
-	if _fighting.has(unit) and (legs.is_empty() or legs[0] != data["route"][0]):
+	if attacking and (legs.is_empty() or legs[0] != data["route"][0]):
 		data["back_from"] = data["route"][0]
 		data["progress_km"] = -data["progress_km"]
 	data["route"] = legs
@@ -204,6 +205,11 @@ func battle_at(province: int) -> bool:
 
 func in_battle(unit: int) -> bool:
 	return _fighting.has(unit)
+
+
+## In battle at a border, attacking the province beyond (not defending its own).
+func _attacking(unit: int) -> bool:
+	return _fighting.has(unit) and not units[unit]["route"].is_empty() and units[unit]["progress_km"] > 0.0
 
 
 func eta_hours(unit: int) -> int:
@@ -307,8 +313,13 @@ func _fight() -> void:
 	var provinces: Array = attackers.keys()
 	provinces.sort()
 	for province: int in provinces:
-		var attacking: Array = attackers[province]
+		# A unit can fight in two battles; one destroyed in an earlier battle this hour is gone.
+		var attacking: Array = attackers[province].filter(func(id: int) -> bool: return units.has(id))
+		if attacking.is_empty():
+			continue
 		var defending: Array[int] = _defenders(province, units[attacking[0]]["owner"])
+		if defending.is_empty():
+			continue
 		var hit_defenders: float = _power(attacking) * _rng.randf_range(0.8, 1.2) * DAMAGE_SCALE / defending.size()
 		var hit_attackers: float = _power(defending) * _rng.randf_range(0.8, 1.2) * DAMAGE_SCALE / attacking.size()
 		for id: int in defending:
