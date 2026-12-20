@@ -2,79 +2,79 @@
  {
   "tag": "BEL",
   "name": "Belgium",
-  "colour": "#c9a94f",
+  "colour": "#d8b743",
   "capital": 14
  },
  {
   "tag": "CHE",
   "name": "Switzerland",
-  "colour": "#9c6fb0",
+  "colour": "#b0607e",
   "capital": 24
  },
  {
   "tag": "DEU",
   "name": "Germany",
-  "colour": "#7d7d6b",
+  "colour": "#5f655c",
   "capital": 82
  },
  {
   "tag": "DNK",
   "name": "Denmark",
-  "colour": "#b0889c",
+  "colour": "#c0725f",
   "capital": 92
  },
  {
   "tag": "ESP",
   "name": "Spain",
-  "colour": "#d3b77a",
+  "colour": "#d39a4a",
   "capital": 137
  },
  {
   "tag": "FRA",
   "name": "France",
-  "colour": "#6f8fbf",
+  "colour": "#3f6db0",
   "capital": 245
  },
  {
   "tag": "GBR",
   "name": "United Kingdom",
-  "colour": "#c47a6e",
+  "colour": "#b5473c",
   "capital": 288
  },
  {
   "tag": "IRL",
   "name": "Ireland",
-  "colour": "#7fae6f",
+  "colour": "#5c9e52",
   "capital": 298
  },
  {
   "tag": "ITA",
   "name": "Italy",
-  "colour": "#6fa38f",
+  "colour": "#4d8f6a",
   "capital": 339
  },
  {
   "tag": "LUX",
   "name": "Luxembourg",
-  "colour": "#8fb3b0",
+  "colour": "#4fa3a8",
   "capital": 358
  },
  {
   "tag": "NLD",
   "name": "Netherlands",
-  "colour": "#d9944f",
+  "colour": "#e0782e",
   "capital": 362
  },
  {
   "tag": "POL",
   "name": "Poland",
-  "colour": "#c46f86",
+  "colour": "#c04f6a",
   "capital": 394
  },
  {
   "tag": "PRT",
   "name": "Portugal",
-  "colour": "#8fa65a",
+  "colour": "#8a9a3e",
   "capital": 413
  }
 ]

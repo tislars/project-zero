@@ -1,17 +1,18 @@
 # Countries at the 1939 start, by Natural Earth adm0_a3 code. The capital is the
-# province holding Natural Earth's capital city. Colours are placeholders until
-# the Political Overlay palette (#19).
+# province holding Natural Earth's capital city. Colours: the Political Overlay
+# palette (#19), strong and a little weathered, with neighbours apart in hue or
+# lightness so borders and occupation stripes read clearly.
 countries:
-  BEL: {name: Belgium, colour: "#c9a94f"}
-  CHE: {name: Switzerland, colour: "#9c6fb0"}
-  DEU: {name: Germany, colour: "#7d7d6b"}
-  DNK: {name: Denmark, colour: "#b0889c"}
-  FRA: {name: France, colour: "#6f8fbf"}
-  GBR: {name: United Kingdom, colour: "#c47a6e"}
-  IRL: {name: Ireland, colour: "#7fae6f"}
-  LUX: {name: Luxembourg, colour: "#8fb3b0"}
-  ESP: {name: Spain, colour: "#d3b77a"}
-  ITA: {name: Italy, colour: "#6fa38f"}
-  NLD: {name: Netherlands, colour: "#d9944f"}
-  POL: {name: Poland, colour: "#c46f86"}
-  PRT: {name: Portugal, colour: "#8fa65a"}
+  BEL: {name: Belgium, colour: "#d8b743"}
+  CHE: {name: Switzerland, colour: "#b0607e"}
+  DEU: {name: Germany, colour: "#5f655c"}
+  DNK: {name: Denmark, colour: "#c0725f"}
+  ESP: {name: Spain, colour: "#d39a4a"}
+  FRA: {name: France, colour: "#3f6db0"}
+  GBR: {name: United Kingdom, colour: "#b5473c"}
+  IRL: {name: Ireland, colour: "#5c9e52"}
+  ITA: {name: Italy, colour: "#4d8f6a"}
+  LUX: {name: Luxembourg, colour: "#4fa3a8"}
+  NLD: {name: Netherlands, colour: "#e0782e"}
+  POL: {name: Poland, colour: "#c04f6a"}
+  PRT: {name: Portugal, colour: "#8a9a3e"}
