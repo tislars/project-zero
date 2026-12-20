@@ -9,8 +9,8 @@ from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
-import pyproj
 import pandas as pd
+import pyproj
 import yaml
 from PIL import Image
 from rasterio import features, transform
@@ -498,14 +498,11 @@ def country_records(countries: dict, capital_ids: dict) -> list:
     ]
 
 
-_TO_KM = None
+_TO_KM = pyproj.Transformer.from_crs(MAP_CRS, KM_CRS, always_xy=True)
 
 
 def position_km(point) -> list:
     """A MAP_CRS point as [x, y] km in KM_CRS, rounded to 0.1 km."""
-    global _TO_KM
-    if _TO_KM is None:
-        _TO_KM = pyproj.Transformer.from_crs(MAP_CRS, KM_CRS, always_xy=True)
     x, y = _TO_KM.transform(point.x, point.y)
     return [round(x / 1000, 1), round(y / 1000, 1)]
 
