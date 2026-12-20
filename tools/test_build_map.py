@@ -613,3 +613,30 @@ def test_scenario_records_reject_bad_entries(scenario, error):
     countries = {"DEU": {}, "POL": {}, "BEL": {}, "LUX": {}}
     with pytest.raises(ValueError, match=error):
         build_map.scenario_records(scenario, scenario_provinces(), countries)
+
+
+def test_unit_records_keep_every_type_with_its_stats():
+    units = {"infantry": {"speed_km_day": 40, "attack": 4, "defence": 4, "cost": {"manpower": 10, "steel": 5}, "build_days": 3}}
+    assert build_map.unit_records(units) == {"infantry": {"speed_km_day": 40, "attack": 4, "defence": 4, "cost": {"manpower": 10, "steel": 5}, "build_days": 3}}
+
+
+@pytest.mark.parametrize("unit, error", [
+    ({"speed_km_day": 40, "attack": 4, "defence": 4, "cost": {}}, "build_days"),
+    ({"speed_km_day": 0, "attack": 4, "defence": 4, "cost": {}, "build_days": 3}, "speed_km_day"),
+    ({"speed_km_day": 40, "attack": 4, "defence": 4, "cost": {"gold": 1}, "build_days": 3}, "gold"),
+])
+def test_unit_records_reject_bad_types(unit, error):
+    with pytest.raises(ValueError, match=error):
+        build_map.unit_records({"infantry": unit})
+
+
+def test_scenario_records_keep_a_division_type():
+    scenario = {"wars": [], "divisions": {"DEU": {"Berlin": {"armour": 1}}}}
+    records = build_map.scenario_records(scenario, scenario_provinces(), {"DEU": {}}, {"infantry", "armour"})
+    assert records["divisions"] == [{"owner": "DEU", "province": 1, "type": "armour"}]
+
+
+def test_scenario_records_reject_an_unknown_type():
+    scenario = {"wars": [], "divisions": {"DEU": {"Berlin": {"cavalry": 1}}}}
+    with pytest.raises(ValueError, match="unknown unit type cavalry"):
+        build_map.scenario_records(scenario, scenario_provinces(), {"DEU": {}}, {"infantry"})

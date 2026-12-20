@@ -47,6 +47,9 @@ PROVINCES_PNG = ROOT / "game" / "data" / "provinces.png"
 PROVINCES_JSON = ROOT / "game" / "data" / "provinces.json"
 COUNTRIES_JSON = ROOT / "game" / "data" / "countries.json"
 SCENARIO_FILE = ROOT / "data" / "scenario_1939.yaml"
+UNITS_FILE = ROOT / "data" / "units.yaml"
+UNITS_JSON = ROOT / "game" / "data" / "units.json"
+RESOURCES = ("manpower", "steel", "oil")
 SCENARIO_JSON = ROOT / "game" / "data" / "scenario_1939.json"
 PREVIEW_PNG = ROOT / "out" / "preview.png"
 SEA_COLOUR = (46, 66, 82)
@@ -516,9 +519,25 @@ def _city_record(city: dict | None, to_pixel) -> dict | None:
     return {"name": city["name"], "position": [int(col), int(line)], "population": city["population"], "capital": city["capital"]}
 
 
-def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict) -> dict:
+def unit_records(units: dict) -> dict:
+    """units.json: unit types with speed, attack, defence, cost and build time (ADR-018, ADR-019), checked."""
+    for name, unit in units.items():
+        for key in ("speed_km_day", "attack", "defence", "cost", "build_days"):
+            if key not in unit:
+                raise ValueError(f"unit type {name} has no {key}")
+        for key in ("speed_km_day", "build_days"):
+            if unit[key] <= 0:
+                raise ValueError(f"unit type {name}: {key} must be positive")
+        for resource in unit["cost"]:
+            if resource not in RESOURCES:
+                raise ValueError(f"unit type {name} costs an unknown resource {resource}")
+    return units
+
+
+def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict, unit_types=frozenset({"infantry"})) -> dict:
     """scenario_1939.json: wars as tag pairs, and one entry per starting division with its province ID.
-    Divisions name their provinces, looked up among the country's own 1939 provinces."""
+    Divisions name their provinces, looked up among the country's own 1939 provinces; a count means
+    infantry, a mapping gives counts per unit type."""
     def known(tag: str) -> str:
         if tag not in countries:
             raise ValueError(f"scenario: unknown country {tag}")
@@ -530,10 +549,13 @@ def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict) -> 
     divisions = []
     for tag, placed in scenario["divisions"].items():
         own = dict(zip(gdf.loc[gdf["owner"] == known(tag), "name"], gdf.loc[gdf["owner"] == tag, "id"].astype(int)))
-        for name, count in placed.items():
+        for name, counts in placed.items():
             if name not in own:
                 raise ValueError(f"scenario: {name} is not a {tag} province")
-            divisions += [{"owner": tag, "province": own[name], "type": "infantry"}] * count
+            for unit_type, count in (counts.items() if isinstance(counts, dict) else [("infantry", counts)]):
+                if unit_type not in unit_types:
+                    raise ValueError(f"scenario: unknown unit type {unit_type}")
+                divisions += [{"owner": tag, "province": own[name], "type": unit_type}] * count
     return {"wars": [list(pair) for pair in scenario["wars"]], "divisions": divisions}
 
 
@@ -615,7 +637,10 @@ def main() -> None:
     log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
     write_json(country_records(countries, capital_ids), COUNTRIES_JSON)
     log.info("wrote %s", COUNTRIES_JSON.relative_to(ROOT))
-    write_json(scenario_records(yaml.safe_load(SCENARIO_FILE.read_text()), provinces, countries), SCENARIO_JSON)
+    units = unit_records(yaml.safe_load(UNITS_FILE.read_text())["units"])
+    write_json(units, UNITS_JSON)
+    log.info("wrote %s", UNITS_JSON.relative_to(ROOT))
+    write_json(scenario_records(yaml.safe_load(SCENARIO_FILE.read_text()), provinces, countries, set(units)), SCENARIO_JSON)
     log.info("wrote %s", SCENARIO_JSON.relative_to(ROOT))
     colour_by_tag = {tag: tuple(bytes.fromhex(c["colour"][1:])) for tag, c in countries.items()}
     write_png(render_preview(ids, {int(r.id): colour_by_tag[r.owner] for r in provinces.itertuples()}), PREVIEW_PNG)
