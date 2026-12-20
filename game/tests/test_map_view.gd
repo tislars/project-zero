@@ -478,8 +478,7 @@ func test_continue_picks_up_the_saved_game() -> void:
 	var view: MapView = _view(Scenario.PATH_1939)
 	assert_false(MapView.resume, "used once")
 	assert_eq(view.state.hour, 48)
-	# The save itself, not first.state: Godot's JSON parser can round a float's last digit.
-	assert_eq(view.state.to_json(), SaveFile.read(view._provinces).to_json())
+	assert_eq(view.state.to_json(), first.state.to_json(), "exactly the game that was saved")
 	assert_false(view.get_node("Ui/StartScreen").visible)
 	assert_eq(view.get_node("Clock").speed, 0, "paused")
 	assert_true(view.get_node("Ui/ResourceBar").visible)
