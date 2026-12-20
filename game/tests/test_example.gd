@@ -1,5 +1,5 @@
 extends GutTest
 
 
-func test_project_name() -> void:
-	assert_eq(ProjectSettings.get_setting("application/config/name"), "Project Zero")
+func test_main_scene_is_set() -> void:
+	assert_eq(ProjectSettings.get_setting("application/run/main_scene"), "res://main.tscn")
