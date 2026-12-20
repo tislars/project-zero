@@ -13,7 +13,8 @@ import yaml
 from PIL import Image
 from rasterio import features, transform
 import shapely
-from shapely.geometry import MultiPoint, MultiPolygon, box
+import shapely.geometry
+from shapely.geometry import MultiPolygon, box
 from shapely.ops import polylabel
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,6 +34,10 @@ MERGE_BELOW = 0.5  # a province under this share of the target area merges into 
 SPLIT_ABOVE = 1.5  # a province over this share of the target area is split
 SPLIT_SAMPLES = 4000  # grid points per split province for the equal-area partition
 SPLIT_ROUNDS = 40
+SPLIT_CELL_M = 250  # resolution of the wavy split borders, finer than a map pixel (~550 m)
+# Deterministic wobble for split borders, summed per axis: (amplitude, wavelength) as shares of a piece's width,
+# then direction in degrees and phase. For 7,000 km² pieces the largest wave is ~7 km high and ~45 km long.
+SPLIT_WAVES = ((0.08, 0.55, 20, 0.3), (0.035, 0.2, 110, 1.9), (0.015, 0.07, 60, 4.1), (0.006, 0.03, 150, 2.7))
 BIG_CITY_POP = 1_000_000  # a merged province containing a city this big is named after it
 PROVINCES_PNG = ROOT / "game" / "data" / "provinces.png"
 PROVINCES_JSON = ROOT / "game" / "data" / "provinces.json"
@@ -176,9 +181,30 @@ def partition(geometry, count: int, seeds: gpd.GeoSeries) -> list:
     for _ in range(SPLIT_ROUNDS):
         owner = np.argmin(np.linalg.norm(points[:, None, :] - centres[None, :, :], axis=2), axis=1)
         centres = np.array([points[owner == k].mean(axis=0) if (owner == k).any() else centres[k] for k in range(count)])
-    cells = shapely.voronoi_polygons(MultiPoint(centres), extend_to=geometry).geoms
-    parts = remove_pockets([p for p in (cell.intersection(geometry) for cell in cells) if not p.is_empty])
+    parts = remove_pockets([p for p in (cell.intersection(geometry) for cell in wavy_cells(centres, geometry.bounds, (geometry.area / count) ** 0.5)) if not p.is_empty])
     return sorted(parts, key=lambda p: (-round(p.centroid.y), round(p.centroid.x)))
+
+
+def wavy_cells(centres: np.ndarray, bounds: tuple, piece_width: float) -> list:
+    """Nearest-centre regions covering bounds, with borders wobbled by SPLIT_WAVES so they look drawn, not ruled."""
+    west, south, east, north = bounds
+    cell = min(SPLIT_CELL_M, piece_width / 200)
+    width, height = int(np.ceil((east - west) / cell)), int(np.ceil((north - south) / cell))
+    xs, ys = np.meshgrid(west + (np.arange(width) + 0.5) * cell, north - (np.arange(height) + 0.5) * cell)
+    wx, wy = xs.copy(), ys.copy()
+    for share, length, direction, phase in SPLIT_WAVES:
+        amplitude, wavelength = share * piece_width, length * piece_width
+        dx, dy = np.cos(np.radians(direction)), np.sin(np.radians(direction))
+        along = 2 * np.pi * (xs * dx + ys * dy) / wavelength
+        across = 2 * np.pi * (-xs * dy + ys * dx) / wavelength
+        wx += amplitude * np.sin(along + phase)
+        wy += amplitude * np.sin(across + 2 * phase)
+    owner = np.argmin([(wx - cx) ** 2 + (wy - cy) ** 2 for cx, cy in centres], axis=0).astype(np.int32)
+    grid = transform.from_origin(west, north, cell, cell)
+    shapes = {}
+    for shape, k in features.shapes(owner, transform=grid):
+        shapes.setdefault(int(k), []).append(shapely.geometry.shape(shape))
+    return [shapely.union_all(shapes[k]) for k in sorted(shapes)]
 
 
 def add_islands(parts: list, islands) -> list:

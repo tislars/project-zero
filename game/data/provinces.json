@@ -26,8 +26,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3681,
-   2696
+   3665,
+   2700
   ],
   "neighbours": [
    3,
@@ -48,8 +48,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3820,
-   2729
+   3828,
+   2736
   ],
   "neighbours": [
    1,
@@ -86,8 +86,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3638,
-   2598
+   3647,
+   2602
   ],
   "neighbours": [
    2,
@@ -104,7 +104,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3553,
+   3551,
    2547
   ],
   "neighbours": [
@@ -144,8 +144,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3284,
-   2709
+   3281,
+   2710
   ],
   "neighbours": [
    4,
@@ -164,7 +164,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3136,
+   3135,
    2727
   ],
   "neighbours": [
@@ -186,8 +186,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3952,
-   2504
+   3959,
+   2496
   ],
   "neighbours": [
    1,
@@ -204,8 +204,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3802,
-   2474
+   3796,
+   2467
   ],
   "neighbours": [
    2,
@@ -223,8 +223,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3869,
-   2584
+   3882,
+   2593
   ],
   "neighbours": [
    1,
@@ -488,15 +488,14 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2677,
-   1849
+   2674,
+   1844
   ],
   "neighbours": [
    26,
    27,
    28,
    42,
-   229,
    230
   ]
  },
@@ -509,8 +508,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2853,
-   1865
+   2851,
+   1866
   ],
   "neighbours": [
    25,
@@ -530,8 +529,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2563,
-   1920
+   2558,
+   1914
   ],
   "neighbours": [
    25,
@@ -550,8 +549,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2752,
-   1972
+   2741,
+   1974
   ],
   "neighbours": [
    25,
@@ -566,14 +565,14 @@
  {
   "id": 29,
   "adm1_code": "DEU-1572-5",
-  "name": "Cologne",
+  "name": "Düsseldorf",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   2554,
-   2055
+   2557,
+   2052
   ],
   "neighbours": [
    18,
@@ -593,8 +592,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2917,
-   2354
+   2918,
+   2351
   ],
   "neighbours": [
    31,
@@ -608,19 +607,20 @@
  {
   "id": 31,
   "adm1_code": "DEU-1573-2",
-  "name": "Ulm",
+  "name": "Stuttgart",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   3010,
-   2435
+   3016,
+   2425
   ],
   "neighbours": [
    30,
    32,
    33,
+   54,
    56,
    61
   ]
@@ -628,14 +628,14 @@
  {
   "id": 32,
   "adm1_code": "DEU-1573-3",
-  "name": "Stuttgart",
+  "name": "Karlsruhe",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
    2836,
-   2453
+   2450
   ],
   "neighbours": [
    30,
@@ -655,8 +655,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2970,
-   2576
+   2961,
+   2579
   ],
   "neighbours": [
    9,
@@ -676,8 +676,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2764,
-   2577
+   2761,
+   2584
   ],
   "neighbours": [
    22,
@@ -696,8 +696,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2953,
-   2030
+   2956,
+   2029
   ],
   "neighbours": [
    26,
@@ -718,8 +718,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2837,
-   2099
+   2831,
+   2096
   ],
   "neighbours": [
    28,
@@ -738,8 +738,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2847,
-   2216
+   2852,
+   2224
   ],
   "neighbours": [
    30,
@@ -758,8 +758,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2899,
-   1551
+   2889,
+   1573
   ],
   "neighbours": [
    39,
@@ -771,14 +771,14 @@
  {
   "id": 39,
   "adm1_code": "DEU-1576-2",
-  "name": "Oldenburg",
+  "name": "Emden",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   2718,
-   1590
+   2714,
+   1577
   ],
   "neighbours": [
    38,
@@ -795,8 +795,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3030,
-   1624
+   3031,
+   1623
   ],
   "neighbours": [
    38,
@@ -815,8 +815,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3101,
-   1725
+   3104,
+   1715
   ],
   "neighbours": [
    40,
@@ -837,8 +837,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2750,
-   1704
+   2754,
+   1710
   ],
   "neighbours": [
    25,
@@ -859,8 +859,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2970,
-   1733
+   2963,
+   1735
   ],
   "neighbours": [
    26,
@@ -880,8 +880,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3040,
-   1850
+   3044,
+   1853
   ],
   "neighbours": [
    26,
@@ -901,8 +901,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3137,
-   2009
+   3135,
+   1998
   ],
   "neighbours": [
    35,
@@ -910,8 +910,7 @@
    46,
    52,
    54,
-   63,
-   64
+   63
   ]
  },
  {
@@ -923,13 +922,14 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3274,
+   3275,
    2073
   ],
   "neighbours": [
    45,
    52,
    55,
+   63,
    64,
    65,
    67
@@ -944,8 +944,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2953,
-   1381
+   2954,
+   1386
   ],
   "neighbours": [
    48,
@@ -961,8 +961,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3065,
-   1476
+   3073,
+   1487
   ],
   "neighbours": [
    40,
@@ -979,8 +979,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2678,
-   2151
+   2686,
+   2143
   ],
   "neighbours": [
    28,
@@ -999,8 +999,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2598,
-   2248
+   2595,
+   2254
   ],
   "neighbours": [
    18,
@@ -1020,8 +1020,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2728,
-   2304
+   2735,
+   2310
   ],
   "neighbours": [
    30,
@@ -1043,8 +1043,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3167,
-   2223
+   3154,
+   2224
   ],
   "neighbours": [
    45,
@@ -1063,7 +1063,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3225,
+   3237,
    2606
   ],
   "neighbours": [
@@ -1083,11 +1083,12 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3027,
-   2207
+   3030,
+   2208
   ],
   "neighbours": [
    30,
+   31,
    35,
    37,
    45,
@@ -1104,7 +1105,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3297,
+   3296,
    2237
   ],
   "neighbours": [
@@ -1124,8 +1125,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3153,
-   2353
+   3146,
+   2356
   ],
   "neighbours": [
    30,
@@ -1147,8 +1148,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3342,
-   2376
+   3351,
+   2372
   ],
   "neighbours": [
    55,
@@ -1167,8 +1168,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3463,
-   2453
+   3476,
+   2442
   ],
   "neighbours": [
    6,
@@ -1185,8 +1186,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3231,
-   2471
+   3233,
+   2472
   ],
   "neighbours": [
    53,
@@ -1206,7 +1207,7 @@
   "city": null,
   "centroid": [
    3361,
-   2552
+   2567
   ],
   "neighbours": [
    6,
@@ -1227,8 +1228,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3113,
-   2565
+   3105,
+   2571
   ],
   "neighbours": [
    9,
@@ -1242,14 +1243,14 @@
  {
   "id": 62,
   "adm1_code": "DEU-1600-1",
-  "name": "Sachsen-Anhalt 1",
+  "name": "Magdeburg",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   3265,
-   1727
+   3266,
+   1724
   ],
   "neighbours": [
    41,
@@ -1262,19 +1263,20 @@
  {
   "id": 63,
   "adm1_code": "DEU-1600-2",
-  "name": "Magdeburg",
+  "name": "Sachsen-Anhalt 2",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   3220,
-   1865
+   3208,
+   1867
   ],
   "neighbours": [
    41,
    44,
    45,
+   46,
    62,
    64
   ]
@@ -1288,11 +1290,10 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3347,
-   1867
+   3360,
+   1870
   ],
   "neighbours": [
-   45,
    46,
    62,
    63,
@@ -1310,8 +1311,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3431,
-   1966
+   3433,
+   1960
   ],
   "neighbours": [
    46,
@@ -1330,8 +1331,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3589,
-   2008
+   3586,
+   2009
   ],
   "neighbours": [
    65,
@@ -1348,8 +1349,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3447,
-   2074
+   3449,
+   2071
   ],
   "neighbours": [
    46,
@@ -1389,8 +1390,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3555,
-   1652
+   3561,
+   1640
   ],
   "neighbours": [
    68,
@@ -1409,7 +1410,7 @@
   "city": null,
   "centroid": [
    3461,
-   1769
+   1774
   ],
   "neighbours": [
    62,
@@ -1428,8 +1429,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3610,
-   1841
+   3626,
+   1828
   ],
   "neighbours": [
    64,
@@ -1448,8 +1449,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3389,
-   1482
+   3380,
+   1477
   ],
   "neighbours": [
    68,
@@ -1466,8 +1467,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3525,
-   1506
+   3535,
+   1502
   ],
   "neighbours": [
    68,
@@ -1484,8 +1485,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3240,
-   1532
+   3239,
+   1531
   ],
   "neighbours": [
    40,
@@ -1498,14 +1499,14 @@
  {
   "id": 75,
   "adm1_code": "DNK-3416-1",
-  "name": "Viborg",
+  "name": "Midtjylland 1",
   "country_1939": "DNK",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   2882,
-   1009
+   2879,
+   1010
   ],
   "neighbours": [
    76,
@@ -1523,7 +1524,7 @@
   "city": null,
   "centroid": [
    3010,
-   998
+   1000
   ],
   "neighbours": [
    75,
@@ -1540,8 +1541,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2874,
-   1133
+   2886,
+   1129
   ],
   "neighbours": [
    75,
@@ -1559,7 +1560,7 @@
   "city": null,
   "centroid": [
    2907,
-   1225
+   1226
   ],
   "neighbours": [
    47,
@@ -3899,8 +3900,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1023,
-   588
+   1020,
+   591
   ],
   "neighbours": [
    197
@@ -3915,8 +3916,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   931,
-   650
+   937,
+   688
   ],
   "neighbours": [
    196,
@@ -3933,8 +3934,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   996,
-   807
+   997,
+   806
   ],
   "neighbours": [
    169,
@@ -3952,8 +3953,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   887,
-   835
+   886,
+   836
   ],
   "neighbours": [
    170,
@@ -4533,7 +4534,6 @@
   "neighbours": [
    17,
    18,
-   25,
    27,
    29,
    225,

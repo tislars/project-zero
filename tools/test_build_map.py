@@ -431,5 +431,14 @@ def test_split_cuts_the_mainland_and_islands_join_the_nearest_piece():
     split, _ = build_map.split_large(gdf, cities_km(), target_m2=9 * KM * KM)
     assert len(split) == 2
     west, east = sorted(split.geometry, key=lambda g: g.bounds[0])
-    assert west.bounds[0] == pytest.approx(-3 * KM) and west.bounds[2] == pytest.approx(4 * KM, abs=0.1 * KM)
-    assert east.bounds[0] == pytest.approx(4 * KM, abs=0.1 * KM) and east.bounds[2] == pytest.approx(9.5 * KM)
+    assert west.bounds[0] == pytest.approx(-3 * KM) and west.bounds[2] == pytest.approx(4 * KM, abs=0.5 * KM)
+    assert east.bounds[0] == pytest.approx(4 * KM, abs=0.5 * KM) and east.bounds[2] == pytest.approx(9.5 * KM)
+
+
+def test_split_borders_are_wavy_not_straight():
+    gdf = regions_km(("DE-1", "Long", "DE", (0, 0, 160, 40)))
+    split, _ = build_map.split_large(gdf, cities_km(), target_m2=3200 * KM * KM)
+    west, east = sorted(split.geometry, key=lambda g: g.centroid.x)
+    border = west.boundary.intersection(east.boundary)
+    assert border.length > 1.15 * 40 * KM
+    assert min(west.area, east.area) > 0.8 * 3200 * KM * KM
