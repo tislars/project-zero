@@ -7,13 +7,18 @@ extends RefCounted
 signal events(list: Array[Dictionary])
 
 const SAVE_VERSION := 1
+## ADR-014: infantry marches 40 km per game day.
+const INFANTRY_KM_PER_HOUR := 40.0 / 24.0
 ## 1939-09-01 00:00 UTC; game hour 0.
 const START_UNIX := -957312000
 
 var hour: int = 0
 var rng_seed: int = 0
 var next_unit_id: int = 1
+## Unit ID -> {id, owner, type, province, route (provinces still to enter), progress_km along the leg to route[0]}.
 var units: Dictionary[int, Dictionary] = {}
+var router: Router
+var _provinces: ProvinceIndex
 var _countries: Array[String] = []
 var _owner: Dictionary[int, String] = {}
 var _controller: Dictionary[int, String] = {}
@@ -24,6 +29,7 @@ var _ticking := false
 
 static func create(provinces: ProvinceIndex, country_tags: Array[String], p_seed: int = 0) -> GameState:
 	var state := GameState.new()
+	state._use_map(provinces)
 	state._countries = country_tags.duplicate()
 	state.rng_seed = p_seed
 	for id: int in provinces.ids():
@@ -31,6 +37,15 @@ static func create(provinces: ProvinceIndex, country_tags: Array[String], p_seed
 		state._owner[id] = tag
 		state._controller[id] = tag
 	return state
+
+
+func _use_map(provinces: ProvinceIndex) -> void:
+	_provinces = provinces
+	router = Router.new(provinces)
+
+
+func has_province(province: int) -> bool:
+	return _owner.has(province)
 
 
 func has_country(tag: String) -> bool:
@@ -62,12 +77,60 @@ func tick() -> Array[Dictionary]:
 	_ticking = true
 	hour += 1
 	_tick_events = [{"type": "time_changed", "hour": hour}]
-	# The rules that act on a tick (units marching, #59) run here and report through _report().
+	_march()
 	_ticking = false
 	var happened: Array[Dictionary] = _tick_events
 	_tick_events = []
 	events.emit(happened)
 	return happened
+
+
+func add_unit(owner_tag: String, province: int) -> int:
+	var id: int = next_unit_id
+	next_unit_id += 1
+	units[id] = {"id": id, "owner": owner_tag, "type": "infantry", "province": province, "route": [], "progress_km": 0.0}
+	_report({"type": "unit_spawned", "unit": id})
+	return id
+
+
+## Sends a unit along a route that starts at its province. It keeps its progress when the first leg stays
+## the same; otherwise it turns back to its province at once.
+func set_route(unit: int, route: PackedInt32Array) -> void:
+	var data: Dictionary = units[unit]
+	var legs: Array = Array(route).slice(1)
+	if legs.is_empty() or data["route"].is_empty() or legs[0] != data["route"][0]:
+		data["progress_km"] = 0.0
+	data["route"] = legs
+	_report({"type": "unit_ordered", "unit": unit})
+
+
+func eta_hours(unit: int) -> int:
+	var data: Dictionary = units[unit]
+	if data["route"].is_empty():
+		return 0
+	var path := PackedInt32Array([data["province"]] + data["route"])
+	return ceili((router.route_km(path) - data["progress_km"]) / INFANTRY_KM_PER_HOUR - 0.000001)
+
+
+func _leg_km(from: int, to: int) -> float:
+	return (_provinces.get_province(from)["position_km"] as Vector2).distance_to(_provinces.get_province(to)["position_km"])
+
+
+func _march() -> void:
+	var ids: Array[int] = units.keys()
+	ids.sort()
+	for id: int in ids:
+		var data: Dictionary = units[id]
+		if data["route"].is_empty():
+			continue
+		data["progress_km"] += INFANTRY_KM_PER_HOUR
+		while not data["route"].is_empty() and data["progress_km"] >= _leg_km(data["province"], data["route"][0]):
+			data["progress_km"] -= _leg_km(data["province"], data["route"][0])
+			data["province"] = data["route"].pop_front()
+			_report({"type": "unit_moved", "unit": id, "province": data["province"]})
+		if data["route"].is_empty():
+			data["progress_km"] = 0.0
+			_report({"type": "unit_arrived", "unit": id})
 
 
 func _report(event: Dictionary) -> void:
@@ -109,6 +172,7 @@ static func from_json(text: String, provinces: ProvinceIndex) -> GameState:
 static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 	assert(int(data["version"]) == SAVE_VERSION, "unknown save version")
 	var state := GameState.new()
+	state._use_map(provinces)
 	state.hour = int(data["hour"])
 	state.rng_seed = int(data["rng_seed"])
 	state.next_unit_id = int(data["next_unit_id"])
@@ -118,6 +182,11 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 	for key: Variant in data["controller"]:
 		state._controller[int(key)] = data["controller"][key]
 	for key: Variant in data["units"]:
-		state.units[int(key)] = data["units"][key]
+		var unit: Dictionary = data["units"][key]
+		unit["id"] = int(unit["id"])
+		unit["province"] = int(unit["province"])
+		unit["route"] = unit["route"].map(func(p: float) -> int: return int(p))
+		unit["progress_km"] = float(unit["progress_km"])
+		state.units[int(key)] = unit
 	assert(state._owner.size() == provinces.size(), "save does not match the map")
 	return state

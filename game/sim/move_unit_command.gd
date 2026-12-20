@@ -1,0 +1,22 @@
+class_name MoveUnitCommand
+extends RefCounted
+## Orders a unit to march to a province along the shortest route. An order to its own province stops it.
+
+var unit: int
+var destination: int
+
+
+func _init(p_unit: int, p_destination: int) -> void:
+	unit = p_unit
+	destination = p_destination
+
+
+## False, and nothing changes, for an unknown unit or a destination it can't reach.
+func apply(state: GameState) -> bool:
+	if not state.units.has(unit):
+		return false
+	var route: PackedInt32Array = state.router.route(state.units[unit]["province"], destination)
+	if route.is_empty():
+		return false
+	state.set_route(unit, route)
+	return true
