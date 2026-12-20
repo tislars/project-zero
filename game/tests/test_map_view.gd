@@ -92,3 +92,15 @@ func test_owner_change_updates_only_that_texel() -> void:
 func _country(tag: String) -> Dictionary:
 	var countries: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json"))
 	return countries.filter(func(c: Dictionary) -> bool: return c["tag"] == tag)[0]
+
+
+func test_selection_reaches_the_shader_and_clears_on_a_second_tap() -> void:
+	var view: MapView = _view()
+	var camera: MapCamera = view.get_node("Camera")
+	var material: ShaderMaterial = view.get_node("Map").material
+	var tap: Vector2 = _screen_point(view, _label_point + Vector2(0.5, 0.5))
+	assert_eq(material.get_shader_parameter("selected_id"), 0)
+	camera.tapped.emit(tap)
+	assert_eq(material.get_shader_parameter("selected_id"), _province)
+	camera.tapped.emit(tap)
+	assert_eq(material.get_shader_parameter("selected_id"), 0)

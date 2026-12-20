@@ -28,6 +28,7 @@ func _ready() -> void:
 	state = WorldState.from_provinces(_provinces)
 	_build_owner_lut()
 	state.owner_changed.connect(_on_owner_changed)
+	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", 0)
 	_camera.map_size = _map.texture.get_size()
 	_camera.reset_view()
 	_camera.tapped.connect(_on_tapped)
@@ -64,6 +65,7 @@ func _on_tapped(screen_point: Vector2) -> void:
 	var id: int = province_at(screen_point)
 	var province: Dictionary = _provinces.get_province(id) if id != _selected else {}
 	_selected = province.get("id", 0)
+	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", _selected)
 	_panel.visible = _selected != 0
 	if _panel.visible:
 		_name.text = "%s\n%s" % [province["name"], province["country_1939"]]

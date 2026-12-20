@@ -5,6 +5,10 @@ const float TIE_NUDGE = 0.01;
 
 // One texel per province ID: rgb is the owner's colour, alpha the owner's number (MapView).
 uniform sampler2D owner_lut : filter_nearest;
+uniform int selected_id = 0;
+uniform float selected_outline_width = 2.5; // in screen pixels, inside the selected province
+uniform vec4 selected_outline_colour : source_color = vec4(1.0, 0.93, 0.55, 1.0);
+uniform float selected_brighten = 0.3;
 uniform float border_width = 1.0; // in screen pixels, at every zoom level
 uniform float country_border_width = 1.5; // reach to each side, so the line is about twice this wide
 uniform vec4 border_colour : source_color = vec4(0.12, 0.12, 0.12, 0.45);
@@ -41,19 +45,30 @@ void fragment() {
 			border = true;
 		}
 	}
-	// Country borders: look both ways along each axis, every screen pixel out to country_border_width, so
-	// the line straddles the border and a strip of another country thinner than the reach isn't skipped.
+	// Country borders and the selection outline: look both ways along each axis, every screen pixel out
+	// to the line's width, so a strip thinner than the reach isn't skipped. The country line straddles the
+	// border; the selection outline stays inside the selected province.
+	bool selected = id != 0 && id == selected_id;
+	float reach_max = selected ? max(country_border_width, selected_outline_width) : country_border_width;
 	bool country = false;
+	bool outline = false;
 	if (id != 0) {
 		for (int i = 0; i < 4; i++) {
 			vec2 step = steps[i / 2] * (i % 2 == 0 ? 1.0 : -1.0);
-			for (float reach = 1.0; reach < country_border_width + 1.0; reach += 1.0) {
-				int other = decode_id(texture(TEXTURE, UV + step * (min(reach, country_border_width) + TIE_NUDGE)));
-				country = country || (other != 0 && owner_number(other) != owner);
+			for (float reach = 1.0; reach < reach_max + 1.0; reach += 1.0) {
+				float r = min(reach, reach_max);
+				int other = decode_id(texture(TEXTURE, UV + step * (r + TIE_NUDGE)));
+				country = country || (r <= country_border_width && other != 0 && owner_number(other) != owner);
+				outline = outline || (selected && r <= selected_outline_width && other != id);
 			}
 		}
 	}
-	if (coast) {
+	if (selected) {
+		colour = mix(colour, vec3(1.0), selected_brighten);
+	}
+	if (outline) {
+		colour = selected_outline_colour.rgb;
+	} else if (coast) {
 		colour = mix(colour, coast_colour.rgb, coast_colour.a);
 	} else if (country) {
 		colour = mix(colour, country_border_colour.rgb, country_border_colour.a);
