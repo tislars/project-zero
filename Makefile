@@ -15,7 +15,13 @@ check: image ## Open the Godot project headless and quit
 
 map: ## Build provinces.png, provinces.json and out/preview.png (M1)
 
-test: ## Run pytest and GUT headless (M0-2)
+test: image ## Run pytest (tools/) and GUT headless (game/tests/)
+	$(RUN) sh -c 'pytest -q tools; status=$$?; [ $$status -eq 0 ] || [ $$status -eq 5 ]'
+	$(GODOT) --import
+	@mkdir -p out
+	@# GUT skips test scripts that fail to parse and still reports success, so fail on any script error.
+	@$(GODOT) -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit > out/gut.log 2>&1; \
+		status=$$?; cat out/gut.log; [ $$status -eq 0 ] && ! grep -q 'SCRIPT ERROR' out/gut.log
 
 shot: ## Screenshot of the main scene to out/shot.png (M0-4)
 
