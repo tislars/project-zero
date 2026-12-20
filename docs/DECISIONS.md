@@ -23,3 +23,11 @@
 **Decision:** Every PR is reviewed by the `reviewer` subagent (`.claude/agents/reviewer.md`). The agent squash-merges once `make test` passes and the verdict is **Ready to merge**. PRs that ask Lars a question or change how the game looks or feels wait for him.
 
 **Consequences:** Faster progress, but the only gates are the reviewer and a local `make test`. Until M0-2, `make test` is empty, so the reviewer is the only gate. There is no CI and no branch protection (private repo on a free plan), so nothing on GitHub enforces either. Lars catches problems afterwards on the tablet and files them as issues.
+
+## ADR-004: GUT 9.7.1 for tests
+
+**Context:** Tests in `game/` need to run headless against Godot 4.8.
+
+**Decision:** Vendor GUT 9.7.1 in `game/addons/gut`. The 9.7 line is the one for Godot 4.7 and later; 9.6 targets older versions. pytest comes from Debian's `python3-pytest` in the Docker image.
+
+**Consequences:** Upgrading Godot may require a matching GUT release; check GUT's release notes when bumping `GODOT_VERSION`. GUT skips test scripts that fail to parse and still reports success, so `make test` also fails on any `SCRIPT ERROR` in the GUT log.
