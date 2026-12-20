@@ -441,6 +441,14 @@ func neighbours(province: int) -> Array:
 	return _provinces.get_province(province)["neighbours"]
 
 
+func provinces_owned_by(country: String) -> Array[int]:
+	var result: Array[int] = []
+	for province: int in _owner:
+		if _owner[province] == country:
+			result.append(province)
+	return result
+
+
 func provinces_controlled_by(country: String) -> Array[int]:
 	var result: Array[int] = []
 	for province: int in _controller:
