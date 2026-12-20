@@ -601,7 +601,20 @@ def test_scenario_records_turn_names_into_ids():
             {"owner": "DEU", "province": 1, "type": "infantry"},
             {"owner": "LUX", "province": 4, "type": "infantry"},
         ],
+        "oil_imports": {},
+        "stockpiles": {},
     }
+
+
+def test_scenario_records_keep_oil_imports_and_stockpiles():
+    scenario = {
+        "wars": [], "divisions": {},
+        "oil_imports": {"DEU": 5, "POL": 1.5},
+        "stockpiles": {"DEU": {"manpower": 200, "steel": 60, "oil": 40}},
+    }
+    records = build_map.scenario_records(scenario, scenario_provinces(), {"DEU": {}, "POL": {}})
+    assert records["oil_imports"] == {"DEU": 5, "POL": 1.5}
+    assert records["stockpiles"] == {"DEU": {"manpower": 200, "steel": 60, "oil": 40}}
 
 
 @pytest.mark.parametrize("scenario, error", [
@@ -610,6 +623,11 @@ def test_scenario_records_turn_names_into_ids():
     ({"wars": [], "divisions": {"XXX": {"Berlin": 1}}}, "unknown country"),
     ({"wars": [], "divisions": {"DEU": {"Warsaw": 1}}}, "not a DEU province"),
     ({"wars": [], "divisions": {"DEU": {"Atlantis": 1}}}, "not a DEU province"),
+    ({"wars": [], "divisions": {}, "oil_imports": {"XXX": 1}}, "unknown country"),
+    ({"wars": [], "divisions": {}, "oil_imports": {"DEU": -1}}, "oil import"),
+    ({"wars": [], "divisions": {}, "stockpiles": {"XXX": {"oil": 1}}}, "unknown country"),
+    ({"wars": [], "divisions": {}, "stockpiles": {"DEU": {"gold": 1}}}, "gold"),
+    ({"wars": [], "divisions": {}, "stockpiles": {"DEU": {"oil": -1}}}, "stockpile"),
 ])
 def test_scenario_records_reject_bad_entries(scenario, error):
     countries = {"DEU": {}, "POL": {}, "BEL": {}, "LUX": {}}

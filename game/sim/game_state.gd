@@ -6,7 +6,7 @@ extends RefCounted
 
 signal events(list: Array[Dictionary])
 
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const UNITS_PATH := "res://data/units.json"
 ## ADR-018: a unit recovers 1 strength per 6 hours on ground its country controls.
 const RECOVERY_PER_HOUR := 1.0 / 6.0
@@ -23,6 +23,9 @@ var rng_seed: int = 0
 var next_unit_id: int = 1
 ## The country the player commands (ADR-020); empty before one is chosen.
 var player: String = ""
+## Country tag -> its resources in stock (ADR-019), and its daily oil import.
+var stockpiles: Dictionary[String, Dictionary] = {}
+var oil_imports: Dictionary[String, float] = {}
 ## Unit ID -> {id, owner, type, strength (0–100), province, route (provinces still to enter),
 ## progress_km along the leg to route[0], back_from}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack.
@@ -156,6 +159,8 @@ func tick() -> Array[Dictionary]:
 	_march()
 	_fight()
 	_recover()
+	if hour % 24 == 0:
+		_collect_income()
 	_ticking = false
 	var happened: Array[Dictionary] = _tick_events
 	_tick_events = []
@@ -420,6 +425,43 @@ func _damage(unit: int, amount: float) -> void:
 		_report({"type": "unit_damaged", "unit": unit})
 
 
+func country_tags() -> Array[String]:
+	return _countries
+
+
+func stockpile(country: String) -> Dictionary:
+	return stockpiles.get(country, _no_resources())
+
+
+## What a country earns a day (ADR-019): the yield of the provinces it controls, half for those it
+## occupies, plus its oil import.
+func daily_income(country: String) -> Dictionary:
+	var income: Dictionary = _no_resources()
+	income["oil"] += oil_imports.get(country, 0.0)
+	for province: int in _controller:
+		if _controller[province] != country:
+			continue
+		var share: float = 1.0 if _owner[province] == country else 0.5
+		var yields: Dictionary = _provinces.get_province(province).get("resources", {})
+		for resource: String in yields:
+			income[resource] += yields[resource] * share
+	return income
+
+
+static func _no_resources() -> Dictionary:
+	return {"manpower": 0.0, "steel": 0.0, "oil": 0.0}
+
+
+func _collect_income() -> void:
+	for country: String in _countries:
+		var income: Dictionary = daily_income(country)
+		var stock: Dictionary = stockpile(country)
+		for resource: String in income:
+			stock[resource] += income[resource]
+		stockpiles[country] = stock
+	_report({"type": "resources_changed"})
+
+
 func _recover() -> void:
 	for id: int in units:
 		var data: Dictionary = units[id]
@@ -452,6 +494,8 @@ func to_dict() -> Dictionary:
 		"units": units.duplicate(true),
 		"wars": _wars.keys(),
 		"player": player,
+		"stockpiles": stockpiles.duplicate(true),
+		"oil_imports": oil_imports.duplicate(),
 		"rng_state": str(_rng.state),
 		"battles": _battles.keys(),
 	}
@@ -489,6 +533,10 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["back_from"] = int(unit["back_from"])
 		state.units[int(key)] = unit
 	state.player = data["player"]
+	for tag: String in data["stockpiles"]:
+		state.stockpiles[tag] = data["stockpiles"][tag]
+	for tag: String in data["oil_imports"]:
+		state.oil_imports[tag] = float(data["oil_imports"][tag])
 	state._rng.seed = state.rng_seed
 	state._rng.state = int(data["rng_state"])
 	for key: Variant in data["battles"]:

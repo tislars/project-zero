@@ -73,7 +73,7 @@ func test_arrival_reports_moves_and_ends_the_route() -> void:
 	assert_eq(state.units[id]["province"], EAST)
 	assert_eq(state.units[id]["route"], [])
 	assert_eq(state.units[id]["progress_km"], 0.0)
-	var unit_events: Array = seen.filter(func(e: Dictionary) -> bool: return e["type"] != "time_changed")
+	var unit_events: Array = seen.filter(func(e: Dictionary) -> bool: return e["type"] not in ["time_changed", "resources_changed"])
 	assert_eq(unit_events, [
 		{"type": "unit_moved", "unit": id, "province": SOUTH},
 		{"type": "unit_moved", "unit": id, "province": EAST},
