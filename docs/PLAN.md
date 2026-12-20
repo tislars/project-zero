@@ -177,10 +177,10 @@ Data and rules first, then the view. #55, #56, #58 and #59 are test-first in `to
 | #81 Unit types and strength | data, sim | – |
 | #82 Combat: battles between divisions | sim | #80, #81 |
 | #83 Conquest and capitulation | sim | #82 |
-| #84 Battles on the map | view | #82 |
+| #84 Battles on the map | view | #82, #83 |
 | #85 Province resources and factories | tools | – |
-| #86 Daily income and the resource bar | sim, ui | #85 |
-| #87 Production: build divisions in factories | sim, ui | #81, #86 |
+| #86 Daily income and the resource bar | sim, ui | #78, #79, #85 |
+| #87 Production: build divisions in factories | sim, ui | #79, #81, #83, #86 |
 
 The design is in ADR-018 (combat), ADR-019 (resources and factories) and ADR-020 (one player country). The sim issues and #85 are test-first and merge on review. #79, #84, #86 and #87 change what Lars sees and wait for him. The gate is #87's test: as Germany, build divisions and conquer the Netherlands.
 

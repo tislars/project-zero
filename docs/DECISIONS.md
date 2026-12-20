@@ -141,7 +141,7 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 - A marching unit can't stop halfway; the nearest stop is the end of its current leg.
 
 ## ADR-018: Call of War-style combat
-**Decision:** battles grind on hour by hour, as in Call of War. A unit whose next leg leads into a province holding enemy units stops at the border and attacks. Each tick each side deals damage equal to the sum of its units' attack × strength/100 × a seeded random factor between 0.8 and 1.2, spread evenly over the other side's units. Defenders get a ×1.25 bonus on defence (they are dug in). A unit at 0 strength is destroyed. When the defenders are gone, the attackers move in and take control. A country capitulates when an enemy controls its capital and at least half of its provinces. Its provinces pass to their controllers, and the rest pass to whoever holds the capital.
+**Decision:** battles grind on hour by hour, as in Call of War. A unit whose next leg leads into a province holding enemy units stops at the border and attacks. Each tick, each unit deals damage by the formula below, and each side's damage is spread evenly over the other side's units. The random factor, between 0.8 and 1.2, is drawn from GameState's seeded generator once per side per tick, attackers first. Defenders get a ×1.25 bonus on defence (they are dug in). A unit at 0 strength is destroyed. When the defenders are gone, the attackers move in and take control. A country capitulates when its enemies together control its capital and at least half of its provinces. Its provinces pass to their controllers, and the rest pass to whoever holds the capital.
 
 Starting values, to be tuned on the tablet:
 
@@ -150,7 +150,7 @@ Starting values, to be tuned on the tablet:
 | Infantry | 40 km/day | 4 per hour | 4 | 100 |
 | Armour | 60 km/day | 8 per hour | 3 | 100 |
 
-Damage one unit deals per hour = attack × strength/100 × random factor × 4 ÷ the target's defence (× 1.25 when the target defends). Two full infantry divisions: the defender loses about 3.2 strength per hour and the attacker 4, so the attacker is worn out after about a day, and an attack needs more or stronger divisions. Units recover 1 strength per 6 hours in their own controlled ground when not in battle. Starting divisions per country (`data/scenario_1939.yaml`) are 1939 armies scaled down to a playable handful, roughly one counter per 5–10 real divisions.
+Damage one unit deals per hour = attack × strength/100 × random factor × 4 ÷ the target's defence (× 1.25 when the target defends). Two full infantry divisions: the defender loses about 3.2 strength per hour and the attacker 4, so the attacker is worn out after about 1.5–2 days while the defender keeps about 40 strength, and an attack needs more or stronger divisions. Two armour divisions take a province held by one infantry division in about 9 hours. Units recover 1 strength per 6 hours in their own controlled ground when not in battle. Starting divisions per country (`data/scenario_1939.yaml`) are 1939 armies scaled down to a playable handful, roughly one counter per 5–10 real divisions.
 
 **Consequences:**
 - Battles take hours to days, so the player can react, reinforce or break off, which is the core of Call of War.
@@ -161,7 +161,14 @@ Damage one unit deals per hour = attack × strength/100 × random factor × 4 ÷
 **Decision:** countries collect manpower, steel and oil, credited once per game day.
 - **Manpower** comes from every province, from its population.
 - **Steel** comes from the historic heavy-industry regions: the Ruhr, Saarland, Silesia, Lorraine, Wallonia and the British Midlands and North. They are listed in `overrides.yaml`.
-- **Oil:** Western Europe had very little, so each country gets a fixed daily import from the scenario, plus small yields where they existed. Oil caps how much armour a country can field.
+- **Oil:** Western Europe had very little, so each country gets a fixed daily import from the scenario, plus small yields where they existed. Oil limits how fast a country can build armour; upkeep, which would cap how much armour it can keep, comes later.
+
+Starting yields per game day:
+- **Manpower:** 1 per province, plus 1 per 100,000 people in its city.
+- **Steel:** 3 per steel province.
+- **Oil import:** Germany 5, Britain 8, France 6, Italy 4, the rest 1–2.
+
+Every country starts with 3 days of its income in stock, and with at least enough for two infantry divisions. Germany starts with 200 manpower, 60 steel and 40 oil, so it can afford two armour divisions on the first day.
 
 Factory provinces, where divisions are built, are those with a city of at least 400,000 people, plus every capital, adjusted in `overrides.yaml`. Occupied provinces yield half. Costs: infantry costs 10 manpower and 5 steel and takes 3 days; armour costs 5 manpower, 15 steel and 10 oil and takes 6 days.
 
