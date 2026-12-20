@@ -27,6 +27,8 @@ var _selected: int = 0
 @onready var _panel: Control = $Ui/ProvincePanel
 @onready var _name: Label = $Ui/ProvincePanel/ProvinceName
 @onready var _labels: MapLabels = $Ui/Labels
+@onready var _clock: GameClock = $Clock
+@onready var _hud: Hud = $Ui/Hud
 @onready var _debug: Control = $Ui/DebugPanel
 @onready var _debug_country: OptionButton = $Ui/DebugPanel/Country
 
@@ -38,6 +40,8 @@ func _ready() -> void:
 	state = GameState.create(_provinces, _tags)
 	_build_province_lut()
 	state.events.connect(_on_events)
+	_clock.state = state
+	_hud.clock = _clock
 	for tag: String in _tags:
 		_debug_country.add_item(tag)
 	$Ui/DebugPanel/Give.pressed.connect(_on_give_pressed)

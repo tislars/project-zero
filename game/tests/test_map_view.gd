@@ -132,3 +132,18 @@ func test_debug_panel_hides_without_a_selection() -> void:
 func _number(view: MapView, tag: String) -> int:
 	var countries: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json"))
 	return countries.map(func(c: Dictionary) -> String: return c["tag"]).find(tag) + 1
+
+
+func test_starts_paused_and_the_hud_speeds_up_time() -> void:
+	var view: MapView = _view()
+	var clock: GameClock = view.get_node("Clock")
+	var date: Label = view.get_node("Ui/Hud/Bar/Date")
+	assert_eq(clock.speed, 0)
+	assert_eq(date.text, "1 Sep 1939, 00:00")
+	view.get_node("Ui/Hud/Bar/X5").pressed.emit()
+	assert_eq(clock.speed, 5)
+	clock._process(1.0)
+	assert_eq(date.text, "1 Sep 1939, 02:00")
+	view.get_node("Ui/Hud/Bar/Pause").pressed.emit()
+	clock._process(1.0)
+	assert_eq(date.text, "1 Sep 1939, 02:00")

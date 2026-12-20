@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/hud.gd" id="1_hud"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.1, 0.12, 0.15, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="Hud" type="PanelContainer"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -24.0
+offset_top = 24.0
+offset_right = -24.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud")
+script = ExtResource("1_hud")
+
+[node name="Bar" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 8
+
+[node name="Date" type="Label" parent="Bar"]
+custom_minimum_size = Vector2(250, 0)
+theme_override_font_sizes/font_size = 28
+text = "1 Sep 1939, 00:00"
+vertical_alignment = 1
+
+[node name="Pause" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(64, 64)
+theme_override_font_sizes/font_size = 26
+toggle_mode = true
+text = "II"
+
+[node name="X1" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(64, 64)
+theme_override_font_sizes/font_size = 26
+toggle_mode = true
+text = "1"
+
+[node name="X2" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(64, 64)
+theme_override_font_sizes/font_size = 26
+toggle_mode = true
+text = "2"
+
+[node name="X3" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(64, 64)
+theme_override_font_sizes/font_size = 26
+toggle_mode = true
+text = "3"
+
+[node name="X4" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(64, 64)
+theme_override_font_sizes/font_size = 26
+toggle_mode = true
+text = "4"
+
+[node name="X5" type="Button" parent="Bar"]
+custom_minimum_size = Vector2(64, 64)
+theme_override_font_sizes/font_size = 26
+toggle_mode = true
+text = "5"
