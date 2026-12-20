@@ -12,9 +12,15 @@ static func write(state: GameState) -> void:
 	if file == null:
 		push_warning("autosave failed: %s" % error_string(FileAccess.get_open_error()))
 		return
-	file.store_string(state.to_json())
+	var written: bool = file.store_string(state.to_json())
 	file.close()
-	DirAccess.rename_absolute(temp, path)
+	if not written:
+		push_warning("autosave failed while writing; the previous save is kept")
+		DirAccess.remove_absolute(temp)
+		return
+	var renamed: Error = DirAccess.rename_absolute(temp, path)
+	if renamed != OK:
+		push_warning("autosave failed to replace the save: %s" % error_string(renamed))
 
 
 ## The saved game's raw data, or {} when there is none or it is from another save version.
