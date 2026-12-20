@@ -16,8 +16,9 @@ Project Zero (working title) is an offline single-player WW2 strategy game for A
 4. Open a PR with `Closes #<nr>`, a short description, the screenshot, and tablet test steps (what to tap, what should happen).
 5. Never merge. Lars reviews and merges.
 6. Stay within the issue's scope. If you spot something else, open a new issue with `gh issue create`.
-7. Record any decision with consequences as a short ADR in `docs/DECISIONS.md`.
-8. If something affects the game's feel or style and you are unsure, ask in the PR or issue rather than guessing.
+7. Keep the host clean: run all tooling (Godot, Python, Android SDK) in the Docker image via the Makefile. Add dependencies to `docker/Dockerfile`, never to the host. See ADR-002.
+8. Record any decision with consequences as a short ADR in `docs/DECISIONS.md`.
+9. If something affects the game's feel or style and you are unsure, ask in the PR or issue rather than guessing.
 
 ## Conventions
 
@@ -33,6 +34,8 @@ Project Zero (working title) is an offline single-player WW2 strategy game for A
 
 | Command | Does |
 | --- | --- |
+| `make image` | Builds the `project-zero-dev` Docker image with the toolchain |
+| `make check` | Opens the Godot project headless and quits |
 | `make map` | Runs `tools/build_map.py` and produces `game/data/provinces.png`, `provinces.json` and `out/preview.png` |
 | `make test` | pytest (tools) and GUT headless (game) |
 | `make shot` | Screenshot of the main scene under Xvfb to `out/shot.png` |
