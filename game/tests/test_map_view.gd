@@ -19,8 +19,10 @@ func test_the_test_province_exists() -> void:
 	assert_ne(_province, 0, "%s is not in provinces.json; pick another province" % PROVINCE_NAME)
 
 
-func _view() -> MapView:
-	return add_child_autofree(load("res://view/map_view.tscn").instantiate())
+func _view(scenario: String = "") -> MapView:
+	var view: MapView = load("res://view/map_view.tscn").instantiate()
+	view.scenario = scenario
+	return add_child_autofree(view)
 
 
 func _screen_point(view: MapView, world: Vector2) -> Vector2:
@@ -237,3 +239,19 @@ func test_route_line_starts_at_the_unit_and_shrinks_as_it_walks() -> void:
 	var later: PackedVector2Array = units.route_points(1, 0.0)
 	assert_lt(later.size(), points.size(), "provinces passed drop off the line")
 	assert_eq(units.route_points(1, 0.0)[0], units.unit_point(1, 0.0), "it starts where the counter is")
+
+
+func test_a_new_game_starts_from_the_1939_scenario() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	assert_true(view.state.at_war("DEU", "POL"))
+	assert_gt(view.state.units.size(), 40)
+
+
+func test_debug_war_button_declares_war_on_the_selected_owner() -> void:
+	var view: MapView = _view()
+	view._selected = _province
+	var country: OptionButton = view.get_node("Ui/DebugPanel/Country")
+	country.select(view._tags.find("DEU"))
+	view.get_node("Ui/DebugPanel/War").pressed.emit()
+	assert_true(view.state.at_war("DEU", "NLD"))
+	assert_string_contains(view.get_node("Ui/ProvincePanel/ProvinceName").text, "at war with DEU")

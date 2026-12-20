@@ -94,7 +94,7 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 24.0
 offset_top = -96.0
-offset_right = 700.0
+offset_right = 940.0
 offset_bottom = -24.0
 grow_vertical = 0
 theme_override_constants/separation = 12
@@ -112,5 +112,10 @@ text = "Give control"
 custom_minimum_size = Vector2(0, 72)
 theme_override_font_sizes/font_size = 28
 text = "Spawn division"
+
+[node name="War" type="Button" parent="Ui/DebugPanel"]
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 28
+text = "Declare war"
 
 [node name="Hud" parent="Ui" instance=ExtResource("7_hud")]

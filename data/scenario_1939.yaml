@@ -1,0 +1,23 @@
+# The 1939 start (ADR-018). Wars: Germany invaded Poland on 1 September; Britain
+# and France declared war on 3 September, here already at the start. Divisions are
+# 1939 armies scaled down to roughly one counter per seven real divisions, placed
+# on the main fronts and in the capitals. Sources for reference only: the order of
+# battle tables on Wikipedia's "Invasion of Poland" and "Phoney War" pages.
+# Provinces are named as in game/data/provinces.json, among the country's own.
+wars:
+  - [DEU, POL]
+  - [DEU, GBR]
+  - [DEU, FRA]
+divisions:
+  DEU: {Wrocław: 2, Opole: 1, Szczecin: 1, Kaliningrad: 1, Olsztyn: 1, Moravian-Silesian: 1, Berlin: 1, Saarbrücken: 2, Koblenz: 1, Karlsruhe: 1, Düsseldorf: 1, Vienna: 1}
+  POL: {Warsaw: 1, Poznań: 1, Kraków: 1, Katowice: 1, Bydgoszcz: 1, Łódź: 1}
+  FRA: {Moselle: 2, Bas-Rhin: 2, Haut-Rhin: 1, Meurthe-et-Moselle: 1, Ardennes: 1, Nord: 1, Paris: 1, Alpes-Maritimes: 1, Savoie: 1, Marseille: 1}
+  GBR: {London: 1, Kent: 1, Hampshire: 1, Glasgow: 1}
+  NLD: {Gelderland: 1, The Hague: 1}
+  BEL: {Liège: 1, Antwerp: 1, Brussels: 1}
+  ITA: {Turin: 1, Milan: 1, Udine: 1, South Tyrol: 1, Rome: 1, Naples: 1, Palermo: 1, Cagliari: 1}
+  ESP: {Madrid: 1, Barcelona: 1, Seville: 1, Biscay: 1}
+  PRT: {Lisbon: 1}
+  CHE: {Bern: 1, Zürich: 1}
+  DNK: {Copenhagen: 1}
+  IRL: {Dublin: 1}

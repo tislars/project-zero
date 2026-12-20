@@ -577,3 +577,39 @@ def test_province_records_place_position_at_the_city_else_the_label_point():
     records = build_map.province_records(gdf, {1: [], 2: [], 3: []}, (0, -5, 30, 15), 30, cities)
     assert records[0]["position_km"] == build_map.position_km(cities[1]["point"])
     assert records[1]["position_km"] == build_map.position_km(build_map.label_point(gdf.geometry.iloc[1]))
+
+
+def scenario_provinces():
+    return gpd.GeoDataFrame(
+        {"id": [1, 2, 3, 4], "name": ["Berlin", "Warsaw", "Luxembourg", "Luxembourg"], "owner": ["DEU", "POL", "BEL", "LUX"]},
+        geometry=[box(i, 0, i + 1, 1) for i in range(4)],
+    )
+
+
+def test_scenario_records_turn_names_into_ids():
+    scenario = {
+        "wars": [["DEU", "POL"]],
+        "divisions": {"DEU": {"Berlin": 2}, "LUX": {"Luxembourg": 1}},
+    }
+    countries = {"DEU": {}, "POL": {}, "BEL": {}, "LUX": {}}
+    assert build_map.scenario_records(scenario, scenario_provinces(), countries) == {
+        "wars": [["DEU", "POL"]],
+        "divisions": [
+            {"owner": "DEU", "province": 1, "type": "infantry"},
+            {"owner": "DEU", "province": 1, "type": "infantry"},
+            {"owner": "LUX", "province": 4, "type": "infantry"},
+        ],
+    }
+
+
+@pytest.mark.parametrize("scenario, error", [
+    ({"wars": [["DEU", "XXX"]], "divisions": {}}, "unknown country"),
+    ({"wars": [["DEU", "DEU"]], "divisions": {}}, "with itself"),
+    ({"wars": [], "divisions": {"XXX": {"Berlin": 1}}}, "unknown country"),
+    ({"wars": [], "divisions": {"DEU": {"Warsaw": 1}}}, "not a DEU province"),
+    ({"wars": [], "divisions": {"DEU": {"Atlantis": 1}}}, "not a DEU province"),
+])
+def test_scenario_records_reject_bad_entries(scenario, error):
+    countries = {"DEU": {}, "POL": {}, "BEL": {}, "LUX": {}}
+    with pytest.raises(ValueError, match=error):
+        build_map.scenario_records(scenario, scenario_provinces(), countries)

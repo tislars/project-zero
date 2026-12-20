@@ -1,0 +1,308 @@
+{
+ "wars": [
+  [
+   "DEU",
+   "POL"
+  ],
+  [
+   "DEU",
+   "GBR"
+  ],
+  [
+   "DEU",
+   "FRA"
+  ]
+ ],
+ "divisions": [
+  {
+   "owner": "DEU",
+   "province": 371,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 371,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 408,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 376,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 427,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 367,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 36,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 82,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 62,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 62,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 61,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 44,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 41,
+   "type": "infantry"
+  },
+  {
+   "owner": "DEU",
+   "province": 10,
+   "type": "infantry"
+  },
+  {
+   "owner": "POL",
+   "province": 394,
+   "type": "infantry"
+  },
+  {
+   "owner": "POL",
+   "province": 381,
+   "type": "infantry"
+  },
+  {
+   "owner": "POL",
+   "province": 409,
+   "type": "infantry"
+  },
+  {
+   "owner": "POL",
+   "province": 387,
+   "type": "infantry"
+  },
+  {
+   "owner": "POL",
+   "province": 384,
+   "type": "infantry"
+  },
+  {
+   "owner": "POL",
+   "province": 388,
+   "type": "infantry"
+  },
+  {
+   "owner": "FRA",
+   "province": 228,
+   "type": "infantry"
+  },
+  {
+   "owner": "FRA",
+   "province": 228,
+   "type": "infantry"
+  },
+  {
+   "owner": "FRA",
+   "province": 175,
+   "type": "infantry"
+  },
+  {
+   "owner": "FRA",
+   "province": 175,
+   "type": "infantry"
+  },
+  {
+   "owner": "FRA",
+   "province": 197,
+   "type": "infantry"
+  },
+  {
+   "owner": "FRA",
+   "province": 225,
+   "type": "infantry"
+  },
+  {
+   "owner": "FRA",
+   "province": 170,
+   "type": "infantry"
+  },
+  {
+   "owner": "FRA",
+   "province": 230,
+   "type": "infantry"
+  },
+  {
+   "owner": "FRA",
+   "province": 245,
+   "type": "infantry"
+  },
+  {
+   "owner": "FRA",
+   "province": 168,
+   "type": "infantry"
+  },
+  {
+   "owner": "FRA",
+   "province": 239,
+   "type": "infantry"
+  },
+  {
+   "owner": "FRA",
+   "province": 176,
+   "type": "infantry"
+  },
+  {
+   "owner": "GBR",
+   "province": 288,
+   "type": "infantry"
+  },
+  {
+   "owner": "GBR",
+   "province": 291,
+   "type": "infantry"
+  },
+  {
+   "owner": "GBR",
+   "province": 259,
+   "type": "infantry"
+  },
+  {
+   "owner": "GBR",
+   "province": 251,
+   "type": "infantry"
+  },
+  {
+   "owner": "NLD",
+   "province": 363,
+   "type": "infantry"
+  },
+  {
+   "owner": "NLD",
+   "province": 360,
+   "type": "infantry"
+  },
+  {
+   "owner": "BEL",
+   "province": 18,
+   "type": "infantry"
+  },
+  {
+   "owner": "BEL",
+   "province": 17,
+   "type": "infantry"
+  },
+  {
+   "owner": "BEL",
+   "province": 14,
+   "type": "infantry"
+  },
+  {
+   "owner": "ITA",
+   "province": 344,
+   "type": "infantry"
+  },
+  {
+   "owner": "ITA",
+   "province": 309,
+   "type": "infantry"
+  },
+  {
+   "owner": "ITA",
+   "province": 351,
+   "type": "infantry"
+  },
+  {
+   "owner": "ITA",
+   "province": 353,
+   "type": "infantry"
+  },
+  {
+   "owner": "ITA",
+   "province": 339,
+   "type": "infantry"
+  },
+  {
+   "owner": "ITA",
+   "province": 327,
+   "type": "infantry"
+  },
+  {
+   "owner": "ITA",
+   "province": 332,
+   "type": "infantry"
+  },
+  {
+   "owner": "ITA",
+   "province": 316,
+   "type": "infantry"
+  },
+  {
+   "owner": "ESP",
+   "province": 137,
+   "type": "infantry"
+  },
+  {
+   "owner": "ESP",
+   "province": 104,
+   "type": "infantry"
+  },
+  {
+   "owner": "ESP",
+   "province": 148,
+   "type": "infantry"
+  },
+  {
+   "owner": "ESP",
+   "province": 159,
+   "type": "infantry"
+  },
+  {
+   "owner": "PRT",
+   "province": 413,
+   "type": "infantry"
+  },
+  {
+   "owner": "CHE",
+   "province": 24,
+   "type": "infantry"
+  },
+  {
+   "owner": "CHE",
+   "province": 22,
+   "type": "infantry"
+  },
+  {
+   "owner": "DNK",
+   "province": 92,
+   "type": "infantry"
+  },
+  {
+   "owner": "IRL",
+   "province": 298,
+   "type": "infantry"
+  }
+ ]
+}
