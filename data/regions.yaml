@@ -3,3 +3,5 @@ countries: [NL, BE, LU, FR, DE, GB, IE, CH, AT, DK]
 # [west, south, east, north] in degrees. Provinces whose representative point
 # falls outside are dropped, e.g. French overseas regions.
 bounds: [-11, 35, 20, 61]
+# Target province size; provinces are merged and split within their country to about this area (#33).
+province_area_km2: 7000

@@ -169,6 +169,6 @@ The cycle for each issue:
 ## 9. Open decisions
 
 - [ ] Starting region: Western Europe (recommended) or all of Europe?
-- [ ] Province scale: admin-1 as is, or merged to roughly Call of War density?
+- [x] Province scale: about equal area, merged and split within each country (ADR-010, #33).
 - [ ] Time model: real time with pause, or turn-based?
 - [ ] Repo: private on a personal account, or in an organisation?

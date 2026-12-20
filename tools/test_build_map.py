@@ -285,3 +285,108 @@ def test_preview_draws_black_borders_between_provinces_and_coast():
     assert preview[1, 0].tolist() == [0, 0, 0]  # 1 above sea
     assert preview[0, 0].tolist() != [0, 0, 0]
     assert preview[3, 3].tolist() == list(build_map.SEA_COLOUR)
+
+
+EQUAL_AREA = build_map.AREA_CRS
+KM = 1000
+
+
+def regions_km(*rows):
+    """Provinces as (code, name, iso_a2, box in km) in the equal-area CRS."""
+    return gpd.GeoDataFrame(
+        {"adm1_code": [r[0] for r in rows], "name": [r[1] for r in rows], "iso_a2": [r[2] for r in rows]},
+        geometry=[box(*(v * KM for v in r[3])) for r in rows],
+        crs=EQUAL_AREA,
+    )
+
+
+def cities_km(*rows):
+    return gpd.GeoDataFrame(
+        {"name": [r[0] for r in rows], "pop_max": [r[1] for r in rows]},
+        geometry=gpd.points_from_xy([r[2] * KM for r in rows], [r[3] * KM for r in rows]),
+        crs=EQUAL_AREA,
+    )
+
+
+def test_load_regions_reads_province_area(tmp_path):
+    path = tmp_path / "regions.yaml"
+    path.write_text("countries: [NL]\nbounds: [-11, 35, 20, 61]\nprovince_area_km2: 7000\n")
+    assert build_map.load_regions(path)["province_area_km2"] == 7000
+
+
+def test_small_province_merges_into_smallest_neighbour_of_its_own_country():
+    gdf = regions_km(
+        ("NL-1", "Tiny", "NL", (0, 0, 1, 1)),
+        ("NL-2", "Middle", "NL", (1, 0, 4, 1)),
+        ("NL-3", "Big", "NL", (0, 1, 4, 3)),
+        ("BE-1", "Belgian", "BE", (-1, 0, 0, 1)),
+    )
+    merged, aliases = build_map.merge_small(gdf, target_m2=4 * KM * KM)
+    assert sorted(merged["adm1_code"]) == ["BE-1", "NL-2", "NL-3"]
+    middle = merged.set_index("adm1_code").loc["NL-2"]
+    assert middle["name"] == "Middle"
+    assert middle.geometry.area == pytest.approx(4 * KM * KM)
+    assert aliases == {"NL-1": "NL-2"}
+
+
+def test_merge_never_crosses_a_country_border_and_leaves_lone_provinces():
+    gdf = regions_km(
+        ("LU-1", "Lux", "LU", (0, 0, 1, 1)),
+        ("BE-1", "Belgian", "BE", (1, 0, 2, 1)),
+    )
+    merged, aliases = build_map.merge_small(gdf, target_m2=4 * KM * KM)
+    assert sorted(merged["adm1_code"]) == ["BE-1", "LU-1"]
+    assert aliases == {}
+
+
+def test_small_island_merges_into_nearest_province_of_its_country():
+    gdf = regions_km(
+        ("GB-1", "Island", "GB", (0, 10, 1, 11)),
+        ("GB-2", "Near", "GB", (0, 0, 3, 3)),
+        ("GB-3", "Far", "GB", (20, 0, 23, 3)),
+    )
+    merged, aliases = build_map.merge_small(gdf, target_m2=12 * KM * KM)
+    assert aliases["GB-1"] == "GB-2"
+
+
+def test_large_province_splits_into_equal_pieces_named_after_cities():
+    gdf = regions_km(("DE-1", "Long", "DE", (0, 0, 8, 2)))
+    cities = cities_km(("West", 500, 1, 1), ("East", 900, 7, 1), ("Village", 10, 6.5, 1.2), ("Outside", 10**6, 50, 50))
+    split, pieces = build_map.split_large(gdf, cities, target_m2=8 * KM * KM)
+    assert len(split) == 2
+    assert split.geometry.union_all().area == pytest.approx(16 * KM * KM)
+    assert split.geometry.area.min() > 0.8 * 8 * KM * KM
+    assert sorted(split["name"]) == ["East", "West"]
+    assert list(split["iso_a2"]) == ["DE", "DE"]
+    assert pieces == {"DE-1": sorted(split["adm1_code"])}
+    assert all(code.startswith("DE-1-") for code in split["adm1_code"])
+
+
+def test_split_without_cities_numbers_the_pieces():
+    gdf = regions_km(("AT-1", "Tyrol", "AT", (0, 0, 9, 3)))
+    split, _ = build_map.split_large(gdf, cities_km(), target_m2=9 * KM * KM)
+    assert sorted(split["name"]) == ["Tyrol 1", "Tyrol 2", "Tyrol 3"]
+
+
+def test_split_is_deterministic_and_leaves_normal_provinces_alone():
+    gdf = regions_km(("DE-1", "Long", "DE", (0, 0, 8, 2)), ("DE-2", "Normal", "DE", (0, 2, 3, 5)))
+    cities = cities_km(("West", 500, 1, 1), ("East", 900, 7, 1))
+    first, _ = build_map.split_large(gdf, cities, target_m2=8 * KM * KM)
+    second, _ = build_map.split_large(gdf, cities, target_m2=8 * KM * KM)
+    assert first.geometry.geom_equals(second.geometry).all()
+    assert "DE-2" in set(first["adm1_code"])
+
+
+def test_resolve_override_code_follows_merges_and_picks_nearest_piece():
+    gdf = regions_km(("DE-1-1", "West", "DE", (0, 0, 4, 2)), ("DE-1-2", "East", "DE", (4, 0, 8, 2)), ("NL-2", "Mid", "NL", (9, 0, 10, 2)))
+    aliases, pieces = {"NL-1": "NL-2"}, {"DE-1": ["DE-1-1", "DE-1-2"]}
+    assert build_map.resolve_code("NL-1", "DE-1", gdf, aliases, pieces) == "NL-2"
+    assert build_map.resolve_code("DE-1", "NL-1", gdf, aliases, pieces) == "DE-1-2"
+    assert build_map.resolve_code("NL-2", "DE-1", gdf, aliases, pieces) == "NL-2"
+
+
+def test_merged_province_with_a_big_city_is_named_after_it():
+    gdf = regions_km(("GB-1", "Lewisham", "GB", (0, 0, 2, 2)), ("GB-2", "Kent", "GB", (2, 0, 4, 2)), ("GB-3", "Devon", "GB", (4, 0, 6, 2)))
+    cities = cities_km(("London", 8_000_000, 1, 1), ("Canterbury", 50_000, 3, 1), ("Exeter", 2_000_000, 5, 1))
+    named = build_map.name_after_big_cities(gdf, cities, survivors={"GB-1", "GB-2"})
+    assert list(named["name"]) == ["London", "Kent", "Devon"]
