@@ -90,3 +90,10 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 - Small countries get few provinces. Lars accepts that they are harder to play; starting resources can compensate later.
 - Split borders inside German states are generated: wavy and plausible, but not historical. They are made at build time, so they cost nothing at runtime.
 - Rural pieces without a Natural Earth city get placeholder names like "Bayern 9".
+
+## ADR-011: 1939 owners and capitals
+**Decision:** a province's 1939 owner is its Natural Earth country (`adm0_a3`), unless `owners_1939` in `data/overrides.yaml` maps that whole country to another, as with Austria → Germany. Countries, names and colours live in `data/countries.yaml`. A country's capital is the province holding Natural Earth's capital city. The build fails if an owner is unknown, a country has no provinces, or a country does not own its capital.
+
+**Consequences:**
+- Moving part of a country (Sudetenland, Silesia, Memel) needs per-province owners, so the format gets extended when Eastern Europe is added.
+- Colours are placeholders until the Political Overlay palette (#19).
