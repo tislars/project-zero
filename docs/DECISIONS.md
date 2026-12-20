@@ -95,5 +95,5 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 **Decision:** a province's 1939 owner is its Natural Earth country (`adm0_a3`), unless `owners_1939` in `data/overrides.yaml` maps it to another. A key there is a country (Austria → Germany) or an adm1_code (Lower Silesia → Germany); an adm1_code wins over its country, split pieces follow their original code, and a key that matches nothing stops the build. Countries, names and colours live in `data/countries.yaml`. A country's capital is the province holding Natural Earth's capital city. The build fails if an owner is unknown, a country has no provinces, or a country does not own its capital.
 
 **Consequences:**
-- 1939 borders that cut through today's provinces are approximated by whole provinces: Danzig and East Upper Silesia (Bytom) show as Polish.
+- 1939 borders that cut through today's provinces are approximated by whole provinces: Danzig and East Upper Silesia (Bytom) show as Polish, and Zaolzie (Polish from 1938) as German.
 - Colours are placeholders until the Political Overlay palette (#19).
