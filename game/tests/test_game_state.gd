@@ -90,7 +90,7 @@ func test_save_round_trip_through_json_text_is_lossless() -> void:
 	assert_eq(loaded.owner_of(300), "NLD")
 	assert_eq(loaded.hour, 30)
 	assert_typeof(loaded.hour, TYPE_INT)
-	assert_eq(loaded.seed, 42)
+	assert_eq(loaded.rng_seed, 42)
 
 
 func test_full_precision_floats_survive_the_round_trip() -> void:
