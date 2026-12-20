@@ -3,6 +3,8 @@ FROM debian:bookworm-slim
 ARG GODOT_VERSION=4.8-stable
 ARG GODOT_TEMPLATES=4.8.stable
 ARG ANDROID_CMDLINE_TOOLS=17093898
+# From Google's SDK index (dl.google.com/android/repository/repository2-3.xml), the same source sdkmanager verifies against.
+ARG ANDROID_CMDLINE_TOOLS_SHA1=004febf4fc1c08a429c3a8bb9811ce5b48c69652
 
 # The JDK's postinst needs the man1 directory, which slim images strip.
 RUN mkdir -p /usr/share/man/man1 \
@@ -31,6 +33,7 @@ RUN base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION
     && rm -rf /tmp/dl
 
 RUN wget -q "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS}_latest.zip" -O /tmp/clt.zip \
+    && echo "${ANDROID_CMDLINE_TOOLS_SHA1}  /tmp/clt.zip" | sha1sum -c - \
     && mkdir -p "$ANDROID_HOME/cmdline-tools" \
     && unzip -q /tmp/clt.zip -d "$ANDROID_HOME/cmdline-tools" \
     && mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest" \
