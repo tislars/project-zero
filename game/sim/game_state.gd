@@ -153,7 +153,22 @@ func _check_capitulation(country: String) -> void:
 		if key.split("|").has(country):
 			_wars.erase(key)
 	_report({"type": "country_defeated", "country": country, "by": victor})
+	if not player.is_empty() and (country == player or outcome(player) == "won"):
+		_report({"type": "game_over", "outcome": outcome(player)})
 	_update_battles()
+
+
+## "lost" once the country has capitulated; "won" once it has beaten an enemy and has no wars left
+## (capitulation ends wars, ADR-021); else "playing".
+func outcome(country: String) -> String:
+	if is_defeated(country):
+		return "lost"
+	if _wars.keys().any(func(key: String) -> bool: return key.split("|").has(country)):
+		return "playing"
+	for other: String in capitals:
+		if other != country and is_defeated(other) and _owner[capitals[other]] == country:
+			return "won"
+	return "playing"
 
 
 func is_defeated(country: String) -> bool:

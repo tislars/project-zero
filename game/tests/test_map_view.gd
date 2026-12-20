@@ -483,3 +483,45 @@ func test_continue_picks_up_the_saved_game() -> void:
 	assert_false(view.get_node("Ui/StartScreen").visible)
 	assert_eq(view.get_node("Clock").speed, 0, "paused")
 	assert_true(view.get_node("Ui/ResourceBar").visible)
+
+
+func _netherlands_falls(view: MapView) -> void:
+	for id: int in view._provinces.ids():
+		if view.state.owner_of(id) == "NLD":
+			view.state.set_controller(id, "DEU")
+
+
+func test_victory_shows_the_end_screen_and_drops_the_save() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	for tag: String in ["POL", "GBR", "FRA"]:
+		view.state._wars.erase(GameState._war_key("DEU", tag))
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	SaveFile.write(view.state)
+	view.get_node("Clock").speed = 3
+	_netherlands_falls(view)
+	var screen: EndScreen = view.get_node("Ui/EndScreen")
+	assert_true(screen.visible)
+	assert_eq(screen.get_node("Panel/Box/Title").text, "Victory")
+	assert_eq(screen.get_node("Panel/Box/Detail").text, "Germany defeated Netherlands by 1 Sep 1939.")
+	assert_true(screen.get_node("Panel/Box/KeepPlaying").visible)
+	assert_eq(view.get_node("Clock").speed, 0)
+	assert_eq(SaveFile.peek(), {})
+	screen.get_node("Panel/Box/KeepPlaying").pressed.emit()
+	assert_false(screen.visible)
+
+
+func test_defeat_offers_only_a_new_game() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("NLD")
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	var restarted := [false]
+	view.restart = func() -> void: restarted[0] = true
+	_netherlands_falls(view)
+	var screen: EndScreen = view.get_node("Ui/EndScreen")
+	assert_eq(screen.get_node("Panel/Box/Title").text, "Defeat")
+	assert_eq(screen.get_node("Panel/Box/Detail").text, "Netherlands capitulated on 1 Sep 1939.")
+	assert_false(screen.get_node("Panel/Box/KeepPlaying").visible)
+	screen.get_node("Panel/Box/NewGame").pressed.emit()
+	assert_true(restarted[0])
+	assert_false(MapView.resume)

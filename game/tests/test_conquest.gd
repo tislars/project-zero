@@ -122,3 +122,51 @@ func test_a_capitulation_outside_a_tick_ends_its_battles_at_once() -> void:
 	assert_true(state.is_defeated("NLD"))
 	assert_false(state.battle_at(SOUTH))
 	assert_false(state.in_battle(2))
+
+
+func test_outcome_is_playing_until_a_side_capitulates() -> void:
+	var state: GameState = _state()
+	state.player = "BEL"
+	assert_eq(state.outcome("BEL"), "playing")
+	state.set_controller(WEST, "BEL")
+	assert_eq(state.outcome("BEL"), "playing")
+
+
+func test_beating_every_enemy_is_victory() -> void:
+	var state: GameState = _state()
+	state.player = "BEL"
+	var seen: Array[Dictionary] = []
+	state.events.connect(func(list: Array[Dictionary]) -> void: seen.append_array(list))
+	for province: int in [WEST, NORTH, SOUTH]:
+		state.set_controller(province, "BEL")
+	assert_eq(state.outcome("BEL"), "won")
+	assert_eq(seen.filter(func(e: Dictionary) -> bool: return e["type"] == "game_over"), [{"type": "game_over", "outcome": "won"}])
+
+
+func test_no_victory_while_another_war_goes_on() -> void:
+	var state: GameState = _state()
+	state.player = "BEL"
+	DeclareWarCommand.new("BEL", "FRA").apply(state)
+	for province: int in [WEST, NORTH, SOUTH]:
+		state.set_controller(province, "BEL")
+	assert_eq(state.outcome("BEL"), "playing")
+
+
+func test_capitulating_is_defeat() -> void:
+	var state: GameState = _state()
+	state.player = "NLD"
+	var seen: Array[Dictionary] = []
+	state.events.connect(func(list: Array[Dictionary]) -> void: seen.append_array(list))
+	for province: int in [WEST, NORTH, SOUTH]:
+		state.set_controller(province, "BEL")
+	assert_eq(state.outcome("NLD"), "lost")
+	assert_true(seen.has({"type": "game_over", "outcome": "lost"}))
+
+
+func test_no_game_over_without_a_player() -> void:
+	var state: GameState = _state()
+	var seen: Array[Dictionary] = []
+	state.events.connect(func(list: Array[Dictionary]) -> void: seen.append_array(list))
+	for province: int in [WEST, NORTH, SOUTH]:
+		state.set_controller(province, "BEL")
+	assert_false(seen.any(func(e: Dictionary) -> bool: return e["type"] == "game_over"))
