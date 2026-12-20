@@ -31,3 +31,11 @@
 **Decision:** Vendor GUT 9.7.1 in `game/addons/gut`. The 9.7 line is the one for Godot 4.7 and later; 9.6 targets older versions. pytest comes from Debian's `python3-pytest` in the Docker image.
 
 **Consequences:** Upgrading Godot may require a matching GUT release; check GUT's release notes when bumping `GODOT_VERSION`. GUT skips test scripts that fail to parse and still reports success, so `make test` also fails on any `SCRIPT ERROR` in the GUT log.
+
+## ADR-005: Android export configured by environment, keystore in a volume
+
+**Context:** M0-3 needs the SDK, JDK and debug keystore known to Godot without putting machine paths or keys in the repo.
+
+**Decision:** The image sets `ANDROID_HOME` and `JAVA_HOME`, which Godot uses when its editor settings are empty. The Makefile passes the debug keystore through Godot's `GODOT_ANDROID_KEYSTORE_DEBUG_*` variables. The keystore is created once in the Docker volume `project-zero-keys`. Only a prebuilt APK is exported (no Gradle build), so the image needs no NDK.
+
+**Consequences:** No editor settings file to maintain, and rebuilding the image keeps the signing key. Losing the volume means uninstalling the app on the tablet once. A Gradle build (plugins, custom manifest) would need the NDK and more SDK packages.
