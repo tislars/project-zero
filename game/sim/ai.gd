@@ -61,8 +61,12 @@ static func _defend(state: GameState, country: String) -> void:
 				best = province
 				best_need = _need(threat, defenders, province, capital)
 		if best != here and _need(threat, defenders, here, capital) < STAY_RATIO * best_need:
-			if not MoveUnitCommand.new(id, best).apply(state):
+			# Defending only: no route through ground the country doesn't hold.
+			var route: PackedInt32Array = state.route_for(id, best)
+			if route.is_empty() or Array(route).any(func(p: int) -> bool: return state.controller_of(p) != country):
 				best = here
+			else:
+				state.set_route(id, route)  # what MoveUnitCommand does, without routing twice
 		else:
 			best = here
 		defenders[best] = defenders.get(best, 0) + 1

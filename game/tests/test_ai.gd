@@ -114,3 +114,39 @@ func test_a_country_without_a_front_stays_put() -> void:
 	for i: int in 12:
 		state.tick()
 	assert_eq(_destinations(state, "NLD"), [WEST, NORTH], "no enemy next door anywhere: nobody moves")
+
+
+func test_divisions_never_march_through_enemy_ground() -> void:
+	# The only way from West to the threatened East side runs through Belgian South.
+	var state: GameState = _state(2)
+	state.set_owner(EAST, "NLD")
+	state.set_controller(EAST, "NLD")
+	state.set_owner(SOUTH, "BEL")
+	state.set_controller(SOUTH, "BEL")
+	state.set_controller(NORTH, "BEL")
+	state.set_owner(NORTH, "BEL")
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	for i: int in 6:
+		state.tick()
+	assert_eq(state.controller_of(SOUTH), "BEL")
+	for id: int in [1, 2]:
+		assert_eq(state.units[id]["route"], [], "no route to East through enemy ground")
+
+
+func test_an_ai_run_on_the_1939_map_is_cheap() -> void:
+	var provinces := ProvinceIndex.load_from("res://data/provinces.json")
+	var tags: Array[String] = []
+	for country: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json")):
+		tags.append(country["tag"])
+	var state := GameState.create(provinces, tags)
+	Scenario.apply(Scenario.load_from(Scenario.PATH_1939), state)
+	state.player = "DEU"
+	var best := 1 << 30
+	for i: int in 5:
+		var copy: GameState = GameState.from_json(state.to_json(), provinces)
+		var start: int = Time.get_ticks_usec()
+		Ai.run(copy)
+		best = mini(best, Time.get_ticks_usec() - start)
+	gut.p("Ai.run on the 1939 map: %.2f ms" % (best / 1000.0))
+	assert_lt(best / 1000.0, 8.0, "once every 6 game hours")
