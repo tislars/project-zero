@@ -307,3 +307,26 @@ func test_declare_war_button_on_a_foreign_province() -> void:
 	view.state.player = "NLD"
 	view._show_selected()
 	assert_false(button.visible, "not on your own ground")
+
+
+func test_with_your_unit_selected_a_tap_on_an_enemy_counter_marches_on_its_province() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	view.state.player = "NLD"
+	var antwerp: int = _city(view, "Antwerp")
+	SpawnUnitCommand.new("BEL", antwerp).apply(view.state)
+	view._on_tapped(_counter_point(view))
+	var units: MapUnits = view.get_node("Ui/Units")
+	var camera: MapCamera = view.get_node("Camera")
+	camera.focus(MapUnits.map_point(view._provinces.get_province(antwerp)), 0.8)
+	var enemy: Dictionary = units.layout(camera.position, camera.zoom.x, units.size, 0.0).filter(func(c: Dictionary) -> bool: return c["owner"] == "BEL")[0]
+	view._on_tapped(enemy["rect"].get_center())
+	assert_eq(view.state.units[1]["route"].back(), antwerp)
+	assert_eq(units.selected_unit, 1, "your division stays selected")
+
+
+func test_an_inspected_unit_stays_up_to_date() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	view.state.player = "DEU"
+	view._on_tapped(_counter_point(view))
+	MoveUnitCommand.new(1, _city(view, "Paris")).apply(view.state)
+	assert_string_contains(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "marching to Paris")

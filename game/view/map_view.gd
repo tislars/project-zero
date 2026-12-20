@@ -113,7 +113,7 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"controller_changed":
 				province_lut.set_pixel(event["province"], CONTROLLER_ROW, _texel(state.controller_of(event["province"])))
 				lut_changed = true
-	if lut_changed or _units.selected_unit != 0:
+	if lut_changed or _units.selected_unit != 0 or _inspected != 0:
 		if lut_changed:
 			_lut_texture.update(province_lut)
 		_show_selected()
@@ -150,7 +150,12 @@ func _on_tapped(screen_point: Vector2) -> void:
 	var unit: int = _units.counter_at(screen_point)
 	var id: int = province_at(screen_point)
 	var inspected: int = 0
-	if unit != 0 and not _commands(unit):
+	if unit != 0 and not _commands(unit) and _units.selected_unit != 0:
+		# Your division is selected and you tap an enemy counter: march on that province.
+		if not MoveUnitCommand.new(_units.selected_unit, state.units[unit]["province"]).apply(state):
+			_show_toast("No route")
+		id = 0
+	elif unit != 0 and not _commands(unit):
 		inspected = 0 if unit == _inspected else unit
 		_units.selected_unit = 0
 		id = 0
