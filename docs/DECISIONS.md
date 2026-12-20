@@ -73,3 +73,20 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 **Decision:** Sort the kept provinces by Natural Earth's `adm1_code` and number them 1..N. ID 0 is sea or no land. The source zip is pinned by checksum (#34), and the PNG is imported lossless, without mipmaps and with 3D detection off, so Godot reads the exact IDs.
 
 **Consequences:** The same data always gives the same IDs. Adding a country, or merging and splitting provinces (#33), renumbers the provinces after it. That is fine before there are saves; once saves exist, a change needs a migration or stable IDs from `overrides.yaml`.
+
+## ADR-010: Provinces of about equal area
+
+**Context:** Natural Earth admin-1 is very uneven: Great Britain had 232 provinces against Germany's 16, a size spread of more than 20,000×. If provinces count for production or capture, the map itself decides the balance (#33).
+
+**Decision:** `build_map.py` balances provinces in Mollweide (equal-area) to `province_area_km2` in `data/regions.yaml` (7,000 km², about France's département size).
+- **Merge:** a province under half the target merges into its smallest neighbour of the same country; islands merge into the nearest one. Provinces are never merged across a country border, so Luxembourg stays one province.
+- **Split:** a province over 1.5× the target has its mainland cut into about equal pieces, as a centroidal Voronoi partition started from its largest cities. The cut borders wobble with a fixed sum of sine waves, so they look like real borders. Islands join the nearest piece, and stray bits move to the neighbour they border.
+- **Names:** pieces are named after their largest city, from Natural Earth populated places (pinned by checksum). A merged province with a city of 1 million or more is named after that city.
+- **Overrides:** codes in `overrides.yaml` follow the merges, and a split code resolves to the piece nearest the other end of the link.
+- **IDs:** split pieces get codes `<adm1_code>-<n>`, so ADR-009's ordering still holds.
+
+**Consequences:**
+- About 230 provinces, with the middle 80% between 4,300 and 8,100 km².
+- Small countries get few provinces. Lars accepts that they are harder to play; starting resources can compensate later.
+- Split borders inside German states are generated: wavy and plausible, but not historical. They are made at build time, so they cost nothing at runtime.
+- Rural pieces without a Natural Earth city get placeholder names like "Bayern 9".

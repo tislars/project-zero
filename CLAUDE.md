@@ -31,6 +31,7 @@ Project Zero (working title) is an offline single-player WW2 strategy game for A
 - Province IDs: ID = R + G×256 in `provinces.png`. Lossless PNG, with filtering and mipmaps off.
 - Map data: ship only Natural Earth (public domain). Use GPL sources for reference only.
 - Project name: the display name lives only in `project.godot` and the export presets, so it is easy to change later.
+- Performance and size: the game must run smoothly on a mid-range tablet, and the APK must stay well under 500 MB. Prefer work at build time (`tools/`) over work at runtime, and mention in the PR when a change adds noticeably to the APK size or frame time.
 
 ## Commands
 

@@ -12,6 +12,8 @@ import numpy as np
 import yaml
 from PIL import Image
 from rasterio import features, transform
+import shapely
+import shapely.geometry
 from shapely.geometry import MultiPolygon, box
 from shapely.ops import polylabel
 
@@ -23,7 +25,20 @@ ADMIN1_FILE = "ne_10m_admin_1_states_provinces.zip"
 ADMIN1_URL = f"https://naciscdn.org/naturalearth/10m/cultural/{ADMIN1_FILE}"
 # Natural Earth 5.1.1. A new release can change provinces and their IDs, so bump this on purpose only.
 ADMIN1_SHA256 = "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05"
+CITIES_FILE = "ne_10m_populated_places_simple.zip"
+CITIES_URL = f"https://naciscdn.org/naturalearth/10m/cultural/{CITIES_FILE}"
+CITIES_SHA256 = "2963ee08f7743f13f37d5243acd77a2f7a510e26a36c7e04b920f1b381f2b251"
 MAP_CRS = "ESRI:54003"  # Miller cylindrical, ADR-008
+AREA_CRS = "ESRI:54009"  # Mollweide, equal-area: province sizes are balanced in this CRS (#33)
+MERGE_BELOW = 0.5  # a province under this share of the target area merges into a neighbour
+SPLIT_ABOVE = 1.5  # a province over this share of the target area is split
+SPLIT_SAMPLES = 4000  # grid points per split province for the equal-area partition
+SPLIT_ROUNDS = 40
+SPLIT_CELL_M = 250  # resolution of the wavy split borders, finer than a map pixel (~550 m)
+# Deterministic wobble for split borders, summed per axis: (amplitude, wavelength) as shares of a piece's width,
+# then direction in degrees and phase. For 7,000 km² pieces the largest wave is ~7 km high and ~45 km long.
+SPLIT_WAVES = ((0.08, 0.55, 20, 0.3), (0.035, 0.2, 110, 1.9), (0.015, 0.07, 60, 4.1), (0.006, 0.03, 150, 2.7))
+BIG_CITY_POP = 1_000_000  # a merged province containing a city this big is named after it
 PROVINCES_PNG = ROOT / "game" / "data" / "provinces.png"
 PROVINCES_JSON = ROOT / "game" / "data" / "provinces.json"
 PREVIEW_PNG = ROOT / "out" / "preview.png"
@@ -41,7 +56,11 @@ def load_regions(path: Path) -> dict:
     west, south, east, north = data["bounds"]
     if not (west < east and south < north):
         raise ValueError(f"bounds must be [west, south, east, north], got {data['bounds']}")
-    return {"countries": list(data["countries"]), "bounds": (west, south, east, north)}
+    return {
+        "countries": list(data["countries"]),
+        "bounds": (west, south, east, north),
+        "province_area_km2": data.get("province_area_km2"),
+    }
 
 
 def download(url: str, target: Path) -> None:
@@ -55,17 +74,24 @@ def sha256(path: Path) -> str:
 
 
 def ensure_admin1(raw_dir: Path) -> Path:
-    target = Path(raw_dir) / ADMIN1_FILE
+    return ensure_download(Path(raw_dir) / ADMIN1_FILE, ADMIN1_URL, ADMIN1_SHA256)
+
+
+def ensure_cities(raw_dir: Path) -> Path:
+    return ensure_download(Path(raw_dir) / CITIES_FILE, CITIES_URL, CITIES_SHA256)
+
+
+def ensure_download(target: Path, url: str, checksum: str) -> Path:
     if target.exists():
-        if sha256(target) != ADMIN1_SHA256:
+        if sha256(target) != checksum:
             raise ValueError(f"{target} does not match the pinned checksum; delete it to download again")
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
-    log.info("Downloading %s", ADMIN1_URL)
-    download(ADMIN1_URL, target)
-    if sha256(target) != ADMIN1_SHA256:
+    log.info("Downloading %s", url)
+    download(url, target)
+    if sha256(target) != checksum:
         target.unlink()
-        raise ValueError(f"{ADMIN1_URL} does not match the pinned checksum; Natural Earth may have a new release")
+        raise ValueError(f"{url} does not match the pinned checksum; Natural Earth may have a new release")
     return target
 
 
@@ -74,6 +100,163 @@ def filter_provinces(gdf: gpd.GeoDataFrame, countries: list, bounds: tuple) -> g
     points = gdf.geometry.representative_point()
     inside = points.x.between(west, east) & points.y.between(south, north)
     return gdf[gdf["iso_a2"].isin(countries) & inside].reset_index(drop=True)
+
+
+def merge_small(gdf: gpd.GeoDataFrame, target_m2: float) -> tuple:
+    """Merges provinces under MERGE_BELOW × target into the smallest neighbour of the same country,
+    or the nearest one for islands, smallest first. Returns the provinces and {absorbed code: survivor}."""
+    gdf = gdf.reset_index(drop=True).copy()
+    aliases = {}
+    while True:
+        areas = gdf.geometry.area
+        pair = None
+        for i in sorted(gdf.index[areas < MERGE_BELOW * target_m2], key=lambda i: (areas[i], gdf.at[i, "adm1_code"])):
+            same = gdf[(gdf["iso_a2"] == gdf.at[i, "iso_a2"]) & (gdf.index != i)]
+            if same.empty:
+                continue
+            distance = same.distance(gdf.geometry[i])
+            pool = same[distance <= max(distance.min(), NEIGHBOUR_BUFFER_M)].index
+            pair = (i, min(pool, key=lambda j: (areas[j], gdf.at[j, "adm1_code"])))
+            break
+        if pair is None:
+            return gdf, aliases
+        absorbed, survivor = sorted(pair, key=lambda k: (areas[k], gdf.at[k, "adm1_code"]))
+        gdf.at[survivor, "geometry"] = gdf.geometry[survivor].union(gdf.geometry[absorbed])
+        gone, kept = gdf.at[absorbed, "adm1_code"], gdf.at[survivor, "adm1_code"]
+        aliases = {code: kept if into == gone else into for code, into in aliases.items()} | {gone: kept}
+        gdf = gdf.drop(index=absorbed).reset_index(drop=True)
+
+
+def name_after_big_cities(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, survivors: set) -> gpd.GeoDataFrame:
+    """Renames merged provinces after the largest city inside, if it has BIG_CITY_POP people or more."""
+    big = cities[cities["pop_max"] >= BIG_CITY_POP].sort_values(["pop_max", "name"], ascending=[False, True])
+    gdf = gdf.copy()
+    for i in gdf.index[gdf["adm1_code"].isin(survivors)]:
+        inside = big[big.within(gdf.geometry[i])]
+        if not inside.empty:
+            gdf.at[i, "name"] = inside["name"].iloc[0]
+    return gdf
+
+
+def split_large(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, target_m2: float) -> tuple:
+    """Splits provinces over SPLIT_ABOVE × target into round(area / target) pieces of about equal area,
+    each named after its largest city. Returns the provinces and {split code: piece codes}."""
+    rows, pieces = [], {}
+    for row in gdf.to_dict("records"):
+        count = round(row["geometry"].area / target_m2)
+        if row["geometry"].area <= SPLIT_ABOVE * target_m2 or count < 2:
+            rows.append(row)
+            continue
+        inside = cities[cities.within(row["geometry"])].sort_values(["pop_max", "name"], ascending=[False, True])
+        mainland = max(getattr(row["geometry"], "geoms", [row["geometry"]]), key=lambda g: g.area)
+        parts = partition(mainland, count, inside[inside.within(mainland)].geometry)
+        parts = add_islands(parts, row["geometry"].difference(mainland))
+        codes = []
+        for n, part in enumerate(parts, start=1):
+            local = inside[inside.within(part)]
+            code = f"{row['adm1_code']}-{n}"
+            name = local["name"].iloc[0] if not local.empty else f"{row['name']} {n}"
+            rows.append(row | {"adm1_code": code, "name": name, "geometry": part})
+            codes.append(code)
+        pieces[row["adm1_code"]] = codes
+    return gpd.GeoDataFrame(rows, geometry="geometry", crs=gdf.crs), pieces
+
+
+def partition(geometry, count: int, seeds: gpd.GeoSeries) -> list:
+    """Cuts a polygon into `count` parts of about equal area: a centroidal Voronoi tessellation of grid points
+    inside it, started from the largest cities. Parts are ordered north to south, then west to east."""
+    west, south, east, north = geometry.bounds
+    step = (geometry.area / SPLIT_SAMPLES) ** 0.5
+    xs, ys = np.meshgrid(np.arange(west + step / 2, east, step), np.arange(south + step / 2, north, step))
+    inside = shapely.contains_xy(geometry, xs, ys)
+    points = np.column_stack([xs[inside], ys[inside]])
+    centres = [np.array([p.x, p.y]) for p in seeds.iloc[:count]]
+    if not centres:
+        start = geometry.representative_point()
+        centres = [points[np.argmin(np.hypot(*(points - [start.x, start.y]).T))]]
+    while len(centres) < count:
+        nearest = np.min([np.hypot(*(points - c).T) for c in centres], axis=0)
+        centres.append(points[np.argmax(nearest)])
+    centres = np.array(centres, dtype=float)
+    for _ in range(SPLIT_ROUNDS):
+        owner = np.argmin(np.linalg.norm(points[:, None, :] - centres[None, :, :], axis=2), axis=1)
+        centres = np.array([points[owner == k].mean(axis=0) if (owner == k).any() else centres[k] for k in range(count)])
+    parts = remove_pockets([p for p in (cell.intersection(geometry) for cell in wavy_cells(centres, geometry.bounds, (geometry.area / count) ** 0.5)) if not p.is_empty])
+    return sorted(parts, key=lambda p: (-round(p.centroid.y), round(p.centroid.x)))
+
+
+def wavy_cells(centres: np.ndarray, bounds: tuple, piece_width: float) -> list:
+    """Nearest-centre regions covering bounds, with borders wobbled by SPLIT_WAVES so they look drawn, not ruled."""
+    west, south, east, north = bounds
+    cell = min(SPLIT_CELL_M, piece_width / 200)
+    width, height = int(np.ceil((east - west) / cell)), int(np.ceil((north - south) / cell))
+    xs, ys = np.meshgrid(west + (np.arange(width) + 0.5) * cell, north - (np.arange(height) + 0.5) * cell)
+    wx, wy = xs.copy(), ys.copy()
+    for share, length, direction, phase in SPLIT_WAVES:
+        amplitude, wavelength = share * piece_width, length * piece_width
+        dx, dy = np.cos(np.radians(direction)), np.sin(np.radians(direction))
+        along = 2 * np.pi * (xs * dx + ys * dy) / wavelength
+        across = 2 * np.pi * (-xs * dy + ys * dx) / wavelength
+        wx += amplitude * np.sin(along + phase)
+        wy += amplitude * np.sin(across + 2 * phase)
+    owner = np.argmin([(wx - cx) ** 2 + (wy - cy) ** 2 for cx, cy in centres], axis=0).astype(np.int32)
+    grid = transform.from_origin(west, north, cell, cell)
+    shapes = {}
+    for shape, k in features.shapes(owner, transform=grid):
+        shapes.setdefault(int(k), []).append(shapely.geometry.shape(shape))
+    return [shapely.union_all(shapes[k]) for k in sorted(shapes)]
+
+
+def add_islands(parts: list, islands) -> list:
+    """Gives every island to the nearest part."""
+    parts = list(parts)
+    for island in getattr(islands, "geoms", [islands]) if not islands.is_empty else []:
+        nearest = min(range(len(parts)), key=lambda k: (parts[k].distance(island), k))
+        parts[nearest] = parts[nearest].union(island)
+    return parts
+
+
+def remove_pockets(parts: list) -> list:
+    """Moves every bit of a part that isn't its largest and borders another part to the part it shares
+    the longest border with. Bits that border nothing (islands) stay."""
+    parts = list(parts)
+    for k in range(len(parts)):
+        bits = sorted(getattr(parts[k], "geoms", [parts[k]]), key=lambda b: -b.area)
+        for bit in bits[1:]:
+            shared = {j: bit.boundary.intersection(parts[j].boundary).length for j in range(len(parts)) if j != k}
+            best = max(shared, key=lambda j: (shared[j], -j), default=None)
+            if best is not None and shared[best] > 0:
+                parts[k] = parts[k].difference(bit)
+                parts[best] = parts[best].union(bit)
+    return parts
+
+
+def _follow(code: str, aliases: dict) -> str:
+    while code in aliases:
+        code = aliases[code]
+    return code
+
+
+def _current(code: str, aliases: dict, pieces: dict) -> list:
+    return sorted({_follow(c, aliases) for c in pieces.get(_follow(code, aliases), [_follow(code, aliases)])})
+
+
+def resolve_code(code: str, other: str, gdf: gpd.GeoDataFrame, aliases: dict, pieces: dict) -> str:
+    """The current province for an adm1_code from overrides.yaml after merging and splitting.
+    A split province resolves to the piece nearest the other end of the link. Aliases may come from merges
+    both before and after the split."""
+    options = _current(code, aliases, pieces)
+    if len(options) == 1:
+        return options[0]
+    geometry = gdf.set_index("adm1_code").geometry
+    there = shapely.union_all([geometry[c] for c in _current(other, aliases, pieces)])
+    return min(options, key=lambda c: (geometry[c].distance(there), c))
+
+
+def current_pairs(pairs: list, gdf: gpd.GeoDataFrame, aliases: dict, pieces: dict) -> list:
+    """Override pairs in current codes; pairs that merged into one province are dropped."""
+    resolved = [(resolve_code(a, b, gdf, aliases, pieces), resolve_code(b, a, gdf, aliases, pieces)) for a, b in pairs]
+    return [(a, b) for a, b in resolved if a != b]
 
 
 def project(gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
@@ -258,15 +441,26 @@ def main() -> None:
 
     regions = load_regions(REGIONS_FILE)
     admin1 = gpd.read_file(f"zip://{ensure_admin1(RAW_DIR)}")
-    provinces = assign_ids(project(filter_provinces(admin1, regions["countries"], regions["bounds"])))
+    selected = filter_provinces(admin1, regions["countries"], regions["bounds"]).to_crs(AREA_CRS)
+    aliases, pieces = {}, {}
+    if regions["province_area_km2"]:
+        target = regions["province_area_km2"] * 1e6
+        cities = gpd.read_file(f"zip://{ensure_cities(RAW_DIR)}").to_crs(AREA_CRS)
+        selected, aliases = merge_small(selected, target)
+        selected = name_after_big_cities(selected, cities, set(aliases.values()))
+        selected, pieces = split_large(selected, cities, target)
+        selected, remerged = merge_small(selected, target)  # islands split off as tiny pieces
+        aliases |= remerged
+        log.info("balanced to ~%d km²: %d merged away, %d split", regions["province_area_km2"], len(aliases) - len(remerged), len(pieces))
+    provinces = assign_ids(project(selected))
     for country, count in count_by_country(provinces).items():
         log.info("%s %d", country, count)
     log.info("total %d", len(provinces))
 
     overrides = yaml.safe_load(OVERRIDES_FILE.read_text())
     neighbours = compute_neighbours(provinces, NEIGHBOUR_BUFFER_M)
-    add_links(neighbours, provinces, overrides["links"])
-    remove_links(neighbours, provinces, overrides["unlinks"])
+    add_links(neighbours, provinces, current_pairs(overrides["links"], provinces, aliases, pieces))
+    remove_links(neighbours, provinces, current_pairs(overrides["unlinks"], provinces, aliases, pieces))
     log.info("neighbour links %d", sum(map(len, neighbours.values())) // 2)
     name_by_id = dict(zip(provinces["id"].astype(int), provinces["name"]))
     groups = components(neighbours)
