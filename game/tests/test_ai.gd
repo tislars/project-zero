@@ -150,3 +150,48 @@ func test_an_ai_run_on_the_1939_map_is_cheap() -> void:
 		best = mini(best, Time.get_ticks_usec() - start)
 	gut.p("Ai.run on the 1939 map: %.2f ms" % (best / 1000.0))
 	assert_lt(best / 1000.0, 8.0, "once every 6 game hours")
+
+
+## South is Dutch but held by Belgium, with these Belgian divisions in it.
+func _south_occupied(state: GameState, belgians: int) -> void:
+	state.set_controller(SOUTH, "BEL")
+	for i: int in belgians:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+
+
+func test_enough_divisions_counterattack_enemies_on_their_own_soil() -> void:
+	var state: GameState = _state(3)
+	_south_occupied(state, 1)
+	for i: int in 6:
+		state.tick()
+	var attacking: Array = [1, 2, 3].filter(func(id: int) -> bool: return state.units[id]["route"] == [SOUTH])
+	assert_eq(attacking.size(), 2, "two infantry beat one dug-in infantry at 1.5 to 1; the third holds the capital")
+	assert_eq(state.units[3]["route"], [], "the capital keeps its last division")
+	for i: int in 24 * 6:
+		state.tick()
+	assert_eq(state.controller_of(SOUTH), "NLD", "liberated")
+
+
+func test_no_counterattack_at_poor_odds() -> void:
+	var state: GameState = _state(2)
+	_south_occupied(state, 1)
+	for i: int in 6:
+		state.tick()
+	assert_false(state.units.values().any(func(u: Dictionary) -> bool: return u["owner"] == "NLD" and u["route"] == [SOUTH]), "one spare infantry against a dug-in one would lose")
+
+
+func test_an_empty_occupied_province_is_taken_back() -> void:
+	var state: GameState = _state(2)
+	_south_occupied(state, 0)
+	for i: int in 6 + 24 * 3:
+		state.tick()
+	assert_eq(state.controller_of(SOUTH), "NLD")
+
+
+func test_the_ai_never_invades_enemy_soil() -> void:
+	var state: GameState = _state(4)
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	state.units[5]["strength"] = 5.0
+	for i: int in 24 * 3:
+		state.tick()
+	assert_eq(state.controller_of(EAST), "BEL", "a weak Belgian division in Belgium is left alone")
