@@ -1,11 +1,13 @@
 class_name MapView
 extends Node2D
-## Shows provinces.png through the ID shader, with a camera to pan and zoom it. A tap shows the province.
+## Shows provinces.png through the ID shader, with a camera to pan and zoom it. A tap selects a province;
+## tapping it again or the sea deselects it.
 
 const PROVINCES_PATH := "res://data/provinces.json"
 
 var _ids: Image
 var _provinces: ProvinceIndex
+var _selected: int = 0
 
 @onready var _map: Sprite2D = $Map
 @onready var _camera: MapCamera = $Camera
@@ -31,7 +33,9 @@ func province_at(screen_point: Vector2) -> int:
 
 
 func _on_tapped(screen_point: Vector2) -> void:
-	var province: Dictionary = _provinces.get_province(province_at(screen_point))
-	_panel.visible = not province.is_empty()
+	var id: int = province_at(screen_point)
+	var province: Dictionary = _provinces.get_province(id) if id != _selected else {}
+	_selected = province.get("id", 0)
+	_panel.visible = _selected != 0
 	if _panel.visible:
 		_name.text = "%s\n%s" % [province["name"], province["country_1939"]]

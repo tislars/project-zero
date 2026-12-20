@@ -38,3 +38,15 @@ func test_tap_shows_name_and_country_and_sea_hides_it() -> void:
 	assert_eq(view.get_node("Ui/ProvincePanel/ProvinceName").text, "Utrecht\nNLD")
 	camera.tapped.emit(_screen_point(view, Vector2(200, 200)))
 	assert_false(panel.visible)
+
+
+func test_tapping_the_selected_province_again_deselects_it() -> void:
+	var view: MapView = _view()
+	var camera: MapCamera = view.get_node("Camera")
+	var panel: Control = view.get_node("Ui/ProvincePanel")
+	var utrecht: Vector2 = _screen_point(view, UTRECHT_LABEL_POINT + Vector2(0.5, 0.5))
+	camera.tapped.emit(utrecht)
+	camera.tapped.emit(utrecht)
+	assert_false(panel.visible)
+	camera.tapped.emit(utrecht)
+	assert_true(panel.visible)
