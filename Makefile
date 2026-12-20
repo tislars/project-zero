@@ -1,5 +1,11 @@
 IMAGE := project-zero-dev
-RUN := docker run --rm -u $(shell id -u):$(shell id -g) -v $(CURDIR):/work $(IMAGE)
+DOCKER := docker run --rm -u $(shell id -u):$(shell id -g) -v $(CURDIR):/work
+RUN := $(DOCKER) $(IMAGE)
+KEYS_VOLUME := project-zero-keys
+DEBUG_KEYSTORE := -v $(KEYS_VOLUME):/keys:ro \
+	-e GODOT_ANDROID_KEYSTORE_DEBUG_PATH=/keys/debug.keystore \
+	-e GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey \
+	-e GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
 GODOT := $(RUN) godot --headless --path game
 
 .PHONY: help image check map test shot web apk
@@ -27,4 +33,13 @@ shot: ## Screenshot of the main scene to out/shot.png (M0-4)
 
 web: ## Web export to out/web/ (M0-5)
 
-apk: ## Debug APK to out/project-zero.apk (M0-3)
+apk: image ## Debug APK to out/project-zero.apk
+	@mkdir -p out
+	@# The keystore lives in a volume so rebuilding the image keeps the signing key and the tablet accepts updates.
+	@docker run --rm -v $(KEYS_VOLUME):/keys $(IMAGE) sh -c '[ -f /keys/debug.keystore ] || { \
+		keytool -genkeypair -keystore /keys/debug.keystore -storepass android -keypass android \
+			-alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" \
+		&& chmod a+r /keys/debug.keystore; }'
+	$(GODOT) --import
+	$(DOCKER) $(DEBUG_KEYSTORE) $(IMAGE) godot --headless --path game --export-debug Android ../out/project-zero.apk
+	$(RUN) sh -c '$$ANDROID_HOME/build-tools/*/apksigner verify out/project-zero.apk'
