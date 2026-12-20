@@ -1,7 +1,9 @@
 shader_type canvas_item;
 
-const vec3 SEA_COLOUR = vec3(164.0, 196.0, 222.0) / 255.0;
+const vec3 SEA_COLOUR = vec3(46.0, 66.0, 82.0) / 255.0;
 const float TIE_NUDGE = 0.01;
+// Paper grain: value-noise octaves as (cell size in map pixels, weight).
+const vec2 PAPER_OCTAVES[3] = vec2[](vec2(96.0, 0.5), vec2(20.0, 0.3), vec2(4.0, 0.2));
 
 // One column per province ID; row 0 is the owner, row 1 the controller: rgb is the country's colour,
 // alpha its number (MapView).
@@ -13,9 +15,39 @@ uniform vec4 selected_outline_colour : source_color = vec4(1.0, 0.93, 0.55, 1.0)
 uniform float selected_brighten = 0.3;
 uniform float border_width = 1.0; // in screen pixels, at every zoom level
 uniform float country_border_width = 1.5; // reach to each side, so the line is about twice this wide
-uniform vec4 border_colour : source_color = vec4(0.12, 0.12, 0.12, 0.45);
-uniform vec4 country_border_colour : source_color = vec4(0.1, 0.1, 0.1, 0.85);
-uniform vec4 coast_colour : source_color = vec4(0.16, 0.24, 0.34, 1.0);
+uniform vec4 border_colour : source_color = vec4(0.11, 0.08, 0.05, 0.4);
+uniform vec4 country_border_colour : source_color = vec4(0.09, 0.07, 0.05, 0.9);
+uniform vec4 coast_colour : source_color = vec4(0.09, 0.07, 0.05, 0.75);
+uniform float paper_strength = 0.16; // how far the grain darkens or lightens, as a share of the colour
+uniform vec3 paper_tint : source_color = vec3(1.0, 0.95, 0.85); // aged paper: warm, a little dark
+uniform float sea_paper_strength = 0.1;
+
+// Hash without sine, stable at large coordinates in 32-bit floats (Dave Hoskins, hash12).
+float hash(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// Grain around 0, fixed to the map. Octaves finer than about two screen pixels fade out, so zooming out
+// doesn't shimmer.
+float paper(vec2 map_pixel, float map_pixels_per_screen_pixel) {
+	float grain = 0.0;
+	for (int i = 0; i < 3; i++) {
+		float visible = clamp(PAPER_OCTAVES[i].x / map_pixels_per_screen_pixel - 1.0, 0.0, 1.0);
+		if (visible > 0.0) {
+			grain += (value_noise(map_pixel / PAPER_OCTAVES[i].x) - 0.5) * PAPER_OCTAVES[i].y * visible;
+		}
+	}
+	return grain;
+}
 
 int decode_id(vec4 texel) {
 	return int(round(texel.r * 255.0)) + int(round(texel.g * 255.0)) * 256;
@@ -88,5 +120,8 @@ void fragment() {
 	} else if (border) {
 		colour = mix(colour, border_colour.rgb, border_colour.a);
 	}
+	vec2 map_pixel = UV / TEXTURE_PIXEL_SIZE;
+	float grain = paper(map_pixel, length(fwidth(map_pixel)) * 0.7071);
+	colour *= paper_tint * (1.0 + grain * 2.0 * (id == 0 ? sea_paper_strength : paper_strength));
 	COLOR = vec4(colour, 1.0);
 }

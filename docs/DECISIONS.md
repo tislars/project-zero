@@ -96,7 +96,7 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 
 **Consequences:**
 - 1939 borders that cut through today's provinces are approximated by whole provinces: Danzig and East Upper Silesia (Bytom) show as Polish, and Zaolzie (Polish from 1938) as German.
-- Colours are placeholders until the Political Overlay palette (#19).
+- Colours come from the Political Overlay palette in `data/countries.yaml` (#19).
 
 ## ADR-012: Country borders follow the owner
 **Decision:** the thick country border is drawn where owners differ, not controllers. Occupied land shows stripes in the occupier's colour, but no thick line around it.
