@@ -153,6 +153,12 @@ func test_a_unit_that_dies_in_one_battle_is_left_out_of_the_next() -> void:
 	for i: int in 4:
 		SpawnUnitCommand.new("BEL", NORTH, "armour").apply(state)
 		assert_true(MoveUnitCommand.new(state.next_unit_id - 1, WEST).apply(state))
+	# Both sides at their borders, so the battles start in the same hour.
+	state.units[1]["progress_km"] = 100.4
+	for id: int in range(3, 7):
+		state.units[id]["progress_km"] = 127.9
+	state.tick()
+	assert_true(state.battle_at(SOUTH) and state.battle_at(WEST), "the West unit attacks and defends")
 	for i: int in 24 * 6:
 		state.tick()
 	assert_false(state.units.has(1), "the West unit is destroyed")
