@@ -20,6 +20,7 @@ Project Zero (working title) is an offline single-player WW2 strategy game for A
 8. Keep the host clean: run all tooling (Godot, Python, Android SDK) in the Docker image via the Makefile. Add dependencies to `docker/Dockerfile`, never to the host. See ADR-002.
 9. Record any decision with consequences as a short ADR in `docs/DECISIONS.md`.
 10. If something affects the game's feel or style and you are unsure, ask in the PR or issue rather than guessing.
+11. Keep going without being asked. When a PR is merged or waits on Lars, pick up the next open issue: lowest milestone first, then lowest number. Skip issues that touch the same files as, or need the output of, a PR still waiting for Lars. When a milestone's issues are all closed, stop until Lars closes the GitHub milestone: that is his sign that the gate (PLAN §7) passed on the tablet.
 
 ## Conventions
 

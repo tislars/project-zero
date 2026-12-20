@@ -24,6 +24,8 @@
 
 **Consequences:** Faster progress, but the only gates are the reviewer and a local `make test`. Until M0-2, `make test` is empty, so the reviewer is the only gate. There is no CI and no branch protection (private repo on a free plan), so nothing on GitHub enforces either. Lars catches problems afterwards on the tablet and files them as issues.
 
+The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops at the end of each milestone until Lars closes the GitHub milestone, so the plan can be adjusted before the next one starts.
+
 ## ADR-004: GUT 9.7.1 for tests
 
 **Context:** Tests in `game/` need to run headless against Godot 4.8.
