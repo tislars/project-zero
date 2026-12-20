@@ -79,6 +79,10 @@ func place(center: Vector2, cam_zoom: float, view_size: Vector2) -> Array[Dictio
 	var dot: float = DOT_RADIUS * ui_scale
 	var placed: Array[Dictionary] = []
 	var taken: Array[Rect2] = blocked.duplicate()
+	# Counters are centred on their province's point, which is also its city's anchor.
+	var on_point: Dictionary = {}
+	for counter: Rect2 in blocked:
+		on_point[Vector2i(counter.get_center().round())] = counter
 	for item: Dictionary in _items:
 		var kind: int = item["kind"]
 		if (kind == Kind.CITY and cam_zoom < city_zoom) or (kind == Kind.NAME and cam_zoom < name_zoom):
@@ -91,16 +95,23 @@ func place(center: Vector2, cam_zoom: float, view_size: Vector2) -> Array[Dictio
 			else Rect2(anchor + Vector2(dot * 2.0, -size.y / 2.0), size).merge(Rect2(anchor - Vector2.ONE * dot, Vector2.ONE * dot * 2.0))
 		if not screen.intersects(rect):
 			continue
-		var padded: Rect2 = rect.grow(GAP * ui_scale)
-		var free := true
-		for other: Rect2 in taken:
-			if padded.intersects(other):
-				free = false
-				break
+		# A counter standing on the city: the name sits to its right instead of disappearing.
+		var counter: Variant = on_point.get(Vector2i(anchor.round())) if kind != Kind.NAME else null
+		if counter != null:
+			rect = Rect2(Vector2((counter as Rect2).end.x + GAP * ui_scale + 1.0, anchor.y - size.y / 2.0), size)
+		var free: bool = _fits(rect, taken)
 		if free:
 			taken.append(rect)
 			placed.append({"text": item["text"], "kind": kind, "anchor": anchor, "rect": rect, "size": size})
 	return placed
+
+
+func _fits(rect: Rect2, taken: Array[Rect2]) -> bool:
+	var padded: Rect2 = rect.grow(GAP * ui_scale)
+	for other: Rect2 in taken:
+		if padded.intersects(other):
+			return false
+	return true
 
 
 func _font_size(kind: int) -> int:
