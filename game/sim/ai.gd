@@ -4,7 +4,8 @@ extends RefCounted
 ## needed most: a front province's need is its threat (enemy ground and enemy strength next door)
 ## shared by the divisions already there. The capital always keeps one division. Before that, divisions
 ## next to their own soil held or entered by the enemy counterattack it when the odds are good; they never
-## invade enemy soil.
+## invade enemy soil. Once a day, after income, each country orders new divisions from its factories,
+## nearest the front first, up to an army size set by the length of its front.
 
 const EVERY_HOURS := 6
 ## A division moves only if the best province needs it clearly more than where it stands.
@@ -14,6 +15,12 @@ const FRONT_THREAT := 1.0
 const ATTACK_PER_THREAT := 4.0
 ## Attack only with this much more attack × strength than the enemy's defence × strength, dug in (ADR-018).
 const ATTACK_ODDS := 1.5
+## Army size each country builds up to: this many divisions per front province, plus one for the capital.
+const DIVISIONS_PER_FRONT := 1.5
+## Stock the AI never spends.
+const RESERVE: Dictionary = {"manpower": 10.0, "steel": 5.0, "oil": 0.0}
+## About one division in this many is armour, when there is oil for it.
+const ARMOUR_SHARE := 4
 ## Attackers already fighting pull back when their odds drop below this.
 const BREAK_OFF_ODDS := 1.0
 
@@ -22,6 +29,8 @@ static func run(state: GameState) -> void:
 	for country: String in state.country_tags():
 		if country != state.player and not state.is_defeated(country) and _at_war(state, country):
 			_defend(state, country)
+			if state.hour % 24 == 0:
+				_produce(state, country)
 
 
 static func _at_war(state: GameState, country: String) -> bool:
@@ -136,6 +145,52 @@ static func _break_off_if_outmatched(state: GameState, country: String, target: 
 	attackers.sort()
 	for id: int in attackers:
 		state.set_route(id, PackedInt32Array([state.units[id]["province"]]))
+
+
+static func _produce(state: GameState, country: String) -> void:
+	var front: Array[int] = state.provinces_controlled_by(country).filter(func(p: int) -> bool:
+		return state.neighbours(p).any(func(n: int) -> bool: return state.at_war(country, state.controller_of(n))))
+	var target: int = floori(DIVISIONS_PER_FRONT * front.size()) + 1
+	var factories: Array[int] = state.provinces_owned_by(country).filter(func(p: int) -> bool:
+		return state.is_factory(p) and state.controller_of(p) == country)
+	if factories.is_empty():
+		return
+	var army := 0
+	var armour := 0
+	for data: Dictionary in state.units.values():
+		if data["owner"] == country:
+			army += 1
+			armour += 1 if data["type"] == "armour" else 0
+	for factory: int in factories:
+		for order: Dictionary in state.queue(factory):
+			army += 1
+			armour += 1 if order["type"] == "armour" else 0
+	while army < target:
+		var unit_type: String = "armour" if armour * ARMOUR_SHARE < army + 1 and _affordable(state, country, "armour") else "infantry"
+		if not _affordable(state, country, unit_type):
+			return
+		factories.sort_custom(func(a: int, b: int) -> bool:
+			var a_front: bool = _near(state, a, front)
+			var b_front: bool = _near(state, b, front)
+			if a_front != b_front:
+				return a_front
+			if state.queue(a).size() != state.queue(b).size():
+				return state.queue(a).size() < state.queue(b).size()
+			return a < b)
+		if not BuildUnitCommand.new(country, factories[0], unit_type).apply(state):
+			return
+		army += 1
+		armour += 1 if unit_type == "armour" else 0
+
+
+static func _affordable(state: GameState, country: String, unit_type: String) -> bool:
+	var cost: Dictionary = state.unit_types[unit_type]["cost"]
+	var stock: Dictionary = state.stockpile(country)
+	return RESERVE.keys().all(func(r: String) -> bool: return stock[r] - cost.get(r, 0.0) >= RESERVE[r])
+
+
+static func _near(state: GameState, province: int, front: Array[int]) -> bool:
+	return front.has(province) or state.neighbours(province).any(func(n: int) -> bool: return front.has(n))
 
 
 static func _power(state: GameState, unit: int) -> float:
