@@ -18,10 +18,16 @@ func _init(provinces: ProvinceIndex) -> void:
 
 
 ## The provinces in order, both ends included; empty when there is no route or an ID is unknown.
-func route(from: int, to: int) -> PackedInt32Array:
+## Closed provinces can't be passed through or entered.
+func route(from: int, to: int, closed: PackedInt32Array = PackedInt32Array()) -> PackedInt32Array:
 	if not _astar.has_point(from) or not _astar.has_point(to):
 		return PackedInt32Array()
-	return PackedInt32Array(Array(_astar.get_id_path(from, to)))
+	for id: int in closed:
+		_astar.set_point_disabled(id, true)
+	var path := PackedInt32Array(Array(_astar.get_id_path(from, to)))
+	for id: int in closed:
+		_astar.set_point_disabled(id, false)
+	return path
 
 
 func route_km(path: PackedInt32Array) -> float:

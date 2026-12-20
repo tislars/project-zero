@@ -190,6 +190,8 @@ func _view_with_division(city: String) -> MapView:
 	var camera: MapCamera = view.get_node("Camera")
 	camera._apply(Vector2(1800, 1420), 0.8)
 	SpawnUnitCommand.new("NLD", _city(view, city)).apply(view.state)
+	DeclareWarCommand.new("NLD", "BEL").apply(view.state)
+	DeclareWarCommand.new("NLD", "FRA").apply(view.state)
 	return view
 
 

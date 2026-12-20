@@ -12,11 +12,12 @@ func _init(p_unit: int, p_destination: int) -> void:
 	destination = p_destination
 
 
-## False, and nothing changes, for an unknown unit or a destination it can't reach.
+## False, and nothing changes, for an unknown unit or a destination it can't reach without crossing
+## neutral ground.
 func apply(state: GameState) -> bool:
 	if not state.units.has(unit):
 		return false
-	var route: PackedInt32Array = state.router.route(state.route_start(unit), destination)
+	var route: PackedInt32Array = state.route_for(unit, destination)
 	if route.is_empty():
 		return false
 	state.set_route(unit, route)

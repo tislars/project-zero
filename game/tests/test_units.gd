@@ -179,7 +179,7 @@ func test_save_round_trip_keeps_a_unit_mid_march() -> void:
 
 func test_amsterdam_to_paris_takes_eleven_to_thirteen_days() -> void:
 	var provinces: ProvinceIndex = ProvinceIndex.load_from("res://data/provinces.json")
-	var state := GameState.create(provinces, ["NLD", "FRA"] as Array[String])
+	var state := _at_war_through_belgium(provinces)
 	var amsterdam: int = _city(provinces, "Amsterdam")
 	var paris: int = _city(provinces, "Paris")
 	SpawnUnitCommand.new("NLD", amsterdam).apply(state)
@@ -210,3 +210,11 @@ func test_leg_fraction_tells_the_view_how_far_along_the_leg_a_unit_is() -> void:
 	var leg: float = Vector2(100, -10).length()
 	assert_almost_eq(state.leg_fraction(id), 30.0 * KM_PER_HOUR / leg, 0.0001)
 	assert_almost_eq(state.leg_fraction(id, 0.5), 30.5 * KM_PER_HOUR / leg, 0.0001)
+
+
+## Amsterdam to Paris runs through Belgium, so the Dutch need to be at war with Belgium and France.
+func _at_war_through_belgium(provinces: ProvinceIndex) -> GameState:
+	var state := GameState.create(provinces, ["NLD", "BEL", "FRA"] as Array[String])
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	DeclareWarCommand.new("NLD", "FRA").apply(state)
+	return state
