@@ -139,3 +139,47 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 - No marching is thrown away and units never jump back on the map; the view can always draw a unit on its leg.
 - Turning round mid-leg takes the time to finish the leg and walk back. In M4 that means no instant retreat out of a fight, which matches how real marching columns behave.
 - A marching unit can't stop halfway; the nearest stop is the end of its current leg.
+
+## ADR-018: Call of War-style combat
+**Decision:** battles grind on hour by hour, as in Call of War. A unit whose next leg leads into a province holding enemy units stops at the border and attacks. Each tick, each unit deals damage by the formula below, and each side's damage is spread evenly over the other side's units. The random factor, between 0.8 and 1.2, is drawn from GameState's seeded generator once per side per tick, attackers first. Defenders get a ×1.25 bonus on defence (they are dug in). A unit at 0 strength is destroyed. When the defenders are gone, the attackers move in and take control. A country capitulates when its enemies together control its capital and at least half of its provinces. Its provinces pass to their controllers, and the rest pass to whoever holds the capital.
+
+Starting values, to be tuned on the tablet:
+
+| Type | Speed | Attack | Defence | Strength |
+| --- | --- | --- | --- | --- |
+| Infantry | 40 km/day | 4 per hour | 4 | 100 |
+| Armour | 60 km/day | 8 per hour | 3 | 100 |
+
+Damage one unit deals per hour = attack × strength/100 × random factor × 4 ÷ the target's defence (× 1.25 when the target defends). Two full infantry divisions: the defender loses about 3.2 strength per hour and the attacker 4, so the attacker is worn out after about 1.5–2 days while the defender keeps about 40 strength, and an attack needs more or stronger divisions. Two armour divisions take a province held by one infantry division in about 9 hours. Units recover 1 strength per 6 hours in their own controlled ground when not in battle. Starting divisions per country (`data/scenario_1939.yaml`) are 1939 armies scaled down to a playable handful, roughly one counter per 5–10 real divisions.
+
+**Consequences:**
+- Battles take hours to days, so the player can react, reinforce or break off, which is the core of Call of War.
+- The random factor uses GameState's seed, so a battle is the same on every replay.
+- Terrain modifiers wait until provinces have terrain. Retreat and air support come later.
+
+## ADR-019: Three resources and factory provinces
+**Decision:** countries collect manpower, steel and oil, credited once per game day.
+- **Manpower** comes from every province, from its population.
+- **Steel** comes from the historic heavy-industry regions: the Ruhr, Saarland, Silesia, Lorraine, Wallonia and the British Midlands and North. They are listed in `overrides.yaml`.
+- **Oil:** Western Europe had very little, so each country gets a fixed daily import from the scenario, plus small yields where they existed. Oil limits how fast a country can build armour; upkeep, which would cap how much armour it can keep, comes later.
+
+Starting yields per game day:
+- **Manpower:** 0.2 per province, plus 1 per million people in its city (Natural Earth's figures are modern metro populations). That gives Germany about 54 a day, the Netherlands 5 and France 41.
+- **Steel:** 3 per steel province.
+- **Oil import:** Germany 5, Britain 8, France 6, Italy 4, the rest 1–2.
+
+`scenario_1939.yaml` sets each country's starting stock. The default is 3 days of income, and at least enough for two infantry divisions. Germany's stock is set higher on purpose, at 200 manpower, 60 steel and 40 oil, so it can afford two armour divisions on the first day.
+
+Factory provinces, where divisions are built, are those with a city of at least 400,000 people, plus every capital, adjusted in `overrides.yaml`. Occupied provinces yield half. Costs: infantry costs 10 manpower and 5 steel and takes 3 days; armour costs 5 manpower, 15 steel and 10 oil and takes 6 days.
+
+**Consequences:**
+- Natural Earth has no resource data, so the steel and oil regions are hand-picked approximations. They are written down in `overrides.yaml` so they are easy to tune.
+- Conquest pays off: taking the Ruhr or Silesia shifts steel to the attacker.
+- A balance pass belongs to M5, once the AI plays too.
+
+## ADR-020: The player picks one country
+**Decision:** a game starts with the player choosing one country. Only that country's units take the player's orders, and wars are declared through a command. Until the AI arrives (M5), other countries stand still and only defend where they are.
+
+**Consequences:**
+- The M4 gate is a one-sided war; an enemy that hits back is M5's job.
+- Debug builds keep the debug panel, which works for any country, so tests and tablet checks can set up any situation.

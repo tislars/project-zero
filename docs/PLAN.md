@@ -167,6 +167,23 @@ The cycle for each issue:
 
 Data and rules first, then the view. #55, #56, #58 and #59 are test-first in `tools/` or `sim/`, need no tablet check and merge on review; #57, #60 and #61 change what Lars sees and wait for him. The sim chain never waits on a tablet check, so the agent can keep going while Lars tests. #56 also brings PLAN §5's event naming in line with its event dictionaries. The gate is #61's test: a Dutch division walks from Amsterdam to Paris.
 
+### M4 plan
+
+| Issue | Layer | Depends on |
+| --- | --- | --- |
+| #78 1939 scenario: wars and starting divisions | data, sim | – |
+| #79 Choose your country at the start | ui, sim | #78 |
+| #80 Routes respect borders | sim | #78 |
+| #81 Unit types and strength | data, sim | – |
+| #82 Combat: battles between divisions | sim | #80, #81 |
+| #83 Conquest and capitulation | sim | #82 |
+| #84 Battles on the map | view | #82, #83 |
+| #85 Province resources and factories | tools | – |
+| #86 Daily income and the resource bar | sim, ui | #78, #79, #85 |
+| #87 Production: build divisions in factories | sim, ui | #79, #81, #83, #86 |
+
+The design is in ADR-018 (combat), ADR-019 (resources and factories) and ADR-020 (one player country). The sim issues and #85 are test-first and merge on review. #79, #84, #86 and #87 change what Lars sees and wait for him. The gate is #87's test: as Germany, build divisions and conquer the Netherlands.
+
 `scripts/create_issues.sh` creates the M0–M2 issues. Issue M0-3 (Android export) is the most error-prone, so do it before travelling.
 
 ## 8. Risks
