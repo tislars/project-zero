@@ -84,7 +84,9 @@ Steps of `tools/build_map.py`:
   "terrain": "plains",
   "city": { "name": "Eindhoven", "x": 1830, "y": 912 },
   "centroid": [1822, 905],
-  "neighbours": [408, 411, 415, 9001]
+  "neighbours": [408, 411, 415, 9001],
+  "resources": { "manpower": 1.0, "steel": 3 },
+  "factory": true
 }
 ```
 

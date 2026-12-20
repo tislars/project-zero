@@ -429,9 +429,11 @@ def province_cities(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, capital_ids
     return found
 
 
-def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, width: int, cities: dict | None = None) -> list:
+def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, width: int, cities: dict | None = None,
+                     economy: dict | None = None) -> list:
     """provinces.json entries, schema from PLAN §4. Terrain comes later."""
     cities = cities or {}
+    economy = economy or {}
     to_pixel = ~raster_grid(extent, width)[0]
     records = []
     for row in gdf.sort_values("id").itertuples():
@@ -448,6 +450,8 @@ def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, wid
             "centroid": [int(col), int(line)],
             "position_km": position_km(cities[int(row.id)]["point"] if int(row.id) in cities else point),
             "neighbours": neighbours[int(row.id)],
+            "resources": economy.get(int(row.id), {}).get("resources", {}),
+            "factory": economy.get(int(row.id), {}).get("factory", False),
         })
     return records
 
@@ -517,6 +521,46 @@ def _city_record(city: dict | None, to_pixel) -> dict | None:
         return None
     col, line = to_pixel @ (city["point"].x, city["point"].y)
     return {"name": city["name"], "position": [int(col), int(line)], "population": city["population"], "capital": city["capital"]}
+
+
+FACTORY_CITY_POPULATION = 400_000
+STEEL_PER_DAY = 3
+
+
+def _province_ids(gdf: gpd.GeoDataFrame, tag: str, names) -> dict:
+    """Province names -> IDs among a country's own 1939 provinces; an unknown name fails."""
+    own = dict(zip(gdf.loc[gdf["owner"] == tag, "name"], gdf.loc[gdf["owner"] == tag, "id"].astype(int)))
+    for name in names:
+        if name not in own:
+            raise ValueError(f"{name} is not a {tag} province")
+    return {name: own[name] for name in names}
+
+
+def economy(gdf: gpd.GeoDataFrame, cities: dict, capital_ids: dict, rules: dict) -> dict:
+    """Province ID -> daily resources and whether it has a factory (ADR-019). Manpower: 0.2 per province plus 1
+    per million city people. Steel and oil: the hand-picked regions in rules. Factories: cities of at least
+    FACTORY_CITY_POPULATION and every capital, with rules["factories"] adding and removing provinces."""
+    result = {}
+    for row in gdf.itertuples():
+        population = cities[int(row.id)]["population"] if int(row.id) in cities else 0
+        result[int(row.id)] = {
+            "resources": {"manpower": round(0.2 + population / 1e6, 2)},
+            "factory": population >= FACTORY_CITY_POPULATION or int(row.id) in capital_ids.values(),
+        }
+    for tag, names in rules["steel"].items():
+        for province in _province_ids(gdf, tag, names).values():
+            result[province]["resources"]["steel"] = STEEL_PER_DAY
+    for tag, amounts in rules["oil"].items():
+        for name, province in _province_ids(gdf, tag, amounts).items():
+            if amounts[name] <= 0:
+                raise ValueError(f"oil in {name} must be positive")
+            result[province]["resources"]["oil"] = amounts[name]
+    factories = rules.get("factories") or {}
+    for change, value in (("add", True), ("remove", False)):
+        for tag, names in (factories.get(change) or {}).items():
+            for province in _province_ids(gdf, tag, names).values():
+                result[province]["factory"] = value
+    return result
 
 
 def unit_records(units: dict) -> dict:
@@ -633,7 +677,9 @@ def main() -> None:
     validate_raster(ids, provinces["id"].tolist(), MIN_PIXELS)
     write_png(encode_ids(ids), PROVINCES_PNG)
     log.info("wrote %s (%dx%d)", PROVINCES_PNG.relative_to(ROOT), ids.shape[1], ids.shape[0])
-    write_json(province_records(provinces, neighbours, extent, args.width, province_cities(provinces, cities, capital_ids)), PROVINCES_JSON)
+    main_cities = province_cities(provinces, cities, capital_ids)
+    province_economy = economy(provinces, main_cities, capital_ids, overrides["resources"])
+    write_json(province_records(provinces, neighbours, extent, args.width, main_cities, province_economy), PROVINCES_JSON)
     log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
     write_json(country_records(countries, capital_ids), COUNTRIES_JSON)
     log.info("wrote %s", COUNTRIES_JSON.relative_to(ROOT))
