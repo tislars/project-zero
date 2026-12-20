@@ -157,7 +157,7 @@ func test_taps_on_the_hud_stay_off_the_map() -> void:
 
 func test_spawn_button_puts_a_division_in_the_selected_province() -> void:
 	var view: MapView = _view()
-	var id: int = view.state.owner_of(1).is_empty() and 2 or 1
+	var id: int = _province
 	view._selected = id
 	view.get_node("Ui/DebugPanel/Country").select(0)
 	view.get_node("Ui/DebugPanel/Spawn").pressed.emit()

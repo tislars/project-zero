@@ -1,11 +1,13 @@
 class_name MapUnits
 extends Control
 ## Unit counters, drawn in screen space like the labels: a box in the owner's colour with the NATO
-## infantry cross and a paper ring, standing on the province's city (or label point). Units standing in the same province
+## infantry cross and a paper ring, standing just above the province's city (or label point). Units standing in the same province
 ## share one counter with a number. A marching unit slides along its leg, interpolated between ticks.
 ## Labels give way to counters.
 
 const COUNTER_SIZE := Vector2(34, 24)
+## Counters stand this far above their point, so the city dot and its name stay readable below.
+const LIFT := 22.0
 const INK := Color(0.09, 0.07, 0.05)
 const PAPER := Color(0.95, 0.92, 0.84)
 const SHADOW := Color(0, 0, 0, 0.35)
@@ -52,29 +54,41 @@ func _process(_delta: float) -> void:
 func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction: float) -> Array[Dictionary]:
 	var size: Vector2 = COUNTER_SIZE * ui_scale
 	var screen := Rect2(Vector2.ZERO, view_size).grow(size.x)
+	var lift: float = LIFT * ui_scale
 	var stacks: Dictionary = {}
+	var owners_here: Dictionary = {}
 	var counters: Array[Dictionary] = []
 	var ids: Array = state.units.keys()
 	ids.sort()
 	for id: int in ids:
 		var unit: Dictionary = state.units[id]
-		var at: Vector2 = _points[unit["province"]]
-		if not unit["route"].is_empty():
-			var next: int = unit["route"][0]
-			var leg: float = (_provinces.get_province(unit["province"])["position_km"] as Vector2).distance_to(_provinces.get_province(next)["position_km"])
-			var km: float = unit["progress_km"] + GameState.INFANTRY_KM_PER_HOUR * tick_fraction
-			at = at.lerp(_points[next], clampf(km / leg, 0.0, 1.0)) if leg > 0.0 else at
-		var key: Variant = unit["province"] if unit["route"].is_empty() else -id
+		var at: Vector2 = unit_point(id, tick_fraction)
 		var anchor: Vector2 = (at - center) * cam_zoom + view_size / 2.0
 		if not screen.has_point(anchor):
 			continue
-		if stacks.has(key) and stacks[key]["owner"] == unit["owner"]:
+		var standing: bool = unit["route"].is_empty()
+		var key: Variant = [unit["province"], unit["owner"]] if standing else -id
+		if stacks.has(key):
 			stacks[key]["units"].append(id)
 			continue
-		var counter := {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor - size / 2.0, size)}
+		var shift := 0.0
+		if standing:
+			# Each other owner standing in the same province gets its own counter beside the first.
+			var n: int = owners_here.get(unit["province"], 0)
+			owners_here[unit["province"]] = n + 1
+			shift = n * (size.x + 8.0 * ui_scale)
+		var rect := Rect2(anchor + Vector2(shift - size.x / 2.0, -size.y - lift), size)
+		var counter := {"units": [id], "owner": unit["owner"], "map": at, "rect": rect}
 		stacks[key] = counter
 		counters.append(counter)
 	return counters
+
+
+## Where a unit is on the map now, in map pixels: its province's point, or part way along its leg.
+func unit_point(unit: int, tick_fraction: float) -> Vector2:
+	var data: Dictionary = state.units[unit]
+	var at: Vector2 = _points[data["province"]]
+	return at if data["route"].is_empty() else at.lerp(_points[data["route"][0]], state.leg_fraction(unit, tick_fraction))
 
 
 func _draw() -> void:

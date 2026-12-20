@@ -16,7 +16,7 @@ func _state() -> GameState:
 	return GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
 
 
-func _point(state_units: MapUnits, province: int) -> Vector2:
+func _point(province: int) -> Vector2:
 	return MapUnits.map_point(ProvinceIndex.load_from(FIXTURE).get_province(province))
 
 
@@ -26,11 +26,25 @@ func test_units_in_one_province_stack_per_owner() -> void:
 	for i: int in 3:
 		SpawnUnitCommand.new("NLD", 1).apply(state)
 	SpawnUnitCommand.new("BEL", 1).apply(state)
-	var counters: Array[Dictionary] = units.layout(_point(units, 1), 1.0, Vector2(800, 600), 0.0)
+	var counters: Array[Dictionary] = units.layout(_point(1), 1.0, Vector2(800, 600), 0.0)
 	assert_eq(counters.size(), 2)
 	assert_eq(counters[0]["units"], [1, 2, 3])
 	assert_eq(counters[1]["units"], [4])
-	assert_eq(counters[0]["rect"].get_center(), Vector2(400, 300), "centred on the province point")
+	assert_eq(counters[0]["rect"].end.y, 300.0 - MapUnits.LIFT, "stands above the province point")
+	assert_eq(counters[0]["rect"].get_center().x, 400.0)
+	assert_false(counters[0]["rect"].intersects(counters[1]["rect"]), "owners side by side")
+
+
+func test_mixed_owners_in_one_province_keep_one_stack_each() -> void:
+	var state: GameState = _state()
+	var units: MapUnits = _units(state)
+	SpawnUnitCommand.new("NLD", 1).apply(state)
+	SpawnUnitCommand.new("BEL", 1).apply(state)
+	SpawnUnitCommand.new("NLD", 1).apply(state)
+	var counters: Array[Dictionary] = units.layout(_point(1), 1.0, Vector2(800, 600), 0.0)
+	assert_eq(counters.size(), 2)
+	assert_eq(counters[0]["units"], [1, 3])
+	assert_eq(counters[1]["units"], [2])
 
 
 func test_a_marching_counter_slides_along_its_leg() -> void:
@@ -38,8 +52,8 @@ func test_a_marching_counter_slides_along_its_leg() -> void:
 	var units: MapUnits = _units(state)
 	SpawnUnitCommand.new("NLD", 1).apply(state)
 	MoveUnitCommand.new(1, 3).apply(state)
-	var from: Vector2 = _point(units, 1)
-	var to: Vector2 = _point(units, 3)
+	var from: Vector2 = _point(1)
+	var to: Vector2 = _point(3)
 	var leg: float = Vector2(100, -10).length()
 	for i: int in 30:
 		state.tick()
@@ -51,7 +65,7 @@ func test_counters_off_screen_are_skipped() -> void:
 	var state: GameState = _state()
 	var units: MapUnits = _units(state)
 	SpawnUnitCommand.new("NLD", 1).apply(state)
-	assert_eq(units.layout(_point(units, 1) + Vector2(5000, 0), 1.0, Vector2(800, 600), 0.0).size(), 0)
+	assert_eq(units.layout(_point(1) + Vector2(5000, 0), 1.0, Vector2(800, 600), 0.0).size(), 0)
 
 
 func test_labels_keep_clear_of_blocked_rects() -> void:
@@ -78,9 +92,17 @@ func test_placing_a_hundred_counters_is_fast() -> void:
 		SpawnUnitCommand.new("NLD" if i % 2 else "FRA", ids[i * 3]).apply(state)
 	for id: int in range(1, 101, 2):
 		MoveUnitCommand.new(id, ids[(id * 7) % ids.size()]).apply(state)
+	var labels := MapLabels.new()
+	add_child_autofree(labels)
+	labels.ui_scale = 1.0
+	labels.setup(provinces)
 	var start: int = Time.get_ticks_usec()
 	for i: int in 10:
-		units.layout(Vector2(2048, 1400), 0.5, Vector2(1280, 800), 0.5)
+		var rects: Array[Rect2] = []
+		for counter: Dictionary in units.layout(Vector2(2048, 1400), 0.5, Vector2(1280, 800), 0.5):
+			rects.append(counter["rect"])
+		labels.blocked = rects
+		labels.place(Vector2(2048, 1400), 0.5, Vector2(1280, 800))
 	var ms: float = (Time.get_ticks_usec() - start) / 10000.0
-	gut.p("100 counters: %.3f ms" % ms)
+	gut.p("100 counters and the labels around them: %.3f ms" % ms)
 	assert_lt(ms, 1.0)
