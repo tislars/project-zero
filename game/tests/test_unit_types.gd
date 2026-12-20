@@ -42,7 +42,7 @@ func test_armour_marches_faster_than_infantry() -> void:
 
 func test_armour_reaches_paris_before_infantry_on_the_real_map() -> void:
 	var provinces := ProvinceIndex.load_from("res://data/provinces.json")
-	var state := GameState.create(provinces, ["NLD", "FRA"] as Array[String])
+	var state := _at_war_through_belgium(provinces)
 	var amsterdam: int = 0
 	var paris: int = 0
 	for id: int in provinces.ids():
@@ -90,3 +90,11 @@ func test_type_and_strength_survive_a_save() -> void:
 	assert_eq(loaded.units[1]["type"], "armour")
 	assert_eq(loaded.units[1]["strength"], 37.5)
 	assert_eq(loaded.to_json(), state.to_json())
+
+
+## Amsterdam to Paris runs through Belgium, so the Dutch need to be at war with Belgium and France.
+func _at_war_through_belgium(provinces: ProvinceIndex) -> GameState:
+	var state := GameState.create(provinces, ["NLD", "BEL", "FRA"] as Array[String])
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	DeclareWarCommand.new("NLD", "FRA").apply(state)
+	return state

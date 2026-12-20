@@ -100,6 +100,25 @@ func tick() -> Array[Dictionary]:
 	return happened
 
 
+## A country's units may enter provinces it controls and provinces of countries it is at war with.
+func can_enter(country: String, province: int) -> bool:
+	var controller: String = _controller[province]
+	return controller == country or at_war(country, controller)
+
+
+## The route a unit would take to a province, around ground it may not enter; empty if there is none.
+func route_for(unit: int, destination: int) -> PackedInt32Array:
+	var start: int = route_start(unit)
+	var country: String = units[unit]["owner"]
+	if not has_province(destination) or not can_enter(country, destination):
+		return PackedInt32Array()
+	var closed := PackedInt32Array()
+	for province: int in _controller:
+		if province != start and not can_enter(country, province):
+			closed.append(province)
+	return router.route(start, destination, closed)
+
+
 func at_war(a: String, b: String) -> bool:
 	return _wars.has(_war_key(a, b))
 
