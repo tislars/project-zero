@@ -1,3 +1,5 @@
+import hashlib
+
 import geopandas as gpd
 import pytest
 from shapely.geometry import box
@@ -69,8 +71,28 @@ def test_load_regions_rejects_bad_bounds(tmp_path):
         build_map.load_regions(path)
 
 
+def pin_checksum(monkeypatch, content):
+    monkeypatch.setattr(build_map, "ADMIN1_SHA256", hashlib.sha256(content).hexdigest())
+
+
 def test_ensure_admin1_skips_download_when_present(tmp_path, monkeypatch):
     existing = tmp_path / build_map.ADMIN1_FILE
     existing.write_bytes(b"zip")
+    pin_checksum(monkeypatch, b"zip")
     monkeypatch.setattr(build_map, "download", lambda *args: pytest.fail("downloaded"))
     assert build_map.ensure_admin1(tmp_path) == existing
+
+
+def test_ensure_admin1_rejects_changed_file(tmp_path, monkeypatch):
+    (tmp_path / build_map.ADMIN1_FILE).write_bytes(b"other release")
+    pin_checksum(monkeypatch, b"zip")
+    with pytest.raises(ValueError, match="checksum"):
+        build_map.ensure_admin1(tmp_path)
+
+
+def test_ensure_admin1_rejects_and_removes_bad_download(tmp_path, monkeypatch):
+    pin_checksum(monkeypatch, b"zip")
+    monkeypatch.setattr(build_map, "download", lambda url, target: target.write_bytes(b"bad"))
+    with pytest.raises(ValueError, match="checksum"):
+        build_map.ensure_admin1(tmp_path)
+    assert not (tmp_path / build_map.ADMIN1_FILE).exists()
