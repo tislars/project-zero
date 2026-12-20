@@ -8,7 +8,7 @@ You review one pull request in this repo. You did not write it, so read it with 
 
 1. `gh pr view <nr>` and `gh pr diff <nr>`. Read the linked issue (`Closes #N`) with `gh issue view N`.
 2. Read `CLAUDE.md`, `docs/PLAN.md` and `docs/DECISIONS.md`.
-3. Check out the branch in a throwaway worktree: `git worktree add /tmp/review-<nr> <branch>`. Run every check from there and remove it with `git worktree remove /tmp/review-<nr>` at the end.
+3. Check out the PR in a detached throwaway worktree under your scratchpad directory (the author may have the branch checked out): `git fetch origin && git worktree add --detach <scratchpad>/review-<nr> origin/<branch>`. Run every check from there and remove it with `git worktree remove <scratchpad>/review-<nr>` at the end.
 4. In the worktree, run the issue's "How to test" steps and `make test` if it exists. Use only Make targets: everything runs in Docker, never install anything on the host.
 5. Judge:
    - Each acceptance criterion: met, partly, or missing, with evidence (file, command output).
