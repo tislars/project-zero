@@ -201,7 +201,7 @@ func test_tapping_a_counter_selects_the_unit_over_the_province() -> void:
 	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_unit, 1)
 	assert_eq(view._selected, 0, "the province under the counter stays unselected")
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD)\nin Amsterdam")
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD), 100% strength\nin Amsterdam")
 	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_unit, 0, "a second tap deselects")
 
@@ -215,7 +215,7 @@ func test_with_a_unit_selected_a_tap_on_a_province_orders_the_move() -> void:
 	assert_eq(view.state.units[1]["route"].back(), paris)
 	assert_eq(units.selected_unit, 1, "the unit stays selected")
 	var days: int = ceili(view.state.eta_hours(1) / 24.0)
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD)\nmarching to Paris, %d days" % days)
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD), 100%% strength\nmarching to Paris, %d days" % days)
 
 
 func test_a_province_without_a_route_shows_no_route() -> void:
@@ -283,7 +283,7 @@ func test_a_foreign_unit_shows_its_owner_but_takes_no_orders() -> void:
 	var units: MapUnits = view.get_node("Ui/Units")
 	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_unit, 0)
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD)\nin Amsterdam")
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD), 100% strength\nin Amsterdam")
 	view._on_tapped(_province_point(view, _city(view, "Paris")))
 	assert_eq(view.state.units[1]["route"], [], "no order")
 
@@ -330,3 +330,40 @@ func test_an_inspected_unit_stays_up_to_date() -> void:
 	view._on_tapped(_counter_point(view))
 	MoveUnitCommand.new(1, _city(view, "Paris")).apply(view.state)
 	assert_string_contains(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "marching to Paris")
+
+
+func test_the_panel_shows_strength_and_the_battle() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	var antwerp: int = _city(view, "Antwerp")
+	SpawnUnitCommand.new("BEL", antwerp).apply(view.state)
+	MoveUnitCommand.new(1, antwerp).apply(view.state)
+	for i: int in 24 * 10:
+		view.state.tick()
+		if view.state.in_battle(1):
+			break
+	view.state.tick()
+	view._units.selected_unit = 1
+	view._show_selected()
+	var text: String = view.get_node("Ui/ProvincePanel/Box/ProvinceName").text
+	assert_true(text.begins_with("Infantry division (NLD), "), text)
+	assert_string_ends_with(text, "in battle at Antwerp")
+	assert_false(text.contains("100%"), "it has taken losses")
+
+
+func test_a_capitulation_shows_a_message() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	for id: int in view._provinces.ids():
+		if view.state.owner_of(id) == "NLD":
+			view.state.set_controller(id, "BEL")
+	assert_eq(view.get_node("Ui/Toast").text, "Netherlands capitulates")
+	assert_true(view.get_node("Ui/Toast").visible)
+
+
+func test_a_destroyed_counter_fades_out() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	await wait_frames(2)
+	view.state.units.erase(1)
+	view.state.events.emit([{"type": "unit_destroyed", "unit": 1}] as Array[Dictionary])
+	assert_true(view._units._fading.has(1))
+	await wait_seconds(MapUnits.FADE_SECONDS + 0.2)
+	assert_false(view._units._fading.has(1))
