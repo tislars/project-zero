@@ -65,3 +65,30 @@ func test_tapping_the_selected_province_again_deselects_it() -> void:
 	assert_false(panel.visible)
 	camera.tapped.emit(tap)
 	assert_true(panel.visible)
+
+
+func test_owner_lut_holds_each_province_owner_colour() -> void:
+	var view: MapView = _view()
+	var nld: Color = Color.html(_country("NLD")["colour"])
+	assert_true(Color(view.owner_lut.get_pixel(_province, 0), 1.0).is_equal_approx(nld))
+	assert_eq(view.owner_lut.get_pixel(0, 0).a8, 0, "sea has no owner")
+
+
+func test_owner_change_updates_only_that_texel() -> void:
+	var view: MapView = _view()
+	var before: Image = view.owner_lut.duplicate()
+	view.state.set_owner(_province, "DEU")
+	var deu: Color = Color.html(_country("DEU")["colour"])
+	var texel: Color = view.owner_lut.get_pixel(_province, 0)
+	assert_true(Color(texel, 1.0).is_equal_approx(Color(deu, 1.0)))
+	assert_ne(texel.a8, before.get_pixel(_province, 0).a8, "alpha tells countries apart for the border")
+	var changed := 0
+	for x: int in before.get_width():
+		if before.get_pixel(x, 0) != view.owner_lut.get_pixel(x, 0):
+			changed += 1
+	assert_eq(changed, 1)
+
+
+func _country(tag: String) -> Dictionary:
+	var countries: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json"))
+	return countries.filter(func(c: Dictionary) -> bool: return c["tag"] == tag)[0]
