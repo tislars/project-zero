@@ -112,3 +112,22 @@ func test_placing_a_hundred_counters_is_fast() -> void:
 			layout_us = laid - start
 	gut.p("100 counters and the labels around them: %.3f ms (counters %.3f ms)" % [best_us / 1000.0, layout_us / 1000.0])
 	assert_lt(best_us / 1000.0, 1.0)
+
+
+func test_a_city_under_a_counter_keeps_its_name_beside_it() -> void:
+	var labels := MapLabels.new()
+	add_child_autofree(labels)
+	labels.ui_scale = 1.0
+	var provinces: ProvinceIndex = ProvinceIndex.load_from("res://data/provinces.json")
+	labels.setup(provinces)
+	var center := Vector2.ZERO
+	for id: int in provinces.ids():
+		var city: Variant = provinces.get_province(id)["city"]
+		if city is Dictionary and city["name"] == "Paris":
+			center = MapUnits.map_point(provinces.get_province(id))
+	var counter := Rect2(Vector2(640, 400) - Vector2(17, 12), Vector2(34, 24))
+	labels.blocked = [counter] as Array[Rect2]
+	var paris: Array = labels.place(center, 1.0, Vector2(1280, 800)).filter(func(l: Dictionary) -> bool: return l["text"] == "Paris")
+	assert_eq(paris.size(), 1)
+	assert_gt(paris[0]["rect"].position.x, counter.end.x)
+	assert_false(paris[0]["rect"].intersects(counter))
