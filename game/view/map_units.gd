@@ -1,13 +1,11 @@
 class_name MapUnits
 extends Control
 ## Unit counters, drawn in screen space like the labels: a box in the owner's colour with the NATO
-## infantry cross and a paper ring, standing just above the province's city (or label point). Units standing in the same province
+## infantry cross and a paper ring, standing on the province's city (or label point). Units standing in the same province
 ## share one counter with a number. A marching unit slides along its leg, interpolated between ticks.
-## Labels give way to counters.
+## Labels give way to standing counters.
 
 const COUNTER_SIZE := Vector2(34, 24)
-## Counters stand this far above their point, so the city dot and its name stay readable below.
-const LIFT := 30.0
 const INK := Color(0.09, 0.07, 0.05)
 const PAPER := Color(0.95, 0.92, 0.84)
 const SHADOW := Color(0, 0, 0, 0.35)
@@ -61,9 +59,7 @@ func _process(_delta: float) -> void:
 func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction: float) -> Array[Dictionary]:
 	var size: Vector2 = COUNTER_SIZE * ui_scale
 	var screen := Rect2(Vector2.ZERO, view_size).grow(size.x)
-	var lift: float = LIFT * ui_scale
 	var stacks: Dictionary = {}
-	var owners_here: Dictionary = {}
 	var counters: Array[Dictionary] = []
 	var ids: Array = state.units.keys()
 	ids.sort()
@@ -73,20 +69,19 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 		var anchor: Vector2 = (at - center) * cam_zoom + view_size / 2.0
 		if not screen.has_point(anchor):
 			continue
-		var standing: bool = unit["route"].is_empty()
-		var key: Variant = [unit["province"], unit["owner"]] if standing else -id
-		if stacks.has(key):
-			stacks[key]["units"].append(id)
+		if not unit["route"].is_empty():
+			var marching := {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor - size / 2.0, size), "marching": true}
+			counters.append(marching)
 			continue
-		var shift := 0.0
-		if standing:
-			# Each other owner standing in the same province gets its own counter beside the first.
-			var n: int = owners_here.get(unit["province"], 0)
-			owners_here[unit["province"]] = n + 1
-			shift = n * (size.x + 8.0 * ui_scale)
-		var rect := Rect2(anchor + Vector2(shift - size.x / 2.0, -size.y - lift), size)
-		var counter := {"units": [id], "owner": unit["owner"], "map": at, "rect": rect}
-		stacks[key] = counter
+		# One stack per owner in a province; each further owner stands beside the first.
+		var here: Dictionary = stacks.get(unit["province"], {})
+		if here.has(unit["owner"]):
+			here[unit["owner"]]["units"].append(id)
+			continue
+		var shift: float = here.size() * (size.x + 8.0 * ui_scale)
+		var counter := {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor + Vector2(shift - size.x / 2.0, -size.y / 2.0), size), "marching": false}
+		here[unit["owner"]] = counter
+		stacks[unit["province"]] = here
 		counters.append(counter)
 	return counters
 
@@ -123,7 +118,9 @@ func _draw() -> void:
 	var counters: Array[Dictionary] = layout(camera.position, camera.zoom.x, size, fraction)
 	var rects: Array[Rect2] = []
 	for counter: Dictionary in counters:
-		rects.append(counter["rect"])
+		# Only standing counters push labels aside, so names don't pop in and out as a unit walks by.
+		if not counter["marching"]:
+			rects.append(counter["rect"])
 		_draw_counter(counter)
 	labels.blocked = rects
 
