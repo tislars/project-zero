@@ -1,0 +1,7 @@
+[
+ {"id": 1, "adm1_code": "R-1", "name": "West", "country_1939": "NLD", "type": "land", "terrain": null, "city": null, "centroid": [0, 0], "position_km": [0.0, 0.0], "neighbours": [2, 3]},
+ {"id": 2, "adm1_code": "R-2", "name": "North", "country_1939": "NLD", "type": "land", "terrain": null, "city": null, "centroid": [0, 0], "position_km": [100.0, 80.0], "neighbours": [1, 4]},
+ {"id": 3, "adm1_code": "R-3", "name": "South", "country_1939": "NLD", "type": "land", "terrain": null, "city": null, "centroid": [0, 0], "position_km": [100.0, -10.0], "neighbours": [1, 4]},
+ {"id": 4, "adm1_code": "R-4", "name": "East", "country_1939": "NLD", "type": "land", "terrain": null, "city": null, "centroid": [0, 0], "position_km": [200.0, 0.0], "neighbours": [2, 3]},
+ {"id": 5, "adm1_code": "R-5", "name": "Island", "country_1939": "NLD", "type": "land", "terrain": null, "city": null, "centroid": [0, 0], "position_km": [300.0, 0.0], "neighbours": []}
+]
