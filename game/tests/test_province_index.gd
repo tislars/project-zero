@@ -19,6 +19,11 @@ func test_load_gives_provinces_by_int_id() -> void:
 	assert_eq(index.get_province(1)["neighbours"], [2])
 
 
+func test_position_km_becomes_a_vector() -> void:
+	var index: ProvinceIndex = ProvinceIndex.load_from(FIXTURE)
+	assert_eq(index.get_province(1)["position_km"], Vector2(3900.5, 3200.0))
+
+
 func test_unknown_id_gives_empty_dictionary() -> void:
 	var index: ProvinceIndex = ProvinceIndex.load_from(FIXTURE)
 	assert_eq(index.get_province(0), {})

@@ -18,6 +18,7 @@ static func load_from(path: String) -> ProvinceIndex:
 	for record: Dictionary in records:
 		record["id"] = int(record["id"])
 		record["neighbours"] = record["neighbours"].map(func(n: float) -> int: return int(n))
+		record["position_km"] = Vector2(record["position_km"][0], record["position_km"][1])
 		index._by_id[record["id"]] = record
 	return index
 

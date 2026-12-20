@@ -250,6 +250,7 @@ def test_province_records_follow_schema():
         "terrain": None,
         "city": None,
         "centroid": [5, 10],
+        "position_km": build_map.position_km(build_map.label_point(gdf.geometry.iloc[0])),
         "neighbours": [2],
     }
 
@@ -561,3 +562,18 @@ def test_label_point_keeps_clear_of_an_enclave_hole():
     ring = box(0, 0, 40, 40).difference(box(21, 17, 27, 23))  # centroid sits just beside the hole
     point = build_map.label_point(ring)
     assert ring.boundary.distance(point) > 5
+
+
+def test_position_km_gives_true_distances_in_europe():
+    lonlat = gpd.GeoSeries(gpd.points_from_xy([4.90, 2.35], [52.37, 48.86]), crs=WGS84).to_crs(build_map.MAP_CRS)
+    amsterdam, paris = (build_map.position_km(p) for p in lonlat)
+    assert np.hypot(amsterdam[0] - paris[0], amsterdam[1] - paris[1]) == pytest.approx(430, abs=5)
+    assert amsterdam == [round(v, 1) for v in amsterdam]
+
+
+def test_province_records_place_position_at_the_city_else_the_label_point():
+    gdf = named_squares()
+    cities = build_map.province_cities(gdf, city_points([("Big", 90_000, 0, "NLD", 8, 5)], gdf.crs), {})
+    records = build_map.province_records(gdf, {1: [], 2: [], 3: []}, (0, -5, 30, 15), 30, cities)
+    assert records[0]["position_km"] == build_map.position_km(cities[1]["point"])
+    assert records[1]["position_km"] == build_map.position_km(build_map.label_point(gdf.geometry.iloc[1]))
