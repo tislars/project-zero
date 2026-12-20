@@ -4,8 +4,8 @@
   "attack": 4,
   "defence": 4,
   "cost": {
-   "manpower": 10,
-   "steel": 5
+   "manpower": 30,
+   "steel": 15
   },
   "build_days": 3
  },
@@ -14,9 +14,9 @@
   "attack": 8,
   "defence": 3,
   "cost": {
-   "manpower": 5,
-   "steel": 15,
-   "oil": 10
+   "manpower": 15,
+   "steel": 45,
+   "oil": 30
   },
   "build_days": 6
  }

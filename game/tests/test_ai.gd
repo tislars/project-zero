@@ -246,8 +246,31 @@ func test_an_ai_country_at_war_builds_up_to_its_target() -> void:
 	assert_eq(state.queue(WEST).filter(func(o: Dictionary) -> bool: return o["type"] == "armour").size(), 1, "about one in four is armour")
 
 
+func test_a_short_front_still_builds_against_a_big_enemy() -> void:
+	var state: GameState = _with_factory(_state(1), {"manpower": 1000.0, "steel": 1000.0, "oil": 1000.0})
+	for i: int in 10:
+		SpawnUnitCommand.new("BEL", EAST).apply(state)
+	for i: int in 24:
+		state.tick()
+	# Half of Belgium's 10 beats 1.5 × 2 front provinces: target 5 + 1, one stands already.
+	assert_eq(_ordered(state), 5)
+
+
+func test_enemies_far_from_the_front_do_not_count() -> void:
+	const ISLAND := 5
+	var state: GameState = _with_factory(_state(1), {"manpower": 1000.0, "steel": 1000.0, "oil": 1000.0})
+	state.set_owner(ISLAND, "BEL")
+	state.set_controller(ISLAND, "BEL")
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	for i: int in 10:
+		SpawnUnitCommand.new("BEL", ISLAND).apply(state)
+	for i: int in 24:
+		state.tick()
+	assert_eq(_ordered(state), 3, "only the front counts: 1.5 × 2 + 1, one stands already")
+
+
 func test_ai_production_keeps_a_reserve() -> void:
-	var state: GameState = _with_factory(_state(1), {"manpower": 25.0, "steel": 12.0, "oil": 0.0})
+	var state: GameState = _with_factory(_state(1), {"manpower": 40.0, "steel": 20.0, "oil": 0.0})
 	SpawnUnitCommand.new("BEL", EAST).apply(state)
 	for i: int in 24:
 		state.tick()
@@ -267,3 +290,25 @@ func test_no_building_in_peace_or_for_the_player() -> void:
 	for i: int in 24:
 		mine.tick()
 	assert_eq(_ordered(mine), 0, "the player's country")
+
+
+func test_half_a_year_of_1939_with_an_idle_player_holds_the_front() -> void:
+	var provinces := ProvinceIndex.load_from("res://data/provinces.json")
+	var tags: Array[String] = []
+	for country: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json")):
+		tags.append(country["tag"])
+	var state := GameState.create(provinces, tags)
+	Scenario.apply(Scenario.load_from(Scenario.PATH_1939), state)
+	state.player = "DEU"
+	state.ai_enabled = true
+	var start: Dictionary = {}
+	for id: int in provinces.ids():
+		start[id] = state.controller_of(id)
+	var began: int = Time.get_ticks_msec()
+	for i: int in 24 * 180:
+		state.tick()
+	var moved: Array = provinces.ids().filter(func(id: int) -> bool: return state.controller_of(id) != start[id])
+	gut.p("180 days: %d divisions, %d s" % [state.units.size(), (Time.get_ticks_msec() - began) / 1000])
+	assert_eq(moved, [], "the AI never invades, and nothing else moves the front")
+	assert_true(state.country_tags().all(func(tag: String) -> bool: return not state.is_defeated(tag)))
+	assert_lt(state.units.size(), 300, "armies stay in the tens per country")
