@@ -183,3 +183,12 @@ Factory provinces, where divisions are built, are those with a city of at least 
 **Consequences:**
 - The M4 gate is a one-sided war; an enemy that hits back is M5's job.
 - Debug builds keep the debug panel, which works for any country, so tests and tablet checks can set up any situation.
+
+## ADR-021: A defensive AI, the 1939 wars only, a daily autosave
+**Decision:** the computer runs every country except the player's. It is part of the sim: deterministic, run every 6 game hours, and it gives orders only through commands. It defends: it holds its borders, counterattacks enemy divisions that come close when the odds are good, and builds divisions in its factories. It never declares war, so the only wars are those in `scenario_1939.yaml` and those the player declares. The game saves itself every game midnight and when the app goes to the background, to one autosave file; the start screen offers **Continue**. The player wins when every country at war with them has capitulated, and loses when their own country does.
+
+**Consequences:**
+- Enemies hit back but never start a new front, so the player controls how big the war gets. Wars along historical lines (Italy in 1940 and so on) can come later as scenario events.
+- An army can't slip past a defended province without a fight (#106), without a zone-of-control rule the player has to learn.
+- One autosave and no slots keeps the UI small; a pause menu with Save and Load can come later.
+- Victory has no objectives or score yet; objectives per country are an idea for later (#111).

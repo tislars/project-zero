@@ -186,6 +186,19 @@ Data and rules first, then the view. #55, #56, #58 and #59 are test-first in `to
 
 The design is in ADR-018 (combat), ADR-019 (resources and factories) and ADR-020 (one player country). The sim issues and #85 are test-first and merge on review. #79, #84, #86 and #87 change what Lars sees and wait for him. The gate is #87's test: as Germany, build divisions and conquer the Netherlands.
 
+### M5 plan
+
+| Issue | Layer | Depends on |
+| --- | --- | --- |
+| #107 AI: defend the borders | sim | – |
+| #106 AI: counterattack enemies that come close | sim | #107 |
+| #108 AI: production | sim | #107 |
+| #109 Daily autosave and Continue | sim, ui | – |
+| #100 Victory and defeat | ui | #109 |
+| #110 Balance pass and the M5 gate | data, sim | all |
+
+The design is in ADR-021. The AI issues are test-first in `sim/` and merge on review. #109 and #100 change what Lars sees and wait for him. The gate is #110's test: as Germany, beat Poland and France against an AI that defends, builds and counterattacks, with a break in between using Continue.
+
 `scripts/create_issues.sh` creates the M0–M2 issues. Issue M0-3 (Android export) is the most error-prone, so do it before travelling.
 
 ## 8. Risks
