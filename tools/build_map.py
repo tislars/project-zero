@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
 REGIONS_FILE = ROOT / "data" / "regions.yaml"
 OVERRIDES_FILE = ROOT / "data" / "overrides.yaml"
+COUNTRIES_FILE = ROOT / "data" / "countries.yaml"
 ADMIN1_FILE = "ne_10m_admin_1_states_provinces.zip"
 ADMIN1_URL = f"https://naciscdn.org/naturalearth/10m/cultural/{ADMIN1_FILE}"
 # Natural Earth 5.1.1. A new release can change provinces and their IDs, so bump this on purpose only.
@@ -41,6 +42,7 @@ SPLIT_WAVES = ((0.08, 0.55, 20, 0.3), (0.035, 0.2, 110, 1.9), (0.015, 0.07, 60, 
 BIG_CITY_POP = 1_000_000  # a merged province containing a city this big is named after it
 PROVINCES_PNG = ROOT / "game" / "data" / "provinces.png"
 PROVINCES_JSON = ROOT / "game" / "data" / "provinces.json"
+COUNTRIES_JSON = ROOT / "game" / "data" / "countries.json"
 PREVIEW_PNG = ROOT / "out" / "preview.png"
 SEA_COLOUR = (164, 196, 222)
 DEFAULT_WIDTH = 4096
@@ -397,7 +399,7 @@ def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, wid
             "id": int(row.id),
             "adm1_code": row.adm1_code,
             "name": row.name,
-            "country_1939": row.adm0_a3,  # modern owner until the 1939 overrides (M2-14)
+            "country_1939": row.owner,
             "type": "land",
             "terrain": None,
             "city": None,
@@ -405,6 +407,45 @@ def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, wid
             "neighbours": neighbours[int(row.id)],
         })
     return records
+
+
+def owners_1939(gdf: gpd.GeoDataFrame, owners: dict):
+    """The 1939 owner per province: today's country unless overrides.yaml maps it to another."""
+    return gdf["adm0_a3"].map(lambda country: owners.get(country, country))
+
+
+def capitals(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame) -> dict:
+    """Owner tag -> ID of the province holding that country's capital city."""
+    capital_cities = cities[cities["adm0cap"] == 1].to_crs(gdf.crs)
+    found = {}
+    for city in capital_cities.itertuples():
+        hit = gdf[gdf.contains(city.geometry) & (gdf["owner"] == city.adm0_a3)]
+        if len(hit):
+            found[city.adm0_a3] = int(hit["id"].iloc[0])
+    return found
+
+
+def validate_owners(gdf: gpd.GeoDataFrame, countries: dict, capital_ids: dict) -> None:
+    """Every land province has a known owner, and every country owns land and its own capital."""
+    owners = set(gdf["owner"])
+    if unknown := owners - set(countries):
+        raise ValueError(f"owners missing from countries.yaml: {sorted(unknown)}")
+    if empty := set(countries) - owners:
+        raise ValueError(f"countries without provinces: {sorted(empty)}")
+    owner_by_id = dict(zip(gdf["id"].astype(int), gdf["owner"]))
+    for tag in countries:
+        if tag not in capital_ids:
+            raise ValueError(f"{tag} has no capital province")
+        if owner_by_id[capital_ids[tag]] != tag:
+            raise ValueError(f"capital of {tag} is not its own province")
+
+
+def country_records(countries: dict, capital_ids: dict) -> list:
+    """countries.json entries, in tag order."""
+    return [
+        {"tag": tag, "name": c["name"], "colour": c["colour"], "capital": capital_ids[tag]}
+        for tag, c in sorted(countries.items())
+    ]
 
 
 def write_json(records: list, path: Path) -> None:
@@ -418,8 +459,12 @@ def id_colour(province: int) -> tuple:
     return tuple(80 + ((h >> shift) & 0xFF) * 150 // 255 for shift in (0, 8, 16))
 
 
-def render_preview(ids: np.ndarray) -> np.ndarray:
-    palette = np.array([SEA_COLOUR] + [id_colour(p) for p in range(1, int(ids.max()) + 1)], dtype=np.uint8)
+def render_preview(ids: np.ndarray, colours: dict | None = None) -> np.ndarray:
+    """Province colours by ID hash, or from colours (ID -> RGB) when given."""
+    colours = colours or {}
+    palette = np.array(
+        [SEA_COLOUR] + [colours.get(p) or id_colour(p) for p in range(1, int(ids.max()) + 1)], dtype=np.uint8
+    )
     rgb = palette[ids]
     border = np.zeros(ids.shape, dtype=bool)
     border[:, :-1] |= ids[:, :-1] != ids[:, 1:]
@@ -442,10 +487,10 @@ def main() -> None:
     regions = load_regions(REGIONS_FILE)
     admin1 = gpd.read_file(f"zip://{ensure_admin1(RAW_DIR)}")
     selected = filter_provinces(admin1, regions["countries"], regions["bounds"]).to_crs(AREA_CRS)
+    cities = gpd.read_file(f"zip://{ensure_cities(RAW_DIR)}").to_crs(AREA_CRS)
     aliases, pieces = {}, {}
     if regions["province_area_km2"]:
         target = regions["province_area_km2"] * 1e6
-        cities = gpd.read_file(f"zip://{ensure_cities(RAW_DIR)}").to_crs(AREA_CRS)
         selected, aliases = merge_small(selected, target)
         selected = name_after_big_cities(selected, cities, set(aliases.values()))
         selected, pieces = split_large(selected, cities, target)
@@ -458,6 +503,10 @@ def main() -> None:
     log.info("total %d", len(provinces))
 
     overrides = yaml.safe_load(OVERRIDES_FILE.read_text())
+    countries = yaml.safe_load(COUNTRIES_FILE.read_text())["countries"]
+    provinces["owner"] = owners_1939(provinces, overrides.get("owners_1939") or {})
+    capital_ids = capitals(provinces, cities)
+    validate_owners(provinces, countries, capital_ids)
     neighbours = compute_neighbours(provinces, NEIGHBOUR_BUFFER_M)
     add_links(neighbours, provinces, current_pairs(overrides["links"], provinces, aliases, pieces))
     remove_links(neighbours, provinces, current_pairs(overrides["unlinks"], provinces, aliases, pieces))
@@ -475,7 +524,10 @@ def main() -> None:
     log.info("wrote %s (%dx%d)", PROVINCES_PNG.relative_to(ROOT), ids.shape[1], ids.shape[0])
     write_json(province_records(provinces, neighbours, extent, args.width), PROVINCES_JSON)
     log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
-    write_png(render_preview(ids), PREVIEW_PNG)
+    write_json(country_records(countries, capital_ids), COUNTRIES_JSON)
+    log.info("wrote %s", COUNTRIES_JSON.relative_to(ROOT))
+    colour_by_tag = {tag: tuple(bytes.fromhex(c["colour"][1:])) for tag, c in countries.items()}
+    write_png(render_preview(ids, {int(r.id): colour_by_tag[r.owner] for r in provinces.itertuples()}), PREVIEW_PNG)
     log.info("wrote %s", PREVIEW_PNG.relative_to(ROOT))
 
 
