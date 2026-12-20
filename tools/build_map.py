@@ -27,9 +27,9 @@ ADMIN1_FILE = "ne_10m_admin_1_states_provinces.zip"
 ADMIN1_URL = f"https://naciscdn.org/naturalearth/10m/cultural/{ADMIN1_FILE}"
 # Natural Earth 5.1.1. A new release can change provinces and their IDs, so bump this on purpose only.
 ADMIN1_SHA256 = "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05"
-CITIES_FILE = "ne_10m_populated_places_simple.zip"
+CITIES_FILE = "ne_10m_populated_places.zip"
 CITIES_URL = f"https://naciscdn.org/naturalearth/10m/cultural/{CITIES_FILE}"
-CITIES_SHA256 = "2963ee08f7743f13f37d5243acd77a2f7a510e26a36c7e04b920f1b381f2b251"
+CITIES_SHA256 = "cd149186f03d2603e0410da399b980a4357d0ac32d3a2305a49ed3dffcc41d7b"
 MAP_CRS = "ESRI:54003"  # Miller cylindrical, ADR-008
 AREA_CRS = "ESRI:54009"  # Mollweide, equal-area: province sizes are balanced in this CRS (#33)
 MERGE_BELOW = 0.5  # a province under this share of the target area merges into a neighbour
@@ -96,6 +96,18 @@ def ensure_download(target: Path, url: str, checksum: str) -> Path:
         target.unlink()
         raise ValueError(f"{url} does not match the pinned checksum; Natural Earth may have a new release")
     return target
+
+
+def english_names(gdf: gpd.GeoDataFrame, overrides: dict) -> gpd.GeoDataFrame:
+    """Natural Earth's English names, without the " Voivodeship" suffix; overrides.yaml fixes the odd wrong one."""
+    names = gdf["name_en"].fillna(gdf["name"]).str.removesuffix(" Voivodeship")
+    return gdf.assign(name=[overrides.get(code, name) for code, name in zip(gdf["adm1_code"], names)])
+
+
+def prepare_cities(raw: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Natural Earth populated places with lower-case columns and English names."""
+    cities = raw.rename(columns={c: c.lower() for c in raw.columns if c != "geometry"})
+    return cities.assign(name=cities["name_en"].fillna(cities["name"]))
 
 
 def filter_provinces(gdf: gpd.GeoDataFrame, countries: list, bounds: tuple) -> gpd.GeoDataFrame:
@@ -383,14 +395,36 @@ def components(neighbours: dict) -> list:
 
 
 def label_point(geometry):
-    """A point well inside the province (its largest part), for labels and icons."""
+    """A point well inside the province (its largest part), for labels and icons: the centroid, which looks
+    centred, unless it lies outside or near an edge; then the point furthest from the edges."""
     part = max(geometry.geoms, key=lambda g: g.area) if isinstance(geometry, MultiPolygon) else geometry
     west, south, east, north = part.bounds
-    return polylabel(part, tolerance=max(east - west, north - south) / 100)
+    inner = polylabel(part, tolerance=max(east - west, north - south) / 100)
+    centroid = part.centroid
+    edge = part.boundary
+    if part.contains(centroid) and edge.distance(centroid) >= 0.6 * edge.distance(inner):
+        return centroid
+    return inner
 
 
-def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, width: int) -> list:
-    """provinces.json entries, schema from PLAN §4. Terrain and cities come later."""
+def province_cities(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, capital_ids: dict) -> dict:
+    """Province ID -> its main city: in a capital province the owner's capital, elsewhere the largest city inside."""
+    capital_of = {province: tag for tag, province in capital_ids.items()}
+    joined = gpd.sjoin(cities.to_crs(gdf.crs), gdf[["id", "geometry"]], predicate="within")
+    found = {}
+    for province, inside in joined.groupby("id"):
+        tag = capital_of.get(int(province))
+        if tag:
+            inside = inside[(inside["adm0cap"] == 1) & (inside["adm0_a3"] == tag)]
+        if len(inside):
+            best = inside.sort_values(["pop_max", "name"], ascending=[False, True]).iloc[0]
+            found[int(province)] = {"name": best["name"], "point": best.geometry, "population": int(best["pop_max"]), "capital": bool(tag)}
+    return found
+
+
+def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, width: int, cities: dict | None = None) -> list:
+    """provinces.json entries, schema from PLAN §4. Terrain comes later."""
+    cities = cities or {}
     to_pixel = ~raster_grid(extent, width)[0]
     records = []
     for row in gdf.sort_values("id").itertuples():
@@ -403,7 +437,7 @@ def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, wid
             "country_1939": row.owner,
             "type": "land",
             "terrain": None,
-            "city": None,
+            "city": _city_record(cities.get(int(row.id)), to_pixel),
             "centroid": [int(col), int(line)],
             "neighbours": neighbours[int(row.id)],
         })
@@ -461,6 +495,13 @@ def country_records(countries: dict, capital_ids: dict) -> list:
     ]
 
 
+def _city_record(city: dict | None, to_pixel) -> dict | None:
+    if city is None:
+        return None
+    col, line = to_pixel @ (city["point"].x, city["point"].y)
+    return {"name": city["name"], "position": [int(col), int(line)], "population": city["population"], "capital": city["capital"]}
+
+
 def write_json(records: list, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(records, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -498,9 +539,10 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     regions = load_regions(REGIONS_FILE)
-    admin1 = gpd.read_file(f"zip://{ensure_admin1(RAW_DIR)}")
+    overrides = yaml.safe_load(OVERRIDES_FILE.read_text())
+    admin1 = english_names(gpd.read_file(f"zip://{ensure_admin1(RAW_DIR)}"), overrides.get("names") or {})
     selected = filter_provinces(admin1, regions["countries"], regions["bounds"]).to_crs(AREA_CRS)
-    cities = gpd.read_file(f"zip://{ensure_cities(RAW_DIR)}").to_crs(AREA_CRS)
+    cities = prepare_cities(gpd.read_file(f"zip://{ensure_cities(RAW_DIR)}")).to_crs(AREA_CRS)
     aliases, pieces = {}, {}
     if regions["province_area_km2"]:
         target = regions["province_area_km2"] * 1e6
@@ -515,7 +557,6 @@ def main() -> None:
         log.info("%s %d", country, count)
     log.info("total %d", len(provinces))
 
-    overrides = yaml.safe_load(OVERRIDES_FILE.read_text())
     countries = yaml.safe_load(COUNTRIES_FILE.read_text())["countries"]
     provinces["owner"] = owners_1939(provinces, overrides.get("owners_1939") or {})
     capital_ids = capitals(provinces, cities)
@@ -535,7 +576,7 @@ def main() -> None:
     validate_raster(ids, provinces["id"].tolist(), MIN_PIXELS)
     write_png(encode_ids(ids), PROVINCES_PNG)
     log.info("wrote %s (%dx%d)", PROVINCES_PNG.relative_to(ROOT), ids.shape[1], ids.shape[0])
-    write_json(province_records(provinces, neighbours, extent, args.width), PROVINCES_JSON)
+    write_json(province_records(provinces, neighbours, extent, args.width, province_cities(provinces, cities, capital_ids)), PROVINCES_JSON)
     log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
     write_json(country_records(countries, capital_ids), COUNTRIES_JSON)
     log.info("wrote %s", COUNTRIES_JSON.relative_to(ROOT))
