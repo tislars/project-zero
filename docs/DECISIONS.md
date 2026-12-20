@@ -97,3 +97,13 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 **Consequences:**
 - 1939 borders that cut through today's provinces are approximated by whole provinces: Danzig and East Upper Silesia (Bytom) show as Polish, and Zaolzie (Polish from 1938) as German.
 - Colours are placeholders until the Political Overlay palette (#19).
+
+## ADR-012: Country borders follow the owner
+**Decision:** the thick country border is drawn where owners differ, not controllers. Occupied land shows stripes in the occupier's colour, but no thick line around it.
+
+**Consequences:** the front line is not drawn by the map; units will show it later. This matches Call of War.
+
+## ADR-013: Cities and labels
+**Decision:** each province's city in `provinces.json` comes from Natural Earth populated places (public domain, pinned by checksum): in a capital province the owner's capital, elsewhere the largest city inside. Labels are drawn in screen space by `MapLabels`: capitals always, other cities from zoom 0.45 and province names from zoom 1.1, both scaled by screen density. Labels are placed greedily (capitals, then cities by population, then province names) and skipped when they would overlap.
+
+**Consequences:** about a third of the provinces have no Natural Earth city, so no city label. A coastal city whose point falls just outside the land polygon is missed too.

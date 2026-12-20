@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://data/provinces.png" id="2_ids"]
 [ext_resource type="Shader" path="res://view/map.gdshader" id="3_shader"]
 [ext_resource type="Script" path="res://view/map_camera.gd" id="4_camera"]
+[ext_resource type="Script" path="res://view/map_labels.gd" id="5_labels"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_map"]
 shader = ExtResource("3_shader")
@@ -32,6 +33,16 @@ centered = false
 script = ExtResource("4_camera")
 
 [node name="Ui" type="CanvasLayer" parent="."]
+
+[node name="Labels" type="Control" parent="Ui"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_labels")
 
 [node name="ProvincePanel" type="PanelContainer" parent="Ui"]
 visible = false

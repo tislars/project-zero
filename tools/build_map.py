@@ -389,8 +389,24 @@ def label_point(geometry):
     return polylabel(part, tolerance=max(east - west, north - south) / 100)
 
 
-def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, width: int) -> list:
-    """provinces.json entries, schema from PLAN §4. Terrain and cities come later."""
+def province_cities(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, capital_ids: dict) -> dict:
+    """Province ID -> its main city: in a capital province the owner's capital, elsewhere the largest city inside."""
+    capital_of = {province: tag for tag, province in capital_ids.items()}
+    joined = gpd.sjoin(cities.to_crs(gdf.crs), gdf[["id", "geometry"]], predicate="within")
+    found = {}
+    for province, inside in joined.groupby("id"):
+        tag = capital_of.get(int(province))
+        if tag:
+            inside = inside[(inside["adm0cap"] == 1) & (inside["adm0_a3"] == tag)]
+        if len(inside):
+            best = inside.sort_values(["pop_max", "name"], ascending=[False, True]).iloc[0]
+            found[int(province)] = {"name": best["name"], "point": best.geometry, "population": int(best["pop_max"]), "capital": bool(tag)}
+    return found
+
+
+def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, width: int, cities: dict | None = None) -> list:
+    """provinces.json entries, schema from PLAN §4. Terrain comes later."""
+    cities = cities or {}
     to_pixel = ~raster_grid(extent, width)[0]
     records = []
     for row in gdf.sort_values("id").itertuples():
@@ -403,7 +419,7 @@ def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, wid
             "country_1939": row.owner,
             "type": "land",
             "terrain": None,
-            "city": None,
+            "city": _city_record(cities.get(int(row.id)), to_pixel),
             "centroid": [int(col), int(line)],
             "neighbours": neighbours[int(row.id)],
         })
@@ -459,6 +475,13 @@ def country_records(countries: dict, capital_ids: dict) -> list:
         {"tag": tag, "name": c["name"], "colour": c["colour"], "capital": capital_ids[tag]}
         for tag, c in sorted(countries.items())
     ]
+
+
+def _city_record(city: dict | None, to_pixel) -> dict | None:
+    if city is None:
+        return None
+    col, line = to_pixel @ (city["point"].x, city["point"].y)
+    return {"name": city["name"], "position": [int(col), int(line)], "population": city["population"], "capital": city["capital"]}
 
 
 def write_json(records: list, path: Path) -> None:
@@ -535,7 +558,7 @@ def main() -> None:
     validate_raster(ids, provinces["id"].tolist(), MIN_PIXELS)
     write_png(encode_ids(ids), PROVINCES_PNG)
     log.info("wrote %s (%dx%d)", PROVINCES_PNG.relative_to(ROOT), ids.shape[1], ids.shape[0])
-    write_json(province_records(provinces, neighbours, extent, args.width), PROVINCES_JSON)
+    write_json(province_records(provinces, neighbours, extent, args.width, province_cities(provinces, cities, capital_ids)), PROVINCES_JSON)
     log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
     write_json(country_records(countries, capital_ids), COUNTRIES_JSON)
     log.info("wrote %s", COUNTRIES_JSON.relative_to(ROOT))

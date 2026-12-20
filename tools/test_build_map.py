@@ -499,3 +499,33 @@ def test_owners_1939_rejects_codes_that_match_nothing():
     gdf = named_squares().assign(adm0_a3=["POL", "POL", "RUS"], adm1_code=["POL-1-2", "POL-2", "RUS-9"])
     with pytest.raises(ValueError, match="POL-7"):
         build_map.owners_1939(gdf, {"POL-7": "DEU"})
+
+
+def city_points(rows, crs):
+    return gpd.GeoDataFrame(
+        {"name": [r[0] for r in rows], "pop_max": [r[1] for r in rows], "adm0cap": [r[2] for r in rows], "adm0_a3": [r[3] for r in rows]},
+        geometry=gpd.points_from_xy([r[4] for r in rows], [r[5] for r in rows]),
+        crs=crs,
+    )
+
+
+def test_province_city_is_the_largest_inside_or_the_capital():
+    gdf = named_squares()
+    cities = city_points([
+        ("Small", 1_000, 0, "NLD", 2, 5),
+        ("Big", 90_000, 0, "NLD", 8, 5),
+        ("Port", 500_000, 0, "BEL", 12, 5),
+        ("Seat", 200_000, 1, "BEL", 18, 5),
+    ], gdf.crs)
+    found = build_map.province_cities(gdf, cities, {"BEL": 2})
+    assert found[1]["name"] == "Big" and not found[1]["capital"]
+    assert found[2]["name"] == "Seat" and found[2]["capital"]
+    assert 3 not in found
+
+
+def test_province_records_hold_the_city_in_pixels():
+    gdf = named_squares()
+    cities = build_map.province_cities(gdf, city_points([("Big", 90_000, 0, "NLD", 8, 5)], gdf.crs), {})
+    records = build_map.province_records(gdf, {1: [], 2: [], 3: []}, (0, -5, 30, 15), 30, cities)
+    assert records[0]["city"] == {"name": "Big", "position": [8, 10], "population": 90_000, "capital": False}
+    assert records[1]["city"] is None

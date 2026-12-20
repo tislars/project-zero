@@ -26,6 +26,7 @@ var _selected: int = 0
 @onready var _camera: MapCamera = $Camera
 @onready var _panel: Control = $Ui/ProvincePanel
 @onready var _name: Label = $Ui/ProvincePanel/ProvinceName
+@onready var _labels: MapLabels = $Ui/Labels
 @onready var _debug: Control = $Ui/DebugPanel
 @onready var _debug_country: OptionButton = $Ui/DebugPanel/Country
 
@@ -43,6 +44,8 @@ func _ready() -> void:
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", 0)
 	_camera.map_size = _map.texture.get_size()
 	_camera.reset_view()
+	_labels.camera = _camera
+	_labels.setup(_provinces)
 	_camera.tapped.connect(_on_tapped)
 
 
