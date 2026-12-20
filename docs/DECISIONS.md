@@ -107,3 +107,11 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 **Decision:** each province's city in `provinces.json` comes from Natural Earth populated places (public domain, pinned by checksum), with English names (`name_en`), as are province names (admin-1 `name_en`, fixed where wrong in `overrides.yaml` `names`): in a capital province the owner's capital, elsewhere the largest city inside. Province names sit at the province's centroid when it lies well inside, else at the point furthest from the edges. Labels are drawn in screen space by `MapLabels`: capitals always, other cities from zoom 0.45 and province names from zoom 1.1, both scaled by screen density. Labels are placed greedily (capitals, then cities by population, then province names) and skipped when they would overlap.
 
 **Consequences:** about a third of the provinces have no Natural Earth city, so no city label. A coastal city whose point falls just outside the land polygon is missed too.
+
+## ADR-014: Real time with pause
+**Decision:** the game runs in real time with pause, like Call of War and Hearts of Iron. One tick is one game hour, starting 1 September 1939, 00:00. Speeds are pause and ×1 to ×5, where ×1 is one game day per real minute. Infantry marches 40 km per game day.
+
+**Consequences:**
+- The simulation advances in whole ticks, so it stays deterministic and testable; speed only changes how many ticks run per real second.
+- Orders can be given while paused, which keeps a touch screen comfortable.
+- Amsterdam to Paris takes about 12 game days: 12 minutes at ×1, under 3 at ×5.

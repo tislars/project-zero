@@ -4,7 +4,7 @@
 
 ## 1. Pace and approach
 
-Build one milestone at a time. Only M0–M2 are written out as issues. M3–M6 stay epics until the map works.
+Build one milestone at a time. M0–M3 are written out as issues. M4–M6 stay epics until the milestone before them works.
 
 The map carries the biggest technical risk. It also fixes the data model (provinces, neighbours, owner) that the rest of the game is built on. If units or economy come first, they rest on a foundation that will still change.
 
@@ -153,6 +153,20 @@ The cycle for each issue:
 | M5 AI and saves (epic) | Simple AI, save and load | A full game against the AI |
 | M6 Expansion (epic) | All of Europe, then the world, sea zones, air force | Playable 1939 scenario |
 
+### M3 plan
+
+| Issue | Layer | Depends on |
+| --- | --- | --- |
+| #55 Province positions in km | tools | – |
+| #56 GameState replaces WorldState | sim | – |
+| #57 Game clock: hourly tick, pause and speeds, date in the HUD | sim, ui | #56 |
+| #58 Routes with A* over the neighbour graph | sim | #55 |
+| #59 Divisions and MoveUnitCommand | sim | #56, #57, #58 |
+| #60 Unit counters on the map | view | #59 |
+| #61 Order a move: select a unit, tap a destination | view, ui | #60 |
+
+Data and rules first, then the view: everything up to #59 is test-first in `tools/` or `sim/` and needs no tablet check, so it can merge on review. #57, #60 and #61 change what Lars sees and wait for him. The gate is #61's test: a Dutch division walks from Amsterdam to Paris.
+
 `scripts/create_issues.sh` creates the M0–M2 issues. Issue M0-3 (Android export) is the most error-prone, so do it before travelling.
 
 ## 8. Risks
@@ -170,5 +184,5 @@ The cycle for each issue:
 
 - [ ] Starting region: Western Europe (recommended) or all of Europe?
 - [x] Province scale: about equal area, merged and split within each country (ADR-010, #33).
-- [ ] Time model: real time with pause, or turn-based?
+- [x] Time model: real time with pause, one game hour per tick (ADR-014).
 - [ ] Repo: private on a personal account, or in an organisation?
