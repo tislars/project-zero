@@ -161,11 +161,11 @@ The cycle for each issue:
 | #56 GameState replaces WorldState | sim | – |
 | #57 Game clock: hourly tick, pause and speeds, date in the HUD | sim, ui | #56 |
 | #58 Routes with A* over the neighbour graph | sim | #55 |
-| #59 Divisions and MoveUnitCommand | sim | #56, #57, #58 |
+| #59 Divisions and MoveUnitCommand | sim | #56, #58 |
 | #60 Unit counters on the map | view | #59 |
 | #61 Order a move: select a unit, tap a destination | view, ui | #60 |
 
-Data and rules first, then the view: everything up to #59 is test-first in `tools/` or `sim/` and needs no tablet check, so it can merge on review. #57, #60 and #61 change what Lars sees and wait for him. The gate is #61's test: a Dutch division walks from Amsterdam to Paris.
+Data and rules first, then the view. #55, #56, #58 and #59 are test-first in `tools/` or `sim/`, need no tablet check and merge on review; #57, #60 and #61 change what Lars sees and wait for him. The sim chain never waits on a tablet check, so the agent can keep going while Lars tests. #56 also brings PLAN §5's event naming in line with its event dictionaries. The gate is #61's test: a Dutch division walks from Amsterdam to Paris.
 
 `scripts/create_issues.sh` creates the M0–M2 issues. Issue M0-3 (Android export) is the most error-prone, so do it before travelling.
 

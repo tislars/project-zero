@@ -114,4 +114,4 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 **Consequences:**
 - The simulation advances in whole ticks, so it stays deterministic and testable; speed only changes how many ticks run per real second.
 - Orders can be given while paused, which keeps a touch screen comfortable.
-- Amsterdam to Paris takes about 12 game days: 12 minutes at ×1, under 3 at ×5.
+- Amsterdam to Paris, about 455 km by road between the cities, takes about 11.5 game days: about 11.5 minutes at ×1, under 2.5 at ×5. A whole war (1939–1945, about 2,100 days) would take about 7 real hours at ×5; faster speeds can come later if that feels slow.
