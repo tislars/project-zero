@@ -28,6 +28,7 @@ var _selected: int = 0
 @onready var _name: Label = $Ui/ProvincePanel/ProvinceName
 @onready var _labels: MapLabels = $Ui/Labels
 @onready var _units: MapUnits = $Ui/Units
+@onready var _toast: Label = $Ui/Toast
 @onready var _clock: GameClock = $Clock
 @onready var _hud: Hud = $Ui/Hud
 @onready var _debug: Control = $Ui/DebugPanel
@@ -95,8 +96,9 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"controller_changed":
 				province_lut.set_pixel(event["province"], CONTROLLER_ROW, _texel(state.controller_of(event["province"])))
 				lut_changed = true
-	if lut_changed:
-		_lut_texture.update(province_lut)
+	if lut_changed or _units.selected_unit != 0:
+		if lut_changed:
+			_lut_texture.update(province_lut)
 		_show_selected()
 
 
@@ -119,17 +121,40 @@ func province_at(screen_point: Vector2) -> int:
 	return ProvinceIndex.decode_id(_ids.get_pixelv(pixel))
 
 
+## A tap on a counter selects (or deselects) its unit. With a unit selected, a tap on a province orders it
+## there and a tap on the sea deselects it. Otherwise a tap selects the province.
 func _on_tapped(screen_point: Vector2) -> void:
+	var unit: int = _units.counter_at(screen_point)
 	var id: int = province_at(screen_point)
-	var province: Dictionary = _provinces.get_province(id) if id != _selected else {}
-	_selected = province.get("id", 0)
+	if unit != 0:
+		_units.selected_unit = 0 if unit == _units.selected_unit else unit
+		id = 0
+	elif _units.selected_unit != 0:
+		if id == 0:
+			_units.selected_unit = 0
+		elif not MoveUnitCommand.new(_units.selected_unit, id).apply(state):
+			_show_toast("No route")
+		id = 0
+	elif id == _selected:
+		id = 0
+	_selected = id
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", _selected)
 	_show_selected()
 
 
+func _show_toast(text: String) -> void:
+	_toast.text = text
+	_toast.visible = true
+	get_tree().create_timer(1.5).timeout.connect(func() -> void: _toast.visible = false)
+
+
 func _show_selected() -> void:
-	_panel.visible = _selected != 0
-	_debug.visible = _panel.visible and OS.is_debug_build()
+	var unit: int = _units.selected_unit
+	_panel.visible = _selected != 0 or unit != 0
+	_debug.visible = _selected != 0 and OS.is_debug_build()
+	if unit != 0:
+		_name.text = _unit_text(unit)
+		return
 	if not _panel.visible:
 		return
 	var owner_tag: String = state.owner_of(_selected)
@@ -137,3 +162,13 @@ func _show_selected() -> void:
 	_name.text = "%s\n%s" % [_provinces.get_province(_selected)["name"], owner_tag]
 	if controller != owner_tag:
 		_name.text += " (held by %s)" % controller
+
+
+func _unit_text(unit: int) -> String:
+	var data: Dictionary = state.units[unit]
+	var text := "Infantry division (%s)\n" % data["owner"]
+	if data["route"].is_empty():
+		return text + "in %s" % _provinces.get_province(data["province"])["name"]
+	var hours: int = state.eta_hours(unit)
+	var eta: String = "%d hours" % hours if hours < 24 else "%d days" % ceili(hours / 24.0)
+	return text + "marching to %s, %s" % [_provinces.get_province(data["route"].back())["name"], eta]

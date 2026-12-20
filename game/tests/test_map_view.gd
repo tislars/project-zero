@@ -163,3 +163,71 @@ func test_spawn_button_puts_a_division_in_the_selected_province() -> void:
 	view.get_node("Ui/DebugPanel/Spawn").pressed.emit()
 	assert_eq(view.state.units.size(), 1)
 	assert_eq(view.state.units[1]["province"], id)
+
+
+func _city(view: MapView, name: String) -> int:
+	for id: int in view._provinces.ids():
+		var city: Variant = view._provinces.get_province(id)["city"]
+		if city is Dictionary and city["name"] == name:
+			return id
+	return 0
+
+
+func _province_point(view: MapView, id: int) -> Vector2:
+	return _screen_point(view, MapUnits.map_point(view._provinces.get_province(id)))
+
+
+func _view_with_division(city: String) -> MapView:
+	var view: MapView = _view()
+	var camera: MapCamera = view.get_node("Camera")
+	camera._apply(Vector2(1800, 1420), 0.8)
+	SpawnUnitCommand.new("NLD", _city(view, city)).apply(view.state)
+	return view
+
+
+func test_tapping_a_counter_selects_the_unit_over_the_province() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	var units: MapUnits = view.get_node("Ui/Units")
+	view._on_tapped(_province_point(view, _city(view, "Amsterdam")))
+	assert_eq(units.selected_unit, 1)
+	assert_eq(view._selected, 0, "the province under the counter stays unselected")
+	assert_eq(view.get_node("Ui/ProvincePanel/ProvinceName").text, "Infantry division (NLD)\nin Amsterdam")
+	view._on_tapped(_province_point(view, _city(view, "Amsterdam")))
+	assert_eq(units.selected_unit, 0, "a second tap deselects")
+
+
+func test_with_a_unit_selected_a_tap_on_a_province_orders_the_move() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	var units: MapUnits = view.get_node("Ui/Units")
+	var paris: int = _city(view, "Paris")
+	view._on_tapped(_province_point(view, _city(view, "Amsterdam")))
+	view._on_tapped(_province_point(view, paris))
+	assert_eq(view.state.units[1]["route"].back(), paris)
+	assert_eq(units.selected_unit, 1, "the unit stays selected")
+	var days: int = ceili(view.state.eta_hours(1) / 24.0)
+	assert_eq(view.get_node("Ui/ProvincePanel/ProvinceName").text, "Infantry division (NLD)\nmarching to Paris, %d days" % days)
+
+
+func test_a_province_without_a_route_shows_no_route() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	view._on_tapped(_province_point(view, _city(view, "Amsterdam")))
+	view._on_tapped(_province_point(view, _city(view, "Dublin")))
+	assert_eq(view.state.units[1]["route"], [])
+	assert_true(view.get_node("Ui/Toast").visible)
+	assert_eq(view.get_node("Ui/Toast").text, "No route")
+
+
+func test_route_line_starts_at_the_unit_and_shrinks_as_it_walks() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	var units: MapUnits = view.get_node("Ui/Units")
+	var paris: int = _city(view, "Paris")
+	MoveUnitCommand.new(1, paris).apply(view.state)
+	var points: PackedVector2Array = units.route_points(1, 0.0)
+	assert_eq(points[0], MapUnits.map_point(view._provinces.get_province(_city(view, "Amsterdam"))))
+	assert_eq(points[points.size() - 1], MapUnits.map_point(view._provinces.get_province(paris)))
+	assert_eq(points.size(), view.state.units[1]["route"].size() + 1)
+	for i: int in 48:
+		view.state.tick()
+	var later: PackedVector2Array = units.route_points(1, 0.0)
+	assert_lt(later.size(), points.size(), "provinces passed drop off the line")
+	assert_eq(units.route_points(1, 0.0)[0], units.unit_point(1, 0.0), "it starts where the counter is")
