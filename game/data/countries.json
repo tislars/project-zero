@@ -15,42 +15,66 @@
   "tag": "DEU",
   "name": "Germany",
   "colour": "#7d7d6b",
-  "capital": 70
+  "capital": 82
  },
  {
   "tag": "DNK",
   "name": "Denmark",
   "colour": "#b0889c",
-  "capital": 80
+  "capital": 92
+ },
+ {
+  "tag": "ESP",
+  "name": "Spain",
+  "colour": "#d3b77a",
+  "capital": 137
  },
  {
   "tag": "FRA",
   "name": "France",
   "colour": "#6f8fbf",
-  "capital": 162
+  "capital": 245
  },
  {
   "tag": "GBR",
   "name": "United Kingdom",
   "colour": "#c47a6e",
-  "capital": 205
+  "capital": 288
  },
  {
   "tag": "IRL",
   "name": "Ireland",
   "colour": "#7fae6f",
-  "capital": 215
+  "capital": 298
+ },
+ {
+  "tag": "ITA",
+  "name": "Italy",
+  "colour": "#6fa38f",
+  "capital": 339
  },
  {
   "tag": "LUX",
   "name": "Luxembourg",
   "colour": "#8fb3b0",
-  "capital": 224
+  "capital": 358
  },
  {
   "tag": "NLD",
   "name": "Netherlands",
   "colour": "#d9944f",
-  "capital": 228
+  "capital": 362
+ },
+ {
+  "tag": "POL",
+  "name": "Poland",
+  "colour": "#c46f86",
+  "capital": 394
+ },
+ {
+  "tag": "PRT",
+  "name": "Portugal",
+  "colour": "#8fa65a",
+  "capital": 413
  }
 ]

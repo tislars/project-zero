@@ -92,8 +92,8 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 - Rural pieces without a Natural Earth city get placeholder names like "Bayern 9".
 
 ## ADR-011: 1939 owners and capitals
-**Decision:** a province's 1939 owner is its Natural Earth country (`adm0_a3`), unless `owners_1939` in `data/overrides.yaml` maps that whole country to another, as with Austria → Germany. Countries, names and colours live in `data/countries.yaml`. A country's capital is the province holding Natural Earth's capital city. The build fails if an owner is unknown, a country has no provinces, or a country does not own its capital.
+**Decision:** a province's 1939 owner is its Natural Earth country (`adm0_a3`), unless `owners_1939` in `data/overrides.yaml` maps it to another. A key there is a country (Austria → Germany) or an adm1_code (Lower Silesia → Germany); an adm1_code wins over its country, split pieces follow their original code, and a key that matches nothing stops the build. Countries, names and colours live in `data/countries.yaml`. A country's capital is the province holding Natural Earth's capital city. The build fails if an owner is unknown, a country has no provinces, or a country does not own its capital.
 
 **Consequences:**
-- Moving part of a country (Sudetenland, Silesia, Memel) needs per-province owners, so the format gets extended when Eastern Europe is added.
+- 1939 borders that cut through today's provinces are approximated by whole provinces: Danzig and East Upper Silesia (Bytom) show as Polish, and Zaolzie (Polish from 1938) as German.
 - Colours are placeholders until the Political Overlay palette (#19).
