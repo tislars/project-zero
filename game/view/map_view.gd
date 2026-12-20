@@ -200,6 +200,7 @@ func _commands(unit: int) -> bool:
 
 func _on_country_picked(tag: String) -> void:
 	state.player = tag
+	state.ai_enabled = true
 	_start_screen.visible = false
 	_resources.refresh()
 	_camera.focus(MapUnits.map_point(_provinces.get_province(_capitals[tag])), 1.0)

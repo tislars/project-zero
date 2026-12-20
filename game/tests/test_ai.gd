@@ -1,0 +1,116 @@
+extends GutTest
+
+const FIXTURE := "res://tests/fixtures/route_graph.json"
+const WEST := 1
+const NORTH := 2
+const SOUTH := 3
+const EAST := 4
+
+
+## Dutch West (the capital), North and South; Belgian East borders North and South.
+func _state(dutch: int = 3) -> GameState:
+	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
+	state.capitals["NLD"] = WEST
+	state.set_owner(EAST, "BEL")
+	state.set_controller(EAST, "BEL")
+	state.ai_enabled = true
+	DeclareWarCommand.new("BEL", "NLD").apply(state)
+	for i: int in dutch:
+		SpawnUnitCommand.new("NLD", WEST).apply(state)
+	return state
+
+
+func _destinations(state: GameState, country: String) -> Array:
+	var result: Array = []
+	for id: int in state.units:
+		if state.units[id]["owner"] == country:
+			result.append(state.units[id]["route"].back() if not state.units[id]["route"].is_empty() else state.units[id]["province"])
+	result.sort()
+	return result
+
+
+func test_idle_divisions_go_to_the_front_and_the_capital_stays_held() -> void:
+	var state: GameState = _state()
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	for i: int in 6:
+		state.tick()
+	assert_eq(_destinations(state, "NLD"), [WEST, NORTH, SOUTH])
+
+
+func test_more_enemies_draw_more_defenders() -> void:
+	var state: GameState = _state(4)
+	state.set_controller(SOUTH, "BEL")
+	state.set_owner(SOUTH, "BEL")
+	for i: int in 3:
+		SpawnUnitCommand.new("BEL", EAST).apply(state)
+	for i: int in 6:
+		state.tick()
+	var to_north: int = _destinations(state, "NLD").count(NORTH)
+	assert_gte(to_north, 2, "North faces both Belgian provinces")
+	assert_true(_destinations(state, "NLD").has(WEST))
+
+
+func test_the_ai_leaves_the_player_and_peaceful_countries_alone() -> void:
+	var state: GameState = _state()
+	state.player = "NLD"
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	for i: int in 12:
+		state.tick()
+	assert_eq(_destinations(state, "NLD"), [WEST, WEST, WEST], "the player's own units")
+	var calm := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD"] as Array[String])
+	calm.ai_enabled = true
+	SpawnUnitCommand.new("NLD", NORTH).apply(calm)
+	for i: int in 12:
+		calm.tick()
+	assert_eq(calm.units[1]["route"], [], "no war, no moves")
+
+
+func test_the_ai_is_off_until_enabled() -> void:
+	var state: GameState = _state()
+	state.ai_enabled = false
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	for i: int in 12:
+		state.tick()
+	assert_eq(_destinations(state, "NLD"), [WEST, WEST, WEST])
+
+
+func test_divisions_under_attack_hold_their_ground() -> void:
+	var state: GameState = _state(1)
+	state.units[1]["province"] = SOUTH
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	MoveUnitCommand.new(2, SOUTH).apply(state)
+	state.units[2]["progress_km"] = _leg(state, EAST, SOUTH) - 0.1
+	state.tick()
+	assert_true(state.battle_at(SOUTH))
+	for i: int in 6:
+		state.tick()
+	assert_eq(state.units[1]["route"], [], "it stays to fight, though the capital is empty")
+
+
+func test_the_ai_is_deterministic_and_survives_a_save() -> void:
+	var a: GameState = _state(4)
+	SpawnUnitCommand.new("BEL", EAST).apply(a)
+	for i: int in 3:
+		a.tick()
+	var b: GameState = GameState.from_json(a.to_json(), a._provinces)
+	b.capitals["NLD"] = WEST  # the fixture has no capital cities; on the real map they come from the map
+	for i: int in 30:
+		a.tick()
+		b.tick()
+	assert_eq(b.to_json(), a.to_json())
+
+
+func _leg(state: GameState, from: int, to: int) -> float:
+	return state._leg_km(from, to)
+
+
+func test_a_country_without_a_front_stays_put() -> void:
+	var state: GameState = _state(0)
+	SpawnUnitCommand.new("NLD", NORTH).apply(state)
+	SpawnUnitCommand.new("NLD", WEST).apply(state)
+	state.set_owner(EAST, "NLD")
+	state.set_controller(EAST, "NLD")
+	for i: int in 12:
+		state.tick()
+	assert_eq(_destinations(state, "NLD"), [WEST, NORTH], "no enemy next door anywhere: nobody moves")
