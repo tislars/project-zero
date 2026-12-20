@@ -317,8 +317,8 @@
  "stockpiles": {
   "DEU": {
    "manpower": 200,
-   "steel": 60,
-   "oil": 40
+   "steel": 100,
+   "oil": 70
   }
  }
 }

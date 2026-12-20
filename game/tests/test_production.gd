@@ -11,7 +11,7 @@ func _state() -> GameState:
 	for id: int in provinces.ids():
 		provinces.get_province(id)["factory"] = id == WEST
 	var state := GameState.create(provinces, ["NLD", "BEL"] as Array[String])
-	state.stockpiles["NLD"] = {"manpower": 30.0, "steel": 12.0, "oil": 10.0}
+	state.stockpiles["NLD"] = {"manpower": 70.0, "steel": 36.0, "oil": 10.0}
 	return state
 
 
@@ -19,7 +19,7 @@ func test_building_pays_up_front_and_queues() -> void:
 	var state: GameState = _state()
 	watch_signals(state)
 	assert_true(BuildUnitCommand.new("NLD", WEST, "infantry").apply(state))
-	assert_eq(state.stockpile("NLD"), {"manpower": 20.0, "steel": 7.0, "oil": 10.0})
+	assert_eq(state.stockpile("NLD"), {"manpower": 40.0, "steel": 21.0, "oil": 10.0})
 	assert_eq(state.queue(WEST), [{"owner": "NLD", "type": "infantry", "hours_left": 72}])
 	assert_eq(get_signal_parameters(state, "events", 0), [[{"type": "build_queued", "province": WEST}]])
 	assert_eq(get_signal_parameters(state, "events", 1), [[{"type": "resources_changed"}]])
@@ -33,7 +33,7 @@ func test_building_is_refused_without_a_factory_resources_or_control() -> void:
 	assert_false(BuildUnitCommand.new("BEL", WEST, "infantry").apply(state), "not BEL's factory")
 	state.set_controller(WEST, "BEL")
 	assert_false(BuildUnitCommand.new("NLD", WEST, "infantry").apply(state), "occupied")
-	assert_eq(state.stockpile("NLD")["manpower"], 30.0, "nothing paid")
+	assert_eq(state.stockpile("NLD")["manpower"], 70.0, "nothing paid")
 	assert_true(state.queue(WEST).is_empty())
 
 

@@ -168,14 +168,14 @@ Starting yields per game day:
 - **Steel:** 3 per steel province.
 - **Oil import:** Germany 5, Britain 8, France 6, Italy 4, the rest 1–2.
 
-`scenario_1939.yaml` sets each country's starting stock. The default is 3 days of income, and at least enough for two infantry divisions. Germany's stock is set higher on purpose, at 200 manpower, 60 steel and 40 oil, so it can afford two armour divisions on the first day.
+`scenario_1939.yaml` sets each country's starting stock. The default is 3 days of income, and at least enough for two infantry divisions. Germany's stock is set higher on purpose, at 200 manpower, 100 steel and 70 oil, so it can afford two armour divisions on the first day.
 
-Factory provinces, where divisions are built, are those with a city of at least 400,000 people, plus every capital, adjusted in `overrides.yaml`. Occupied provinces yield half. Costs: infantry costs 10 manpower and 5 steel and takes 3 days; armour costs 5 manpower, 15 steel and 10 oil and takes 6 days.
+Factory provinces, where divisions are built, are those with a city of at least 400,000 people, plus every capital, adjusted in `overrides.yaml`. Occupied provinces yield half. Costs: infantry costs 30 manpower and 15 steel and takes 3 days; armour costs 15 manpower, 45 steel and 30 oil and takes 6 days.
 
 **Consequences:**
 - Natural Earth has no resource data, so the steel and oil regions are hand-picked approximations. They are written down in `overrides.yaml` so they are easy to tune.
 - Conquest pays off: taking the Ruhr or Silesia shifts steel to the attacker.
-- A balance pass belongs to M5, once the AI plays too.
+- Balance pass (M5, #110): costs were tripled so armies stay in the tens. At the old costs Germany's 21 steel a day bought 4 divisions a day, and a 1939 game reached 500 German divisions. With the AI playing, a scripted German attacker beats Poland in about 4 weeks, France (through the Low Countries) 2 months later, and Britain over Kent a month after that. Steel is the limit that matters; manpower and oil pile up, which is left for a later pass with upkeep.
 
 ## ADR-020: The player picks one country
 **Decision:** a game starts with the player choosing one country. Only that country's units take the player's orders, and wars are declared through a command. Until the AI arrives (M5), other countries stand still and only defend where they are.
@@ -191,6 +191,6 @@ Factory provinces, where divisions are built, are those with a city of at least 
 - Enemies hit back but never start a new front, so the player controls how big the war gets. Wars along historical lines (Italy in 1940 and so on) can come later as scenario events.
 - An army can't slip past a defended province without a fight (#106), without a zone-of-control rule the player has to learn.
 - Counterattacks stay on the country's own soil: the AI attacks enemies standing in or holding its provinces at good odds (1.5 to 1 against the dug-in defence) and pulls back when the odds drop below even; it never invades.
-- Without upkeep, the AI caps its army: it builds up to 1.5 divisions per front province plus one for the capital, so a country with a long front grows (Poland from 6 to about 22) and one without a land front doesn't. Tuning belongs to the balance pass.
+- Without upkeep, the AI caps its army: it builds up to 1.5 divisions per front province, or half the enemy divisions on and next to its front if that is more, plus one for the capital. A country with a long front grows (Poland from 6 to about 22), France keeps pace when Germany masses on its short border, and Britain builds up only once Germans stand across the Channel.
 - One autosave and no slots keeps the UI small; a pause menu with Save and Load can come later.
 - Victory has no objectives or score yet; objectives per country are an idea for later (#111).

@@ -386,7 +386,7 @@ func test_the_resource_bar_shows_the_players_stock_and_income() -> void:
 	view._on_country_picked("DEU")
 	assert_true(bar.visible)
 	var income: Dictionary = view.state.daily_income("DEU")
-	assert_eq(bar.get_node("Text").text, ResourceBar.format({"manpower": 200.0, "steel": 60.0, "oil": 40.0}, income))
+	assert_eq(bar.get_node("Text").text, ResourceBar.format({"manpower": 200.0, "steel": 100.0, "oil": 70.0}, income))
 	assert_string_starts_with(bar.get_node("Text").text, "Manpower 200 (+")
 	for i: int in 24:
 		view.state.tick()
@@ -409,7 +409,7 @@ func test_tapping_your_factory_opens_the_build_panel() -> void:
 	var build: Control = view.get_node("Ui/ProvincePanel/Box/Build")
 	assert_true(build.visible)
 	assert_eq(view.get_node("Ui/ProvincePanel/Box/Build/Queue").text, "Factory: idle")
-	assert_eq(view._build_buttons["armour"].text, "Build armour\n5 manpower, 15 steel, 10 oil, 6 days")
+	assert_eq(view._build_buttons["armour"].text, "Build armour\n15 manpower, 45 steel, 30 oil, 6 days")
 	assert_false(view._build_buttons["armour"].disabled)
 
 

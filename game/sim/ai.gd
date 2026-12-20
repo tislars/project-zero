@@ -5,7 +5,7 @@ extends RefCounted
 ## shared by the divisions already there. The capital always keeps one division. Before that, divisions
 ## next to their own soil held or entered by the enemy counterattack it when the odds are good; they never
 ## invade enemy soil. Once a day, after income, each country orders new divisions from its factories,
-## nearest the front first, up to an army size set by the length of its front.
+## nearest the front first, up to an army size set by the length of its front or the enemy divisions at it.
 
 const EVERY_HOURS := 6
 ## A division moves only if the best province needs it clearly more than where it stands.
@@ -17,6 +17,8 @@ const ATTACK_PER_THREAT := 4.0
 const ATTACK_ODDS := 1.5
 ## Army size each country builds up to: this many divisions per front province, plus one for the capital.
 const DIVISIONS_PER_FRONT := 1.5
+## …or half the enemy divisions on or next to its front, if that is more, so a short front isn't outbuilt.
+const ENEMY_SHARE := 0.5
 ## Stock the AI never spends.
 const RESERVE: Dictionary = {"manpower": 10.0, "steel": 5.0, "oil": 0.0}
 ## About one division in this many is armour, when there is oil for it.
@@ -150,7 +152,6 @@ static func _break_off_if_outmatched(state: GameState, country: String, target: 
 static func _produce(state: GameState, country: String) -> void:
 	var front: Array[int] = state.provinces_controlled_by(country).filter(func(p: int) -> bool:
 		return state.neighbours(p).any(func(n: int) -> bool: return state.at_war(country, state.controller_of(n))))
-	var target: int = floori(DIVISIONS_PER_FRONT * front.size()) + 1
 	var factories: Array[int] = state.provinces_owned_by(country).filter(func(p: int) -> bool:
 		return state.is_factory(p) and state.controller_of(p) == country)
 	if factories.is_empty():
@@ -160,10 +161,19 @@ static func _produce(state: GameState, country: String) -> void:
 		near[factory] = front.has(factory) or state.neighbours(factory).any(func(n: int) -> bool: return front.has(n))
 	var army := 0
 	var armour := 0
+	var border: Dictionary = {}
+	for province: int in front:
+		border[province] = true
+		for n: int in state.neighbours(province):
+			border[n] = true
+	var enemies := 0
 	for data: Dictionary in state.units.values():
 		if data["owner"] == country:
 			army += 1
 			armour += 1 if data["type"] == "armour" else 0
+		elif border.has(data["province"]) and state.at_war(country, data["owner"]):
+			enemies += 1
+	var target: int = maxi(floori(DIVISIONS_PER_FRONT * front.size()), ceili(ENEMY_SHARE * enemies)) + 1
 	for factory: int in factories:
 		for order: Dictionary in state.queue(factory):
 			army += 1
