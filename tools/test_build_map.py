@@ -1,10 +1,11 @@
 import hashlib
+import json
 
 import geopandas as gpd
 import numpy as np
 import pytest
 from PIL import Image
-from shapely.geometry import box
+from shapely.geometry import Polygon, box
 
 import build_map
 
@@ -227,3 +228,60 @@ def test_remove_links_rejects_pair_that_is_not_linked():
 
 def test_components_sorted_largest_first():
     assert build_map.components({1: [2], 2: [1, 3], 3: [2], 4: [], 5: [6], 6: [5]}) == [[1, 2, 3], [5, 6], [4]]
+
+
+def named_squares():
+    gdf = squares().assign(name=["A", "B", "C"], adm0_a3=["NLD", "BEL", "NLD"])
+    return gdf
+
+
+def test_province_records_follow_schema():
+    gdf = named_squares()
+    records = build_map.province_records(gdf, {1: [2], 2: [1, 3], 3: [2]}, extent=(0, -5, 30, 15), width=30)
+    assert [r["id"] for r in records] == [1, 2, 3]
+    assert records[0] == {
+        "id": 1,
+        "adm1_code": "A-1",
+        "name": "A",
+        "country_1939": "NLD",
+        "type": "land",
+        "terrain": None,
+        "city": None,
+        "centroid": [5, 10],
+        "neighbours": [2],
+    }
+
+
+def test_label_point_lies_inside_concave_province():
+    u_shape = Polygon([(0, 0), (30, 0), (30, 30), (20, 30), (20, 10), (10, 10), (10, 30), (0, 30)])
+    gdf = build_map.assign_ids(
+        gpd.GeoDataFrame({"adm1_code": ["U"], "name": ["U"], "adm0_a3": ["NLD"]}, geometry=[u_shape], crs=build_map.MAP_CRS)
+    )
+    extent = (0, 0, 30, 30)
+    ids = build_map.rasterise(gdf, extent, width=30)
+    x, y = build_map.province_records(gdf, {1: []}, extent, width=30)[0]["centroid"]
+    assert ids[y, x] == 1
+
+
+def test_write_json_is_deterministic(tmp_path):
+    records = build_map.province_records(named_squares(), {1: [2], 2: [1, 3], 3: [2]}, (0, -5, 30, 15), 30)
+    first, second = tmp_path / "a.json", tmp_path / "b.json"
+    build_map.write_json(records, first)
+    build_map.write_json(records, second)
+    assert first.read_bytes() == second.read_bytes()
+    assert json.loads(first.read_text())[2]["name"] == "C"
+
+
+def test_preview_colour_depends_only_on_id():
+    a = build_map.render_preview(np.array([[1, 1, 1], [1, 1, 1], [1, 1, 1]], dtype=np.uint16))
+    b = build_map.render_preview(np.array([[5, 5, 5], [5, 1, 1], [5, 1, 1]], dtype=np.uint16))
+    assert a[0, 0].tolist() == b[2, 2].tolist()
+
+
+def test_preview_draws_black_borders_between_provinces_and_coast():
+    ids = np.array([[1, 1, 2, 2], [1, 1, 2, 2], [0, 0, 0, 0], [0, 0, 0, 0]], dtype=np.uint16)
+    preview = build_map.render_preview(ids)
+    assert preview[0, 1].tolist() == [0, 0, 0]  # 1 | 2
+    assert preview[1, 0].tolist() == [0, 0, 0]  # 1 above sea
+    assert preview[0, 0].tolist() != [0, 0, 0]
+    assert preview[3, 3].tolist() == list(build_map.SEA_COLOUR)
