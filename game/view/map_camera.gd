@@ -12,7 +12,16 @@ var _touches: Dictionary[int, Vector2] = {}
 
 
 func _ready() -> void:
-	get_viewport().size_changed.connect(func() -> void: _apply(position, zoom.x))
+	get_viewport().size_changed.connect(_on_viewport_resized)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_touches.clear()  # release events can get lost while the app is in the background
+
+
+func _on_viewport_resized() -> void:
+	_apply(position, maxf(zoom.x, min_zoom(_view_size(), map_size)))
 
 
 func reset_view() -> void:
@@ -49,7 +58,7 @@ func _on_screen_drag(drag: InputEventScreenDrag) -> void:
 		var other: Vector2 = _other_touch(drag.index)
 		var before: float = previous.distance_to(other)
 		if before > 0.0:
-			_zoom_at((drag.position + other) / 2.0, zoom.x * drag.position.distance_to(other) / before)
+			_zoom_at((previous + other) / 2.0, zoom.x * drag.position.distance_to(other) / before)
 		_pan(drag.relative / 2.0)
 
 

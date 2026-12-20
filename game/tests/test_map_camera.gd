@@ -104,3 +104,35 @@ func test_wheel_zoom_is_clamped_to_max() -> void:
 	for i in 30:
 		camera._unhandled_input(wheel)
 	assert_eq(camera.zoom.x, MapCamera.MAX_ZOOM)
+
+
+func test_pinch_keeps_the_map_under_the_fingers() -> void:
+	var camera: MapCamera = _camera()
+	var view: Vector2 = camera.get_viewport_rect().size
+	var start_mid := Vector2(600, 400)
+	var world_under: Vector2 = MapCamera.screen_to_world(start_mid, camera.position, camera.zoom.x, view)
+	camera._unhandled_input(_touch(0, Vector2(500, 400)))
+	camera._unhandled_input(_touch(1, Vector2(700, 400)))
+	camera._unhandled_input(_drag(1, Vector2(700, 400), Vector2(900, 400)))
+	var end_mid := Vector2(700, 400)
+	var world_now: Vector2 = MapCamera.screen_to_world(end_mid, camera.position, camera.zoom.x, view)
+	assert_almost_eq(world_now.x, world_under.x, 0.001)
+	assert_almost_eq(world_now.y, world_under.y, 0.001)
+
+
+func test_growing_window_raises_zoom_to_the_new_minimum() -> void:
+	var camera: MapCamera = _camera()
+	var fit: float = MapCamera.min_zoom(camera.get_viewport_rect().size, camera.map_size)
+	camera.zoom = Vector2(fit / 2.0, fit / 2.0)
+	camera._on_viewport_resized()
+	assert_almost_eq(camera.zoom.x, fit, 0.000001)
+
+
+func test_losing_focus_forgets_fingers() -> void:
+	var camera: MapCamera = _camera()
+	camera._unhandled_input(_touch(0, Vector2(500, 400)))
+	camera._unhandled_input(_touch(1, Vector2(700, 400)))
+	camera._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	camera._unhandled_input(_drag(0, Vector2(500, 400), Vector2(400, 400)))
+	assert_eq(camera.zoom.x, 1.0)
+	assert_eq(camera.position, Vector2(2100, 1800))
