@@ -14,4 +14,4 @@
 
 **Decision:** All tooling runs in the `project-zero-dev` image (`docker/Dockerfile`). Make targets call `docker run` with the host user ID and the repo mounted at `/work`. Godot is pinned to 4.8-stable via `GODOT_VERSION`.
 
-**Consequences:** The host needs only Docker, make and git. Rendering (`make shot`) uses Mesa software rendering under Xvfb in the container, the same as on a GPU-less host. Later issues extend the image rather than installing on the host. Upgrading Godot means bumping one build arg and rebuilding.
+**Consequences:** The host needs only Docker, make and git. Rendering (`make shot`, M0-4) will use Mesa software rendering under Xvfb in the container, the same as on a GPU-less host. Later issues extend the image rather than installing on the host. Upgrading Godot means bumping one build arg and rebuilding.
