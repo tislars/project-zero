@@ -41,7 +41,7 @@ Project Zero (working title) is an offline single-player WW2 strategy game for A
 | `make map` | Runs `tools/build_map.py` and produces `game/data/provinces.png`, `provinces.json` and `out/preview.png` |
 | `make test` | pytest (tools) and GUT headless (game) |
 | `make shot` | Screenshot of the main scene under Xvfb to `out/shot.png`; `SCENE=res://...` for another scene |
-| `make web` | Web export to `out/web/` |
+| `make web` | Web export to `out/web/`, served on the tailnet at `https://gemstone.tail5a1e12.ts.net/project-zero/` (docs/SETUP.md) |
 | `make apk` | Debug APK to `out/project-zero.apk` |
 
 If a command doesn't exist yet, it belongs to issues M0-1 to M0-5.

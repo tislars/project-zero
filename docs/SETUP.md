@@ -28,3 +28,15 @@ tailscale file cp out/project-zero.apk xiaomi-pad-7:
 ```
 
 On the tablet, open the Taildrop notification (or the Downloads folder), tap the APK and allow installs from that app if Android asks.
+
+## Web build on the tailnet
+
+`make web` exports to `out/web/`. The export has thread support off, so it needs no `Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy` headers and any static file server works (ADR-007).
+
+Serve it once, tailnet-only (no Funnel). This survives reboots and keeps serving whatever `make web` last wrote:
+
+```sh
+sudo tailscale serve --bg --https=443 --set-path=/project-zero ~/dev/project-zero/out/web
+```
+
+Then open `https://gemstone.tail5a1e12.ts.net/project-zero/` on the tablet. Don't add `--funnel`: that makes it public. Port 8443 already has a public Funnel for something else; leave it alone. To stop: `sudo tailscale serve --https=443 --set-path=/project-zero off`.

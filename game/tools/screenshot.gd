@@ -1,14 +1,14 @@
 extends SceneTree
 
 const DEFAULT_SCENE := "res://main.tscn"
-const DEFAULT_OUT := "res://../out/shot.png"
+const OUT_PATH := "res://../out/shot.png"
 const SETTLE_FRAMES := 10
 
 
 func _initialize() -> void:
 	var args: Dictionary = _parse_args(OS.get_cmdline_user_args())
 	var scene_path: String = args.get("scene", DEFAULT_SCENE)
-	var out_path: String = ProjectSettings.globalize_path(args.get("out", DEFAULT_OUT))
+	var out_path: String = ProjectSettings.globalize_path(OUT_PATH)
 	var packed: PackedScene = load(scene_path)
 	if packed == null:
 		push_error("Cannot load scene %s" % scene_path)

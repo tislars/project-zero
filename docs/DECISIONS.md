@@ -41,3 +41,19 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 **Decision:** The image sets `ANDROID_HOME` and `JAVA_HOME`, which Godot uses when its editor settings are empty. The Makefile passes the debug keystore through Godot's `GODOT_ANDROID_KEYSTORE_DEBUG_*` variables. The keystore is created once in the Docker volume `project-zero-keys`. Only a prebuilt APK is exported (no Gradle build), so the image needs no NDK.
 
 **Consequences:** No editor settings file to maintain, and rebuilding the image keeps the signing key. Losing the volume means uninstalling the app on the tablet once. A Gradle build (plugins, custom manifest) would need the NDK and more SDK packages.
+
+## ADR-006: PR screenshots on an orphan `shots` branch
+
+**Context:** View PRs need a screenshot (CLAUDE.md rule 3), and `gh` cannot upload images to a PR.
+
+**Decision:** Commit screenshots to the orphan branch `shots` as `pr-<nr>/<name>.png` and link them from the PR body with `?raw=true`.
+
+**Consequences:** Images render in the PR for anyone signed in to the repo. `main` and its history stay free of binaries. The `shots` branch grows forever; prune old folders if it ever gets large.
+
+## ADR-007: Web export without threads
+
+**Context:** Godot's threaded web build needs `SharedArrayBuffer`, which needs COOP/COEP headers. `tailscale serve` cannot set response headers.
+
+**Decision:** Export the web build with `variant/thread_support=false` (the `web_nothreads_*` templates).
+
+**Consequences:** It runs from any static file server, including `tailscale serve`. Audio mixes on the main thread, which can crackle under load; fine for testing. The APK is the real target, so this affects only quick browser checks.
