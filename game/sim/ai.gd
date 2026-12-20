@@ -155,6 +155,9 @@ static func _produce(state: GameState, country: String) -> void:
 		return state.is_factory(p) and state.controller_of(p) == country)
 	if factories.is_empty():
 		return
+	var near: Dictionary = {}
+	for factory: int in factories:
+		near[factory] = front.has(factory) or state.neighbours(factory).any(func(n: int) -> bool: return front.has(n))
 	var army := 0
 	var armour := 0
 	for data: Dictionary in state.units.values():
@@ -170,10 +173,8 @@ static func _produce(state: GameState, country: String) -> void:
 		if not _affordable(state, country, unit_type):
 			return
 		factories.sort_custom(func(a: int, b: int) -> bool:
-			var a_front: bool = _near(state, a, front)
-			var b_front: bool = _near(state, b, front)
-			if a_front != b_front:
-				return a_front
+			if near[a] != near[b]:
+				return near[a]
 			if state.queue(a).size() != state.queue(b).size():
 				return state.queue(a).size() < state.queue(b).size()
 			return a < b)
@@ -187,10 +188,6 @@ static func _affordable(state: GameState, country: String, unit_type: String) ->
 	var cost: Dictionary = state.unit_types[unit_type]["cost"]
 	var stock: Dictionary = state.stockpile(country)
 	return RESERVE.keys().all(func(r: String) -> bool: return stock[r] - cost.get(r, 0.0) >= RESERVE[r])
-
-
-static func _near(state: GameState, province: int, front: Array[int]) -> bool:
-	return front.has(province) or state.neighbours(province).any(func(n: int) -> bool: return front.has(n))
 
 
 static func _power(state: GameState, unit: int) -> float:

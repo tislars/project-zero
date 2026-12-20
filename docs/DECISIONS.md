@@ -191,5 +191,6 @@ Factory provinces, where divisions are built, are those with a city of at least 
 - Enemies hit back but never start a new front, so the player controls how big the war gets. Wars along historical lines (Italy in 1940 and so on) can come later as scenario events.
 - An army can't slip past a defended province without a fight (#106), without a zone-of-control rule the player has to learn.
 - Counterattacks stay on the country's own soil: the AI attacks enemies standing in or holding its provinces at good odds (1.5 to 1 against the dug-in defence) and pulls back when the odds drop below even; it never invades.
+- Without upkeep, the AI caps its army: it builds up to 1.5 divisions per front province plus one for the capital, so a country with a long front grows (Poland from 6 to about 22) and one without a land front doesn't. Tuning belongs to the balance pass.
 - One autosave and no slots keeps the UI small; a pause menu with Save and Load can come later.
 - Victory has no objectives or score yet; objectives per country are an idea for later (#111).

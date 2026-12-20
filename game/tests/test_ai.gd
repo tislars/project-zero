@@ -89,7 +89,7 @@ func test_divisions_under_attack_hold_their_ground() -> void:
 
 
 func test_the_ai_is_deterministic_and_survives_a_save() -> void:
-	var a: GameState = _state(4)
+	var a: GameState = _with_factory(_state(4))
 	SpawnUnitCommand.new("BEL", EAST).apply(a)
 	for i: int in 3:
 		a.tick()
@@ -255,9 +255,9 @@ func test_ai_production_keeps_a_reserve() -> void:
 
 
 func test_no_building_in_peace_or_for_the_player() -> void:
-	var calm: GameState = _with_factory(_state(1))
-	DeclareWarCommand.new("BEL", "NLD")
-	calm._wars.clear()
+	var calm := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
+	calm.ai_enabled = true
+	_with_factory(calm)
 	for i: int in 24:
 		calm.tick()
 	assert_eq(_ordered(calm), 0, "at peace")
