@@ -28,14 +28,14 @@
  {
   "id": 2,
   "adm1_code": "AUT-2323-1",
-  "name": "Steiermark 1",
+  "name": "Styria 1",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   2943,
-   2171
+   2939,
+   2161
   ],
   "neighbours": [
    3,
@@ -64,8 +64,8 @@
    "capital": false
   },
   "centroid": [
-   3074,
-   2199
+   3066,
+   2191
   ],
   "neighbours": [
    1,
@@ -77,7 +77,7 @@
  {
   "id": 4,
   "adm1_code": "AUT-2325",
-  "name": "Kärnten",
+  "name": "Carinthia",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
@@ -133,14 +133,14 @@
  {
   "id": 6,
   "adm1_code": "AUT-2326-2",
-  "name": "Oberösterreich 2",
+  "name": "Upper Austria 2",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   2852,
-   2048
+   2846,
+   2056
   ],
   "neighbours": [
    2,
@@ -197,8 +197,8 @@
    "capital": false
   },
   "centroid": [
-   2636,
-   2178
+   2644,
+   2171
   ],
   "neighbours": [
    4,
@@ -258,8 +258,8 @@
    "capital": false
   },
   "centroid": [
-   3179,
-   2007
+   3169,
+   2012
   ],
   "neighbours": [
    1,
@@ -306,8 +306,8 @@
    "capital": false
   },
   "centroid": [
-   3117,
-   2085
+   3109,
+   2090
   ],
   "neighbours": [
    1,
@@ -334,8 +334,8 @@
    "capital": false
   },
   "centroid": [
-   1744,
-   1701
+   1750,
+   1709
   ],
   "neighbours": [
    14,
@@ -391,8 +391,8 @@
    "capital": false
   },
   "centroid": [
-   1915,
-   1793
+   1926,
+   1783
   ],
   "neighbours": [
    14,
@@ -411,7 +411,7 @@
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Gent",
+   "name": "Ghent",
    "position": [
     1719,
     1623
@@ -420,8 +420,8 @@
    "capital": false
   },
   "centroid": [
-   1658,
-   1621
+   1686,
+   1624
   ],
   "neighbours": [
    13,
@@ -439,7 +439,7 @@
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Antwerpen",
+   "name": "Antwerp",
    "position": [
     1801,
     1594
@@ -463,7 +463,7 @@
  {
   "id": 18,
   "adm1_code": "BEL-3481",
-  "name": "Liege",
+  "name": "Liège",
   "country_1939": "BEL",
   "type": "land",
   "terrain": null,
@@ -477,8 +477,8 @@
    "capital": false
   },
   "centroid": [
-   1944,
-   1692
+   1950,
+   1700
   ],
   "neighbours": [
    14,
@@ -507,8 +507,8 @@
    "capital": false
   },
   "centroid": [
-   2183,
-   2334
+   2163,
+   2331
   ],
   "neighbours": [
    20,
@@ -522,7 +522,7 @@
  {
   "id": 20,
   "adm1_code": "CHE-167",
-  "name": "Sankt Gallen",
+  "name": "St. Gallen",
   "country_1939": "CHE",
   "type": "land",
   "terrain": null,
@@ -552,7 +552,7 @@
  {
   "id": 21,
   "adm1_code": "CHE-170",
-  "name": "Graubünden",
+  "name": "Grisons",
   "country_1939": "CHE",
   "type": "land",
   "terrain": null,
@@ -566,8 +566,8 @@
    "capital": false
   },
   "centroid": [
-   2408,
-   2265
+   2396,
+   2267
   ],
   "neighbours": [
    9,
@@ -594,8 +594,8 @@
    "capital": false
   },
   "centroid": [
-   2245,
-   2182
+   2252,
+   2175
   ],
   "neighbours": [
    9,
@@ -624,8 +624,8 @@
    "capital": false
   },
   "centroid": [
-   2079,
-   2258
+   2075,
+   2255
   ],
   "neighbours": [
    19,
@@ -655,8 +655,8 @@
    "capital": true
   },
   "centroid": [
-   2174,
-   2264
+   2168,
+   2243
   ],
   "neighbours": [
    19,
@@ -668,12 +668,12 @@
  {
   "id": 25,
   "adm1_code": "CZE-10368",
-  "name": "Ústecký",
+  "name": "Ústí nad Labem",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Usti Nad Labem",
+   "name": "Ústí nad Labem",
    "position": [
     2906,
     1678
@@ -682,8 +682,8 @@
    "capital": false
   },
   "centroid": [
-   2866,
-   1707
+   2830,
+   1719
   ],
   "neighbours": [
    26,
@@ -697,12 +697,12 @@
  {
   "id": 26,
   "adm1_code": "CZE-10369",
-  "name": "Plzeňský",
+  "name": "Plzeň",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Pizen",
+   "name": "Plzeň",
    "position": [
     2823,
     1816
@@ -712,7 +712,7 @@
   },
   "centroid": [
    2806,
-   1833
+   1838
   ],
   "neighbours": [
    25,
@@ -726,7 +726,7 @@
  {
   "id": 27,
   "adm1_code": "CZE-10370",
-  "name": "Jihomoravský",
+  "name": "South Moravian",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
@@ -740,8 +740,8 @@
    "capital": false
   },
   "centroid": [
-   3204,
-   1912
+   3197,
+   1915
   ],
   "neighbours": [
    10,
@@ -756,7 +756,7 @@
  {
   "id": 28,
   "adm1_code": "CZE-10371",
-  "name": "Zlínský",
+  "name": "Zlín",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
@@ -770,8 +770,8 @@
    "capital": false
   },
   "centroid": [
-   3316,
-   1901
+   3323,
+   1894
   ],
   "neighbours": [
    27,
@@ -782,7 +782,7 @@
  {
   "id": 29,
   "adm1_code": "CZE-10372",
-  "name": "Olomoucký",
+  "name": "Olomouc",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
@@ -811,7 +811,7 @@
  {
   "id": 30,
   "adm1_code": "CZE-10373",
-  "name": "Pardubický",
+  "name": "Pardubice",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
@@ -840,7 +840,7 @@
  {
   "id": 31,
   "adm1_code": "CZE-1593",
-  "name": "Jihočeský",
+  "name": "South Bohemian",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
@@ -854,8 +854,8 @@
    "capital": false
   },
   "centroid": [
-   2932,
-   1915
+   2945,
+   1913
   ],
   "neighbours": [
    5,
@@ -886,8 +886,8 @@
    "capital": false
   },
   "centroid": [
-   3106,
-   1871
+   3089,
+   1865
   ],
   "neighbours": [
    27,
@@ -913,8 +913,8 @@
    "capital": false
   },
   "centroid": [
-   3001,
-   1781
+   2999,
+   1773
   ],
   "neighbours": [
    30,
@@ -933,8 +933,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2904,
-   1768
+   2906,
+   1785
   ],
   "neighbours": [
    25,
@@ -947,7 +947,7 @@
  {
   "id": 35,
   "adm1_code": "CZE-1598",
-  "name": "Královéhradecký",
+  "name": "Hradec Králové",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
@@ -961,8 +961,8 @@
    "capital": false
   },
   "centroid": [
-   3085,
-   1713
+   3069,
+   1702
   ],
   "neighbours": [
    25,
@@ -977,7 +977,7 @@
  {
   "id": 36,
   "adm1_code": "CZE-1612",
-  "name": "Moravskoslezský",
+  "name": "Moravian-Silesian",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
@@ -991,8 +991,8 @@
    "capital": false
   },
   "centroid": [
-   3361,
-   1815
+   3347,
+   1806
   ],
   "neighbours": [
    28,
@@ -1018,7 +1018,7 @@
    "capital": false
   },
   "centroid": [
-   2150,
+   2155,
    1485
   ],
   "neighbours": [
@@ -1046,8 +1046,8 @@
    "capital": false
   },
   "centroid": [
-   2292,
-   1503
+   2296,
+   1493
   ],
   "neighbours": [
    37,
@@ -1075,8 +1075,8 @@
    "capital": false
   },
   "centroid": [
-   2056,
-   1541
+   2051,
+   1543
   ],
   "neighbours": [
    37,
@@ -1089,14 +1089,14 @@
  {
   "id": 40,
   "adm1_code": "DEU-1572-4",
-  "name": "Nordrhein-Westfalen 4",
+  "name": "North Rhine-Westphalia 4",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   2204,
-   1589
+   2199,
+   1599
   ],
   "neighbours": [
    37,
@@ -1125,8 +1125,8 @@
    "capital": false
   },
   "centroid": [
-   2056,
-   1652
+   2058,
+   1651
   ],
   "neighbours": [
    18,
@@ -1154,8 +1154,8 @@
    "capital": false
   },
   "centroid": [
-   2345,
-   1891
+   2356,
+   1874
   ],
   "neighbours": [
    43,
@@ -1183,8 +1183,8 @@
    "capital": false
   },
   "centroid": [
-   2424,
-   1950
+   2419,
+   1954
   ],
   "neighbours": [
    42,
@@ -1212,8 +1212,8 @@
    "capital": false
   },
   "centroid": [
-   2280,
-   1971
+   2274,
+   1975
   ],
   "neighbours": [
    42,
@@ -1233,8 +1233,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2379,
-   2074
+   2376,
+   2070
   ],
   "neighbours": [
    9,
@@ -1248,12 +1248,12 @@
  {
   "id": 46,
   "adm1_code": "DEU-1573-5",
-  "name": "Freiburg",
+  "name": "Freiburg im Breisgau",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Freiburg",
+   "name": "Freiburg im Breisgau",
    "position": [
     2196,
     2072
@@ -1262,8 +1262,8 @@
    "capital": false
   },
   "centroid": [
-   2220,
-   2077
+   2223,
+   2076
   ],
   "neighbours": [
    22,
@@ -1291,7 +1291,7 @@
   },
   "centroid": [
    2375,
-   1633
+   1627
   ],
   "neighbours": [
    38,
@@ -1320,8 +1320,8 @@
    "capital": false
   },
   "centroid": [
-   2276,
-   1687
+   2265,
+   1700
   ],
   "neighbours": [
    40,
@@ -1376,8 +1376,8 @@
    "capital": false
   },
   "centroid": [
-   2322,
-   1268
+   2308,
+   1266
   ],
   "neighbours": [
    51,
@@ -1403,8 +1403,8 @@
    "capital": false
   },
   "centroid": [
-   2182,
-   1271
+   2171,
+   1270
   ],
   "neighbours": [
    50,
@@ -1415,14 +1415,14 @@
  {
   "id": 52,
   "adm1_code": "DEU-1576-3",
-  "name": "Niedersachsen 3",
+  "name": "Lower Saxony 3",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   2435,
-   1308
+   2442,
+   1301
   ],
   "neighbours": [
    50,
@@ -1435,12 +1435,12 @@
  {
   "id": 53,
   "adm1_code": "DEU-1576-4",
-  "name": "Braunschweig",
+  "name": "Brunswick",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Braunschweig",
+   "name": "Brunswick",
    "position": [
     2496,
     1437
@@ -1538,8 +1538,8 @@
    "capital": false
   },
   "centroid": [
-   2446,
-   1492
+   2439,
+   1495
   ],
   "neighbours": [
    38,
@@ -1567,8 +1567,8 @@
    "capital": false
   },
   "centroid": [
-   2519,
-   1608
+   2511,
+   1627
   ],
   "neighbours": [
    47,
@@ -1596,8 +1596,8 @@
    "capital": false
   },
   "centroid": [
-   2631,
-   1669
+   2628,
+   1667
   ],
   "neighbours": [
    57,
@@ -1626,8 +1626,8 @@
    "capital": false
   },
   "centroid": [
-   2374,
-   1118
+   2367,
+   1103
   ],
   "neighbours": [
    60,
@@ -1651,8 +1651,8 @@
    "capital": false
   },
   "centroid": [
-   2469,
-   1199
+   2473,
+   1182
   ],
   "neighbours": [
    52,
@@ -1677,8 +1677,8 @@
    "capital": false
   },
   "centroid": [
-   2159,
-   1725
+   2154,
+   1722
   ],
   "neighbours": [
    40,
@@ -1705,8 +1705,8 @@
    "capital": false
   },
   "centroid": [
-   2086,
-   1813
+   2071,
+   1807
   ],
   "neighbours": [
    18,
@@ -1734,8 +1734,8 @@
    "capital": false
   },
   "centroid": [
-   2199,
-   1858
+   2193,
+   1856
   ],
   "neighbours": [
    42,
@@ -1765,8 +1765,8 @@
    "capital": false
   },
   "centroid": [
-   2534,
-   1789
+   2541,
+   1777
   ],
   "neighbours": [
    57,
@@ -1793,8 +1793,8 @@
    "capital": false
   },
   "centroid": [
-   2601,
-   2095
+   2592,
+   2099
   ],
   "neighbours": [
    8,
@@ -1821,8 +1821,8 @@
    "capital": false
   },
   "centroid": [
-   2434,
-   1776
+   2421,
+   1780
   ],
   "neighbours": [
    42,
@@ -1867,12 +1867,12 @@
  {
   "id": 68,
   "adm1_code": "DEU-1591-4",
-  "name": "Nürnberg",
+  "name": "Nuremberg",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Nürnberg",
+   "name": "Nuremberg",
    "position": [
     2563,
     1859
@@ -1881,8 +1881,8 @@
    "capital": false
   },
   "centroid": [
-   2527,
-   1895
+   2531,
+   1898
   ],
   "neighbours": [
    42,
@@ -1912,8 +1912,8 @@
    "capital": false
   },
   "centroid": [
-   2692,
-   1908
+   2688,
+   1910
   ],
   "neighbours": [
    26,
@@ -1941,8 +1941,8 @@
    "capital": false
   },
   "centroid": [
-   2792,
-   1964
+   2790,
+   1967
   ],
   "neighbours": [
    6,
@@ -1969,8 +1969,8 @@
    "capital": false
   },
   "centroid": [
-   2597,
-   1988
+   2588,
+   1990
   ],
   "neighbours": [
    65,
@@ -1997,8 +1997,8 @@
    "capital": false
   },
   "centroid": [
-   2700,
-   2064
+   2710,
+   2066
   ],
   "neighbours": [
    6,
@@ -2013,14 +2013,14 @@
  {
   "id": 73,
   "adm1_code": "DEU-1591-9",
-  "name": "Bayern 9",
+  "name": "Bavaria 9",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   2495,
-   2067
+   2487,
+   2079
   ],
   "neighbours": [
    9,
@@ -2048,8 +2048,8 @@
    "capital": false
   },
   "centroid": [
-   2624,
-   1389
+   2621,
+   1391
   ],
   "neighbours": [
    53,
@@ -2062,14 +2062,14 @@
  {
   "id": 75,
   "adm1_code": "DEU-1600-2",
-  "name": "Sachsen-Anhalt 2",
+  "name": "Saxony-Anhalt 2",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   2577,
-   1503
+   2583,
+   1505
   ],
   "neighbours": [
    53,
@@ -2083,7 +2083,7 @@
  {
   "id": 76,
   "adm1_code": "DEU-1600-3",
-  "name": "Sachsen-Anhalt 3",
+  "name": "Saxony-Anhalt 3",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
@@ -2118,8 +2118,8 @@
    "capital": false
   },
   "centroid": [
-   2757,
-   1578
+   2761,
+   1583
   ],
   "neighbours": [
    58,
@@ -2176,8 +2176,8 @@
    "capital": false
   },
   "centroid": [
-   2770,
-   1667
+   2754,
+   1679
   ],
   "neighbours": [
    25,
@@ -2196,8 +2196,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2733,
-   1329
+   2709,
+   1323
   ],
   "neighbours": [
    53,
@@ -2218,8 +2218,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2861,
-   1322
+   2870,
+   1331
   ],
   "neighbours": [
    80,
@@ -2247,8 +2247,8 @@
    "capital": true
   },
   "centroid": [
-   2780,
-   1429
+   2777,
+   1427
   ],
   "neighbours": [
    74,
@@ -2275,8 +2275,8 @@
    "capital": false
   },
   "centroid": [
-   2912,
-   1472
+   2894,
+   1490
   ],
   "neighbours": [
    76,
@@ -2306,8 +2306,8 @@
    "capital": false
   },
   "centroid": [
-   2715,
-   1191
+   2729,
+   1183
   ],
   "neighbours": [
    80,
@@ -2318,14 +2318,14 @@
  {
   "id": 85,
   "adm1_code": "DEU-3488-2",
-  "name": "Mecklenburg-Vorpommern 2",
+  "name": "Mecklenburg-Western Pomerania 2",
   "country_1939": "DEU",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   2839,
-   1211
+   2837,
+   1222
   ],
   "neighbours": [
    80,
@@ -2351,8 +2351,8 @@
    "capital": false
   },
   "centroid": [
-   2602,
-   1235
+   2599,
+   1230
   ],
   "neighbours": [
    52,
@@ -2365,14 +2365,14 @@
  {
   "id": 87,
   "adm1_code": "DNK-3416-1",
-  "name": "Midtjylland 1",
+  "name": "Central Denmark 1",
   "country_1939": "DNK",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   2314,
-   817
+   2300,
+   807
   ],
   "neighbours": [
    88,
@@ -2383,12 +2383,12 @@
  {
   "id": 88,
   "adm1_code": "DNK-3416-2",
-  "name": "Århus",
+  "name": "Aarhus",
   "country_1939": "DNK",
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Århus",
+   "name": "Aarhus",
    "position": [
     2463,
     823
@@ -2397,7 +2397,7 @@
    "capital": false
   },
   "centroid": [
-   2419,
+   2438,
    809
   ],
   "neighbours": [
@@ -2423,8 +2423,8 @@
    "capital": false
   },
   "centroid": [
-   2319,
-   912
+   2317,
+   907
   ],
   "neighbours": [
    87,
@@ -2449,8 +2449,8 @@
    "capital": false
   },
   "centroid": [
-   2336,
-   990
+   2347,
+   985
   ],
   "neighbours": [
    59,
@@ -2461,7 +2461,7 @@
  {
   "id": 91,
   "adm1_code": "DNK-3418",
-  "name": "Nordjylland",
+  "name": "North Denmark",
   "country_1939": "DNK",
   "type": "land",
   "terrain": null,
@@ -2486,12 +2486,12 @@
  {
   "id": 92,
   "adm1_code": "DNK-3420",
-  "name": "København",
+  "name": "Copenhagen",
   "country_1939": "DNK",
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "København",
+   "name": "Copenhagen",
    "position": [
     2732,
     900
@@ -2524,8 +2524,8 @@
    "capital": false
   },
   "centroid": [
-   1111,
-   3332
+   1115,
+   3336
   ],
   "neighbours": [
    94,
@@ -2546,8 +2546,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1021,
-   3335
+   1028,
+   3362
   ],
   "neighbours": [
    93,
@@ -2575,8 +2575,8 @@
    "capital": false
   },
   "centroid": [
-   1212,
-   3398
+   1232,
+   3396
   ],
   "neighbours": [
    93,
@@ -2602,8 +2602,8 @@
    "capital": false
   },
   "centroid": [
-   1039,
-   3568
+   1029,
+   3566
   ],
   "neighbours": [
    121,
@@ -2629,8 +2629,8 @@
    "capital": false
   },
   "centroid": [
-   659,
-   2742
+   676,
+   2740
   ],
   "neighbours": [
    98,
@@ -2648,8 +2648,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   548,
-   2743
+   552,
+   2742
   ],
   "neighbours": [
    97,
@@ -2666,8 +2666,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   742,
-   3111
+   732,
+   3115
   ],
   "neighbours": [
    107,
@@ -2687,8 +2687,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   671,
-   3346
+   684,
+   3330
   ],
   "neighbours": [
    101,
@@ -2716,8 +2716,8 @@
    "capital": false
   },
   "centroid": [
-   504,
-   3385
+   520,
+   3355
   ],
   "neighbours": [
    100,
@@ -2739,8 +2739,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   612,
-   3403
+   597,
+   3408
   ],
   "neighbours": [
    100,
@@ -2753,12 +2753,12 @@
  {
   "id": 103,
   "adm1_code": "ESP-5808",
-  "name": "Baleares",
+  "name": "Balearic Islands",
   "country_1939": "ESP",
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Palma",
+   "name": "Palma de Mallorca",
    "position": [
     1600,
     3250
@@ -2767,8 +2767,8 @@
    "capital": false
   },
   "centroid": [
-   1640,
-   3248
+   1635,
+   3243
   ],
   "neighbours": []
  },
@@ -2789,8 +2789,8 @@
    "capital": false
   },
   "centroid": [
-   1522,
-   2965
+   1523,
+   2957
   ],
   "neighbours": [
    120,
@@ -2808,8 +2808,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   894,
-   2823
+   888,
+   2822
   ],
   "neighbours": [
    106,
@@ -2836,8 +2836,8 @@
    "capital": false
   },
   "centroid": [
-   891,
-   2912
+   882,
+   2918
   ],
   "neighbours": [
    105,
@@ -2857,8 +2857,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   603,
-   3191
+   599,
+   3183
   ],
   "neighbours": [
    99,
@@ -2880,8 +2880,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   534,
-   3241
+   527,
+   3250
   ],
   "neighbours": [
    101,
@@ -2900,8 +2900,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   642,
-   3265
+   649,
+   3264
   ],
   "neighbours": [
    100,
@@ -2956,8 +2956,8 @@
    "capital": false
   },
   "centroid": [
-   825,
-   2758
+   836,
+   2755
   ],
   "neighbours": [
    97,
@@ -2975,7 +2975,7 @@
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Castello",
+   "name": "Castelló de la Plana",
    "position": [
     1291,
     3196
@@ -2984,8 +2984,8 @@
    "capital": false
   },
   "centroid": [
-   1302,
-   3136
+   1281,
+   3160
   ],
   "neighbours": [
    151,
@@ -3003,8 +3003,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   797,
-   3297
+   788,
+   3316
   ],
   "neighbours": [
    100,
@@ -3025,8 +3025,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   923,
-   3320
+   928,
+   3331
   ],
   "neighbours": [
    94,
@@ -3047,7 +3047,7 @@
   "city": null,
   "centroid": [
    838,
-   3371
+   3372
   ],
   "neighbours": [
    113,
@@ -3066,8 +3066,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   719,
-   3423
+   729,
+   3427
   ],
   "neighbours": [
    100,
@@ -3097,7 +3097,7 @@
    "capital": false
   },
   "centroid": [
-   774,
+   772,
    3507
   ],
   "neighbours": [
@@ -3117,8 +3117,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1100,
-   3203
+   1089,
+   3196
   ],
   "neighbours": [
    93,
@@ -3137,8 +3137,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1000,
-   3207
+   1007,
+   3215
   ],
   "neighbours": [
    93,
@@ -3154,14 +3154,14 @@
  {
   "id": 120,
   "adm1_code": "ESP-5820",
-  "name": "Gerona",
+  "name": "Girona",
   "country_1939": "ESP",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   1620,
-   2918
+   1603,
+   2904
   ],
   "neighbours": [
    104,
@@ -3178,8 +3178,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   996,
-   3500
+   983,
+   3512
   ],
   "neighbours": [
    94,
@@ -3193,12 +3193,12 @@
  {
   "id": 122,
   "adm1_code": "ESP-5821-2",
-  "name": "Granada‎",
+  "name": "Granada",
   "country_1939": "ESP",
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Granada‎",
+   "name": "Granada",
    "position": [
     887,
     3570
@@ -3207,7 +3207,7 @@
    "capital": false
   },
   "centroid": [
-   891,
+   885,
    3575
   ],
   "neighbours": [
@@ -3227,8 +3227,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1076,
-   3077
+   1062,
+   3081
   ],
   "neighbours": [
    118,
@@ -3256,8 +3256,8 @@
    "capital": false
   },
   "centroid": [
-   952,
-   3071
+   956,
+   3083
   ],
   "neighbours": [
    119,
@@ -3284,8 +3284,8 @@
    "capital": false
   },
   "centroid": [
-   502,
-   3504
+   516,
+   3515
   ],
   "neighbours": [
    101,
@@ -3305,8 +3305,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1251,
-   2853
+   1267,
+   2854
   ],
   "neighbours": [
    127,
@@ -3327,8 +3327,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1299,
-   2936
+   1309,
+   2930
   ],
   "neighbours": [
    126,
@@ -3347,7 +3347,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   947,
+   948,
    3443
   ],
   "neighbours": [
@@ -3375,8 +3375,8 @@
    "capital": false
   },
   "centroid": [
-   856,
-   3475
+   857,
+   3471
   ],
   "neighbours": [
    115,
@@ -3390,12 +3390,12 @@
  {
   "id": 130,
   "adm1_code": "ESP-5827",
-  "name": "La Coruña",
+  "name": "A Coruña",
   "country_1939": "ESP",
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "La Coruña",
+   "name": "A Coruña",
    "position": [
     334,
     2737
@@ -3404,8 +3404,8 @@
    "capital": false
   },
   "centroid": [
-   315,
-   2779
+   330,
+   2765
   ],
   "neighbours": [
    136,
@@ -3429,8 +3429,8 @@
    "capital": false
   },
   "centroid": [
-   978,
-   2874
+   1011,
+   2882
   ],
   "neighbours": [
    105,
@@ -3459,7 +3459,7 @@
   },
   "centroid": [
    683,
-   2829
+   2831
   ],
   "neighbours": [
    97,
@@ -3480,8 +3480,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   566,
-   2841
+   570,
+   2839
   ],
   "neighbours": [
    97,
@@ -3495,14 +3495,14 @@
  {
   "id": 134,
   "adm1_code": "ESP-5831-1",
-  "name": "Lérida 1",
+  "name": "Lleida 1",
   "country_1939": "ESP",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   1422,
-   2871
+   1433,
+   2874
   ],
   "neighbours": [
    104,
@@ -3518,14 +3518,14 @@
  {
   "id": 135,
   "adm1_code": "ESP-5831-2",
-  "name": "Lérida 2",
+  "name": "Lleida 2",
   "country_1939": "ESP",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   1396,
-   2961
+   1397,
+   2963
   ],
   "neighbours": [
    104,
@@ -3545,7 +3545,7 @@
   "city": null,
   "centroid": [
    446,
-   2792
+   2780
   ],
   "neighbours": [
    98,
@@ -3572,8 +3572,8 @@
    "capital": true
   },
   "centroid": [
-   865,
-   3124
+   872,
+   3125
   ],
   "neighbours": [
    99,
@@ -3601,8 +3601,8 @@
    "capital": false
   },
   "centroid": [
-   754,
-   3613
+   756,
+   3616
   ],
   "neighbours": [
    110,
@@ -3649,8 +3649,8 @@
    "capital": false
   },
   "centroid": [
-   1107,
-   3499
+   1135,
+   3491
   ],
   "neighbours": [
    95,
@@ -3661,7 +3661,7 @@
  {
   "id": 141,
   "adm1_code": "ESP-5837",
-  "name": "Navarra",
+  "name": "Navarre",
   "country_1939": "ESP",
   "type": "land",
   "terrain": null,
@@ -3675,8 +3675,8 @@
    "capital": false
   },
   "centroid": [
-   1101,
-   2822
+   1109,
+   2828
   ],
   "neighbours": [
    126,
@@ -3689,7 +3689,7 @@
  {
   "id": 142,
   "adm1_code": "ESP-5838",
-  "name": "Orense",
+  "name": "Ourense",
   "country_1939": "ESP",
   "type": "land",
   "terrain": null,
@@ -3703,8 +3703,8 @@
    "capital": false
   },
   "centroid": [
-   404,
-   2896
+   428,
+   2894
   ],
   "neighbours": [
    133,
@@ -3725,8 +3725,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   773,
-   2895
+   778,
+   2869
   ],
   "neighbours": [
    105,
@@ -3780,8 +3780,8 @@
    "capital": false
   },
   "centroid": [
-   644,
-   3075
+   647,
+   3080
   ],
   "neighbours": [
    99,
@@ -3800,8 +3800,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   555,
-   3089
+   556,
+   3086
   ],
   "neighbours": [
    107,
@@ -3820,8 +3820,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   822,
-   3035
+   833,
+   3034
   ],
   "neighbours": [
    99,
@@ -3849,8 +3849,8 @@
    "capital": false
   },
   "centroid": [
-   628,
-   3507
+   617,
+   3524
   ],
   "neighbours": [
    102,
@@ -3863,14 +3863,14 @@
  {
   "id": 149,
   "adm1_code": "ESP-5844-2",
-  "name": "Sevilla 2",
+  "name": "Seville 2",
   "country_1939": "ESP",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   698,
-   3554
+   694,
+   3550
   ],
   "neighbours": [
    110,
@@ -3889,7 +3889,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1009,
+   1001,
    2972
   ],
   "neighbours": [
@@ -3939,8 +3939,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1247,
-   3063
+   1250,
+   3071
   ],
   "neighbours": [
    112,
@@ -3958,8 +3958,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1165,
-   3121
+   1170,
+   3126
   ],
   "neighbours": [
    112,
@@ -3979,7 +3979,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   760,
+   762,
    3211
   ],
   "neighbours": [
@@ -4009,8 +4009,8 @@
    "capital": false
   },
   "centroid": [
-   888,
-   3238
+   883,
+   3230
   ],
   "neighbours": [
    113,
@@ -4037,8 +4037,8 @@
    "capital": false
   },
   "centroid": [
-   1188,
-   3251
+   1195,
+   3250
   ],
   "neighbours": [
    93,
@@ -4057,8 +4057,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1230,
-   3318
+   1223,
+   3320
   ],
   "neighbours": [
    93,
@@ -4083,8 +4083,8 @@
    "capital": false
   },
   "centroid": [
-   741,
-   2986
+   743,
+   2971
   ],
   "neighbours": [
    99,
@@ -4099,7 +4099,7 @@
  {
   "id": 159,
   "adm1_code": "ESP-5851",
-  "name": "Bizkaia",
+  "name": "Biscay",
   "country_1939": "ESP",
   "type": "land",
   "terrain": null,
@@ -4114,7 +4114,7 @@
   },
   "centroid": [
    998,
-   2772
+   2775
   ],
   "neighbours": [
    105,
@@ -4133,8 +4133,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   583,
-   2931
+   569,
+   2924
   ],
   "neighbours": [
    132,
@@ -4153,8 +4153,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   646,
-   2981
+   640,
+   2979
   ],
   "neighbours": [
    132,
@@ -4203,8 +4203,8 @@
    "capital": false
   },
   "centroid": [
-   1189,
-   3002
+   1184,
+   3007
   ],
   "neighbours": [
    123,
@@ -4226,8 +4226,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1886,
-   2343
+   1908,
+   2346
   ],
   "neighbours": [
    23,
@@ -4248,8 +4248,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1707,
-   1827
+   1704,
+   1843
   ],
   "neighbours": [
    13,
@@ -4278,8 +4278,8 @@
    "capital": false
   },
   "centroid": [
-   1670,
-   2306
+   1660,
+   2305
   ],
   "neighbours": [
    181,
@@ -4299,8 +4299,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2018,
-   2630
+   2010,
+   2629
   ],
   "neighbours": [
    168,
@@ -4328,8 +4328,8 @@
    "capital": false
   },
   "centroid": [
-   2120,
-   2653
+   2109,
+   2652
   ],
   "neighbours": [
    167,
@@ -4347,8 +4347,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1795,
-   2554
+   1803,
+   2537
   ],
   "neighbours": [
    176,
@@ -4369,8 +4369,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1818,
-   1839
+   1827,
+   1835
   ],
   "neighbours": [
    13,
@@ -4390,8 +4390,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1473,
-   2792
+   1468,
+   2794
   ],
   "neighbours": [
    134,
@@ -4417,7 +4417,7 @@
    "capital": false
   },
   "centroid": [
-   1773,
+   1772,
    2028
   ],
   "neighbours": [
@@ -4437,8 +4437,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1562,
-   2766
+   1573,
+   2769
   ],
   "neighbours": [
    171,
@@ -4457,8 +4457,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1604,
-   2594
+   1602,
+   2604
   ],
   "neighbours": [
    178,
@@ -4487,8 +4487,8 @@
    "capital": false
   },
   "centroid": [
-   2151,
-   2007
+   2160,
+   1975
   ],
   "neighbours": [
    44,
@@ -4517,8 +4517,8 @@
    "capital": false
   },
   "centroid": [
-   1887,
-   2665
+   1883,
+   2681
   ],
   "neighbours": [
    167,
@@ -4545,7 +4545,7 @@
    "capital": false
   },
   "centroid": [
-   1235,
+   1255,
    1911
   ],
   "neighbours": [
@@ -4584,8 +4584,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1321,
-   2392
+   1319,
+   2401
   ],
   "neighbours": [
    180,
@@ -4640,8 +4640,8 @@
    "capital": false
   },
   "centroid": [
-   1587,
-   2206
+   1582,
+   2208
   ],
   "neighbours": [
    166,
@@ -4660,7 +4660,7 @@
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Brive",
+   "name": "Brive-la-Gaillarde",
    "position": [
     1472,
     2482
@@ -4669,8 +4669,8 @@
    "capital": false
   },
   "centroid": [
-   1504,
-   2459
+   1511,
+   2452
   ],
   "neighbours": [
    178,
@@ -4698,8 +4698,8 @@
    "capital": false
   },
   "centroid": [
-   2327,
-   2936
+   2323,
+   2938
   ],
   "neighbours": [
    198
@@ -4708,7 +4708,7 @@
  {
   "id": 184,
   "adm1_code": "FRA-5282",
-  "name": "Côte-d'Or",
+  "name": "Côte-d’Or",
   "country_1939": "FRA",
   "type": "land",
   "terrain": null,
@@ -4722,8 +4722,8 @@
    "capital": false
   },
   "centroid": [
-   1828,
-   2159
+   1842,
+   2156
   ],
   "neighbours": [
    172,
@@ -4743,7 +4743,7 @@
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "St.-Brieuc",
+   "name": "Saint-Brieuc",
    "position": [
     979,
     1997
@@ -4770,7 +4770,7 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1531,
+   1527,
    2348
   ],
   "neighbours": [
@@ -4791,8 +4791,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1256,
-   2248
+   1260,
+   2281
   ],
   "neighbours": [
    179,
@@ -4811,8 +4811,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1380,
-   2486
+   1382,
+   2488
   ],
   "neighbours": [
    179,
@@ -4841,8 +4841,8 @@
    "capital": false
   },
   "centroid": [
-   2009,
-   2198
+   2023,
+   2193
   ],
   "neighbours": [
    23,
@@ -4860,8 +4860,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1884,
-   2548
+   1888,
+   2547
   ],
   "neighbours": [
    167,
@@ -4901,8 +4901,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1456,
-   2021
+   1453,
+   2016
   ],
   "neighbours": [
    191,
@@ -4955,8 +4955,8 @@
    "capital": false
   },
   "centroid": [
-   1789,
-   2643
+   1775,
+   2644
   ],
   "neighbours": [
    169,
@@ -4975,8 +4975,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1353,
-   2687
+   1349,
+   2686
   ],
   "neighbours": [
    199,
@@ -5017,7 +5017,7 @@
  {
   "id": 197,
   "adm1_code": "FRA-5296",
-  "name": "Haute-Rhin",
+  "name": "Haut-Rhin",
   "country_1939": "FRA",
   "type": "land",
   "terrain": null,
@@ -5031,8 +5031,8 @@
    "capital": false
   },
   "centroid": [
-   2120,
-   2111
+   2122,
+   2098
   ],
   "neighbours": [
    22,
@@ -5061,8 +5061,8 @@
    "capital": false
   },
   "centroid": [
-   2350,
-   2862
+   2348,
+   2866
   ],
   "neighbours": [
    183
@@ -5108,8 +5108,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1737,
-   2491
+   1731,
+   2485
   ],
   "neighbours": [
    169,
@@ -5128,8 +5128,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1898,
-   2065
+   1894,
+   2056
   ],
   "neighbours": [
    172,
@@ -5149,8 +5149,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1992,
-   2118
+   1993,
+   2125
   ],
   "neighbours": [
    184,
@@ -5178,8 +5178,8 @@
    "capital": false
   },
   "centroid": [
-   2040,
-   2344
+   2030,
+   2353
   ],
   "neighbours": [
    19,
@@ -5206,8 +5206,8 @@
    "capital": false
   },
   "centroid": [
-   1436,
-   2386
+   1437,
+   2375
   ],
   "neighbours": [
    179,
@@ -5227,8 +5227,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2047,
-   2540
+   2012,
+   2551
   ],
   "neighbours": [
    167,
@@ -5256,8 +5256,8 @@
    "capital": false
   },
   "centroid": [
-   1315,
-   2784
+   1316,
+   2776
   ],
   "neighbours": [
    126,
@@ -5283,8 +5283,8 @@
    "capital": false
   },
   "centroid": [
-   1680,
-   2704
+   1682,
+   2702
   ],
   "neighbours": [
    173,
@@ -5310,8 +5310,8 @@
    "capital": false
   },
   "centroid": [
-   1117,
-   2051
+   1109,
+   2050
   ],
   "neighbours": [
    185,
@@ -5331,8 +5331,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1480,
-   2247
+   1477,
+   2249
   ],
   "neighbours": [
    181,
@@ -5360,8 +5360,8 @@
    "capital": false
   },
   "centroid": [
-   1371,
-   2170
+   1376,
+   2180
   ],
   "neighbours": [
    209,
@@ -5388,8 +5388,8 @@
    "capital": false
   },
   "centroid": [
-   1963,
-   2493
+   1934,
+   2465
   ],
   "neighbours": [
    164,
@@ -5409,8 +5409,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1953,
-   2258
+   1948,
+   2257
   ],
   "neighbours": [
    23,
@@ -5430,8 +5430,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1202,
-   2644
+   1207,
+   2648
   ],
   "neighbours": [
    195,
@@ -5449,8 +5449,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1461,
-   2143
+   1460,
+   2128
   ],
   "neighbours": [
    181,
@@ -5478,7 +5478,7 @@
    "capital": false
   },
   "centroid": [
-   1790,
+   1794,
    2391
   ],
   "neighbours": [
@@ -5535,8 +5535,8 @@
    "capital": false
   },
   "centroid": [
-   1546,
-   2078
+   1564,
+   2085
   ],
   "neighbours": [
    181,
@@ -5557,8 +5557,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1472,
-   2566
+   1480,
+   2556
   ],
   "neighbours": [
    174,
@@ -5586,8 +5586,8 @@
    "capital": false
   },
   "centroid": [
-   1344,
-   2594
+   1349,
+   2592
   ],
   "neighbours": [
    188,
@@ -5607,8 +5607,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1699,
-   2574
+   1696,
+   2571
   ],
   "neighbours": [
    169,
@@ -5635,8 +5635,8 @@
    "capital": false
   },
   "centroid": [
-   1240,
-   2158
+   1232,
+   2161
   ],
   "neighbours": [
    187,
@@ -5657,7 +5657,7 @@
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Cherbourg",
+   "name": "Cherbourg-Octeville",
    "position": [
     1108,
     1830
@@ -5666,8 +5666,8 @@
    "capital": false
   },
   "centroid": [
-   1154,
-   1913
+   1145,
+   1914
   ],
   "neighbours": [
    177,
@@ -5693,8 +5693,8 @@
    "capital": false
   },
   "centroid": [
-   1769,
-   1921
+   1781,
+   1933
   ],
   "neighbours": [
    165,
@@ -5714,8 +5714,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1219,
-   2050
+   1221,
+   2051
   ],
   "neighbours": [
    208,
@@ -5763,8 +5763,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1910,
-   1950
+   1912,
+   1927
   ],
   "neighbours": [
    15,
@@ -5792,8 +5792,8 @@
    "capital": false
   },
   "centroid": [
-   1016,
-   2102
+   976,
+   2093
   ],
   "neighbours": [
    185,
@@ -5848,8 +5848,8 @@
    "capital": false
   },
   "centroid": [
-   1698,
-   2204
+   1697,
+   2201
   ],
   "neighbours": [
    166,
@@ -5897,8 +5897,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1554,
-   1863
+   1573,
+   1865
   ],
   "neighbours": [
    165,
@@ -5918,8 +5918,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1321,
-   1970
+   1311,
+   1982
   ],
   "neighbours": [
    177,
@@ -5947,8 +5947,8 @@
    "capital": false
   },
   "centroid": [
-   1521,
-   1686
+   1557,
+   1703
   ],
   "neighbours": [
    230,
@@ -5973,8 +5973,8 @@
    "capital": false
   },
   "centroid": [
-   1646,
-   2401
+   1655,
+   2400
   ],
   "neighbours": [
    166,
@@ -6002,8 +6002,8 @@
    "capital": false
   },
   "centroid": [
-   1232,
-   2752
+   1209,
+   2748
   ],
   "neighbours": [
    126,
@@ -6031,8 +6031,8 @@
    "capital": false
   },
   "centroid": [
-   1592,
-   2836
+   1585,
+   2838
   ],
   "neighbours": [
    120,
@@ -6050,8 +6050,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1804,
-   2271
+   1816,
+   2269
   ],
   "neighbours": [
    164,
@@ -6080,7 +6080,7 @@
   },
   "centroid": [
    1322,
-   2075
+   2074
   ],
   "neighbours": [
    192,
@@ -6100,8 +6100,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2047,
-   2442
+   2031,
+   2435
   ],
   "neighbours": [
    164,
@@ -6115,7 +6115,7 @@
  {
   "id": 240,
   "adm1_code": "FRA-5342",
-  "name": "Seien-et-Marne",
+  "name": "Seine-et-Marne",
   "country_1939": "FRA",
   "type": "land",
   "terrain": null,
@@ -6129,8 +6129,8 @@
    "capital": false
   },
   "centroid": [
-   1639,
-   1973
+   1631,
+   1981
   ],
   "neighbours": [
    165,
@@ -6159,8 +6159,8 @@
    "capital": false
   },
   "centroid": [
-   1418,
-   1832
+   1413,
+   1829
   ],
   "neighbours": [
    191,
@@ -6185,8 +6185,8 @@
    "capital": false
   },
   "centroid": [
-   1539,
-   1785
+   1556,
+   1784
   ],
   "neighbours": [
    165,
@@ -6205,8 +6205,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1537,
-   2667
+   1544,
+   2673
   ],
   "neighbours": [
    173,
@@ -6225,8 +6225,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1427,
-   2637
+   1443,
+   2631
   ],
   "neighbours": [
    174,
@@ -6254,8 +6254,8 @@
    "capital": true
   },
   "centroid": [
-   1536,
-   1953
+   1535,
+   1957
   ],
   "neighbours": [
    191,
@@ -6282,8 +6282,8 @@
    "capital": false
   },
   "centroid": [
-   2011,
-   2723
+   2010,
+   2721
   ],
   "neighbours": [
    167,
@@ -6300,8 +6300,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1164,
-   2265
+   1150,
+   2264
   ],
   "neighbours": [
    180,
@@ -6318,7 +6318,7 @@
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Poitier",
+   "name": "Poitiers",
    "position": [
     1335,
     2277
@@ -6328,7 +6328,7 @@
   },
   "centroid": [
    1349,
-   2277
+   2280
   ],
   "neighbours": [
    179,
@@ -6348,8 +6348,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2055,
-   2046
+   2027,
+   2044
   ],
   "neighbours": [
    175,
@@ -6378,8 +6378,8 @@
    "capital": false
   },
   "centroid": [
-   1694,
-   2092
+   1703,
+   2095
   ],
   "neighbours": [
    172,
@@ -6406,8 +6406,8 @@
    "capital": false
   },
   "centroid": [
-   806,
-   910
+   805,
+   917
   ],
   "neighbours": [
    255,
@@ -6433,8 +6433,8 @@
    "capital": false
   },
   "centroid": [
-   1000,
-   636
+   979,
+   637
   ],
   "neighbours": [
    253,
@@ -6445,7 +6445,7 @@
  {
   "id": 253,
   "adm1_code": "GBR-2018",
-  "name": "Perthshire and Kinross",
+  "name": "Perth and Kinross",
   "country_1939": "GBR",
   "type": "land",
   "terrain": null,
@@ -6459,8 +6459,8 @@
    "capital": false
   },
   "centroid": [
-   876,
-   761
+   861,
+   757
   ],
   "neighbours": [
    252,
@@ -6488,8 +6488,8 @@
    "capital": false
   },
   "centroid": [
-   973,
-   740
+   963,
+   732
   ],
   "neighbours": [
    252,
@@ -6534,8 +6534,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   979,
-   923
+   978,
+   917
   ],
   "neighbours": [
    251,
@@ -6553,7 +6553,7 @@
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Newcastle",
+   "name": "Newcastle upon Tyne",
    "position": [
     1112,
     1010
@@ -6562,8 +6562,8 @@
    "capital": false
   },
   "centroid": [
-   1114,
-   1049
+   1107,
+   1056
   ],
   "neighbours": [
    258,
@@ -6580,8 +6580,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1057,
-   984
+   1061,
+   970
   ],
   "neighbours": [
    256,
@@ -6606,8 +6606,8 @@
    "capital": false
   },
   "centroid": [
-   1156,
-   1610
+   1150,
+   1617
   ],
   "neighbours": [
    261,
@@ -6662,8 +6662,8 @@
    "capital": false
   },
   "centroid": [
-   1160,
-   1526
+   1167,
+   1523
   ],
   "neighbours": [
    259,
@@ -6691,8 +6691,8 @@
    "capital": false
   },
   "centroid": [
-   1264,
-   1469
+   1279,
+   1455
   ],
   "neighbours": [
    261,
@@ -6721,8 +6721,8 @@
    "capital": false
   },
   "centroid": [
-   851,
-   1661
+   861,
+   1664
   ],
   "neighbours": [
    260,
@@ -6770,7 +6770,7 @@
   "city": null,
   "centroid": [
    1269,
-   1300
+   1305
   ],
   "neighbours": [
    262,
@@ -6797,8 +6797,8 @@
    "capital": false
   },
   "centroid": [
-   591,
-   1112
+   596,
+   1107
   ],
   "neighbours": [
    267,
@@ -6840,8 +6840,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   830,
-   1473
+   803,
+   1475
   ],
   "neighbours": [
    270,
@@ -6882,8 +6882,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   907,
-   1443
+   908,
+   1428
   ],
   "neighbours": [
    268,
@@ -6910,8 +6910,8 @@
    "capital": false
   },
   "centroid": [
-   909,
-   1539
+   916,
+   1529
   ],
   "neighbours": [
    260,
@@ -6929,8 +6929,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   867,
-   1316
+   876,
+   1322
   ],
   "neighbours": [
    268,
@@ -6983,8 +6983,8 @@
    "capital": false
   },
   "centroid": [
-   853,
-   989
+   845,
+   996
   ],
   "neighbours": [
    251,
@@ -7009,7 +7009,7 @@
    "capital": false
   },
   "centroid": [
-   957,
+   966,
    1073
   ],
   "neighbours": [
@@ -7038,8 +7038,8 @@
    "capital": false
   },
   "centroid": [
-   1104,
-   1133
+   1135,
+   1136
   ],
   "neighbours": [
    257,
@@ -7065,8 +7065,8 @@
    "capital": false
   },
   "centroid": [
-   1404,
-   1451
+   1418,
+   1443
   ],
   "neighbours": [
    262,
@@ -7091,7 +7091,7 @@
    "capital": false
   },
   "centroid": [
-   1421,
+   1407,
    1374
   ],
   "neighbours": [
@@ -7117,8 +7117,8 @@
    "capital": false
   },
   "centroid": [
-   825,
-   481
+   843,
+   469
   ],
   "neighbours": [
    280
@@ -7159,8 +7159,8 @@
    "capital": false
   },
   "centroid": [
-   806,
-   654
+   821,
+   645
   ],
   "neighbours": [
    252,
@@ -7232,8 +7232,8 @@
    "capital": false
   },
   "centroid": [
-   1319,
-   1636
+   1281,
+   1635
   ],
   "neighbours": [
    259,
@@ -7280,8 +7280,8 @@
    "capital": false
   },
   "centroid": [
-   1072,
-   1581
+   1056,
+   1616
   ],
   "neighbours": [
    259,
@@ -7363,8 +7363,8 @@
    "capital": false
   },
   "centroid": [
-   986,
-   1460
+   1026,
+   1443
   ],
   "neighbours": [
    260,
@@ -7383,8 +7383,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   1000,
-   1376
+   1021,
+   1364
   ],
   "neighbours": [
    264,
@@ -7412,8 +7412,8 @@
    "capital": false
   },
   "centroid": [
-   1391,
-   1601
+   1379,
+   1593
   ],
   "neighbours": [
    233,
@@ -7582,8 +7582,8 @@
    "capital": true
   },
   "centroid": [
-   522,
-   1286
+   509,
+   1310
   ],
   "neighbours": [
    296,
@@ -7692,8 +7692,8 @@
    "capital": false
   },
   "centroid": [
-   332,
-   1400
+   342,
+   1403
   ],
   "neighbours": [
    299,
@@ -7719,8 +7719,8 @@
    "capital": false
   },
   "centroid": [
-   343,
-   1185
+   336,
+   1180
   ],
   "neighbours": [
    294,
@@ -7746,8 +7746,8 @@
    "capital": false
   },
   "centroid": [
-   382,
-   1019
+   394,
+   1021
   ],
   "neighbours": [
    273,
@@ -7771,8 +7771,8 @@
    "capital": false
   },
   "centroid": [
-   296,
-   1468
+   288,
+   1488
   ],
   "neighbours": [
    299,
@@ -7790,7 +7790,7 @@
   "city": null,
   "centroid": [
    428,
-   1221
+   1190
   ],
   "neighbours": [
    273,
@@ -7839,8 +7839,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2511,
-   2537
+   2502,
+   2558
   ],
   "neighbours": [
    307,
@@ -7898,8 +7898,8 @@
    "capital": false
   },
   "centroid": [
-   2602,
-   2575
+   2593,
+   2583
   ],
   "neighbours": [
    307,
@@ -7967,7 +7967,7 @@
  {
   "id": 313,
   "adm1_code": "ITA-5373",
-  "name": "Oristrano",
+  "name": "Oristano",
   "country_1939": "ITA",
   "type": "land",
   "terrain": null,
@@ -7999,8 +7999,8 @@
    "capital": false
   },
   "centroid": [
-   2340,
-   3082
+   2321,
+   3092
   ],
   "neighbours": [
    313,
@@ -8016,8 +8016,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2365,
-   3171
+   2367,
+   3169
   ],
   "neighbours": [
    313,
@@ -8042,8 +8042,8 @@
    "capital": false
   },
   "centroid": [
-   2356,
-   3266
+   2344,
+   3276
   ],
   "neighbours": [
    313,
@@ -8059,8 +8059,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2595,
-   2820
+   2582,
+   2811
   ],
   "neighbours": [
    318,
@@ -8085,8 +8085,8 @@
    "capital": false
   },
   "centroid": [
-   2506,
-   2705
+   2512,
+   2722
   ],
   "neighbours": [
    317,
@@ -8111,8 +8111,8 @@
    "capital": false
   },
   "centroid": [
-   2416,
-   2588
+   2413,
+   2573
   ],
   "neighbours": [
    307,
@@ -8139,8 +8139,8 @@
    "capital": false
   },
   "centroid": [
-   2577,
-   2669
+   2552,
+   2658
   ],
   "neighbours": [
    307,
@@ -8170,8 +8170,8 @@
    "capital": false
   },
   "centroid": [
-   2671,
-   2651
+   2668,
+   2675
   ],
   "neighbours": [
    311,
@@ -8198,8 +8198,8 @@
    "capital": false
   },
   "centroid": [
-   2590,
-   2742
+   2605,
+   2756
   ],
   "neighbours": [
    317,
@@ -8227,8 +8227,8 @@
    "capital": false
   },
   "centroid": [
-   3098,
-   3082
+   3111,
+   3122
   ],
   "neighbours": [
    324,
@@ -8247,8 +8247,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3166,
-   3269
+   3162,
+   3251
   ],
   "neighbours": [
    323,
@@ -8264,7 +8264,7 @@
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "Reggio di Calabria",
+   "name": "Reggio Calabria",
    "position": [
     3084,
     3444
@@ -8273,8 +8273,8 @@
    "capital": false
   },
   "centroid": [
-   3147,
-   3393
+   3167,
+   3370
   ],
   "neighbours": [
    324,
@@ -8298,8 +8298,8 @@
    "capital": false
   },
   "centroid": [
-   2843,
-   2988
+   2854,
+   2998
   ],
   "neighbours": [
    327,
@@ -8325,8 +8325,8 @@
    "capital": false
   },
   "centroid": [
-   2993,
-   3041
+   2991,
+   3050
   ],
   "neighbours": [
    323,
@@ -8353,8 +8353,8 @@
    "capital": false
   },
   "centroid": [
-   3043,
-   3141
+   3036,
+   3133
   ],
   "neighbours": [
    323,
@@ -8379,7 +8379,7 @@
   },
   "centroid": [
    3186,
-   3065
+   3084
   ],
   "neighbours": [
    323,
@@ -8405,8 +8405,8 @@
    "capital": false
   },
   "centroid": [
-   3068,
-   2986
+   3074,
+   2983
   ],
   "neighbours": [
    323,
@@ -8456,8 +8456,8 @@
    "capital": false
   },
   "centroid": [
-   2820,
-   3475
+   2849,
+   3477
   ],
   "neighbours": [
    333,
@@ -8509,8 +8509,8 @@
    "capital": false
   },
   "centroid": [
-   2994,
-   3549
+   3000,
+   3545
   ],
   "neighbours": [
    333,
@@ -8577,7 +8577,7 @@
   "type": "land",
   "terrain": null,
   "city": {
-   "name": "L'Aquila",
+   "name": "L’Aquila",
    "position": [
     2827,
     2872
@@ -8586,8 +8586,8 @@
    "capital": false
   },
   "centroid": [
-   2847,
-   2914
+   2850,
+   2906
   ],
   "neighbours": [
    326,
@@ -8613,8 +8613,8 @@
    "capital": false
   },
   "centroid": [
-   2965,
-   2951
+   2955,
+   2942
   ],
   "neighbours": [
    326,
@@ -8627,7 +8627,7 @@
  {
   "id": 339,
   "adm1_code": "ITA-5422",
-  "name": "Roma",
+  "name": "Rome",
   "country_1939": "ITA",
   "type": "land",
   "terrain": null,
@@ -8641,8 +8641,8 @@
    "capital": true
   },
   "centroid": [
-   2751,
-   2933
+   2733,
+   2931
   ],
   "neighbours": [
    326,
@@ -8660,8 +8660,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2677,
-   2853
+   2683,
+   2850
   ],
   "neighbours": [
    317,
@@ -8703,7 +8703,7 @@
  {
   "id": 342,
   "adm1_code": "ITA-5428",
-  "name": "Pesaro e Urbino",
+  "name": "Pesaro and Urbino",
   "country_1939": "ITA",
   "type": "land",
   "terrain": null,
@@ -8717,8 +8717,8 @@
    "capital": false
   },
   "centroid": [
-   2803,
-   2731
+   2784,
+   2719
   ],
   "neighbours": [
    321,
@@ -8743,8 +8743,8 @@
    "capital": false
   },
   "centroid": [
-   2725,
-   2763
+   2728,
+   2773
   ],
   "neighbours": [
    321,
@@ -8771,8 +8771,8 @@
    "capital": false
   },
   "centroid": [
-   2155,
-   2474
+   2146,
+   2482
   ],
   "neighbours": [
    205,
@@ -8823,8 +8823,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2177,
-   2574
+   2162,
+   2576
   ],
   "neighbours": [
    167,
@@ -8851,8 +8851,8 @@
    "capital": false
   },
   "centroid": [
-   2420,
-   2355
+   2423,
+   2351
   ],
   "neighbours": [
    21,
@@ -8873,8 +8873,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2479,
-   2415
+   2476,
+   2402
   ],
   "neighbours": [
    307,
@@ -8949,8 +8949,8 @@
    "capital": false
   },
   "centroid": [
-   2804,
-   2360
+   2805,
+   2335
   ],
   "neighbours": [
    4,
@@ -8988,7 +8988,7 @@
  {
   "id": 353,
   "adm1_code": "ITA-5459",
-  "name": "Bozen",
+  "name": "South Tyrol",
   "country_1939": "ITA",
   "type": "land",
   "terrain": null,
@@ -9002,8 +9002,8 @@
    "capital": false
   },
   "centroid": [
-   2604,
-   2261
+   2600,
+   2262
   ],
   "neighbours": [
    7,
@@ -9018,7 +9018,7 @@
  {
   "id": 354,
   "adm1_code": "ITA-5460",
-  "name": "Trento",
+  "name": "Trentino",
   "country_1939": "ITA",
   "type": "land",
   "terrain": null,
@@ -9047,7 +9047,7 @@
  {
   "id": 355,
   "adm1_code": "ITA-5463",
-  "name": "Padova",
+  "name": "Padua",
   "country_1939": "ITA",
   "type": "land",
   "terrain": null,
@@ -9109,8 +9109,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   2682,
-   2309
+   2688,
+   2316
   ],
   "neighbours": [
    4,
@@ -9139,8 +9139,8 @@
    "capital": true
   },
   "centroid": [
-   1998,
-   1824
+   1990,
+   1812
   ],
   "neighbours": [
    15,
@@ -9153,7 +9153,7 @@
  {
   "id": 359,
   "adm1_code": "NLD-3483",
-  "name": "Noord-Brabant",
+  "name": "North Brabant",
   "country_1939": "NLD",
   "type": "land",
   "terrain": null,
@@ -9193,8 +9193,8 @@
    "capital": false
   },
   "centroid": [
-   1810,
-   1486
+   1811,
+   1485
   ],
   "neighbours": [
    16,
@@ -9222,8 +9222,8 @@
    "capital": false
   },
   "centroid": [
-   2073,
-   1313
+   2059,
+   1317
   ],
   "neighbours": [
    51,
@@ -9335,8 +9335,8 @@
    "capital": false
   },
   "centroid": [
-   3784,
-   1176
+   3787,
+   1173
   ],
   "neighbours": [
    367,
@@ -9364,8 +9364,8 @@
    "capital": false
   },
   "centroid": [
-   3571,
-   1153
+   3566,
+   1174
   ],
   "neighbours": [
    367,
@@ -9391,8 +9391,8 @@
    "capital": false
   },
   "centroid": [
-   3668,
-   1226
+   3650,
+   1221
   ],
   "neighbours": [
    365,
@@ -9420,8 +9420,8 @@
    "capital": false
   },
   "centroid": [
-   3344,
-   1082
+   3321,
+   1087
   ],
   "neighbours": [
    369,
@@ -9446,8 +9446,8 @@
    "capital": false
   },
   "centroid": [
-   3432,
-   1166
+   3443,
+   1165
   ],
   "neighbours": [
    366,
@@ -9467,8 +9467,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3303,
-   1184
+   3297,
+   1185
   ],
   "neighbours": [
    368,
@@ -9496,8 +9496,8 @@
    "capital": false
   },
   "centroid": [
-   3259,
-   1592
+   3235,
+   1586
   ],
   "neighbours": [
    372,
@@ -9517,8 +9517,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3085,
-   1607
+   3092,
+   1595
   ],
   "neighbours": [
    35,
@@ -9537,8 +9537,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3208,
-   1677
+   3195,
+   1681
   ],
   "neighbours": [
    29,
@@ -9566,8 +9566,8 @@
    "capital": false
   },
   "centroid": [
-   3175,
-   1167
+   3153,
+   1159
   ],
   "neighbours": [
    368,
@@ -9585,8 +9585,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3109,
-   1260
+   3128,
+   1264
   ],
   "neighbours": [
    370,
@@ -9613,8 +9613,8 @@
    "capital": false
   },
   "centroid": [
-   2999,
-   1272
+   2994,
+   1263
   ],
   "neighbours": [
    81,
@@ -9634,8 +9634,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3054,
-   1388
+   3048,
+   1387
   ],
   "neighbours": [
    81,
@@ -9664,8 +9664,8 @@
    "capital": false
   },
   "centroid": [
-   3028,
-   1503
+   3051,
+   1497
   ],
   "neighbours": [
    78,
@@ -9685,8 +9685,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3224,
-   1338
+   3212,
+   1334
   ],
   "neighbours": [
    370,
@@ -9706,8 +9706,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3348,
-   1447
+   3370,
+   1446
   ],
   "neighbours": [
    379,
@@ -9736,8 +9736,8 @@
    "capital": false
   },
   "centroid": [
-   3204,
-   1460
+   3208,
+   1454
   ],
   "neighbours": [
    371,
@@ -9757,8 +9757,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3344,
-   1541
+   3328,
+   1535
   ],
   "neighbours": [
    371,
@@ -9785,8 +9785,8 @@
    "capital": false
   },
   "centroid": [
-   3457,
-   1285
+   3468,
+   1289
   ],
   "neighbours": [
    366,
@@ -9815,7 +9815,7 @@
   },
   "centroid": [
    3347,
-   1299
+   1296
   ],
   "neighbours": [
    369,
@@ -9835,8 +9835,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3467,
-   1382
+   3446,
+   1379
   ],
   "neighbours": [
    380,
@@ -9863,8 +9863,8 @@
    "capital": false
   },
   "centroid": [
-   3465,
-   1677
+   3483,
+   1686
   ],
   "neighbours": [
    387,
@@ -9893,7 +9893,7 @@
   },
   "centroid": [
    3448,
-   1771
+   1787
   ],
   "neighbours": [
    36,
@@ -9920,7 +9920,7 @@
   },
   "centroid": [
    3523,
-   1484
+   1482
   ],
   "neighbours": [
    380,
@@ -9940,8 +9940,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3588,
-   1557
+   3571,
+   1570
   ],
   "neighbours": [
    386,
@@ -9961,8 +9961,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3445,
-   1573
+   3442,
+   1571
   ],
   "neighbours": [
    380,
@@ -9982,8 +9982,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3720,
-   1329
+   3722,
+   1330
   ],
   "neighbours": [
    365,
@@ -10003,8 +10003,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3583,
-   1370
+   3587,
+   1371
   ],
   "neighbours": [
    367,
@@ -10024,8 +10024,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3813,
-   1417
+   3823,
+   1425
   ],
   "neighbours": [
    391,
@@ -10054,8 +10054,8 @@
    "capital": true
   },
   "centroid": [
-   3675,
-   1451
+   3683,
+   1452
   ],
   "neighbours": [
    388,
@@ -10075,8 +10075,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3726,
-   1557
+   3723,
+   1558
   ],
   "neighbours": [
    389,
@@ -10105,8 +10105,8 @@
    "capital": false
   },
   "centroid": [
-   3613,
-   1670
+   3623,
+   1659
   ],
   "neighbours": [
    386,
@@ -10125,8 +10125,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3729,
-   1665
+   3718,
+   1673
   ],
   "neighbours": [
    395,
@@ -10140,14 +10140,14 @@
  {
   "id": 398,
   "adm1_code": "POL-3150-1",
-  "name": "Podlachian 1",
+  "name": "Podlaskie 1",
   "country_1939": "POL",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   3931,
-   1199
+   3926,
+   1185
   ],
   "neighbours": [
    365,
@@ -10158,14 +10158,14 @@
  {
   "id": 399,
   "adm1_code": "POL-3150-2",
-  "name": "Podlachian 2",
+  "name": "Podlaskie 2",
   "country_1939": "POL",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   3845,
-   1284
+   3842,
+   1283
   ],
   "neighbours": [
    365,
@@ -10192,8 +10192,8 @@
    "capital": false
   },
   "centroid": [
-   3964,
-   1331
+   3948,
+   1339
   ],
   "neighbours": [
    393,
@@ -10211,8 +10211,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3950,
-   1488
+   3949,
+   1517
   ],
   "neighbours": [
    393,
@@ -10231,8 +10231,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3848,
-   1518
+   3845,
+   1522
   ],
   "neighbours": [
    393,
@@ -10258,8 +10258,8 @@
    "capital": false
   },
   "centroid": [
-   3873,
-   1623
+   3863,
+   1622
   ],
   "neighbours": [
    395,
@@ -10280,8 +10280,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3980,
-   1659
+   3971,
+   1665
   ],
   "neighbours": [
    401,
@@ -10306,8 +10306,8 @@
    "capital": false
   },
   "centroid": [
-   3778,
-   1750
+   3791,
+   1740
   ],
   "neighbours": [
    397,
@@ -10320,14 +10320,14 @@
  {
   "id": 406,
   "adm1_code": "POL-3152-2",
-  "name": "Subcarpathian 2",
+  "name": "Podkarpackie 2",
   "country_1939": "POL",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   3896,
-   1769
+   3906,
+   1760
   ],
   "neighbours": [
    403,
@@ -10339,14 +10339,14 @@
  {
   "id": 407,
   "adm1_code": "POL-3152-3",
-  "name": "Subcarpathian 3",
+  "name": "Podkarpackie 3",
   "country_1939": "POL",
   "type": "land",
   "terrain": null,
   "city": null,
   "centroid": [
-   3827,
-   1839
+   3831,
+   1849
   ],
   "neighbours": [
    405,
@@ -10371,8 +10371,8 @@
    "capital": false
   },
   "centroid": [
-   3347,
-   1677
+   3339,
+   1685
   ],
   "neighbours": [
    29,
@@ -10402,8 +10402,8 @@
    "capital": false
   },
   "centroid": [
-   3558,
-   1780
+   3564,
+   1792
   ],
   "neighbours": [
    386,
@@ -10422,8 +10422,8 @@
   "terrain": null,
   "city": null,
   "centroid": [
-   3670,
-   1816
+   3675,
+   1812
   ],
   "neighbours": [
    397,
@@ -10476,8 +10476,8 @@
    "capital": false
   },
   "centroid": [
-   331,
-   3067
+   335,
+   3063
   ],
   "neighbours": [
    419,
@@ -10530,8 +10530,8 @@
    "capital": false
   },
   "centroid": [
-   399,
-   3479
+   388,
+   3482
   ],
   "neighbours": [
    101,
@@ -10558,8 +10558,8 @@
    "capital": false
   },
   "centroid": [
-   415,
-   3382
+   399,
+   3379
   ],
   "neighbours": [
    101,
@@ -10611,8 +10611,8 @@
    "capital": false
   },
   "centroid": [
-   421,
-   3290
+   425,
+   3301
   ],
   "neighbours": [
    101,
@@ -10639,8 +10639,8 @@
    "capital": false
   },
   "centroid": [
-   336,
-   3270
+   328,
+   3287
   ],
   "neighbours": [
    411,
@@ -10667,8 +10667,8 @@
    "capital": false
   },
   "centroid": [
-   336,
-   2972
+   337,
+   2961
   ],
   "neighbours": [
    142,
@@ -10694,8 +10694,8 @@
    "capital": false
   },
   "centroid": [
-   511,
-   2987
+   512,
+   2986
   ],
   "neighbours": [
    142,
@@ -10724,8 +10724,8 @@
    "capital": false
   },
   "centroid": [
-   451,
-   3195
+   439,
+   3198
   ],
   "neighbours": [
    107,
@@ -10754,8 +10754,8 @@
    "capital": false
   },
   "centroid": [
-   382,
-   3167
+   344,
+   3165
   ],
   "neighbours": [
    412,
@@ -10782,8 +10782,8 @@
    "capital": false
   },
   "centroid": [
-   478,
-   3101
+   470,
+   3105
   ],
   "neighbours": [
    107,
@@ -10811,8 +10811,8 @@
    "capital": false
   },
   "centroid": [
-   396,
-   3094
+   397,
+   3083
   ],
   "neighbours": [
    412,
@@ -10839,8 +10839,8 @@
    "capital": false
   },
   "centroid": [
-   434,
-   2975
+   425,
+   2981
   ],
   "neighbours": [
    142,
@@ -10867,8 +10867,8 @@
    "capital": false
   },
   "centroid": [
-   3792,
-   1053
+   3812,
+   1051
   ],
   "neighbours": [
    365,
@@ -10892,8 +10892,8 @@
    "capital": false
   },
   "centroid": [
-   3634,
-   1059
+   3655,
+   1055
   ],
   "neighbours": [
    365,

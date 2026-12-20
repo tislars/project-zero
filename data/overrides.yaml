@@ -30,3 +30,18 @@ owners_1939:
   POL-3167: DEU  # Opole
   POL-3143: DEU  # Lubusz
   POL-3142: DEU  # West Pomeranian
+
+# English province names where Natural Earth's name_en is wrong or clumsy, by adm1_code.
+names:
+  ITA-5459: South Tyrol           # name_en gives the whole region
+  ITA-5367: Genoa                 # name_en gives the whole region
+  DNK-3419: Capital Region        # name_en says "Denmark"
+  DEU-1575: Bremen
+  IRL-724: North Tipperary
+  IRL-5572: South Tipperary
+  FRA-5336: Pyrénées-Atlantiques
+  ESP-5833: Madrid
+  ESP-5801: Álava
+  BEL-3474: Brussels
+  GBR-4809: City of London
+  CZE-10369: Plzeň               # name_en ends in a stray hyphen

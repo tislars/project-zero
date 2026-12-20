@@ -529,3 +529,29 @@ def test_province_records_hold_the_city_in_pixels():
     records = build_map.province_records(gdf, {1: [], 2: [], 3: []}, (0, -5, 30, 15), 30, cities)
     assert records[0]["city"] == {"name": "Big", "position": [8, 10], "population": 90_000, "capital": False}
     assert records[1]["city"] is None
+
+
+def test_english_names_drop_voivodeship_and_take_overrides():
+    gdf = gpd.GeoDataFrame(
+        {"adm1_code": ["POL-1", "ITA-2", "DEU-3"], "name": ["Opole", "Bozen", "Bayern"],
+         "name_en": ["Opole Voivodeship", "Trentino-South Tyrol", "Bavaria"]},
+        geometry=[box(0, 0, 1, 1)] * 3, crs=WGS84,
+    )
+    named = build_map.english_names(gdf, {"ITA-2": "South Tyrol"})
+    assert named["name"].tolist() == ["Opole", "South Tyrol", "Bavaria"]
+
+
+def test_cities_use_lower_case_columns_and_english_names():
+    raw = gpd.GeoDataFrame(
+        {"NAME": ["København"], "NAME_EN": ["Copenhagen"], "POP_MAX": [1], "ADM0CAP": [1], "ADM0_A3": ["DNK"]},
+        geometry=gpd.points_from_xy([12.5], [55.7]), crs=WGS84,
+    )
+    cities = build_map.prepare_cities(raw)
+    assert cities["name"].tolist() == ["Copenhagen"]
+    assert cities["adm0cap"].tolist() == [1]
+
+
+def test_label_point_is_the_centroid_when_it_sits_well_inside():
+    long_box = box(0, 0, 40, 10)
+    point = build_map.label_point(long_box)
+    assert (round(point.x), round(point.y)) == (20, 5)
