@@ -194,10 +194,10 @@ The design is in ADR-018 (combat), ADR-019 (resources and factories) and ADR-020
 | #106 AI: counterattack enemies that come close | sim | #107 |
 | #108 AI: production | sim | #107 |
 | #109 Daily autosave and Continue | sim, ui | – |
-| #100 Victory and defeat | ui | #109 |
+| #100 Victory and defeat | sim, ui | #109 |
 | #110 Balance pass and the M5 gate | data, sim | all |
 
-The design is in ADR-021. The AI issues are test-first in `sim/` and merge on review. #109 and #100 change what Lars sees and wait for him. The gate is #110's test: as Germany, beat Poland and France against an AI that defends, builds and counterattacks, with a break in between using Continue.
+The design is in ADR-021. The AI issues are test-first in `sim/` and merge on review. #109 and #100 change what Lars sees and wait for him. The gate is #110's test: as Germany, beat Poland, France and Britain (over the Channel link at Kent) against an AI that defends, builds and counterattacks, with a break in between using Continue.
 
 `scripts/create_issues.sh` creates the M0–M2 issues. Issue M0-3 (Android export) is the most error-prone, so do it before travelling.
 
