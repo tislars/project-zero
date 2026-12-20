@@ -6,7 +6,7 @@ extends RefCounted
 
 signal events(list: Array[Dictionary])
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const UNITS_PATH := "res://data/units.json"
 ## ADR-018: a unit recovers 1 strength per 6 hours on ground its country controls.
 const RECOVERY_PER_HOUR := 1.0 / 6.0
@@ -18,6 +18,8 @@ const START_UNIX := -957312000
 var hour: int = 0
 var rng_seed: int = 0
 var next_unit_id: int = 1
+## The country the player commands (ADR-020); empty before one is chosen.
+var player: String = ""
 ## Unit ID -> {id, owner, type, strength (0–100), province, route (provinces still to enter),
 ## progress_km along the leg to route[0]}.
 var units: Dictionary[int, Dictionary] = {}
@@ -229,6 +231,7 @@ func to_dict() -> Dictionary:
 		"controller": _controller.duplicate(),
 		"units": units.duplicate(true),
 		"wars": _wars.keys(),
+		"player": player,
 	}
 
 
@@ -262,6 +265,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["progress_km"] = float(unit["progress_km"])
 		unit["strength"] = float(unit["strength"])
 		state.units[int(key)] = unit
+	state.player = data["player"]
 	for key: Variant in data["wars"]:
 		state._wars[key] = true
 	assert(state._owner.size() == provinces.size(), "save does not match the map")

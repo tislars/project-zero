@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://view/game_clock.gd" id="6_clock"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="7_hud"]
 [ext_resource type="Script" path="res://view/map_units.gd" id="8_units"]
+[ext_resource type="PackedScene" path="res://ui/start_screen.tscn" id="9_start"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_map"]
 shader = ExtResource("3_shader")
@@ -67,8 +68,17 @@ offset_top = 24.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="ProvinceName" type="Label" parent="Ui/ProvincePanel"]
+[node name="Box" type="VBoxContainer" parent="Ui/ProvincePanel"]
+theme_override_constants/separation = 12
+
+[node name="ProvinceName" type="Label" parent="Ui/ProvincePanel/Box"]
 theme_override_font_sizes/font_size = 28
+
+[node name="DeclareWar" type="Button" parent="Ui/ProvincePanel/Box"]
+visible = false
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 28
+text = "Declare war"
 
 [node name="Toast" type="Label" parent="Ui"]
 visible = false
@@ -119,3 +129,5 @@ theme_override_font_sizes/font_size = 28
 text = "Declare war"
 
 [node name="Hud" parent="Ui" instance=ExtResource("7_hud")]
+
+[node name="StartScreen" parent="Ui" instance=ExtResource("9_start")]
