@@ -1,0 +1,4 @@
+[
+ {"id": 1, "adm1_code": "A-1", "name": "Alpha", "country_1939": "NLD", "type": "land", "terrain": null, "city": null, "centroid": [5, 10], "neighbours": [2]},
+ {"id": 300, "adm1_code": "B-2", "name": "Bravo", "country_1939": "BEL", "type": "land", "terrain": null, "city": null, "centroid": [15, 10], "neighbours": [1]}
+]

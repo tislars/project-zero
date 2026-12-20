@@ -77,6 +77,7 @@ Steps of `tools/build_map.py`:
 ```json
 {
   "id": 412,
+  "adm1_code": "NLD-3483",
   "name": "North Brabant",
   "country_1939": "NLD",
   "type": "land",
