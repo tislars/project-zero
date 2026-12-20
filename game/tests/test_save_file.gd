@@ -48,3 +48,24 @@ func test_a_broken_save_is_ignored() -> void:
 	file.store_string("{not json")
 	file.close()
 	assert_eq(SaveFile.peek(), {})
+
+
+## 206.39999999999998, one bit below 206.4: Godot's text-to-number reads it as 206.4, so build it from bytes.
+func _just_below_206_4() -> float:
+	return "cccccccccccc6940".hex_decode().to_float64_array()[0]
+
+
+func test_floats_come_back_bit_for_bit() -> void:
+	var state: GameState = _state()
+	var odd: float = _just_below_206_4()
+	assert_ne(odd, 206.4, "the test value really is one bit off")
+	state.stockpiles["NLD"] = {"manpower": odd, "steel": 0.0, "oil": 0.0}
+	state.units[1]["progress_km"] = odd / 8.0
+	SaveFile.write(state)
+	var loaded: GameState = SaveFile.read(ProvinceIndex.load_from(FIXTURE))
+	assert_true(loaded.stockpile("NLD")["manpower"] == odd)
+	assert_true(loaded.units[1]["progress_km"] == odd / 8.0)
+	for i: int in 50:
+		state.tick()
+		loaded.tick()
+	assert_eq(loaded.to_json(), state.to_json(), "a resumed game plays exactly like one that never stopped")

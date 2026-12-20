@@ -584,7 +584,7 @@ func to_dict() -> Dictionary:
 	}
 
 
-## Full precision, so floats such as march progress come back exactly.
+## Full precision. Godot can read a float back one bit off; SaveFile stores floats exactly.
 func to_json() -> String:
 	return JSON.stringify(to_dict(), "", true, true)
 
