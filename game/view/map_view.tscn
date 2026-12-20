@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://view/map_labels.gd" id="5_labels"]
 [ext_resource type="Script" path="res://view/game_clock.gd" id="6_clock"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="7_hud"]
+[ext_resource type="Script" path="res://view/map_units.gd" id="8_units"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_map"]
 shader = ExtResource("3_shader")
@@ -49,6 +50,16 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("5_labels")
 
+[node name="Units" type="Control" parent="Ui"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8_units")
+
 [node name="ProvincePanel" type="PanelContainer" parent="Ui"]
 visible = false
 offset_left = 24.0
@@ -66,7 +77,7 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 24.0
 offset_top = -96.0
-offset_right = 424.0
+offset_right = 700.0
 offset_bottom = -24.0
 grow_vertical = 0
 theme_override_constants/separation = 12
@@ -79,5 +90,10 @@ theme_override_font_sizes/font_size = 28
 custom_minimum_size = Vector2(0, 72)
 theme_override_font_sizes/font_size = 28
 text = "Give control"
+
+[node name="Spawn" type="Button" parent="Ui/DebugPanel"]
+custom_minimum_size = Vector2(0, 72)
+theme_override_font_sizes/font_size = 28
+text = "Spawn division"
 
 [node name="Hud" parent="Ui" instance=ExtResource("7_hud")]

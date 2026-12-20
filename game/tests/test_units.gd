@@ -196,3 +196,15 @@ func _city(provinces: ProvinceIndex, name: String) -> int:
 		if city is Dictionary and city["name"] == name:
 			return id
 	return 0
+
+
+func test_leg_fraction_tells_the_view_how_far_along_the_leg_a_unit_is() -> void:
+	var state: GameState = _state()
+	var id: int = _spawn(state)
+	assert_eq(state.leg_fraction(id), 0.0)
+	MoveUnitCommand.new(id, SOUTH).apply(state)
+	for i: int in 30:
+		state.tick()
+	var leg: float = Vector2(100, -10).length()
+	assert_almost_eq(state.leg_fraction(id), 30.0 * GameState.INFANTRY_KM_PER_HOUR / leg, 0.0001)
+	assert_almost_eq(state.leg_fraction(id, 0.5), 30.5 * GameState.INFANTRY_KM_PER_HOUR / leg, 0.0001)

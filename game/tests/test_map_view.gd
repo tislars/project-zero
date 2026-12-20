@@ -153,3 +153,13 @@ func test_taps_on_the_hud_stay_off_the_map() -> void:
 	var view: MapView = _view()
 	assert_eq(view.get_node("Ui/Hud").mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_eq(view.get_node("Ui/Hud/Bar/X1").mouse_filter, Control.MOUSE_FILTER_STOP)
+
+
+func test_spawn_button_puts_a_division_in_the_selected_province() -> void:
+	var view: MapView = _view()
+	var id: int = _province
+	view._selected = id
+	view.get_node("Ui/DebugPanel/Country").select(0)
+	view.get_node("Ui/DebugPanel/Spawn").pressed.emit()
+	assert_eq(view.state.units.size(), 1)
+	assert_eq(view.state.units[1]["province"], id)
