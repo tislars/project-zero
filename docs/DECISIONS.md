@@ -150,7 +150,7 @@ Starting values, to be tuned on the tablet:
 | Infantry | 40 km/day | 4 per hour | 4 | 100 |
 | Armour | 60 km/day | 8 per hour | 3 | 100 |
 
-Damage dealt = the attacker's attack against the defender's defence ÷ 4, so two equal infantry divisions fight for about a day. Units recover 1 strength per 6 hours in their own controlled ground when not in battle. Starting divisions per country (`data/scenario_1939.yaml`) are 1939 armies scaled down to a playable handful, roughly one counter per 5–10 real divisions.
+Damage one unit deals per hour = attack × strength/100 × random factor × 4 ÷ the target's defence (× 1.25 when the target defends). Two full infantry divisions: the defender loses about 3.2 strength per hour and the attacker 4, so the attacker is worn out after about a day, and an attack needs more or stronger divisions. Units recover 1 strength per 6 hours in their own controlled ground when not in battle. Starting divisions per country (`data/scenario_1939.yaml`) are 1939 armies scaled down to a playable handful, roughly one counter per 5–10 real divisions.
 
 **Consequences:**
 - Battles take hours to days, so the player can react, reinforce or break off, which is the core of Call of War.
