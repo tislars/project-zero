@@ -1,0 +1,8859 @@
+[
+ {
+  "id": 1,
+  "adm1_code": "AUT-2320",
+  "name": "Vorarlberg",
+  "country_1939": "AUT",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3013,
+   2714
+  ],
+  "neighbours": [
+   7,
+   29,
+   32,
+   35,
+   48,
+   57
+  ]
+ },
+ {
+  "id": 2,
+  "adm1_code": "AUT-2322",
+  "name": "Burgenland",
+  "country_1939": "AUT",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   4007,
+   2603
+  ],
+  "neighbours": [
+   3,
+   8
+  ]
+ },
+ {
+  "id": 3,
+  "adm1_code": "AUT-2323",
+  "name": "Steiermark",
+  "country_1939": "AUT",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3813,
+   2717
+  ],
+  "neighbours": [
+   2,
+   4,
+   5,
+   6,
+   8
+  ]
+ },
+ {
+  "id": 4,
+  "adm1_code": "AUT-2325",
+  "name": "Kärnten",
+  "country_1939": "AUT",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3634,
+   2805
+  ],
+  "neighbours": [
+   3,
+   6,
+   7
+  ]
+ },
+ {
+  "id": 5,
+  "adm1_code": "AUT-2326",
+  "name": "Oberösterreich",
+  "country_1939": "AUT",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3593,
+   2553
+  ],
+  "neighbours": [
+   3,
+   6,
+   8,
+   57
+  ]
+ },
+ {
+  "id": 6,
+  "adm1_code": "AUT-2327",
+  "name": "Salzburg",
+  "country_1939": "AUT",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3502,
+   2698
+  ],
+  "neighbours": [
+   3,
+   4,
+   5,
+   7,
+   57
+  ]
+ },
+ {
+  "id": 7,
+  "adm1_code": "AUT-2329",
+  "name": "Tirol",
+  "country_1939": "AUT",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3137,
+   2728
+  ],
+  "neighbours": [
+   1,
+   4,
+   6,
+   32,
+   57
+  ]
+ },
+ {
+  "id": 8,
+  "adm1_code": "AUT-2330",
+  "name": "Niederösterreich",
+  "country_1939": "AUT",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3833,
+   2508
+  ],
+  "neighbours": [
+   2,
+   3,
+   5,
+   9
+  ]
+ },
+ {
+  "id": 9,
+  "adm1_code": "AUT-2331",
+  "name": "Wien",
+  "country_1939": "AUT",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3948,
+   2536
+  ],
+  "neighbours": [
+   8
+  ]
+ },
+ {
+  "id": 10,
+  "adm1_code": "BEL-2",
+  "name": "Hainaut",
+  "country_1939": "BEL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2167,
+   2113
+  ],
+  "neighbours": [
+   13,
+   14,
+   16,
+   17,
+   20,
+   69,
+   74,
+   136
+  ]
+ },
+ {
+  "id": 11,
+  "adm1_code": "BEL-3",
+  "name": "Limburg",
+  "country_1939": "BEL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2383,
+   2023
+  ],
+  "neighbours": [
+   13,
+   18,
+   19,
+   433,
+   441
+  ]
+ },
+ {
+  "id": 12,
+  "adm1_code": "BEL-3474",
+  "name": "Brussels",
+  "country_1939": "BEL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2233,
+   2055
+  ],
+  "neighbours": [
+   13
+  ]
+ },
+ {
+  "id": 13,
+  "adm1_code": "BEL-3475",
+  "name": "Flemish Brabant",
+  "country_1939": "BEL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2306,
+   2041
+  ],
+  "neighbours": [
+   10,
+   11,
+   12,
+   16,
+   18,
+   19,
+   20
+  ]
+ },
+ {
+  "id": 14,
+  "adm1_code": "BEL-3476",
+  "name": "Namur",
+  "country_1939": "BEL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2306,
+   2142
+  ],
+  "neighbours": [
+   10,
+   15,
+   19,
+   20,
+   74
+  ]
+ },
+ {
+  "id": 15,
+  "adm1_code": "BEL-3477",
+  "name": "Luxembourg",
+  "country_1939": "BEL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2381,
+   2228
+  ],
+  "neighbours": [
+   14,
+   19,
+   74,
+   131,
+   132,
+   430,
+   432
+  ]
+ },
+ {
+  "id": 16,
+  "adm1_code": "BEL-3478",
+  "name": "East Flanders",
+  "country_1939": "BEL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2152,
+   2023
+  ],
+  "neighbours": [
+   10,
+   13,
+   17,
+   18,
+   444
+  ]
+ },
+ {
+  "id": 17,
+  "adm1_code": "BEL-3479",
+  "name": "West Flanders",
+  "country_1939": "BEL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2043,
+   2015
+  ],
+  "neighbours": [
+   10,
+   16,
+   136,
+   444
+  ]
+ },
+ {
+  "id": 18,
+  "adm1_code": "BEL-3480",
+  "name": "Antwerp",
+  "country_1939": "BEL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2268,
+   1981
+  ],
+  "neighbours": [
+   11,
+   13,
+   16,
+   433,
+   444
+  ]
+ },
+ {
+  "id": 19,
+  "adm1_code": "BEL-3481",
+  "name": "Liege",
+  "country_1939": "BEL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2417,
+   2102
+  ],
+  "neighbours": [
+   11,
+   13,
+   14,
+   15,
+   20,
+   47,
+   55,
+   430,
+   441
+  ]
+ },
+ {
+  "id": 20,
+  "adm1_code": "BEL-3482",
+  "name": "Walloon Brabant",
+  "country_1939": "BEL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2245,
+   2088
+  ],
+  "neighbours": [
+   10,
+   13,
+   14,
+   19
+  ]
+ },
+ {
+  "id": 21,
+  "adm1_code": "CHE-159",
+  "name": "Genève",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2488,
+   2894
+  ],
+  "neighbours": [
+   40,
+   68,
+   108
+  ]
+ },
+ {
+  "id": 22,
+  "adm1_code": "CHE-160",
+  "name": "Jura",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2627,
+   2692
+  ],
+  "neighbours": [
+   23,
+   41,
+   42,
+   44,
+   93,
+   102,
+   154
+  ]
+ },
+ {
+  "id": 23,
+  "adm1_code": "CHE-161",
+  "name": "Neuchâtel",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2582,
+   2759
+  ],
+  "neighbours": [
+   22,
+   39,
+   40,
+   42,
+   93
+  ]
+ },
+ {
+  "id": 24,
+  "adm1_code": "CHE-162",
+  "name": "Aargau",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2779,
+   2684
+  ],
+  "neighbours": [
+   25,
+   37,
+   38,
+   41,
+   42,
+   44,
+   48
+  ]
+ },
+ {
+  "id": 25,
+  "adm1_code": "CHE-163",
+  "name": "Lucerne",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2763,
+   2741
+  ],
+  "neighbours": [
+   24,
+   26,
+   34,
+   38,
+   42,
+   45
+  ]
+ },
+ {
+  "id": 26,
+  "adm1_code": "CHE-164",
+  "name": "Nidwalden",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2807,
+   2769
+  ],
+  "neighbours": [
+   25,
+   34,
+   36,
+   42,
+   45
+  ]
+ },
+ {
+  "id": 27,
+  "adm1_code": "CHE-165",
+  "name": "Valais",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2715,
+   2904
+  ],
+  "neighbours": [
+   30,
+   36,
+   40,
+   42,
+   108
+  ]
+ },
+ {
+  "id": 28,
+  "adm1_code": "CHE-166",
+  "name": "Appenzell Ausserrhoden",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2930,
+   2694
+  ],
+  "neighbours": [
+   29,
+   46
+  ]
+ },
+ {
+  "id": 29,
+  "adm1_code": "CHE-167",
+  "name": "Sankt Gallen",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2940,
+   2738
+  ],
+  "neighbours": [
+   1,
+   28,
+   31,
+   32,
+   34,
+   35,
+   37,
+   46
+  ]
+ },
+ {
+  "id": 30,
+  "adm1_code": "CHE-168",
+  "name": "Ticino",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2860,
+   2877
+  ],
+  "neighbours": [
+   27,
+   32,
+   36
+  ]
+ },
+ {
+  "id": 31,
+  "adm1_code": "CHE-169",
+  "name": "Glarus",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2904,
+   2765
+  ],
+  "neighbours": [
+   29,
+   32,
+   34,
+   36
+  ]
+ },
+ {
+  "id": 32,
+  "adm1_code": "CHE-170",
+  "name": "Graubünden",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2996,
+   2818
+  ],
+  "neighbours": [
+   1,
+   7,
+   29,
+   30,
+   31,
+   36
+  ]
+ },
+ {
+  "id": 33,
+  "adm1_code": "CHE-171",
+  "name": "Schaffhausen",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2828,
+   2629
+  ],
+  "neighbours": [
+   35,
+   37,
+   48
+  ]
+ },
+ {
+  "id": 34,
+  "adm1_code": "CHE-173",
+  "name": "Schwyz",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2858,
+   2750
+  ],
+  "neighbours": [
+   25,
+   26,
+   29,
+   31,
+   36,
+   37,
+   38
+  ]
+ },
+ {
+  "id": 35,
+  "adm1_code": "CHE-174",
+  "name": "Thurgau",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2900,
+   2653
+  ],
+  "neighbours": [
+   1,
+   29,
+   33,
+   37,
+   48
+  ]
+ },
+ {
+  "id": 36,
+  "adm1_code": "CHE-175",
+  "name": "Uri",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2842,
+   2792
+  ],
+  "neighbours": [
+   26,
+   27,
+   30,
+   31,
+   32,
+   34,
+   42,
+   45
+  ]
+ },
+ {
+  "id": 37,
+  "adm1_code": "CHE-176",
+  "name": "Zürich",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2845,
+   2687
+  ],
+  "neighbours": [
+   24,
+   29,
+   33,
+   34,
+   35,
+   38,
+   48
+  ]
+ },
+ {
+  "id": 38,
+  "adm1_code": "CHE-177",
+  "name": "Zug",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2827,
+   2730
+  ],
+  "neighbours": [
+   24,
+   25,
+   34,
+   37
+  ]
+ },
+ {
+  "id": 39,
+  "adm1_code": "CHE-3421",
+  "name": "Fribourg",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2625,
+   2815
+  ],
+  "neighbours": [
+   23,
+   40,
+   42
+  ]
+ },
+ {
+  "id": 40,
+  "adm1_code": "CHE-3422",
+  "name": "Vaud",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2547,
+   2825
+  ],
+  "neighbours": [
+   21,
+   23,
+   27,
+   39,
+   42,
+   68,
+   93,
+   108,
+   118
+  ]
+ },
+ {
+  "id": 41,
+  "adm1_code": "CHE-3423",
+  "name": "Basel-Landschaft",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2722,
+   2679
+  ],
+  "neighbours": [
+   22,
+   24,
+   43,
+   44,
+   48,
+   102
+  ]
+ },
+ {
+  "id": 42,
+  "adm1_code": "CHE-3424",
+  "name": "Bern",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2705,
+   2817
+  ],
+  "neighbours": [
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   36,
+   39,
+   40,
+   44,
+   45
+  ]
+ },
+ {
+  "id": 43,
+  "adm1_code": "CHE-3425",
+  "name": "Basel-Stadt",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2691,
+   2657
+  ],
+  "neighbours": [
+   41,
+   48,
+   102
+  ]
+ },
+ {
+  "id": 44,
+  "adm1_code": "CHE-3426",
+  "name": "Solothurn",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2683,
+   2717
+  ],
+  "neighbours": [
+   22,
+   24,
+   41,
+   42,
+   102
+  ]
+ },
+ {
+  "id": 45,
+  "adm1_code": "CHE-3427",
+  "name": "Obwalden",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2780,
+   2784
+  ],
+  "neighbours": [
+   25,
+   26,
+   36,
+   42
+  ]
+ },
+ {
+  "id": 46,
+  "adm1_code": "CHE-3473",
+  "name": "Appenzell Innerrhoden",
+  "country_1939": "CHE",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2949,
+   2703
+  ],
+  "neighbours": [
+   28,
+   29
+  ]
+ },
+ {
+  "id": 47,
+  "adm1_code": "DEU-1572",
+  "name": "Nordrhein-Westfalen",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2619,
+   1963
+  ],
+  "neighbours": [
+   19,
+   49,
+   51,
+   55,
+   439,
+   441,
+   442
+  ]
+ },
+ {
+  "id": 48,
+  "adm1_code": "DEU-1573",
+  "name": "Baden-Württemberg",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2895,
+   2486
+  ],
+  "neighbours": [
+   1,
+   24,
+   33,
+   35,
+   37,
+   41,
+   43,
+   49,
+   55,
+   57,
+   79,
+   102
+  ]
+ },
+ {
+  "id": 49,
+  "adm1_code": "DEU-1574",
+  "name": "Hessen",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2915,
+   2078
+  ],
+  "neighbours": [
+   47,
+   48,
+   51,
+   52,
+   55,
+   57
+  ]
+ },
+ {
+  "id": 50,
+  "adm1_code": "DEU-1575",
+  "name": "Bremen",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2863,
+   1619
+  ],
+  "neighbours": [
+   51
+  ]
+ },
+ {
+  "id": 51,
+  "adm1_code": "DEU-1576",
+  "name": "Niedersachsen",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3031,
+   1728
+  ],
+  "neighbours": [
+   47,
+   49,
+   50,
+   52,
+   53,
+   54,
+   59,
+   61,
+   62,
+   437,
+   440,
+   442
+  ]
+ },
+ {
+  "id": 52,
+  "adm1_code": "DEU-1577",
+  "name": "Thüringen",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3155,
+   2044
+  ],
+  "neighbours": [
+   49,
+   51,
+   57,
+   59,
+   60
+  ]
+ },
+ {
+  "id": 53,
+  "adm1_code": "DEU-1578",
+  "name": "Hamburg",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3032,
+   1536
+  ],
+  "neighbours": [
+   51,
+   54
+  ]
+ },
+ {
+  "id": 54,
+  "adm1_code": "DEU-1579",
+  "name": "Schleswig-Holstein",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3010,
+   1440
+  ],
+  "neighbours": [
+   51,
+   53,
+   62,
+   64
+  ]
+ },
+ {
+  "id": 55,
+  "adm1_code": "DEU-1580",
+  "name": "Rheinland-Pfalz",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2638,
+   2200
+  ],
+  "neighbours": [
+   19,
+   47,
+   48,
+   49,
+   56,
+   79,
+   134,
+   430,
+   431
+  ]
+ },
+ {
+  "id": 56,
+  "adm1_code": "DEU-1581",
+  "name": "Saarland",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2605,
+   2320
+  ],
+  "neighbours": [
+   55,
+   134,
+   431
+  ]
+ },
+ {
+  "id": 57,
+  "adm1_code": "DEU-1591",
+  "name": "Bayern",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3286,
+   2442
+  ],
+  "neighbours": [
+   1,
+   5,
+   6,
+   7,
+   48,
+   49,
+   52,
+   60
+  ]
+ },
+ {
+  "id": 58,
+  "adm1_code": "DEU-1599",
+  "name": "Berlin",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3517,
+   1734
+  ],
+  "neighbours": [
+   61
+  ]
+ },
+ {
+  "id": 59,
+  "adm1_code": "DEU-1600",
+  "name": "Sachsen-Anhalt",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3271,
+   1860
+  ],
+  "neighbours": [
+   51,
+   52,
+   60,
+   61
+  ]
+ },
+ {
+  "id": 60,
+  "adm1_code": "DEU-1601",
+  "name": "Sachsen",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3487,
+   2023
+  ],
+  "neighbours": [
+   52,
+   57,
+   59,
+   61
+  ]
+ },
+ {
+  "id": 61,
+  "adm1_code": "DEU-3487",
+  "name": "Brandenburg",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3608,
+   1837
+  ],
+  "neighbours": [
+   51,
+   58,
+   59,
+   60,
+   62
+  ]
+ },
+ {
+  "id": 62,
+  "adm1_code": "DEU-3488",
+  "name": "Mecklenburg-Vorpommern",
+  "country_1939": "DEU",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3440,
+   1491
+  ],
+  "neighbours": [
+   51,
+   54,
+   61
+  ]
+ },
+ {
+  "id": 63,
+  "adm1_code": "DNK-3416",
+  "name": "Midtjylland",
+  "country_1939": "DNK",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2991,
+   1009
+  ],
+  "neighbours": [
+   64,
+   65
+  ]
+ },
+ {
+  "id": 64,
+  "adm1_code": "DNK-3417",
+  "name": "Syddanmark",
+  "country_1939": "DNK",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2901,
+   1147
+  ],
+  "neighbours": [
+   54,
+   63,
+   67
+  ]
+ },
+ {
+  "id": 65,
+  "adm1_code": "DNK-3418",
+  "name": "Nordjylland",
+  "country_1939": "DNK",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3054,
+   779
+  ],
+  "neighbours": [
+   63
+  ]
+ },
+ {
+  "id": 66,
+  "adm1_code": "DNK-3419",
+  "name": "Hovedstaden",
+  "country_1939": "DNK",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3360,
+   1059
+  ],
+  "neighbours": [
+   67
+  ]
+ },
+ {
+  "id": 67,
+  "adm1_code": "DNK-3420",
+  "name": "Sjaælland",
+  "country_1939": "DNK",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   3259,
+   1158
+  ],
+  "neighbours": [
+   64,
+   66
+  ]
+ },
+ {
+  "id": 68,
+  "adm1_code": "FRA-5262",
+  "name": "Ain",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2344,
+   2915
+  ],
+  "neighbours": [
+   21,
+   40,
+   108,
+   117,
+   118,
+   144,
+   145,
+   147
+  ]
+ },
+ {
+  "id": 69,
+  "adm1_code": "FRA-5263",
+  "name": "Aisne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2121,
+   2271
+  ],
+  "neighbours": [
+   10,
+   74,
+   129,
+   136,
+   137,
+   148,
+   151
+  ]
+ },
+ {
+  "id": 70,
+  "adm1_code": "FRA-5264",
+  "name": "Allier",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2076,
+   2870
+  ],
+  "neighbours": [
+   85,
+   90,
+   121,
+   135,
+   141,
+   145
+  ]
+ },
+ {
+  "id": 71,
+  "adm1_code": "FRA-5265",
+  "name": "Alpes-de-Haute-Provence",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2510,
+   3274
+  ],
+  "neighbours": [
+   72,
+   80,
+   94,
+   110,
+   157,
+   158
+  ]
+ },
+ {
+  "id": 72,
+  "adm1_code": "FRA-5266",
+  "name": "Alpes-Maritimes",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2638,
+   3303
+  ],
+  "neighbours": [
+   71,
+   157
+  ]
+ },
+ {
+  "id": 73,
+  "adm1_code": "FRA-5267",
+  "name": "Ardèche",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2232,
+   3179
+  ],
+  "neighbours": [
+   94,
+   99,
+   105,
+   117,
+   121,
+   126,
+   158
+  ]
+ },
+ {
+  "id": 74,
+  "adm1_code": "FRA-5268",
+  "name": "Ardennes",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2260,
+   2286
+  ],
+  "neighbours": [
+   10,
+   14,
+   15,
+   69,
+   129,
+   132
+  ]
+ },
+ {
+  "id": 75,
+  "adm1_code": "FRA-5269",
+  "name": "Ariège",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1830,
+   3475
+  ],
+  "neighbours": [
+   77,
+   104,
+   143
+  ]
+ },
+ {
+  "id": 76,
+  "adm1_code": "FRA-5270",
+  "name": "Aube",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2203,
+   2522
+  ],
+  "neighbours": [
+   88,
+   106,
+   129,
+   148,
+   162
+  ]
+ },
+ {
+  "id": 77,
+  "adm1_code": "FRA-5271",
+  "name": "Aude",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1940,
+   3443
+  ],
+  "neighbours": [
+   75,
+   104,
+   113,
+   143,
+   152
+  ]
+ },
+ {
+  "id": 78,
+  "adm1_code": "FRA-5272",
+  "name": "Aveyron",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1993,
+   3228
+  ],
+  "neighbours": [
+   82,
+   99,
+   113,
+   124,
+   126,
+   152,
+   153
+  ]
+ },
+ {
+  "id": 79,
+  "adm1_code": "FRA-5273",
+  "name": "Bas-Rhin",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2675,
+   2496
+  ],
+  "neighbours": [
+   48,
+   55,
+   102,
+   131,
+   134,
+   161
+  ]
+ },
+ {
+  "id": 80,
+  "adm1_code": "FRA-5274",
+  "name": "Bouches-du-Rhône",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2386,
+   3378
+  ],
+  "neighbours": [
+   71,
+   99,
+   157,
+   158
+  ]
+ },
+ {
+  "id": 81,
+  "adm1_code": "FRA-5275",
+  "name": "Calvados",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1532,
+   2375
+  ],
+  "neighbours": [
+   96,
+   128,
+   138
+  ]
+ },
+ {
+  "id": 82,
+  "adm1_code": "FRA-5276",
+  "name": "Cantal",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1974,
+   3089
+  ],
+  "neighbours": [
+   78,
+   86,
+   105,
+   124,
+   126,
+   141
+  ]
+ },
+ {
+  "id": 83,
+  "adm1_code": "FRA-5277",
+  "name": "Charente",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1640,
+   2976
+  ],
+  "neighbours": [
+   84,
+   91,
+   92,
+   109,
+   160
+  ]
+ },
+ {
+  "id": 84,
+  "adm1_code": "FRA-5278",
+  "name": "Charente-Maritime",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1503,
+   2956
+  ],
+  "neighbours": [
+   83,
+   91,
+   92,
+   101,
+   159
+  ]
+ },
+ {
+  "id": 85,
+  "adm1_code": "FRA-5279",
+  "name": "Cher",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1972,
+   2744
+  ],
+  "neighbours": [
+   70,
+   90,
+   115,
+   120,
+   123,
+   135
+  ]
+ },
+ {
+  "id": 86,
+  "adm1_code": "FRA-5280",
+  "name": "Corrèze",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1867,
+   3061
+  ],
+  "neighbours": [
+   82,
+   90,
+   92,
+   109,
+   124,
+   141
+  ]
+ },
+ {
+  "id": 87,
+  "adm1_code": "FRA-5281",
+  "name": "Corse-du-Sud",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2895,
+   3655
+  ],
+  "neighbours": [
+   103
+  ]
+ },
+ {
+  "id": 88,
+  "adm1_code": "FRA-5282",
+  "name": "Côte-d'Or",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2272,
+   2685
+  ],
+  "neighbours": [
+   76,
+   106,
+   107,
+   118,
+   135,
+   145,
+   162
+  ]
+ },
+ {
+  "id": 89,
+  "adm1_code": "FRA-5283",
+  "name": "Côtes-d'Armor",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1154,
+   2489
+  ],
+  "neighbours": [
+   98,
+   114,
+   133
+  ]
+ },
+ {
+  "id": 90,
+  "adm1_code": "FRA-5284",
+  "name": "Creuse",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1902,
+   2922
+  ],
+  "neighbours": [
+   70,
+   85,
+   86,
+   109,
+   115,
+   141
+  ]
+ },
+ {
+  "id": 91,
+  "adm1_code": "FRA-5285",
+  "name": "Deux-Sèvres",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1558,
+   2797
+  ],
+  "neighbours": [
+   83,
+   84,
+   127,
+   159,
+   160
+  ]
+ },
+ {
+  "id": 92,
+  "adm1_code": "FRA-5286",
+  "name": "Dordogne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1713,
+   3094
+  ],
+  "neighbours": [
+   83,
+   84,
+   86,
+   101,
+   109,
+   124,
+   125
+  ]
+ },
+ {
+  "id": 93,
+  "adm1_code": "FRA-5287",
+  "name": "Doubs",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2498,
+   2734
+  ],
+  "neighbours": [
+   22,
+   23,
+   40,
+   107,
+   118,
+   154
+  ]
+ },
+ {
+  "id": 94,
+  "adm1_code": "FRA-5288",
+  "name": "Drôme",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2343,
+   3171
+  ],
+  "neighbours": [
+   71,
+   73,
+   110,
+   117,
+   158
+  ]
+ },
+ {
+  "id": 95,
+  "adm1_code": "FRA-5289",
+  "name": "Essonne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1932,
+   2478
+  ],
+  "neighbours": [
+   97,
+   112,
+   123,
+   148,
+   156,
+   163
+  ]
+ },
+ {
+  "id": 96,
+  "adm1_code": "FRA-5290",
+  "name": "Eure",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1740,
+   2394
+  ],
+  "neighbours": [
+   81,
+   97,
+   137,
+   138,
+   149,
+   155,
+   163
+  ]
+ },
+ {
+  "id": 97,
+  "adm1_code": "FRA-5291",
+  "name": "Eure-et-Loir",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1808,
+   2514
+  ],
+  "neighbours": [
+   95,
+   96,
+   120,
+   123,
+   138,
+   146,
+   163
+  ]
+ },
+ {
+  "id": 98,
+  "adm1_code": "FRA-5292",
+  "name": "Finistère",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1051,
+   2506
+  ],
+  "neighbours": [
+   89,
+   133
+  ]
+ },
+ {
+  "id": 99,
+  "adm1_code": "FRA-5293",
+  "name": "Gard",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2224,
+   3290
+  ],
+  "neighbours": [
+   73,
+   78,
+   80,
+   113,
+   126,
+   158
+  ]
+ },
+ {
+  "id": 100,
+  "adm1_code": "FRA-5294",
+  "name": "Gers",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1679,
+   3345
+  ],
+  "neighbours": [
+   104,
+   111,
+   119,
+   125,
+   142,
+   153
+  ]
+ },
+ {
+  "id": 101,
+  "adm1_code": "FRA-5295",
+  "name": "Gironde",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1560,
+   3179
+  ],
+  "neighbours": [
+   84,
+   92,
+   119,
+   125
+  ]
+ },
+ {
+  "id": 102,
+  "adm1_code": "FRA-5296",
+  "name": "Haute-Rhin",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2644,
+   2599
+  ],
+  "neighbours": [
+   22,
+   41,
+   43,
+   44,
+   48,
+   79,
+   154,
+   161
+  ]
+ },
+ {
+  "id": 103,
+  "adm1_code": "FRA-5297",
+  "name": "Haute-Corse",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2924,
+   3564
+  ],
+  "neighbours": [
+   87
+  ]
+ },
+ {
+  "id": 104,
+  "adm1_code": "FRA-5298",
+  "name": "Haute-Garonne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1817,
+   3375
+  ],
+  "neighbours": [
+   75,
+   77,
+   100,
+   111,
+   152,
+   153
+  ]
+ },
+ {
+  "id": 105,
+  "adm1_code": "FRA-5299",
+  "name": "Haute-Loire",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2158,
+   3100
+  ],
+  "neighbours": [
+   73,
+   82,
+   121,
+   126,
+   141
+  ]
+ },
+ {
+  "id": 106,
+  "adm1_code": "FRA-5300",
+  "name": "Haute-Marne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2360,
+   2568
+  ],
+  "neighbours": [
+   76,
+   88,
+   107,
+   129,
+   132,
+   161
+  ]
+ },
+ {
+  "id": 107,
+  "adm1_code": "FRA-5301",
+  "name": "Haute-Saône",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2477,
+   2634
+  ],
+  "neighbours": [
+   88,
+   93,
+   106,
+   118,
+   154,
+   161
+  ]
+ },
+ {
+  "id": 108,
+  "adm1_code": "FRA-5302",
+  "name": "Haute-Savoie",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2537,
+   2916
+  ],
+  "neighbours": [
+   21,
+   27,
+   40,
+   68,
+   147
+  ]
+ },
+ {
+  "id": 109,
+  "adm1_code": "FRA-5303",
+  "name": "Haute-Vienne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1783,
+   2969
+  ],
+  "neighbours": [
+   83,
+   86,
+   90,
+   92,
+   115,
+   160
+  ]
+ },
+ {
+  "id": 110,
+  "adm1_code": "FRA-5304",
+  "name": "Hautes-Alpes",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2546,
+   3161
+  ],
+  "neighbours": [
+   71,
+   94,
+   117,
+   147
+  ]
+ },
+ {
+  "id": 111,
+  "adm1_code": "FRA-5305",
+  "name": "Hautes-Pyrénées",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1632,
+   3466
+  ],
+  "neighbours": [
+   100,
+   104,
+   142
+  ]
+ },
+ {
+  "id": 112,
+  "adm1_code": "FRA-5306",
+  "name": "Hauts-de-Seine",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1932,
+   2432
+  ],
+  "neighbours": [
+   95,
+   139,
+   150,
+   155,
+   156,
+   163
+  ]
+ },
+ {
+  "id": 113,
+  "adm1_code": "FRA-5307",
+  "name": "Hérault",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2088,
+   3366
+  ],
+  "neighbours": [
+   77,
+   78,
+   99,
+   152
+  ]
+ },
+ {
+  "id": 114,
+  "adm1_code": "FRA-5308",
+  "name": "Ille-et-Vilaine",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1385,
+   2551
+  ],
+  "neighbours": [
+   89,
+   122,
+   127,
+   128,
+   130,
+   133
+  ]
+ },
+ {
+  "id": 115,
+  "adm1_code": "FRA-5309",
+  "name": "Indre",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1838,
+   2796
+  ],
+  "neighbours": [
+   85,
+   90,
+   109,
+   116,
+   120,
+   160
+  ]
+ },
+ {
+  "id": 116,
+  "adm1_code": "FRA-5310",
+  "name": "Indre-et-Loire",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1701,
+   2700
+  ],
+  "neighbours": [
+   115,
+   120,
+   127,
+   146,
+   160
+  ]
+ },
+ {
+  "id": 117,
+  "adm1_code": "FRA-5311",
+  "name": "Isère",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2441,
+   3103
+  ],
+  "neighbours": [
+   68,
+   73,
+   94,
+   110,
+   121,
+   144,
+   147
+  ]
+ },
+ {
+  "id": 118,
+  "adm1_code": "FRA-5312",
+  "name": "Jura",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2428,
+   2809
+  ],
+  "neighbours": [
+   40,
+   68,
+   88,
+   93,
+   107,
+   145
+  ]
+ },
+ {
+  "id": 119,
+  "adm1_code": "FRA-5313",
+  "name": "Landes",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1491,
+   3291
+  ],
+  "neighbours": [
+   100,
+   101,
+   125,
+   142
+  ]
+ },
+ {
+  "id": 120,
+  "adm1_code": "FRA-5314",
+  "name": "Loir-et-Cher",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1814,
+   2666
+  ],
+  "neighbours": [
+   85,
+   97,
+   115,
+   116,
+   123,
+   146
+  ]
+ },
+ {
+  "id": 121,
+  "adm1_code": "FRA-5315",
+  "name": "Loire",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2185,
+   2972
+  ],
+  "neighbours": [
+   70,
+   73,
+   105,
+   117,
+   141,
+   144,
+   145
+  ]
+ },
+ {
+  "id": 122,
+  "adm1_code": "FRA-5316",
+  "name": "Loire-Atlantique",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1378,
+   2676
+  ],
+  "neighbours": [
+   114,
+   127,
+   133,
+   159
+  ]
+ },
+ {
+  "id": 123,
+  "adm1_code": "FRA-5317",
+  "name": "Loiret",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1920,
+   2584
+  ],
+  "neighbours": [
+   85,
+   95,
+   97,
+   120,
+   135,
+   148,
+   162
+  ]
+ },
+ {
+  "id": 124,
+  "adm1_code": "FRA-5318",
+  "name": "Lot",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1827,
+   3193
+  ],
+  "neighbours": [
+   78,
+   82,
+   86,
+   92,
+   125,
+   153
+  ]
+ },
+ {
+  "id": 125,
+  "adm1_code": "FRA-5319",
+  "name": "Lot-et-Garonne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1668,
+   3229
+  ],
+  "neighbours": [
+   92,
+   100,
+   101,
+   119,
+   124,
+   153
+  ]
+ },
+ {
+  "id": 126,
+  "adm1_code": "FRA-5320",
+  "name": "Lozère",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2112,
+   3204
+  ],
+  "neighbours": [
+   73,
+   78,
+   82,
+   99,
+   105
+  ]
+ },
+ {
+  "id": 127,
+  "adm1_code": "FRA-5321",
+  "name": "Maine-et-Loire",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1539,
+   2684
+  ],
+  "neighbours": [
+   91,
+   114,
+   116,
+   122,
+   130,
+   146,
+   159,
+   160
+  ]
+ },
+ {
+  "id": 128,
+  "adm1_code": "FRA-5322",
+  "name": "Manche",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1430,
+   2378
+  ],
+  "neighbours": [
+   81,
+   114,
+   130,
+   138
+  ]
+ },
+ {
+  "id": 129,
+  "adm1_code": "FRA-5323",
+  "name": "Marne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2198,
+   2389
+  ],
+  "neighbours": [
+   69,
+   74,
+   76,
+   106,
+   132,
+   148
+  ]
+ },
+ {
+  "id": 130,
+  "adm1_code": "FRA-5324",
+  "name": "Mayenne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1512,
+   2550
+  ],
+  "neighbours": [
+   114,
+   127,
+   128,
+   138,
+   146
+  ]
+ },
+ {
+  "id": 131,
+  "adm1_code": "FRA-5325",
+  "name": "Meurthe-et-Moselle",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2474,
+   2452
+  ],
+  "neighbours": [
+   15,
+   79,
+   132,
+   134,
+   161,
+   432
+  ]
+ },
+ {
+  "id": 132,
+  "adm1_code": "FRA-5326",
+  "name": "Meuse",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2374,
+   2425
+  ],
+  "neighbours": [
+   15,
+   74,
+   106,
+   129,
+   131,
+   161
+  ]
+ },
+ {
+  "id": 133,
+  "adm1_code": "FRA-5327",
+  "name": "Morbihan",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1259,
+   2615
+  ],
+  "neighbours": [
+   89,
+   98,
+   114,
+   122
+  ]
+ },
+ {
+  "id": 134,
+  "adm1_code": "FRA-5328",
+  "name": "Moselle",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2511,
+   2362
+  ],
+  "neighbours": [
+   55,
+   56,
+   79,
+   131,
+   161,
+   431,
+   432
+  ]
+ },
+ {
+  "id": 135,
+  "adm1_code": "FRA-5329",
+  "name": "Nièvre",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2110,
+   2742
+  ],
+  "neighbours": [
+   70,
+   85,
+   88,
+   123,
+   145,
+   162
+  ]
+ },
+ {
+  "id": 136,
+  "adm1_code": "FRA-5330",
+  "name": "Nord",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2098,
+   2167
+  ],
+  "neighbours": [
+   10,
+   17,
+   69,
+   140,
+   151
+  ]
+ },
+ {
+  "id": 137,
+  "adm1_code": "FRA-5331",
+  "name": "Oise",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1930,
+   2316
+  ],
+  "neighbours": [
+   69,
+   96,
+   148,
+   149,
+   151,
+   155
+  ]
+ },
+ {
+  "id": 138,
+  "adm1_code": "FRA-5332",
+  "name": "Orne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1640,
+   2450
+  ],
+  "neighbours": [
+   81,
+   96,
+   97,
+   128,
+   130,
+   146
+  ]
+ },
+ {
+  "id": 139,
+  "adm1_code": "FRA-5333",
+  "name": "Paris",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1944,
+   2420
+  ],
+  "neighbours": [
+   112,
+   150,
+   156
+  ]
+ },
+ {
+  "id": 140,
+  "adm1_code": "FRA-5334",
+  "name": "Pas-de-Calais",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1889,
+   2096
+  ],
+  "neighbours": [
+   136,
+   151,
+   345
+  ]
+ },
+ {
+  "id": 141,
+  "adm1_code": "FRA-5335",
+  "name": "Puy-de-Dôme",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2046,
+   2988
+  ],
+  "neighbours": [
+   70,
+   82,
+   86,
+   90,
+   105,
+   121
+  ]
+ },
+ {
+  "id": 142,
+  "adm1_code": "FRA-5336",
+  "name": "Pyrénées-Atlantiques",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1528,
+   3425
+  ],
+  "neighbours": [
+   100,
+   111,
+   119
+  ]
+ },
+ {
+  "id": 143,
+  "adm1_code": "FRA-5337",
+  "name": "Pyrénées-Orientales",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1978,
+   3530
+  ],
+  "neighbours": [
+   75,
+   77
+  ]
+ },
+ {
+  "id": 144,
+  "adm1_code": "FRA-5338",
+  "name": "Rhône",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2271,
+   2977
+  ],
+  "neighbours": [
+   68,
+   117,
+   121,
+   145
+  ]
+ },
+ {
+  "id": 145,
+  "adm1_code": "FRA-5339",
+  "name": "Saône-et-Loire",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2243,
+   2825
+  ],
+  "neighbours": [
+   68,
+   70,
+   88,
+   118,
+   121,
+   135,
+   144
+  ]
+ },
+ {
+  "id": 146,
+  "adm1_code": "FRA-5340",
+  "name": "Sarthe",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1640,
+   2581
+  ],
+  "neighbours": [
+   97,
+   116,
+   120,
+   127,
+   130,
+   138
+  ]
+ },
+ {
+  "id": 147,
+  "adm1_code": "FRA-5341",
+  "name": "Savoie",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2546,
+   3038
+  ],
+  "neighbours": [
+   68,
+   108,
+   110,
+   117
+  ]
+ },
+ {
+  "id": 148,
+  "adm1_code": "FRA-5342",
+  "name": "Seien-et-Marne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2037,
+   2453
+  ],
+  "neighbours": [
+   69,
+   76,
+   95,
+   123,
+   129,
+   137,
+   150,
+   155,
+   156,
+   162
+  ]
+ },
+ {
+  "id": 149,
+  "adm1_code": "FRA-5343",
+  "name": "Seine-Maritime",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1760,
+   2277
+  ],
+  "neighbours": [
+   96,
+   137,
+   151
+  ]
+ },
+ {
+  "id": 150,
+  "adm1_code": "FRA-5344",
+  "name": "Seine-Saint-Denis",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1967,
+   2411
+  ],
+  "neighbours": [
+   112,
+   139,
+   148,
+   155,
+   156
+  ]
+ },
+ {
+  "id": 151,
+  "adm1_code": "FRA-5345",
+  "name": "Somme",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1911,
+   2219
+  ],
+  "neighbours": [
+   69,
+   136,
+   137,
+   140,
+   149
+  ]
+ },
+ {
+  "id": 152,
+  "adm1_code": "FRA-5346",
+  "name": "Tarn",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1909,
+   3319
+  ],
+  "neighbours": [
+   77,
+   78,
+   104,
+   113,
+   153
+  ]
+ },
+ {
+  "id": 153,
+  "adm1_code": "FRA-5347",
+  "name": "Tarn-et-Garonne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1771,
+   3283
+  ],
+  "neighbours": [
+   78,
+   100,
+   104,
+   124,
+   125,
+   152
+  ]
+ },
+ {
+  "id": 154,
+  "adm1_code": "FRA-5348",
+  "name": "Territoire de Belfort",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2595,
+   2638
+  ],
+  "neighbours": [
+   22,
+   93,
+   102,
+   107,
+   161
+  ]
+ },
+ {
+  "id": 155,
+  "adm1_code": "FRA-5349",
+  "name": "Val-d'Oise",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1936,
+   2383
+  ],
+  "neighbours": [
+   96,
+   112,
+   137,
+   148,
+   150,
+   163
+  ]
+ },
+ {
+  "id": 156,
+  "adm1_code": "FRA-5350",
+  "name": "Val-de-Marne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1968,
+   2434
+  ],
+  "neighbours": [
+   95,
+   112,
+   139,
+   148,
+   150
+  ]
+ },
+ {
+  "id": 157,
+  "adm1_code": "FRA-5351",
+  "name": "Var",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2501,
+   3390
+  ],
+  "neighbours": [
+   71,
+   72,
+   80,
+   158
+  ]
+ },
+ {
+  "id": 158,
+  "adm1_code": "FRA-5352",
+  "name": "Vaucluse",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2352,
+   3291
+  ],
+  "neighbours": [
+   71,
+   73,
+   80,
+   94,
+   99,
+   157
+  ]
+ },
+ {
+  "id": 159,
+  "adm1_code": "FRA-5353",
+  "name": "Vendée",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1444,
+   2818
+  ],
+  "neighbours": [
+   84,
+   91,
+   122,
+   127
+  ]
+ },
+ {
+  "id": 160,
+  "adm1_code": "FRA-5354",
+  "name": "Vienne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1675,
+   2833
+  ],
+  "neighbours": [
+   83,
+   91,
+   109,
+   115,
+   116,
+   127
+  ]
+ },
+ {
+  "id": 161,
+  "adm1_code": "FRA-5355",
+  "name": "Vosges",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2556,
+   2544
+  ],
+  "neighbours": [
+   79,
+   102,
+   106,
+   107,
+   131,
+   132,
+   134,
+   154
+  ]
+ },
+ {
+  "id": 162,
+  "adm1_code": "FRA-5356",
+  "name": "Yonne",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2105,
+   2601
+  ],
+  "neighbours": [
+   76,
+   88,
+   123,
+   135,
+   148
+  ]
+ },
+ {
+  "id": 163,
+  "adm1_code": "FRA-5357",
+  "name": "Yvelines",
+  "country_1939": "FRA",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1872,
+   2431
+  ],
+  "neighbours": [
+   95,
+   96,
+   97,
+   112,
+   155
+  ]
+ },
+ {
+  "id": 164,
+  "adm1_code": "GBR-2001",
+  "name": "East Ayrshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1000,
+   1162
+  ],
+  "neighbours": [
+   166,
+   169,
+   171,
+   172,
+   173,
+   295
+  ]
+ },
+ {
+  "id": 165,
+  "adm1_code": "GBR-2002",
+  "name": "East Dunbartonshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1011,
+   1058
+  ],
+  "neighbours": [
+   167,
+   170,
+   174,
+   179
+  ]
+ },
+ {
+  "id": 166,
+  "adm1_code": "GBR-2003",
+  "name": "East Renfrewshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   993,
+   1100
+  ],
+  "neighbours": [
+   164,
+   167,
+   169,
+   171,
+   173
+  ]
+ },
+ {
+  "id": 167,
+  "adm1_code": "GBR-2004",
+  "name": "Glasgow",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1000,
+   1079
+  ],
+  "neighbours": [
+   165,
+   166,
+   170,
+   171,
+   173,
+   174
+  ]
+ },
+ {
+  "id": 168,
+  "adm1_code": "GBR-2005",
+  "name": "Inverclyde",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   938,
+   1071
+  ],
+  "neighbours": [
+   169,
+   171
+  ]
+ },
+ {
+  "id": 169,
+  "adm1_code": "GBR-2006",
+  "name": "North Ayshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   932,
+   1106
+  ],
+  "neighbours": [
+   164,
+   166,
+   168,
+   171,
+   172
+  ]
+ },
+ {
+  "id": 170,
+  "adm1_code": "GBR-2007",
+  "name": "North Lanarkshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1046,
+   1078
+  ],
+  "neighbours": [
+   165,
+   167,
+   173,
+   178,
+   179,
+   188
+  ]
+ },
+ {
+  "id": 171,
+  "adm1_code": "GBR-2008",
+  "name": "Renfrewshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   968,
+   1080
+  ],
+  "neighbours": [
+   164,
+   166,
+   167,
+   168,
+   169,
+   174
+  ]
+ },
+ {
+  "id": 172,
+  "adm1_code": "GBR-2009",
+  "name": "South Ayrshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   943,
+   1198
+  ],
+  "neighbours": [
+   164,
+   169,
+   295
+  ]
+ },
+ {
+  "id": 173,
+  "adm1_code": "GBR-2010",
+  "name": "South Lanarkshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1074,
+   1130
+  ],
+  "neighbours": [
+   164,
+   166,
+   167,
+   170,
+   188,
+   189,
+   295
+  ]
+ },
+ {
+  "id": 174,
+  "adm1_code": "GBR-2011",
+  "name": "West Dunbartonshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   963,
+   1052
+  ],
+  "neighbours": [
+   165,
+   167,
+   171,
+   179,
+   311
+  ]
+ },
+ {
+  "id": 175,
+  "adm1_code": "GBR-2012",
+  "name": "Aberdeen",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1298,
+   814
+  ],
+  "neighbours": [
+   176
+  ]
+ },
+ {
+  "id": 176,
+  "adm1_code": "GBR-2013",
+  "name": "Aberdeenshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1232,
+   795
+  ],
+  "neighbours": [
+   175,
+   177,
+   181,
+   182,
+   310
+  ]
+ },
+ {
+  "id": 177,
+  "adm1_code": "GBR-2014",
+  "name": "Moray",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1150,
+   739
+  ],
+  "neighbours": [
+   176,
+   310
+  ]
+ },
+ {
+  "id": 178,
+  "adm1_code": "GBR-2015",
+  "name": "Falkirk",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1070,
+   1053
+  ],
+  "neighbours": [
+   170,
+   179,
+   188
+  ]
+ },
+ {
+  "id": 179,
+  "adm1_code": "GBR-2016",
+  "name": "Stirling",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   978,
+   1002
+  ],
+  "neighbours": [
+   165,
+   170,
+   174,
+   178,
+   180,
+   181,
+   311
+  ]
+ },
+ {
+  "id": 180,
+  "adm1_code": "GBR-2017",
+  "name": "Clackmannanshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1074,
+   1021
+  ],
+  "neighbours": [
+   179,
+   181,
+   184
+  ]
+ },
+ {
+  "id": 181,
+  "adm1_code": "GBR-2018",
+  "name": "Perthshire and Kinross",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1084,
+   940
+  ],
+  "neighbours": [
+   176,
+   179,
+   180,
+   182,
+   183,
+   184,
+   310,
+   311
+  ]
+ },
+ {
+  "id": 182,
+  "adm1_code": "GBR-2019",
+  "name": "Angus",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1192,
+   896
+  ],
+  "neighbours": [
+   176,
+   181,
+   183
+  ]
+ },
+ {
+  "id": 183,
+  "adm1_code": "GBR-2020",
+  "name": "Dundee",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1191,
+   951
+  ],
+  "neighbours": [
+   181,
+   182
+  ]
+ },
+ {
+  "id": 184,
+  "adm1_code": "GBR-2021",
+  "name": "Fife",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1168,
+   995
+  ],
+  "neighbours": [
+   180,
+   181
+  ]
+ },
+ {
+  "id": 185,
+  "adm1_code": "GBR-2022",
+  "name": "East Lothian",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1220,
+   1060
+  ],
+  "neighbours": [
+   186,
+   187,
+   189
+  ]
+ },
+ {
+  "id": 186,
+  "adm1_code": "GBR-2023",
+  "name": "Edinburgh",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1138,
+   1067
+  ],
+  "neighbours": [
+   185,
+   187,
+   188,
+   189
+  ]
+ },
+ {
+  "id": 187,
+  "adm1_code": "GBR-2024",
+  "name": "Midlothian",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1168,
+   1085
+  ],
+  "neighbours": [
+   185,
+   186,
+   189
+  ]
+ },
+ {
+  "id": 188,
+  "adm1_code": "GBR-2025",
+  "name": "West Lothian",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1100,
+   1072
+  ],
+  "neighbours": [
+   170,
+   173,
+   178,
+   186,
+   189
+  ]
+ },
+ {
+  "id": 189,
+  "adm1_code": "GBR-2026",
+  "name": "Scottish Borders",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1213,
+   1143
+  ],
+  "neighbours": [
+   173,
+   185,
+   186,
+   187,
+   188,
+   196,
+   295,
+   296
+  ]
+ },
+ {
+  "id": 190,
+  "adm1_code": "GBR-2028",
+  "name": "Darlington",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1393,
+   1343
+  ],
+  "neighbours": [
+   191,
+   195,
+   297
+  ]
+ },
+ {
+  "id": 191,
+  "adm1_code": "GBR-2029",
+  "name": "Durham",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1326,
+   1317
+  ],
+  "neighbours": [
+   190,
+   192,
+   195,
+   196,
+   296,
+   297,
+   350,
+   351
+  ]
+ },
+ {
+  "id": 192,
+  "adm1_code": "GBR-2030",
+  "name": "Hartlepool",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1428,
+   1317
+  ],
+  "neighbours": [
+   191,
+   194,
+   195
+  ]
+ },
+ {
+  "id": 193,
+  "adm1_code": "GBR-2031",
+  "name": "Middlesbrough",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1430,
+   1342
+  ],
+  "neighbours": [
+   194,
+   195,
+   297
+  ]
+ },
+ {
+  "id": 194,
+  "adm1_code": "GBR-2032",
+  "name": "Redcar and Cleveland",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1452,
+   1336
+  ],
+  "neighbours": [
+   192,
+   193,
+   195,
+   297
+  ]
+ },
+ {
+  "id": 195,
+  "adm1_code": "GBR-2033",
+  "name": "Stockton-on-Tees",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1415,
+   1341
+  ],
+  "neighbours": [
+   190,
+   191,
+   192,
+   193,
+   194,
+   297
+  ]
+ },
+ {
+  "id": 196,
+  "adm1_code": "GBR-2034",
+  "name": "Northumberland",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1310,
+   1219
+  ],
+  "neighbours": [
+   189,
+   191,
+   296,
+   347,
+   348,
+   351
+  ]
+ },
+ {
+  "id": 197,
+  "adm1_code": "GBR-2035",
+  "name": "Hampshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1443,
+   1999
+  ],
+  "neighbours": [
+   198,
+   210,
+   313,
+   320,
+   322,
+   324,
+   386,
+   387,
+   388
+  ]
+ },
+ {
+  "id": 198,
+  "adm1_code": "GBR-2036",
+  "name": "Southampton",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1415,
+   2038
+  ],
+  "neighbours": [
+   197
+  ]
+ },
+ {
+  "id": 199,
+  "adm1_code": "GBR-2038",
+  "name": "Milton Keynes",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1504,
+   1816
+  ],
+  "neighbours": [
+   201,
+   314,
+   383,
+   384
+  ]
+ },
+ {
+  "id": 200,
+  "adm1_code": "GBR-2039",
+  "name": "Gloucestershire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1334,
+   1862
+  ],
+  "neighbours": [
+   206,
+   289,
+   315,
+   316,
+   321,
+   322,
+   340,
+   341
+  ]
+ },
+ {
+  "id": 201,
+  "adm1_code": "GBR-2040",
+  "name": "Buckinghamshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1483,
+   1856
+  ],
+  "neighbours": [
+   199,
+   202,
+   314,
+   316,
+   318,
+   320,
+   383,
+   387,
+   389,
+   390
+  ]
+ },
+ {
+  "id": 202,
+  "adm1_code": "GBR-2042",
+  "name": "Hertfordshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1590,
+   1860
+  ],
+  "neighbours": [
+   201,
+   212,
+   226,
+   300,
+   317,
+   318,
+   332,
+   383,
+   391
+  ]
+ },
+ {
+  "id": 203,
+  "adm1_code": "GBR-2043",
+  "name": "Bath and North East Somerset",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1258,
+   1957
+  ],
+  "neighbours": [
+   204,
+   205,
+   206,
+   207,
+   322
+  ]
+ },
+ {
+  "id": 204,
+  "adm1_code": "GBR-2044",
+  "name": "Bristol",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1242,
+   1938
+  ],
+  "neighbours": [
+   203,
+   205,
+   206
+  ]
+ },
+ {
+  "id": 205,
+  "adm1_code": "GBR-2045",
+  "name": "North Somerset",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1216,
+   1943
+  ],
+  "neighbours": [
+   203,
+   204,
+   207
+  ]
+ },
+ {
+  "id": 206,
+  "adm1_code": "GBR-2046",
+  "name": "South Gloucestershire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1256,
+   1917
+  ],
+  "neighbours": [
+   200,
+   203,
+   204,
+   322
+  ]
+ },
+ {
+  "id": 207,
+  "adm1_code": "GBR-2047",
+  "name": "Somerset",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1210,
+   2002
+  ],
+  "neighbours": [
+   203,
+   205,
+   208,
+   210,
+   322
+  ]
+ },
+ {
+  "id": 208,
+  "adm1_code": "GBR-2048",
+  "name": "Devon",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1052,
+   2064
+  ],
+  "neighbours": [
+   207,
+   210,
+   267,
+   298,
+   299
+  ]
+ },
+ {
+  "id": 209,
+  "adm1_code": "GBR-2050",
+  "name": "Bournemouth",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1338,
+   2072
+  ],
+  "neighbours": [
+   210,
+   211
+  ]
+ },
+ {
+  "id": 210,
+  "adm1_code": "GBR-2051",
+  "name": "Dorset",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1286,
+   2058
+  ],
+  "neighbours": [
+   197,
+   207,
+   208,
+   209,
+   211,
+   322
+  ]
+ },
+ {
+  "id": 211,
+  "adm1_code": "GBR-2052",
+  "name": "Poole",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1329,
+   2070
+  ],
+  "neighbours": [
+   209,
+   210
+  ]
+ },
+ {
+  "id": 212,
+  "adm1_code": "GBR-2053",
+  "name": "Cambridgeshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1608,
+   1765
+  ],
+  "neighbours": [
+   202,
+   240,
+   300,
+   301,
+   302,
+   314,
+   325,
+   383,
+   384
+  ]
+ },
+ {
+  "id": 213,
+  "adm1_code": "GBR-2054",
+  "name": "Leicestershire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1416,
+   1708
+  ],
+  "neighbours": [
+   218,
+   240,
+   314,
+   315,
+   326,
+   327,
+   329,
+   342
+  ]
+ },
+ {
+  "id": 214,
+  "adm1_code": "GBR-2055",
+  "name": "Kingston upon Hull",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1555,
+   1493
+  ],
+  "neighbours": [
+   281
+  ]
+ },
+ {
+  "id": 215,
+  "adm1_code": "GBR-2056",
+  "name": "North East Lincolnshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1591,
+   1539
+  ],
+  "neighbours": [
+   216,
+   240
+  ]
+ },
+ {
+  "id": 216,
+  "adm1_code": "GBR-2057",
+  "name": "North Lincolnshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1520,
+   1523
+  ],
+  "neighbours": [
+   215,
+   240,
+   281,
+   329,
+   375
+  ]
+ },
+ {
+  "id": 217,
+  "adm1_code": "GBR-2058",
+  "name": "Derby",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1400,
+   1662
+  ],
+  "neighbours": [
+   218
+  ]
+ },
+ {
+  "id": 218,
+  "adm1_code": "GBR-2059",
+  "name": "Derbyshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1389,
+   1618
+  ],
+  "neighbours": [
+   213,
+   217,
+   329,
+   342,
+   357,
+   367,
+   368,
+   369,
+   372,
+   373,
+   374,
+   392
+  ]
+ },
+ {
+  "id": 219,
+  "adm1_code": "GBR-2060",
+  "name": "Barking and Dagenham",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1629,
+   1922
+  ],
+  "neighbours": [
+   220,
+   227,
+   233,
+   304,
+   335
+  ]
+ },
+ {
+  "id": 220,
+  "adm1_code": "GBR-2061",
+  "name": "Bexley",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1628,
+   1938
+  ],
+  "neighbours": [
+   219,
+   222,
+   227,
+   304,
+   305,
+   345
+  ]
+ },
+ {
+  "id": 221,
+  "adm1_code": "GBR-2062",
+  "name": "Brent",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1570,
+   1917
+  ],
+  "neighbours": [
+   223,
+   225,
+   228,
+   231,
+   239,
+   332,
+   391
+  ]
+ },
+ {
+  "id": 222,
+  "adm1_code": "GBR-2063",
+  "name": "Bromley",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1618,
+   1953
+  ],
+  "neighbours": [
+   220,
+   224,
+   227,
+   320,
+   333,
+   334,
+   336,
+   345
+  ]
+ },
+ {
+  "id": 223,
+  "adm1_code": "GBR-2064",
+  "name": "Camden",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1587,
+   1918
+  ],
+  "neighbours": [
+   221,
+   230,
+   239,
+   331,
+   333,
+   336,
+   346,
+   391
+  ]
+ },
+ {
+  "id": 224,
+  "adm1_code": "GBR-2065",
+  "name": "Croydon",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1600,
+   1955
+  ],
+  "neighbours": [
+   222,
+   232,
+   235,
+   320,
+   333,
+   336
+  ]
+ },
+ {
+  "id": 225,
+  "adm1_code": "GBR-2066",
+  "name": "Ealing",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1561,
+   1924
+  ],
+  "neighbours": [
+   221,
+   228,
+   229,
+   318,
+   332
+  ]
+ },
+ {
+  "id": 226,
+  "adm1_code": "GBR-2067",
+  "name": "Enfield",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1599,
+   1900
+  ],
+  "neighbours": [
+   202,
+   237,
+   300,
+   331,
+   391
+  ]
+ },
+ {
+  "id": 227,
+  "adm1_code": "GBR-2068",
+  "name": "Greenwich",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1616,
+   1934
+  ],
+  "neighbours": [
+   219,
+   220,
+   222,
+   236,
+   334,
+   335,
+   336
+  ]
+ },
+ {
+  "id": 228,
+  "adm1_code": "GBR-2069",
+  "name": "Hammersmith and Fulham",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1577,
+   1928
+  ],
+  "neighbours": [
+   221,
+   225,
+   229,
+   231,
+   234,
+   238,
+   239
+  ]
+ },
+ {
+  "id": 229,
+  "adm1_code": "GBR-2070",
+  "name": "Hounslow",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1555,
+   1933
+  ],
+  "neighbours": [
+   225,
+   228,
+   234,
+   318,
+   320
+  ]
+ },
+ {
+  "id": 230,
+  "adm1_code": "GBR-2071",
+  "name": "Islington",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1595,
+   1919
+  ],
+  "neighbours": [
+   223,
+   330,
+   331,
+   346
+  ]
+ },
+ {
+  "id": 231,
+  "adm1_code": "GBR-2072",
+  "name": "Kensington and Chelsea",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1582,
+   1928
+  ],
+  "neighbours": [
+   221,
+   228,
+   238,
+   239
+  ]
+ },
+ {
+  "id": 232,
+  "adm1_code": "GBR-2073",
+  "name": "Merton",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1580,
+   1945
+  ],
+  "neighbours": [
+   224,
+   234,
+   235,
+   238,
+   319,
+   333
+  ]
+ },
+ {
+  "id": 233,
+  "adm1_code": "GBR-2074",
+  "name": "Redbridge",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1622,
+   1913
+  ],
+  "neighbours": [
+   219,
+   237,
+   300,
+   304,
+   335
+  ]
+ },
+ {
+  "id": 234,
+  "adm1_code": "GBR-2075",
+  "name": "Richmond upon Thames",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1569,
+   1937
+  ],
+  "neighbours": [
+   228,
+   229,
+   232,
+   238,
+   319,
+   320
+  ]
+ },
+ {
+  "id": 235,
+  "adm1_code": "GBR-2076",
+  "name": "Sutton",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1586,
+   1954
+  ],
+  "neighbours": [
+   224,
+   232,
+   319,
+   320
+  ]
+ },
+ {
+  "id": 236,
+  "adm1_code": "GBR-2077",
+  "name": "Tower Hamlets",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1605,
+   1925
+  ],
+  "neighbours": [
+   227,
+   330,
+   334,
+   335,
+   336,
+   346
+  ]
+ },
+ {
+  "id": 237,
+  "adm1_code": "GBR-2078",
+  "name": "Waltham Forest",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1607,
+   1912
+  ],
+  "neighbours": [
+   226,
+   233,
+   300,
+   330,
+   331,
+   335
+  ]
+ },
+ {
+  "id": 238,
+  "adm1_code": "GBR-2079",
+  "name": "Wandsworth",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1585,
+   1937
+  ],
+  "neighbours": [
+   228,
+   231,
+   232,
+   234,
+   239,
+   319,
+   333
+  ]
+ },
+ {
+  "id": 239,
+  "adm1_code": "GBR-2080",
+  "name": "Westminster",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1586,
+   1925
+  ],
+  "neighbours": [
+   221,
+   223,
+   228,
+   231,
+   238,
+   333,
+   336,
+   346
+  ]
+ },
+ {
+  "id": 240,
+  "adm1_code": "GBR-2081",
+  "name": "Lincolnshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1574,
+   1614
+  ],
+  "neighbours": [
+   212,
+   213,
+   215,
+   216,
+   302,
+   314,
+   325,
+   327,
+   329
+  ]
+ },
+ {
+  "id": 241,
+  "adm1_code": "GBR-2082",
+  "name": "Belfast",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   757,
+   1327
+  ],
+  "neighbours": [
+   249,
+   251,
+   256,
+   257,
+   262
+  ]
+ },
+ {
+  "id": 242,
+  "adm1_code": "GBR-2083",
+  "name": "Derry",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   576,
+   1253
+  ],
+  "neighbours": [
+   261,
+   292,
+   423
+  ]
+ },
+ {
+  "id": 243,
+  "adm1_code": "GBR-2084",
+  "name": "Omagh",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   582,
+   1327
+  ],
+  "neighbours": [
+   248,
+   250,
+   252,
+   292,
+   293
+  ]
+ },
+ {
+  "id": 244,
+  "adm1_code": "GBR-2085",
+  "name": "Armagh",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   667,
+   1381
+  ],
+  "neighbours": [
+   245,
+   246,
+   247,
+   248,
+   397
+  ]
+ },
+ {
+  "id": 245,
+  "adm1_code": "GBR-2086",
+  "name": "Newry and Mourne",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   687,
+   1416
+  ],
+  "neighbours": [
+   244,
+   246,
+   258,
+   397,
+   407
+  ]
+ },
+ {
+  "id": 246,
+  "adm1_code": "GBR-2087",
+  "name": "Banbridge",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   731,
+   1380
+  ],
+  "neighbours": [
+   244,
+   245,
+   247,
+   249,
+   258
+  ]
+ },
+ {
+  "id": 247,
+  "adm1_code": "GBR-2088",
+  "name": "Craigavon",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   698,
+   1350
+  ],
+  "neighbours": [
+   244,
+   246,
+   248,
+   249,
+   250,
+   251
+  ]
+ },
+ {
+  "id": 248,
+  "adm1_code": "GBR-2089",
+  "name": "Dungannon",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   626,
+   1354
+  ],
+  "neighbours": [
+   243,
+   244,
+   247,
+   250,
+   293,
+   397
+  ]
+ },
+ {
+  "id": 249,
+  "adm1_code": "GBR-2090",
+  "name": "Lisburn",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   735,
+   1343
+  ],
+  "neighbours": [
+   241,
+   246,
+   247,
+   251,
+   258,
+   262
+  ]
+ },
+ {
+  "id": 250,
+  "adm1_code": "GBR-2091",
+  "name": "Mid Ulster",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   634,
+   1317
+  ],
+  "neighbours": [
+   243,
+   247,
+   248,
+   251,
+   252
+  ]
+ },
+ {
+  "id": 251,
+  "adm1_code": "GBR-2092",
+  "name": "Antrim",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   721,
+   1310
+  ],
+  "neighbours": [
+   241,
+   247,
+   249,
+   250,
+   252,
+   253,
+   256
+  ]
+ },
+ {
+  "id": 252,
+  "adm1_code": "GBR-2093",
+  "name": "Magherafelt",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   662,
+   1285
+  ],
+  "neighbours": [
+   243,
+   250,
+   251,
+   253,
+   259,
+   260,
+   261,
+   292
+  ]
+ },
+ {
+  "id": 253,
+  "adm1_code": "GBR-2094",
+  "name": "Ballymena",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   721,
+   1268
+  ],
+  "neighbours": [
+   251,
+   252,
+   254,
+   256,
+   260,
+   338
+  ]
+ },
+ {
+  "id": 254,
+  "adm1_code": "GBR-2095",
+  "name": "Larne",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   760,
+   1267
+  ],
+  "neighbours": [
+   253,
+   255,
+   256,
+   338
+  ]
+ },
+ {
+  "id": 255,
+  "adm1_code": "GBR-2096",
+  "name": "Carrickfergus",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   776,
+   1301
+  ],
+  "neighbours": [
+   254,
+   256
+  ]
+ },
+ {
+  "id": 256,
+  "adm1_code": "GBR-2097",
+  "name": "Newtownabbey",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   757,
+   1304
+  ],
+  "neighbours": [
+   241,
+   251,
+   253,
+   254,
+   255
+  ]
+ },
+ {
+  "id": 257,
+  "adm1_code": "GBR-2098",
+  "name": "North Down",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   787,
+   1319
+  ],
+  "neighbours": [
+   241,
+   262,
+   294
+  ]
+ },
+ {
+  "id": 258,
+  "adm1_code": "GBR-2099",
+  "name": "Down",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   777,
+   1381
+  ],
+  "neighbours": [
+   245,
+   246,
+   249,
+   262,
+   294
+  ]
+ },
+ {
+  "id": 259,
+  "adm1_code": "GBR-2100",
+  "name": "Coleraine",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   652,
+   1228
+  ],
+  "neighbours": [
+   252,
+   260,
+   261,
+   338
+  ]
+ },
+ {
+  "id": 260,
+  "adm1_code": "GBR-2101",
+  "name": "Ballymoney",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   687,
+   1240
+  ],
+  "neighbours": [
+   252,
+   253,
+   259,
+   338
+  ]
+ },
+ {
+  "id": 261,
+  "adm1_code": "GBR-2102",
+  "name": "Limavady",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   618,
+   1254
+  ],
+  "neighbours": [
+   242,
+   252,
+   259,
+   292
+  ]
+ },
+ {
+  "id": 262,
+  "adm1_code": "GBR-2103",
+  "name": "Castlereagh",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   772,
+   1339
+  ],
+  "neighbours": [
+   241,
+   249,
+   257,
+   258,
+   294
+  ]
+ },
+ {
+  "id": 263,
+  "adm1_code": "GBR-2104",
+  "name": "Carmarthenshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1034,
+   1846
+  ],
+  "neighbours": [
+   264,
+   265,
+   268,
+   275,
+   276
+  ]
+ },
+ {
+  "id": 264,
+  "adm1_code": "GBR-2105",
+  "name": "Ceredigion",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1047,
+   1779
+  ],
+  "neighbours": [
+   263,
+   265,
+   268,
+   287
+  ]
+ },
+ {
+  "id": 265,
+  "adm1_code": "GBR-2106",
+  "name": "Pembrokeshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   900,
+   1853
+  ],
+  "neighbours": [
+   263,
+   264
+  ]
+ },
+ {
+  "id": 266,
+  "adm1_code": "GBR-2108",
+  "name": "Halton",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1172,
+   1570
+  ],
+  "neighbours": [
+   393
+  ]
+ },
+ {
+  "id": 267,
+  "adm1_code": "GBR-2110",
+  "name": "Cornwall",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   960,
+   2110
+  ],
+  "neighbours": [
+   208,
+   298
+  ]
+ },
+ {
+  "id": 268,
+  "adm1_code": "GBR-2111",
+  "name": "Powys",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1123,
+   1791
+  ],
+  "neighbours": [
+   263,
+   264,
+   270,
+   271,
+   272,
+   275,
+   282,
+   284,
+   287,
+   288,
+   289,
+   340,
+   344
+  ]
+ },
+ {
+  "id": 269,
+  "adm1_code": "GBR-2112",
+  "name": "Bridgend",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1102,
+   1914
+  ],
+  "neighbours": [
+   272,
+   274,
+   275
+  ]
+ },
+ {
+  "id": 270,
+  "adm1_code": "GBR-2113",
+  "name": "Caerphilly",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1155,
+   1901
+  ],
+  "neighbours": [
+   268,
+   271,
+   272,
+   273,
+   288,
+   290,
+   291
+  ]
+ },
+ {
+  "id": 271,
+  "adm1_code": "GBR-2114",
+  "name": "Merthyr Tydfil",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1128,
+   1880
+  ],
+  "neighbours": [
+   268,
+   270,
+   272
+  ]
+ },
+ {
+  "id": 272,
+  "adm1_code": "GBR-2115",
+  "name": "Rhondda, Cynon, Taff",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1129,
+   1912
+  ],
+  "neighbours": [
+   268,
+   269,
+   270,
+   271,
+   273,
+   274,
+   275
+  ]
+ },
+ {
+  "id": 273,
+  "adm1_code": "GBR-2116",
+  "name": "Cardiff",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1156,
+   1926
+  ],
+  "neighbours": [
+   270,
+   272,
+   274,
+   290
+  ]
+ },
+ {
+  "id": 274,
+  "adm1_code": "GBR-2117",
+  "name": "Vale of Glamorgan",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1131,
+   1938
+  ],
+  "neighbours": [
+   269,
+   272,
+   273
+  ]
+ },
+ {
+  "id": 275,
+  "adm1_code": "GBR-2118",
+  "name": "Neath Port Talbot",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1077,
+   1892
+  ],
+  "neighbours": [
+   263,
+   268,
+   269,
+   272,
+   276
+  ]
+ },
+ {
+  "id": 276,
+  "adm1_code": "GBR-2119",
+  "name": "Swansea",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1045,
+   1892
+  ],
+  "neighbours": [
+   263,
+   275
+  ]
+ },
+ {
+  "id": 277,
+  "adm1_code": "GBR-2120",
+  "name": "York",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1454,
+   1458
+  ],
+  "neighbours": [
+   281,
+   297
+  ]
+ },
+ {
+  "id": 278,
+  "adm1_code": "GBR-2121",
+  "name": "Telford and Wrekin",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1258,
+   1695
+  ],
+  "neighbours": [
+   342,
+   344
+  ]
+ },
+ {
+  "id": 279,
+  "adm1_code": "GBR-2122",
+  "name": "Blackburn with Darwen",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1259,
+   1505
+  ],
+  "neighbours": [
+   280,
+   364,
+   365
+  ]
+ },
+ {
+  "id": 280,
+  "adm1_code": "GBR-2123",
+  "name": "Lancashire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1235,
+   1463
+  ],
+  "neighbours": [
+   279,
+   296,
+   297,
+   352,
+   353,
+   355,
+   356,
+   358,
+   363,
+   364,
+   365,
+   366
+  ]
+ },
+ {
+  "id": 281,
+  "adm1_code": "GBR-2124",
+  "name": "East Riding of Yorkshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1550,
+   1457
+  ],
+  "neighbours": [
+   214,
+   216,
+   277,
+   297,
+   375
+  ]
+ },
+ {
+  "id": 282,
+  "adm1_code": "GBR-2125",
+  "name": "Denbighshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1138,
+   1631
+  ],
+  "neighbours": [
+   268,
+   283,
+   284,
+   286,
+   287
+  ]
+ },
+ {
+  "id": 283,
+  "adm1_code": "GBR-2126",
+  "name": "Flintshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1149,
+   1597
+  ],
+  "neighbours": [
+   282,
+   284,
+   393
+  ]
+ },
+ {
+  "id": 284,
+  "adm1_code": "GBR-2127",
+  "name": "Wrexham",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1183,
+   1633
+  ],
+  "neighbours": [
+   268,
+   282,
+   283,
+   344,
+   393
+  ]
+ },
+ {
+  "id": 285,
+  "adm1_code": "GBR-2128",
+  "name": "Anglesey",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   981,
+   1581
+  ],
+  "neighbours": [
+   287
+  ]
+ },
+ {
+  "id": 286,
+  "adm1_code": "GBR-2129",
+  "name": "Conwy",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1072,
+   1616
+  ],
+  "neighbours": [
+   282,
+   287
+  ]
+ },
+ {
+  "id": 287,
+  "adm1_code": "GBR-2130",
+  "name": "Gwynedd",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1062,
+   1678
+  ],
+  "neighbours": [
+   264,
+   268,
+   282,
+   285,
+   286
+  ]
+ },
+ {
+  "id": 288,
+  "adm1_code": "GBR-2131",
+  "name": "Blaenau Gwent",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1156,
+   1876
+  ],
+  "neighbours": [
+   268,
+   270,
+   289,
+   291
+  ]
+ },
+ {
+  "id": 289,
+  "adm1_code": "GBR-2132",
+  "name": "Monmouthshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1203,
+   1877
+  ],
+  "neighbours": [
+   200,
+   268,
+   288,
+   290,
+   291,
+   340
+  ]
+ },
+ {
+  "id": 290,
+  "adm1_code": "GBR-2133",
+  "name": "Newport",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1192,
+   1911
+  ],
+  "neighbours": [
+   270,
+   273,
+   289,
+   291
+  ]
+ },
+ {
+  "id": 291,
+  "adm1_code": "GBR-2134",
+  "name": "Torfaen",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1178,
+   1899
+  ],
+  "neighbours": [
+   270,
+   288,
+   289,
+   290
+  ]
+ },
+ {
+  "id": 292,
+  "adm1_code": "GBR-2135",
+  "name": "Strabane",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   560,
+   1285
+  ],
+  "neighbours": [
+   242,
+   243,
+   252,
+   261,
+   293,
+   423
+  ]
+ },
+ {
+  "id": 293,
+  "adm1_code": "GBR-2136",
+  "name": "Fermanagh",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   502,
+   1366
+  ],
+  "neighbours": [
+   243,
+   248,
+   292,
+   397,
+   423,
+   424,
+   429
+  ]
+ },
+ {
+  "id": 294,
+  "adm1_code": "GBR-2137",
+  "name": "Ards",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   813,
+   1330
+  ],
+  "neighbours": [
+   257,
+   258,
+   262
+  ]
+ },
+ {
+  "id": 295,
+  "adm1_code": "GBR-2138",
+  "name": "Dumfries and Galloway",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1056,
+   1225
+  ],
+  "neighbours": [
+   164,
+   172,
+   173,
+   189,
+   296
+  ]
+ },
+ {
+  "id": 296,
+  "adm1_code": "GBR-2139",
+  "name": "Cumbria",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1185,
+   1330
+  ],
+  "neighbours": [
+   189,
+   191,
+   196,
+   280,
+   295,
+   297
+  ]
+ },
+ {
+  "id": 297,
+  "adm1_code": "GBR-2140",
+  "name": "North Yorkshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1368,
+   1405
+  ],
+  "neighbours": [
+   190,
+   191,
+   193,
+   194,
+   195,
+   277,
+   280,
+   281,
+   296,
+   358,
+   359,
+   360,
+   361,
+   375
+  ]
+ },
+ {
+  "id": 298,
+  "adm1_code": "GBR-2141",
+  "name": "Plymouth",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1019,
+   2134
+  ],
+  "neighbours": [
+   208,
+   267
+  ]
+ },
+ {
+  "id": 299,
+  "adm1_code": "GBR-2142",
+  "name": "Torbay",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1096,
+   2125
+  ],
+  "neighbours": [
+   208
+  ]
+ },
+ {
+  "id": 300,
+  "adm1_code": "GBR-2317",
+  "name": "Essex",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1676,
+   1863
+  ],
+  "neighbours": [
+   202,
+   212,
+   226,
+   233,
+   237,
+   301,
+   304,
+   305,
+   308
+  ]
+ },
+ {
+  "id": 301,
+  "adm1_code": "GBR-2318",
+  "name": "Suffolk",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1744,
+   1801
+  ],
+  "neighbours": [
+   212,
+   300,
+   302
+  ]
+ },
+ {
+  "id": 302,
+  "adm1_code": "GBR-2319",
+  "name": "Norfolk",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1764,
+   1706
+  ],
+  "neighbours": [
+   212,
+   240,
+   301
+  ]
+ },
+ {
+  "id": 303,
+  "adm1_code": "GBR-2674",
+  "name": "Brighton and Hove",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1589,
+   2050
+  ],
+  "neighbours": [
+   306,
+   313
+  ]
+ },
+ {
+  "id": 304,
+  "adm1_code": "GBR-2675",
+  "name": "Havering",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1644,
+   1916
+  ],
+  "neighbours": [
+   219,
+   220,
+   233,
+   300,
+   305
+  ]
+ },
+ {
+  "id": 305,
+  "adm1_code": "GBR-2676",
+  "name": "Thurrock",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1663,
+   1927
+  ],
+  "neighbours": [
+   220,
+   300,
+   304,
+   345
+  ]
+ },
+ {
+  "id": 306,
+  "adm1_code": "GBR-2677",
+  "name": "East Sussex",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1639,
+   2033
+  ],
+  "neighbours": [
+   303,
+   313,
+   320,
+   345
+  ]
+ },
+ {
+  "id": 307,
+  "adm1_code": "GBR-2678",
+  "name": "Medway",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1688,
+   1936
+  ],
+  "neighbours": [
+   345
+  ]
+ },
+ {
+  "id": 308,
+  "adm1_code": "GBR-2679",
+  "name": "Southend-on-Sea",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1707,
+   1917
+  ],
+  "neighbours": [
+   300
+  ]
+ },
+ {
+  "id": 309,
+  "adm1_code": "GBR-2744",
+  "name": "Orkney",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1160,
+   419
+  ],
+  "neighbours": []
+ },
+ {
+  "id": 310,
+  "adm1_code": "GBR-2745",
+  "name": "Highland",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   927,
+   804
+  ],
+  "neighbours": [
+   176,
+   177,
+   181,
+   311
+  ]
+ },
+ {
+  "id": 311,
+  "adm1_code": "GBR-2746",
+  "name": "Argyll and Bute",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   859,
+   990
+  ],
+  "neighbours": [
+   174,
+   179,
+   181,
+   310
+  ]
+ },
+ {
+  "id": 312,
+  "adm1_code": "GBR-2747",
+  "name": "Shetland Islands",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1430,
+   157
+  ],
+  "neighbours": []
+ },
+ {
+  "id": 313,
+  "adm1_code": "GBR-2748",
+  "name": "West Sussex",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1549,
+   2032
+  ],
+  "neighbours": [
+   197,
+   303,
+   306,
+   320
+  ]
+ },
+ {
+  "id": 314,
+  "adm1_code": "GBR-2749",
+  "name": "Northamptonshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1467,
+   1785
+  ],
+  "neighbours": [
+   199,
+   201,
+   212,
+   213,
+   240,
+   315,
+   316,
+   325,
+   327,
+   384
+  ]
+ },
+ {
+  "id": 315,
+  "adm1_code": "GBR-2750",
+  "name": "Warwickshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1381,
+   1793
+  ],
+  "neighbours": [
+   200,
+   213,
+   314,
+   316,
+   341,
+   342,
+   376,
+   381,
+   382
+  ]
+ },
+ {
+  "id": 316,
+  "adm1_code": "GBR-2751",
+  "name": "Oxfordshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1409,
+   1875
+  ],
+  "neighbours": [
+   200,
+   201,
+   314,
+   315,
+   321,
+   385,
+   386,
+   387
+  ]
+ },
+ {
+  "id": 317,
+  "adm1_code": "GBR-2752",
+  "name": "Luton",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1550,
+   1855
+  ],
+  "neighbours": [
+   202,
+   383
+  ]
+ },
+ {
+  "id": 318,
+  "adm1_code": "GBR-2753",
+  "name": "Hillingdon",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1547,
+   1913
+  ],
+  "neighbours": [
+   201,
+   202,
+   225,
+   229,
+   320,
+   332
+  ]
+ },
+ {
+  "id": 319,
+  "adm1_code": "GBR-2754",
+  "name": "Kingston upon Thames",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1571,
+   1948
+  ],
+  "neighbours": [
+   232,
+   234,
+   235,
+   238,
+   320
+  ]
+ },
+ {
+  "id": 320,
+  "adm1_code": "GBR-2755",
+  "name": "Surrey",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1537,
+   1974
+  ],
+  "neighbours": [
+   197,
+   201,
+   222,
+   224,
+   229,
+   234,
+   235,
+   306,
+   313,
+   318,
+   319,
+   345,
+   388,
+   389,
+   390
+  ]
+ },
+ {
+  "id": 321,
+  "adm1_code": "GBR-2756",
+  "name": "Swindon",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1359,
+   1921
+  ],
+  "neighbours": [
+   200,
+   316,
+   322,
+   386
+  ]
+ },
+ {
+  "id": 322,
+  "adm1_code": "GBR-2757",
+  "name": "Wiltshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1329,
+   1964
+  ],
+  "neighbours": [
+   197,
+   200,
+   203,
+   206,
+   207,
+   210,
+   321,
+   386
+  ]
+ },
+ {
+  "id": 323,
+  "adm1_code": "GBR-2758",
+  "name": "Isle of Wight",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1426,
+   2083
+  ],
+  "neighbours": []
+ },
+ {
+  "id": 324,
+  "adm1_code": "GBR-2759",
+  "name": "Portsmouth",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1456,
+   2059
+  ],
+  "neighbours": [
+   197
+  ]
+ },
+ {
+  "id": 325,
+  "adm1_code": "GBR-2760",
+  "name": "Peterborough",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1566,
+   1720
+  ],
+  "neighbours": [
+   212,
+   240,
+   314,
+   327
+  ]
+ },
+ {
+  "id": 326,
+  "adm1_code": "GBR-2761",
+  "name": "Leicester",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1449,
+   1715
+  ],
+  "neighbours": [
+   213
+  ]
+ },
+ {
+  "id": 327,
+  "adm1_code": "GBR-2762",
+  "name": "Rutland",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1519,
+   1707
+  ],
+  "neighbours": [
+   213,
+   240,
+   314,
+   325
+  ]
+ },
+ {
+  "id": 328,
+  "adm1_code": "GBR-2763",
+  "name": "Nottingham",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1442,
+   1653
+  ],
+  "neighbours": [
+   329
+  ]
+ },
+ {
+  "id": 329,
+  "adm1_code": "GBR-2764",
+  "name": "Nottinghamshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1471,
+   1617
+  ],
+  "neighbours": [
+   213,
+   216,
+   218,
+   240,
+   328,
+   372,
+   375
+  ]
+ },
+ {
+  "id": 330,
+  "adm1_code": "GBR-2765",
+  "name": "Hackney",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1602,
+   1919
+  ],
+  "neighbours": [
+   230,
+   236,
+   237,
+   331,
+   335,
+   346
+  ]
+ },
+ {
+  "id": 331,
+  "adm1_code": "GBR-2766",
+  "name": "Haringey",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1595,
+   1911
+  ],
+  "neighbours": [
+   223,
+   226,
+   230,
+   237,
+   330,
+   391
+  ]
+ },
+ {
+  "id": 332,
+  "adm1_code": "GBR-2767",
+  "name": "Harrow",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1559,
+   1910
+  ],
+  "neighbours": [
+   202,
+   221,
+   225,
+   318,
+   391
+  ]
+ },
+ {
+  "id": 333,
+  "adm1_code": "GBR-2768",
+  "name": "Lambeth",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1593,
+   1936
+  ],
+  "neighbours": [
+   222,
+   223,
+   224,
+   232,
+   238,
+   239,
+   336
+  ]
+ },
+ {
+  "id": 334,
+  "adm1_code": "GBR-2769",
+  "name": "Lewisham",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1608,
+   1939
+  ],
+  "neighbours": [
+   222,
+   227,
+   236,
+   336
+  ]
+ },
+ {
+  "id": 335,
+  "adm1_code": "GBR-2770",
+  "name": "Newham",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1615,
+   1922
+  ],
+  "neighbours": [
+   219,
+   227,
+   233,
+   236,
+   237,
+   330
+  ]
+ },
+ {
+  "id": 336,
+  "adm1_code": "GBR-2771",
+  "name": "Southwark",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1599,
+   1930
+  ],
+  "neighbours": [
+   222,
+   223,
+   224,
+   227,
+   236,
+   239,
+   333,
+   334,
+   346
+  ]
+ },
+ {
+  "id": 337,
+  "adm1_code": "GBR-2772",
+  "name": "Eilean Siar",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   673,
+   591
+  ],
+  "neighbours": []
+ },
+ {
+  "id": 338,
+  "adm1_code": "GBR-2773",
+  "name": "Moyle",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   734,
+   1222
+  ],
+  "neighbours": [
+   253,
+   254,
+   259,
+   260
+  ]
+ },
+ {
+  "id": 339,
+  "adm1_code": "GBR-2774",
+  "name": "Warrington",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1245,
+   1567
+  ],
+  "neighbours": [
+   355,
+   362,
+   363,
+   371,
+   392,
+   393,
+   394
+  ]
+ },
+ {
+  "id": 340,
+  "adm1_code": "GBR-2775",
+  "name": "Herefordshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1210,
+   1811
+  ],
+  "neighbours": [
+   200,
+   268,
+   289,
+   341,
+   344
+  ]
+ },
+ {
+  "id": 341,
+  "adm1_code": "GBR-2776",
+  "name": "Worcestershire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1300,
+   1787
+  ],
+  "neighbours": [
+   200,
+   315,
+   340,
+   342,
+   344,
+   376,
+   378,
+   381
+  ]
+ },
+ {
+  "id": 342,
+  "adm1_code": "GBR-2777",
+  "name": "Staffordshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1313,
+   1681
+  ],
+  "neighbours": [
+   213,
+   218,
+   278,
+   315,
+   341,
+   343,
+   344,
+   376,
+   378,
+   379,
+   380,
+   392
+  ]
+ },
+ {
+  "id": 343,
+  "adm1_code": "GBR-2778",
+  "name": "Stoke-on-Trent",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1302,
+   1644
+  ],
+  "neighbours": [
+   342,
+   392
+  ]
+ },
+ {
+  "id": 344,
+  "adm1_code": "GBR-2779",
+  "name": "Shropshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1220,
+   1727
+  ],
+  "neighbours": [
+   268,
+   278,
+   284,
+   340,
+   341,
+   342,
+   392,
+   393
+  ]
+ },
+ {
+  "id": 345,
+  "adm1_code": "GBR-3409",
+  "name": "Kent",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1730,
+   1990
+  ],
+  "neighbours": [
+   140,
+   220,
+   222,
+   305,
+   306,
+   307,
+   320
+  ]
+ },
+ {
+  "id": 346,
+  "adm1_code": "GBR-4809",
+  "name": "City",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1596,
+   1924
+  ],
+  "neighbours": [
+   223,
+   230,
+   236,
+   239,
+   330,
+   336
+  ]
+ },
+ {
+  "id": 347,
+  "adm1_code": "GBR-5661",
+  "name": "Newcastle upon Tyne",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1374,
+   1247
+  ],
+  "neighbours": [
+   196,
+   348,
+   349,
+   351
+  ]
+ },
+ {
+  "id": 348,
+  "adm1_code": "GBR-5662",
+  "name": "North Tyneside",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1399,
+   1245
+  ],
+  "neighbours": [
+   196,
+   347,
+   349
+  ]
+ },
+ {
+  "id": 349,
+  "adm1_code": "GBR-5663",
+  "name": "South Tyneside",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1405,
+   1258
+  ],
+  "neighbours": [
+   347,
+   348,
+   350,
+   351
+  ]
+ },
+ {
+  "id": 350,
+  "adm1_code": "GBR-5664",
+  "name": "Sunderland",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1400,
+   1277
+  ],
+  "neighbours": [
+   191,
+   349,
+   351
+  ]
+ },
+ {
+  "id": 351,
+  "adm1_code": "GBR-5665",
+  "name": "Gateshead",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1363,
+   1260
+  ],
+  "neighbours": [
+   191,
+   196,
+   347,
+   349,
+   350
+  ]
+ },
+ {
+  "id": 352,
+  "adm1_code": "GBR-5666",
+  "name": "Knowsley",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1206,
+   1568
+  ],
+  "neighbours": [
+   280,
+   353,
+   354,
+   355,
+   394
+  ]
+ },
+ {
+  "id": 353,
+  "adm1_code": "GBR-5667",
+  "name": "Sefton",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1177,
+   1541
+  ],
+  "neighbours": [
+   280,
+   352,
+   354
+  ]
+ },
+ {
+  "id": 354,
+  "adm1_code": "GBR-5668",
+  "name": "Liverpool",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1188,
+   1554
+  ],
+  "neighbours": [
+   352,
+   353
+  ]
+ },
+ {
+  "id": 355,
+  "adm1_code": "GBR-5669",
+  "name": "Merseyside",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1219,
+   1555
+  ],
+  "neighbours": [
+   280,
+   339,
+   352,
+   363,
+   394
+  ]
+ },
+ {
+  "id": 356,
+  "adm1_code": "GBR-5670",
+  "name": "Blackpool",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1181,
+   1477
+  ],
+  "neighbours": [
+   280
+  ]
+ },
+ {
+  "id": 357,
+  "adm1_code": "GBR-5671",
+  "name": "Kirklees",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1363,
+   1519
+  ],
+  "neighbours": [
+   218,
+   358,
+   359,
+   360,
+   361,
+   366,
+   367,
+   373,
+   374
+  ]
+ },
+ {
+  "id": 358,
+  "adm1_code": "GBR-5672",
+  "name": "Calderdale",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1330,
+   1497
+  ],
+  "neighbours": [
+   280,
+   297,
+   357,
+   359,
+   366
+  ]
+ },
+ {
+  "id": 359,
+  "adm1_code": "GBR-5673",
+  "name": "Bradford",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1353,
+   1474
+  ],
+  "neighbours": [
+   297,
+   357,
+   358,
+   360
+  ]
+ },
+ {
+  "id": 360,
+  "adm1_code": "GBR-5674",
+  "name": "Leeds",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1399,
+   1484
+  ],
+  "neighbours": [
+   297,
+   357,
+   359,
+   361
+  ]
+ },
+ {
+  "id": 361,
+  "adm1_code": "GBR-5675",
+  "name": "Wakefield",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1419,
+   1514
+  ],
+  "neighbours": [
+   297,
+   357,
+   360,
+   374,
+   375
+  ]
+ },
+ {
+  "id": 362,
+  "adm1_code": "GBR-5676",
+  "name": "Salford",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1263,
+   1544
+  ],
+  "neighbours": [
+   339,
+   363,
+   364,
+   365,
+   370,
+   371
+  ]
+ },
+ {
+  "id": 363,
+  "adm1_code": "GBR-5677",
+  "name": "Wigan",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1238,
+   1537
+  ],
+  "neighbours": [
+   280,
+   339,
+   355,
+   362,
+   364
+  ]
+ },
+ {
+  "id": 364,
+  "adm1_code": "GBR-5678",
+  "name": "Bolton",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1263,
+   1525
+  ],
+  "neighbours": [
+   279,
+   280,
+   362,
+   363,
+   365
+  ]
+ },
+ {
+  "id": 365,
+  "adm1_code": "GBR-5679",
+  "name": "Bury",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1280,
+   1525
+  ],
+  "neighbours": [
+   279,
+   280,
+   362,
+   364,
+   366,
+   370
+  ]
+ },
+ {
+  "id": 366,
+  "adm1_code": "GBR-5680",
+  "name": "Rochdale",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1300,
+   1519
+  ],
+  "neighbours": [
+   280,
+   357,
+   358,
+   365,
+   367,
+   370
+  ]
+ },
+ {
+  "id": 367,
+  "adm1_code": "GBR-5681",
+  "name": "Oldham",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1321,
+   1534
+  ],
+  "neighbours": [
+   218,
+   357,
+   366,
+   368,
+   370
+  ]
+ },
+ {
+  "id": 368,
+  "adm1_code": "GBR-5682",
+  "name": "Tameside",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1310,
+   1552
+  ],
+  "neighbours": [
+   218,
+   367,
+   369,
+   370
+  ]
+ },
+ {
+  "id": 369,
+  "adm1_code": "GBR-5683",
+  "name": "Stockport",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1298,
+   1566
+  ],
+  "neighbours": [
+   218,
+   368,
+   370,
+   392
+  ]
+ },
+ {
+  "id": 370,
+  "adm1_code": "GBR-5684",
+  "name": "Manchester",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1288,
+   1544
+  ],
+  "neighbours": [
+   362,
+   365,
+   366,
+   367,
+   368,
+   369,
+   371,
+   392
+  ]
+ },
+ {
+  "id": 371,
+  "adm1_code": "GBR-5685",
+  "name": "Trafford",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1270,
+   1560
+  ],
+  "neighbours": [
+   339,
+   362,
+   370,
+   392
+  ]
+ },
+ {
+  "id": 372,
+  "adm1_code": "GBR-5686",
+  "name": "Rotherham",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1423,
+   1566
+  ],
+  "neighbours": [
+   218,
+   329,
+   373,
+   374,
+   375
+  ]
+ },
+ {
+  "id": 373,
+  "adm1_code": "GBR-5687",
+  "name": "Sheffield",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1390,
+   1564
+  ],
+  "neighbours": [
+   218,
+   357,
+   372,
+   374
+  ]
+ },
+ {
+  "id": 374,
+  "adm1_code": "GBR-5688",
+  "name": "Barnsley",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1407,
+   1538
+  ],
+  "neighbours": [
+   218,
+   357,
+   361,
+   372,
+   373,
+   375
+  ]
+ },
+ {
+  "id": 375,
+  "adm1_code": "GBR-5689",
+  "name": "Doncaster",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1450,
+   1539
+  ],
+  "neighbours": [
+   216,
+   281,
+   297,
+   329,
+   361,
+   372,
+   374
+  ]
+ },
+ {
+  "id": 376,
+  "adm1_code": "GBR-5690",
+  "name": "Birmingham",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1342,
+   1745
+  ],
+  "neighbours": [
+   315,
+   341,
+   342,
+   377,
+   378,
+   380,
+   381
+  ]
+ },
+ {
+  "id": 377,
+  "adm1_code": "GBR-5691",
+  "name": "Sandwell",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1322,
+   1734
+  ],
+  "neighbours": [
+   376,
+   378,
+   379,
+   380
+  ]
+ },
+ {
+  "id": 378,
+  "adm1_code": "GBR-5692",
+  "name": "Dudley",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1307,
+   1744
+  ],
+  "neighbours": [
+   341,
+   342,
+   376,
+   377,
+   379
+  ]
+ },
+ {
+  "id": 379,
+  "adm1_code": "GBR-5693",
+  "name": "Wolverhampton",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1308,
+   1718
+  ],
+  "neighbours": [
+   342,
+   377,
+   378,
+   380
+  ]
+ },
+ {
+  "id": 380,
+  "adm1_code": "GBR-5694",
+  "name": "Walsall",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1332,
+   1718
+  ],
+  "neighbours": [
+   342,
+   376,
+   377,
+   379
+  ]
+ },
+ {
+  "id": 381,
+  "adm1_code": "GBR-5695",
+  "name": "Solihull",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1364,
+   1756
+  ],
+  "neighbours": [
+   315,
+   341,
+   376,
+   382
+  ]
+ },
+ {
+  "id": 382,
+  "adm1_code": "GBR-5696",
+  "name": "Coventry",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1391,
+   1755
+  ],
+  "neighbours": [
+   315,
+   381
+  ]
+ },
+ {
+  "id": 383,
+  "adm1_code": "GBR-5697",
+  "name": "Central Bedfordshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1535,
+   1835
+  ],
+  "neighbours": [
+   199,
+   201,
+   202,
+   212,
+   317,
+   384
+  ]
+ },
+ {
+  "id": 384,
+  "adm1_code": "GBR-5698",
+  "name": "Bedford",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1543,
+   1800
+  ],
+  "neighbours": [
+   199,
+   212,
+   314,
+   383
+  ]
+ },
+ {
+  "id": 385,
+  "adm1_code": "GBR-5699",
+  "name": "Reading",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1461,
+   1938
+  ],
+  "neighbours": [
+   316,
+   386,
+   387
+  ]
+ },
+ {
+  "id": 386,
+  "adm1_code": "GBR-5700",
+  "name": "West Berkshire",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1422,
+   1936
+  ],
+  "neighbours": [
+   197,
+   316,
+   321,
+   322,
+   385,
+   387
+  ]
+ },
+ {
+  "id": 387,
+  "adm1_code": "GBR-5701",
+  "name": "Wokingham",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1481,
+   1943
+  ],
+  "neighbours": [
+   197,
+   201,
+   316,
+   385,
+   386,
+   388,
+   389
+  ]
+ },
+ {
+  "id": 388,
+  "adm1_code": "GBR-5702",
+  "name": "Bracknell Forest",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1501,
+   1943
+  ],
+  "neighbours": [
+   197,
+   320,
+   387,
+   389
+  ]
+ },
+ {
+  "id": 389,
+  "adm1_code": "GBR-5703",
+  "name": "Royal Borough of Windsor and Maidenhead",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1499,
+   1926
+  ],
+  "neighbours": [
+   201,
+   320,
+   387,
+   388,
+   390
+  ]
+ },
+ {
+  "id": 390,
+  "adm1_code": "GBR-5704",
+  "name": "Slough",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1531,
+   1933
+  ],
+  "neighbours": [
+   201,
+   320,
+   389
+  ]
+ },
+ {
+  "id": 391,
+  "adm1_code": "GBR-5705",
+  "name": "Barnet",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1580,
+   1906
+  ],
+  "neighbours": [
+   202,
+   221,
+   223,
+   226,
+   331,
+   332
+  ]
+ },
+ {
+  "id": 392,
+  "adm1_code": "GBR-5706",
+  "name": "Cheshire East",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1286,
+   1595
+  ],
+  "neighbours": [
+   218,
+   339,
+   342,
+   343,
+   344,
+   369,
+   370,
+   371,
+   393
+  ]
+ },
+ {
+  "id": 393,
+  "adm1_code": "GBR-5707",
+  "name": "Cheshire West and Chester",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1216,
+   1606
+  ],
+  "neighbours": [
+   266,
+   283,
+   284,
+   339,
+   344,
+   392,
+   394
+  ]
+ },
+ {
+  "id": 394,
+  "adm1_code": "GBR-5708",
+  "name": "Halton",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   1228,
+   1577
+  ],
+  "neighbours": [
+   339,
+   352,
+   355,
+   393
+  ]
+ },
+ {
+  "id": 395,
+  "adm1_code": "GBR-5988",
+  "name": "Isles of Scilly",
+  "country_1939": "GBR",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   711,
+   2224
+  ],
+  "neighbours": []
+ },
+ {
+  "id": 396,
+  "adm1_code": "IRL-1444",
+  "name": "Waterford",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   530,
+   1789
+  ],
+  "neighbours": [
+   401,
+   402,
+   413,
+   416,
+   428
+  ]
+ },
+ {
+  "id": 397,
+  "adm1_code": "IRL-3412",
+  "name": "Monaghan",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   610,
+   1406
+  ],
+  "neighbours": [
+   244,
+   245,
+   248,
+   293,
+   407,
+   410,
+   429
+  ]
+ },
+ {
+  "id": 398,
+  "adm1_code": "IRL-5568",
+  "name": "Galway",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   320,
+   1582
+  ],
+  "neighbours": [
+   408
+  ]
+ },
+ {
+  "id": 399,
+  "adm1_code": "IRL-5569",
+  "name": "Cork",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   399,
+   1854
+  ],
+  "neighbours": [
+   428
+  ]
+ },
+ {
+  "id": 400,
+  "adm1_code": "IRL-5570",
+  "name": "Limerick",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   382,
+   1708
+  ],
+  "neighbours": [
+   420,
+   426
+  ]
+ },
+ {
+  "id": 401,
+  "adm1_code": "IRL-5571",
+  "name": "Waterford",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   597,
+   1789
+  ],
+  "neighbours": [
+   396,
+   416
+  ]
+ },
+ {
+  "id": 402,
+  "adm1_code": "IRL-5572",
+  "name": "South Tipperary",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   471,
+   1759
+  ],
+  "neighbours": [
+   396,
+   416,
+   418,
+   420,
+   428
+  ]
+ },
+ {
+  "id": 403,
+  "adm1_code": "IRL-5573",
+  "name": "South Dublin",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   693,
+   1586
+  ],
+  "neighbours": [
+   404,
+   405,
+   406,
+   414,
+   415
+  ]
+ },
+ {
+  "id": 404,
+  "adm1_code": "IRL-5574",
+  "name": "Fingal",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   724,
+   1536
+  ],
+  "neighbours": [
+   403,
+   405,
+   410,
+   415
+  ]
+ },
+ {
+  "id": 405,
+  "adm1_code": "IRL-5575",
+  "name": "Dublin",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   714,
+   1570
+  ],
+  "neighbours": [
+   403,
+   404,
+   406
+  ]
+ },
+ {
+  "id": 406,
+  "adm1_code": "IRL-5576",
+  "name": "Dún Laoghaire–Rathdown",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   724,
+   1590
+  ],
+  "neighbours": [
+   403,
+   405,
+   414
+  ]
+ },
+ {
+  "id": 407,
+  "adm1_code": "IRL-712",
+  "name": "Louth",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   683,
+   1464
+  ],
+  "neighbours": [
+   245,
+   397,
+   410
+  ]
+ },
+ {
+  "id": 408,
+  "adm1_code": "IRL-713",
+  "name": "Galway",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   381,
+   1563
+  ],
+  "neighbours": [
+   398,
+   409,
+   411,
+   418,
+   421,
+   426
+  ]
+ },
+ {
+  "id": 409,
+  "adm1_code": "IRL-714",
+  "name": "Mayo",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   294,
+   1480
+  ],
+  "neighbours": [
+   408,
+   421,
+   422
+  ]
+ },
+ {
+  "id": 410,
+  "adm1_code": "IRL-715",
+  "name": "Meath",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   655,
+   1521
+  ],
+  "neighbours": [
+   397,
+   404,
+   407,
+   411,
+   412,
+   415,
+   429
+  ]
+ },
+ {
+  "id": 411,
+  "adm1_code": "IRL-716",
+  "name": "Offaly",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   497,
+   1600
+  ],
+  "neighbours": [
+   408,
+   410,
+   412,
+   415,
+   417,
+   418,
+   421
+  ]
+ },
+ {
+  "id": 412,
+  "adm1_code": "IRL-717",
+  "name": "Westmeath",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   563,
+   1532
+  ],
+  "neighbours": [
+   410,
+   411,
+   421,
+   425,
+   429
+  ]
+ },
+ {
+  "id": 413,
+  "adm1_code": "IRL-718",
+  "name": "Wexford",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   678,
+   1732
+  ],
+  "neighbours": [
+   396,
+   414,
+   416,
+   427
+  ]
+ },
+ {
+  "id": 414,
+  "adm1_code": "IRL-719",
+  "name": "Wicklow",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   709,
+   1642
+  ],
+  "neighbours": [
+   403,
+   406,
+   413,
+   415,
+   427
+  ]
+ },
+ {
+  "id": 415,
+  "adm1_code": "IRL-721",
+  "name": "Kildare",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   643,
+   1596
+  ],
+  "neighbours": [
+   403,
+   404,
+   410,
+   411,
+   414,
+   417,
+   427
+  ]
+ },
+ {
+  "id": 416,
+  "adm1_code": "IRL-722",
+  "name": "Kilkenny",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   585,
+   1734
+  ],
+  "neighbours": [
+   396,
+   401,
+   402,
+   413,
+   417,
+   418,
+   427
+  ]
+ },
+ {
+  "id": 417,
+  "adm1_code": "IRL-723",
+  "name": "Laoighis",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   551,
+   1641
+  ],
+  "neighbours": [
+   411,
+   415,
+   416,
+   418,
+   427
+  ]
+ },
+ {
+  "id": 418,
+  "adm1_code": "IRL-724",
+  "name": "North Tipperary",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   488,
+   1695
+  ],
+  "neighbours": [
+   402,
+   408,
+   411,
+   416,
+   417,
+   420,
+   426
+  ]
+ },
+ {
+  "id": 419,
+  "adm1_code": "IRL-725",
+  "name": "Kerry",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   254,
+   1815
+  ],
+  "neighbours": [
+   420,
+   428
+  ]
+ },
+ {
+  "id": 420,
+  "adm1_code": "IRL-726",
+  "name": "Limerick",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   326,
+   1743
+  ],
+  "neighbours": [
+   400,
+   402,
+   418,
+   419,
+   426,
+   428
+  ]
+ },
+ {
+  "id": 421,
+  "adm1_code": "IRL-727",
+  "name": "Roscommon",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   437,
+   1489
+  ],
+  "neighbours": [
+   408,
+   409,
+   411,
+   412,
+   422,
+   424,
+   425
+  ]
+ },
+ {
+  "id": 422,
+  "adm1_code": "IRL-728",
+  "name": "Sligo",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   360,
+   1419
+  ],
+  "neighbours": [
+   409,
+   421,
+   424
+  ]
+ },
+ {
+  "id": 423,
+  "adm1_code": "IRL-729",
+  "name": "Donegal",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   467,
+   1263
+  ],
+  "neighbours": [
+   242,
+   292,
+   293,
+   424
+  ]
+ },
+ {
+  "id": 424,
+  "adm1_code": "IRL-730",
+  "name": "Leitrim",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   489,
+   1450
+  ],
+  "neighbours": [
+   293,
+   421,
+   422,
+   423,
+   425,
+   429
+  ]
+ },
+ {
+  "id": 425,
+  "adm1_code": "IRL-731",
+  "name": "Longford",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   499,
+   1510
+  ],
+  "neighbours": [
+   412,
+   421,
+   424,
+   429
+  ]
+ },
+ {
+  "id": 426,
+  "adm1_code": "IRL-76",
+  "name": "Clare",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   309,
+   1655
+  ],
+  "neighbours": [
+   400,
+   408,
+   418,
+   420
+  ]
+ },
+ {
+  "id": 427,
+  "adm1_code": "IRL-77",
+  "name": "Carlow",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   634,
+   1693
+  ],
+  "neighbours": [
+   413,
+   414,
+   415,
+   416,
+   417
+  ]
+ },
+ {
+  "id": 428,
+  "adm1_code": "IRL-78",
+  "name": "Cork",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   355,
+   1818
+  ],
+  "neighbours": [
+   396,
+   399,
+   402,
+   419,
+   420
+  ]
+ },
+ {
+  "id": 429,
+  "adm1_code": "IRL-79",
+  "name": "Cavan",
+  "country_1939": "IRL",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   564,
+   1455
+  ],
+  "neighbours": [
+   293,
+   397,
+   410,
+   412,
+   424,
+   425
+  ]
+ },
+ {
+  "id": 430,
+  "adm1_code": "LUX-906",
+  "name": "Diekirch",
+  "country_1939": "LUX",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2461,
+   2220
+  ],
+  "neighbours": [
+   15,
+   19,
+   55,
+   431,
+   432
+  ]
+ },
+ {
+  "id": 431,
+  "adm1_code": "LUX-907",
+  "name": "Grevenmacher",
+  "country_1939": "LUX",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2517,
+   2259
+  ],
+  "neighbours": [
+   55,
+   56,
+   134,
+   430,
+   432
+  ]
+ },
+ {
+  "id": 432,
+  "adm1_code": "LUX-908",
+  "name": "Luxembourg",
+  "country_1939": "LUX",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2471,
+   2283
+  ],
+  "neighbours": [
+   15,
+   131,
+   134,
+   430,
+   431
+  ]
+ },
+ {
+  "id": 433,
+  "adm1_code": "NLD-3483",
+  "name": "Noord-Brabant",
+  "country_1939": "NLD",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2395,
+   1920
+  ],
+  "neighbours": [
+   11,
+   18,
+   435,
+   439,
+   441,
+   444
+  ]
+ },
+ {
+  "id": 434,
+  "adm1_code": "NLD-3484",
+  "name": "Utrecht",
+  "country_1939": "NLD",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2367,
+   1815
+  ],
+  "neighbours": [
+   435,
+   436,
+   439,
+   443
+  ]
+ },
+ {
+  "id": 435,
+  "adm1_code": "NLD-3485",
+  "name": "Zuid-Holland",
+  "country_1939": "NLD",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2251,
+   1844
+  ],
+  "neighbours": [
+   433,
+   434,
+   436,
+   439,
+   444
+  ]
+ },
+ {
+  "id": 436,
+  "adm1_code": "NLD-3486",
+  "name": "Noord-Holland",
+  "country_1939": "NLD",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2302,
+   1743
+  ],
+  "neighbours": [
+   434,
+   435,
+   438,
+   443
+  ]
+ },
+ {
+  "id": 437,
+  "adm1_code": "NLD-894",
+  "name": "Drenthe",
+  "country_1939": "NLD",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2564,
+   1665
+  ],
+  "neighbours": [
+   51,
+   438,
+   440,
+   442
+  ]
+ },
+ {
+  "id": 438,
+  "adm1_code": "NLD-895",
+  "name": "Friesland",
+  "country_1939": "NLD",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2440,
+   1624
+  ],
+  "neighbours": [
+   436,
+   437,
+   440,
+   442,
+   443
+  ]
+ },
+ {
+  "id": 439,
+  "adm1_code": "NLD-896",
+  "name": "Gelderland",
+  "country_1939": "NLD",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2448,
+   1812
+  ],
+  "neighbours": [
+   47,
+   433,
+   434,
+   435,
+   441,
+   442,
+   443
+  ]
+ },
+ {
+  "id": 440,
+  "adm1_code": "NLD-897",
+  "name": "Groningen",
+  "country_1939": "NLD",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2564,
+   1583
+  ],
+  "neighbours": [
+   51,
+   437,
+   438
+  ]
+ },
+ {
+  "id": 441,
+  "adm1_code": "NLD-898",
+  "name": "Limburg",
+  "country_1939": "NLD",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2451,
+   1975
+  ],
+  "neighbours": [
+   11,
+   19,
+   47,
+   433,
+   439
+  ]
+ },
+ {
+  "id": 442,
+  "adm1_code": "NLD-899",
+  "name": "Overijssel",
+  "country_1939": "NLD",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2529,
+   1750
+  ],
+  "neighbours": [
+   47,
+   51,
+   437,
+   438,
+   439,
+   443
+  ]
+ },
+ {
+  "id": 443,
+  "adm1_code": "NLD-902",
+  "name": "Flevoland",
+  "country_1939": "NLD",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2403,
+   1723
+  ],
+  "neighbours": [
+   434,
+   436,
+   438,
+   439,
+   442
+  ]
+ },
+ {
+  "id": 444,
+  "adm1_code": "NLD-903",
+  "name": "Zeeland",
+  "country_1939": "NLD",
+  "type": "land",
+  "terrain": null,
+  "city": null,
+  "centroid": [
+   2166,
+   1969
+  ],
+  "neighbours": [
+   16,
+   17,
+   18,
+   433,
+   435
+  ]
+ }
+]

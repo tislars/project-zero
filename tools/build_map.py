@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 import logging
 import urllib.request
 from pathlib import Path
@@ -11,7 +12,8 @@ import numpy as np
 import yaml
 from PIL import Image
 from rasterio import features, transform
-from shapely.geometry import box
+from shapely.geometry import MultiPolygon, box
+from shapely.ops import polylabel
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
@@ -23,6 +25,9 @@ ADMIN1_URL = f"https://naciscdn.org/naturalearth/10m/cultural/{ADMIN1_FILE}"
 ADMIN1_SHA256 = "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05"
 MAP_CRS = "ESRI:54003"  # Miller cylindrical, ADR-008
 PROVINCES_PNG = ROOT / "game" / "data" / "provinces.png"
+PROVINCES_JSON = ROOT / "game" / "data" / "provinces.json"
+PREVIEW_PNG = ROOT / "out" / "preview.png"
+SEA_COLOUR = (164, 196, 222)
 DEFAULT_WIDTH = 4096
 MIN_PIXELS = 50
 EXTENT_MARGIN = 0.01
@@ -96,13 +101,19 @@ def raster_extent(gdf: gpd.GeoDataFrame, bounds: tuple) -> tuple:
     return (w - pad, s - pad, e + pad, n + pad)
 
 
-def rasterise(gdf: gpd.GeoDataFrame, extent: tuple, width: int) -> np.ndarray:
+def raster_grid(extent: tuple, width: int) -> tuple:
+    """The map-to-pixel transform and height for a raster `width` pixels wide."""
     west, south, east, north = extent
     height = round(width * (north - south) / (east - west))
+    return transform.from_bounds(west, south, east, north, width, height), height
+
+
+def rasterise(gdf: gpd.GeoDataFrame, extent: tuple, width: int) -> np.ndarray:
+    grid, height = raster_grid(extent, width)
     return features.rasterize(
         zip(gdf.geometry, gdf["id"].astype(int)),
         out_shape=(height, width),
-        transform=transform.from_bounds(west, south, east, north, width, height),
+        transform=grid,
         fill=0,
         all_touched=False,
         dtype="uint16",
@@ -185,6 +196,55 @@ def components(neighbours: dict) -> list:
     return sorted(groups, key=lambda g: (-len(g), g[0]))
 
 
+def label_point(geometry):
+    """A point well inside the province (its largest part), for labels and icons."""
+    part = max(geometry.geoms, key=lambda g: g.area) if isinstance(geometry, MultiPolygon) else geometry
+    west, south, east, north = part.bounds
+    return polylabel(part, tolerance=max(east - west, north - south) / 100)
+
+
+def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, width: int) -> list:
+    """provinces.json entries, schema from PLAN §4. Terrain and cities come later."""
+    to_pixel = ~raster_grid(extent, width)[0]
+    records = []
+    for row in gdf.sort_values("id").itertuples():
+        point = label_point(row.geometry)
+        col, line = to_pixel @ (point.x, point.y)
+        records.append({
+            "id": int(row.id),
+            "adm1_code": row.adm1_code,
+            "name": row.name,
+            "country_1939": row.adm0_a3,  # modern owner until the 1939 overrides (M2-14)
+            "type": "land",
+            "terrain": None,
+            "city": None,
+            "centroid": [int(col), int(line)],
+            "neighbours": neighbours[int(row.id)],
+        })
+    return records
+
+
+def write_json(records: list, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(records, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def id_colour(province: int) -> tuple:
+    """A stable, fairly light colour per ID: a hash, so it doesn't depend on which other IDs exist."""
+    h = (province * 2654435761) & 0xFFFFFFFF
+    return tuple(80 + ((h >> shift) & 0xFF) * 150 // 255 for shift in (0, 8, 16))
+
+
+def render_preview(ids: np.ndarray) -> np.ndarray:
+    palette = np.array([SEA_COLOUR] + [id_colour(p) for p in range(1, int(ids.max()) + 1)], dtype=np.uint8)
+    rgb = palette[ids]
+    border = np.zeros(ids.shape, dtype=bool)
+    border[:, :-1] |= ids[:, :-1] != ids[:, 1:]
+    border[:-1, :] |= ids[:-1, :] != ids[1:, :]
+    rgb[border] = 0
+    return rgb
+
+
 def write_png(rgb: np.ndarray, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(rgb, mode="RGB").save(path, optimize=True)
@@ -214,10 +274,15 @@ def main() -> None:
     for group in groups[1:]:
         log.info("  cut off: %s", ", ".join(name_by_id[p] for p in group[:3]) + (f" +{len(group) - 3}" if len(group) > 3 else ""))
 
-    ids = rasterise(provinces, raster_extent(provinces, regions["bounds"]), args.width)
+    extent = raster_extent(provinces, regions["bounds"])
+    ids = rasterise(provinces, extent, args.width)
     validate_raster(ids, provinces["id"].tolist(), MIN_PIXELS)
     write_png(encode_ids(ids), PROVINCES_PNG)
     log.info("wrote %s (%dx%d)", PROVINCES_PNG.relative_to(ROOT), ids.shape[1], ids.shape[0])
+    write_json(province_records(provinces, neighbours, extent, args.width), PROVINCES_JSON)
+    log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
+    write_png(render_preview(ids), PREVIEW_PNG)
+    log.info("wrote %s", PREVIEW_PNG.relative_to(ROOT))
 
 
 if __name__ == "__main__":
