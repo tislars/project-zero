@@ -1,17 +1,23 @@
 class_name MapView
 extends Node2D
-## Shows provinces.png through the ID shader, coloured by owner, with a camera to pan and zoom it. A tap
-## selects a province; tapping it again or the sea deselects it.
+## Shows provinces.png through the ID shader, coloured by owner and striped where another country is in
+## control, with a camera to pan and zoom it. A tap selects a province; tapping it again or the sea
+## deselects it. Debug builds get a button that hands control of the selected province to a country.
 
 const PROVINCES_PATH := "res://data/provinces.json"
 const COUNTRIES_PATH := "res://data/countries.json"
 
+const OWNER_ROW := 0
+const CONTROLLER_ROW := 1
+
 var state: WorldState
-## One texel per province ID: the owner's colour, and in alpha the owner's number (0 for none), so the
-## shader can draw a thick border where owners differ. A change rewrites one texel; provinces.png never changes.
-var owner_lut: Image
-var _owner_texture: ImageTexture
-var _owner_texels: Dictionary[String, Color] = {}
+## One column per province ID, one row for the owner and one for the controller: the country's colour,
+## and in alpha its number (0 for none), so the shader can tell countries apart for borders and stripes.
+## A change rewrites one texel; provinces.png never changes.
+var province_lut: Image
+var _lut_texture: ImageTexture
+var _country_texels: Dictionary[String, Color] = {}
+var _tags: Array[String] = []
 var _ids: Image
 var _provinces: ProvinceIndex
 var _selected: int = 0
@@ -20,36 +26,60 @@ var _selected: int = 0
 @onready var _camera: MapCamera = $Camera
 @onready var _panel: Control = $Ui/ProvincePanel
 @onready var _name: Label = $Ui/ProvincePanel/ProvinceName
+@onready var _debug: Control = $Ui/DebugPanel
+@onready var _debug_country: OptionButton = $Ui/DebugPanel/Country
 
 
 func _ready() -> void:
 	_ids = _map.texture.get_image()
 	_provinces = ProvinceIndex.load_from(PROVINCES_PATH)
 	state = WorldState.from_provinces(_provinces)
-	_build_owner_lut()
+	_build_province_lut()
 	state.owner_changed.connect(_on_owner_changed)
+	state.controller_changed.connect(_on_controller_changed)
+	for tag: String in _tags:
+		_debug_country.add_item(tag)
+	$Ui/DebugPanel/Give.pressed.connect(_on_give_pressed)
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", 0)
 	_camera.map_size = _map.texture.get_size()
 	_camera.reset_view()
 	_camera.tapped.connect(_on_tapped)
 
 
-func _build_owner_lut() -> void:
+func _build_province_lut() -> void:
 	var countries: Array = JSON.parse_string(FileAccess.get_file_as_string(COUNTRIES_PATH))
-	assert(countries.size() < 255, "owner numbers live in one 8-bit channel")
+	assert(countries.size() < 255, "country numbers live in one 8-bit channel")
 	for i: int in countries.size():
-		_owner_texels[countries[i]["tag"]] = Color(Color.html(countries[i]["colour"]), (i + 1) / 255.0)
-	# shortcut: a 1-row texture caps IDs at the GPU's max texture width (4096 or more); use 2D rows past that.
-	owner_lut = Image.create(_provinces.ids().max() + 1, 1, false, Image.FORMAT_RGBA8)
+		_tags.append(countries[i]["tag"])
+		_country_texels[countries[i]["tag"]] = Color(Color.html(countries[i]["colour"]), (i + 1) / 255.0)
+	# shortcut: one column per ID caps IDs at the GPU's max texture width (4096 or more); wrap into more rows past that.
+	province_lut = Image.create(_provinces.ids().max() + 1, 2, false, Image.FORMAT_RGBA8)
 	for id: int in _provinces.ids():
-		owner_lut.set_pixel(id, 0, _owner_texels.get(state.owner_of(id), Color.TRANSPARENT))
-	_owner_texture = ImageTexture.create_from_image(owner_lut)
-	(_map.material as ShaderMaterial).set_shader_parameter("owner_lut", _owner_texture)
+		province_lut.set_pixel(id, OWNER_ROW, _texel(state.owner_of(id)))
+		province_lut.set_pixel(id, CONTROLLER_ROW, _texel(state.controller_of(id)))
+	_lut_texture = ImageTexture.create_from_image(province_lut)
+	(_map.material as ShaderMaterial).set_shader_parameter("province_lut", _lut_texture)
+
+
+func _texel(tag: String) -> Color:
+	return _country_texels.get(tag, Color.TRANSPARENT)
 
 
 func _on_owner_changed(province: int) -> void:
-	owner_lut.set_pixel(province, 0, _owner_texels.get(state.owner_of(province), Color.TRANSPARENT))
-	_owner_texture.update(owner_lut)
+	province_lut.set_pixel(province, OWNER_ROW, _texel(state.owner_of(province)))
+	_lut_texture.update(province_lut)
+	_show_selected()
+
+
+func _on_controller_changed(province: int) -> void:
+	province_lut.set_pixel(province, CONTROLLER_ROW, _texel(state.controller_of(province)))
+	_lut_texture.update(province_lut)
+	_show_selected()
+
+
+func _on_give_pressed() -> void:
+	if _selected != 0 and _debug_country.selected >= 0:
+		SetControllerCommand.new(_selected, _tags[_debug_country.selected]).apply(state)
 
 
 ## The province ID under a screen point; 0 for sea and outside the map.
@@ -66,6 +96,16 @@ func _on_tapped(screen_point: Vector2) -> void:
 	var province: Dictionary = _provinces.get_province(id) if id != _selected else {}
 	_selected = province.get("id", 0)
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", _selected)
+	_show_selected()
+
+
+func _show_selected() -> void:
 	_panel.visible = _selected != 0
-	if _panel.visible:
-		_name.text = "%s\n%s" % [province["name"], province["country_1939"]]
+	_debug.visible = _panel.visible and OS.is_debug_build()
+	if not _panel.visible:
+		return
+	var owner_tag: String = state.owner_of(_selected)
+	var controller: String = state.controller_of(_selected)
+	_name.text = "%s\n%s" % [_provinces.get_province(_selected)["name"], owner_tag]
+	if controller != owner_tag:
+		_name.text += " (held by %s)" % controller

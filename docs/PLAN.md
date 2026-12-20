@@ -39,9 +39,9 @@ build_map.py                    →   provinces.json            →  ProvinceInd
                                                                  Tap handling → ProvinceIndex
 ```
 
-- **Colours:** the shader reads the ID under each pixel and looks up the owner in an *owner LUT*, a small texture with one texel per province. A conquest changes one texel. The big map texture never changes.
+- **Colours:** the shader reads the ID under each pixel and looks up the owner in a *province LUT*, a small texture with one column per province: row 0 the owner, row 1 the controller. A conquest changes one texel. The big map texture never changes.
 - **Borders:** the shader compares a pixel's ID with its neighbours. A different ID gets a thin border, and a thick one if the owner differs too.
-- **Occupation:** a second LUT channel (controller ≠ core owner) draws diagonal stripes.
+- **Occupation:** where the LUT's controller row differs from the owner row, the shader draws diagonal stripes in the controller's colour.
 - **Selection:** the shader gets the selected ID as a uniform and highlights that province.
 - **Tapping:** keep a CPU copy of `provinces.png` as an `Image`. Convert the tap to map coordinates, then `get_pixel` gives the ID.
 - **Camera:** `Camera2D` with pinch zoom, drag, and limits at the map edges.

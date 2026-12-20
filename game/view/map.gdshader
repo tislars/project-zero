@@ -3,8 +3,10 @@ shader_type canvas_item;
 const vec3 SEA_COLOUR = vec3(164.0, 196.0, 222.0) / 255.0;
 const float TIE_NUDGE = 0.01;
 
-// One texel per province ID: rgb is the owner's colour, alpha the owner's number (MapView).
-uniform sampler2D owner_lut : filter_nearest;
+// One column per province ID; row 0 is the owner, row 1 the controller: rgb is the country's colour,
+// alpha its number (MapView).
+uniform sampler2D province_lut : filter_nearest;
+uniform float stripe_period = 14.0; // in screen pixels, so stripes look the same at every zoom
 uniform int selected_id = 0;
 uniform float selected_outline_width = 2.5; // in screen pixels, inside the selected province
 uniform vec4 selected_outline_colour : source_color = vec4(1.0, 0.93, 0.55, 1.0);
@@ -20,7 +22,11 @@ int decode_id(vec4 texel) {
 }
 
 vec4 owner_texel(int id) {
-	return texelFetch(owner_lut, ivec2(id, 0), 0);
+	return texelFetch(province_lut, ivec2(id, 0), 0);
+}
+
+vec4 controller_texel(int id) {
+	return texelFetch(province_lut, ivec2(id, 1), 0);
 }
 
 int owner_number(int id) {
@@ -31,6 +37,13 @@ void fragment() {
 	int id = decode_id(texture(TEXTURE, UV));
 	vec3 colour = id == 0 ? SEA_COLOUR : owner_texel(id).rgb;
 	int owner = id == 0 ? 0 : owner_number(id);
+	if (id != 0) {
+		vec4 controller = controller_texel(id);
+		// Occupied: diagonal stripes in the controller's colour, half the period wide.
+		if (int(round(controller.a * 255.0)) != owner && mod(FRAGCOORD.x + FRAGCOORD.y, stripe_period) < stripe_period * 0.5) {
+			colour = controller.rgb;
+		}
+	}
 
 	// Province borders: compare with the pixel to the right and the one below, in screen space, so each
 	// edge gets one line of border_width screen pixels at every zoom. TIE_NUDGE reaches just past that
