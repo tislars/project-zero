@@ -7,6 +7,8 @@ DEBUG_KEYSTORE := -v $(KEYS_VOLUME):/keys:ro \
 	-e GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey \
 	-e GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
 GODOT := $(RUN) godot --headless --path game
+SCENE ?= res://main.tscn
+SHOT_TIMEOUT := 60
 
 .PHONY: help image check map test shot web apk
 
@@ -29,7 +31,12 @@ test: image ## Run pytest (tools/) and GUT headless (game/tests/)
 	@$(GODOT) -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit > out/gut.log 2>&1; \
 		status=$$?; cat out/gut.log; [ $$status -eq 0 ] && ! grep -q 'SCRIPT ERROR' out/gut.log
 
-shot: ## Screenshot of the main scene to out/shot.png (M0-4)
+shot: image ## Screenshot to out/shot.png (SCENE=res://... for another scene)
+	@mkdir -p out && rm -f out/shot.png
+	$(GODOT) --import
+	$(RUN) timeout $(SHOT_TIMEOUT) xvfb-run -a -s "-screen 0 1280x800x24" \
+		godot --path game --rendering-driver opengl3 --audio-driver Dummy -s res://tools/screenshot.gd -- --scene=$(SCENE)
+	$(RUN) python3 -c "import struct; w, h = struct.unpack('>II', open('out/shot.png', 'rb').read()[16:24]); print(f'out/shot.png {w}x{h}'); assert w >= 1280 and h >= 800"
 
 web: ## Web export to out/web/ (M0-5)
 
