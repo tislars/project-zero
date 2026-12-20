@@ -139,6 +139,7 @@ func _check_capitulation(country: String) -> void:
 		if key.split("|").has(country):
 			_wars.erase(key)
 	_report({"type": "country_defeated", "country": country, "by": victor})
+	_update_battles()
 
 
 func is_defeated(country: String) -> bool:

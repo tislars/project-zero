@@ -106,3 +106,19 @@ func test_a_capitulation_mid_march_disbands_marching_divisions_safely() -> void:
 		state.tick()
 	assert_true(state.is_defeated("NLD"))
 	assert_false(state.units.has(2), "the marching Dutch division was disbanded")
+
+
+func test_a_capitulation_outside_a_tick_ends_its_battles_at_once() -> void:
+	var state: GameState = _state()
+	state.set_controller(WEST, "BEL")
+	state.set_controller(NORTH, "BEL")
+	SpawnUnitCommand.new("NLD", SOUTH).apply(state)
+	SpawnUnitCommand.new("BEL", WEST).apply(state)
+	MoveUnitCommand.new(2, SOUTH).apply(state)
+	state.units[2]["progress_km"] = 100.4
+	state.tick()
+	assert_true(state.battle_at(SOUTH))
+	state.set_controller(EAST, "BEL")
+	assert_true(state.is_defeated("NLD"))
+	assert_false(state.battle_at(SOUTH))
+	assert_false(state.in_battle(2))
