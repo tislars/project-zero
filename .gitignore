@@ -1,0 +1,13 @@
+# Godot
+.godot/
+*.import.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Data and build output
+data/raw/
+out/
