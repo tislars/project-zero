@@ -35,6 +35,7 @@ func _ready() -> void:
 
 func _build_owner_lut() -> void:
 	var countries: Array = JSON.parse_string(FileAccess.get_file_as_string(COUNTRIES_PATH))
+	assert(countries.size() < 255, "owner numbers live in one 8-bit channel")
 	for i: int in countries.size():
 		_owner_texels[countries[i]["tag"]] = Color(Color.html(countries[i]["colour"]), (i + 1) / 255.0)
 	# shortcut: a 1-row texture caps IDs at the GPU's max texture width (4096 or more); use 2D rows past that.

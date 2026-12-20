@@ -41,13 +41,16 @@ void fragment() {
 			border = true;
 		}
 	}
-	// Country borders: look both ways along each axis, so the line straddles the border on both sides.
+	// Country borders: look both ways along each axis, every screen pixel out to country_border_width, so
+	// the line straddles the border and a strip of another country thinner than the reach isn't skipped.
 	bool country = false;
 	if (id != 0) {
 		for (int i = 0; i < 4; i++) {
 			vec2 step = steps[i / 2] * (i % 2 == 0 ? 1.0 : -1.0);
-			int other = decode_id(texture(TEXTURE, UV + step * (country_border_width + TIE_NUDGE)));
-			country = country || (other != 0 && owner_number(other) != owner);
+			for (float reach = 1.0; reach < country_border_width + 1.0; reach += 1.0) {
+				int other = decode_id(texture(TEXTURE, UV + step * (min(reach, country_border_width) + TIE_NUDGE)));
+				country = country || (other != 0 && owner_number(other) != owner);
+			}
 		}
 	}
 	if (coast) {
