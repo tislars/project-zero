@@ -14,6 +14,8 @@ const FRONT_THREAT := 1.0
 const ATTACK_PER_THREAT := 4.0
 ## Attack only with this much more attack × strength than the enemy's defence × strength, dug in (ADR-018).
 const ATTACK_ODDS := 1.5
+## Attackers already fighting pull back when their odds drop below this.
+const BREAK_OFF_ODDS := 1.0
 
 
 static func run(state: GameState) -> void:
@@ -92,28 +94,48 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 		var b_held: bool = state.controller_of(b) != country
 		return a_held and not b_held or (a_held == b_held and a < b))
 	var free: Array[int] = idle.duplicate()
+	# Only divisions standing in the capital guard it; one on its way does not.
+	var in_capital: int = state.units.values().filter(func(u: Dictionary) -> bool: return u["owner"] == country and u["province"] == capital and u["route"].is_empty()).size()
 	for target: int in targets:
 		var enemy: float = guard.get(target, 0.0)
-		var nearby: Array = free.filter(func(id: int) -> bool:
-			var here: int = state.units[id]["province"]
-			return state.neighbours(here).has(target) and not (here == capital and defenders.get(here, 0) <= 1))
+		_break_off_if_outmatched(state, country, target, enemy)
+		var nearby: Array = free.filter(func(id: int) -> bool: return state.neighbours(state.units[id]["province"]).has(target))
 		nearby.sort_custom(func(a: int, b: int) -> bool: return _power(state, a) > _power(state, b) or (_power(state, a) == _power(state, b) and a < b))
 		var group: Array[int] = []
 		var power := 0.0
+		var from_capital := 0
 		for id: int in nearby:
 			if power >= ATTACK_ODDS * enemy and not group.is_empty():
 				break
-			if state.units[id]["province"] == capital and defenders.get(capital, 0) - group.filter(func(g: int) -> bool: return state.units[g]["province"] == capital).size() <= 1:
-				continue
+			if state.units[id]["province"] == capital:
+				if in_capital - from_capital <= 1:
+					continue
+				from_capital += 1
 			group.append(id)
 			power += _power(state, id)
 		if group.is_empty() or power < ATTACK_ODDS * enemy:
 			continue
+		in_capital -= from_capital
 		for id: int in group:
 			defenders[state.units[id]["province"]] -= 1
 			state.set_route(id, PackedInt32Array([state.units[id]["province"], target]))
 			free.erase(id)
 	return free
+
+
+## Divisions fighting at the border of a target pull back when the enemy has grown stronger than them.
+static func _break_off_if_outmatched(state: GameState, country: String, target: int, enemy: float) -> void:
+	var attackers: Array = state.units.keys().filter(func(id: int) -> bool:
+		var u: Dictionary = state.units[id]
+		return u["owner"] == country and state.attacking(id) and u["route"][0] == target)
+	if attackers.is_empty():
+		return
+	var power: float = attackers.reduce(func(sum: float, id: int) -> float: return sum + _power(state, id), 0.0)
+	if power >= BREAK_OFF_ODDS * enemy:
+		return
+	attackers.sort()
+	for id: int in attackers:
+		state.set_route(id, PackedInt32Array([state.units[id]["province"]]))
 
 
 static func _power(state: GameState, unit: int) -> float:

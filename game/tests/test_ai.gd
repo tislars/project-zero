@@ -195,3 +195,29 @@ func test_the_ai_never_invades_enemy_soil() -> void:
 	for i: int in 24 * 3:
 		state.tick()
 	assert_eq(state.controller_of(EAST), "BEL", "a weak Belgian division in Belgium is left alone")
+
+
+func test_attackers_pull_back_when_the_enemy_reinforces() -> void:
+	var state: GameState = _state(4)
+	_south_occupied(state, 1)
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	for i: int in 6:
+		state.tick()
+	var sent: Array = [1, 2, 3, 4].filter(func(id: int) -> bool: return state.units[id]["route"] == [SOUTH])
+	assert_eq(sent.size(), 2)
+	MoveUnitCommand.new(6, SOUTH).apply(state)  # Belgium reinforces South
+	for i: int in 24 * 8:
+		state.tick()
+	for id: int in sent:
+		assert_true(state.units.has(id), "division %d pulled back instead of fighting 2 against 2 dug in" % id)
+
+
+func test_a_division_on_its_way_does_not_guard_the_capital() -> void:
+	var state: GameState = _state(3)
+	state.units[2]["province"] = NORTH
+	state.units[3]["province"] = NORTH
+	MoveUnitCommand.new(3, WEST).apply(state)
+	_south_occupied(state, 0)
+	for i: int in 6:
+		state.tick()
+	assert_eq(state.units[1]["route"], [], "the only division standing in the capital stays")
