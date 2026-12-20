@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://view/map_view.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://data/provinces.png" id="2_ids"]
@@ -7,6 +7,17 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_map"]
 shader = ExtResource("3_shader")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.1, 0.12, 0.15, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="MapView" type="Node2D"]
 script = ExtResource("1_script")
@@ -19,3 +30,15 @@ centered = false
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("4_camera")
+
+[node name="Ui" type="CanvasLayer" parent="."]
+
+[node name="ProvincePanel" type="PanelContainer" parent="Ui"]
+visible = false
+offset_left = 24.0
+offset_top = 24.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="ProvinceName" type="Label" parent="Ui/ProvincePanel"]
+theme_override_font_sizes/font_size = 28

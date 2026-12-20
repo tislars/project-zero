@@ -158,3 +158,60 @@ func test_one_finger_pan_uses_tracked_position() -> void:
 	camera._unhandled_input(_touch(0, Vector2(600, 400)))
 	camera._unhandled_input(_drag(0, Vector2(0, 0), Vector2(500, 350)))
 	assert_eq(camera.position, Vector2(2100, 1850))
+
+
+func _mouse_button(at: Vector2, pressed: bool) -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = at
+	event.pressed = pressed
+	return event
+
+
+func _mouse_motion(at: Vector2, relative: Vector2) -> InputEventMouseMotion:
+	var event := InputEventMouseMotion.new()
+	event.position = at
+	event.relative = relative
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	return event
+
+
+func test_touch_down_and_up_in_place_is_a_tap() -> void:
+	var camera: MapCamera = _camera()
+	watch_signals(camera)
+	camera._unhandled_input(_touch(0, Vector2(600, 400)))
+	camera._unhandled_input(_drag(0, Vector2(600, 400), Vector2(605, 403)))
+	camera._unhandled_input(_touch(0, Vector2(605, 403), false))
+	assert_signal_emitted_with_parameters(camera, "tapped", [Vector2(605, 403)])
+
+
+func test_touch_drag_is_not_a_tap() -> void:
+	var camera: MapCamera = _camera()
+	watch_signals(camera)
+	camera._unhandled_input(_touch(0, Vector2(600, 400)))
+	camera._unhandled_input(_drag(0, Vector2(600, 400), Vector2(640, 400)))
+	camera._unhandled_input(_drag(0, Vector2(640, 400), Vector2(600, 400)))
+	camera._unhandled_input(_touch(0, Vector2(600, 400), false))
+	assert_signal_not_emitted(camera, "tapped")
+
+
+func test_pinch_is_not_a_tap() -> void:
+	var camera: MapCamera = _camera()
+	watch_signals(camera)
+	camera._unhandled_input(_touch(0, Vector2(600, 400)))
+	camera._unhandled_input(_touch(1, Vector2(700, 400)))
+	camera._unhandled_input(_touch(1, Vector2(700, 400), false))
+	camera._unhandled_input(_touch(0, Vector2(600, 400), false))
+	assert_signal_not_emitted(camera, "tapped")
+
+
+func test_mouse_click_is_a_tap_and_mouse_drag_is_not() -> void:
+	var camera: MapCamera = _camera()
+	watch_signals(camera)
+	camera._unhandled_input(_mouse_button(Vector2(300, 300), true))
+	camera._unhandled_input(_mouse_button(Vector2(300, 300), false))
+	assert_signal_emit_count(camera, "tapped", 1)
+	camera._unhandled_input(_mouse_button(Vector2(300, 300), true))
+	camera._unhandled_input(_mouse_motion(Vector2(350, 300), Vector2(50, 0)))
+	camera._unhandled_input(_mouse_button(Vector2(350, 300), false))
+	assert_signal_emit_count(camera, "tapped", 1)
