@@ -6,7 +6,7 @@ extends RefCounted
 
 signal events(list: Array[Dictionary])
 
-const SAVE_VERSION := 6
+const SAVE_VERSION := 7
 const UNITS_PATH := "res://data/units.json"
 ## ADR-018: a unit recovers 1 strength per 6 hours on ground its country controls.
 const RECOVERY_PER_HOUR := 1.0 / 6.0
@@ -26,6 +26,9 @@ var player: String = ""
 ## Country tag -> its resources in stock (ADR-019), and its daily oil import.
 var stockpiles: Dictionary[String, Dictionary] = {}
 var oil_imports: Dictionary[String, float] = {}
+## Factory province -> divisions ordered there, in order: {owner, type, hours_left}. Only the first is
+## being built.
+var _queues: Dictionary[int, Array] = {}
 ## Unit ID -> {id, owner, type, strength (0–100), province, route (provinces still to enter),
 ## progress_km along the leg to route[0], back_from}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack.
@@ -104,6 +107,8 @@ func set_controller(province: int, tag: String) -> void:
 	if _controller.get(province) != tag:
 		_controller[province] = tag
 		_report({"type": "controller_changed", "province": province})
+		if _queues.erase(province):
+			_report({"type": "build_queued", "province": province})
 		_check_capitulation(_owner[province])
 
 
@@ -133,6 +138,8 @@ func _check_capitulation(country: String) -> void:
 		if _controller[province] != taker:
 			_controller[province] = taker
 			_report({"type": "controller_changed", "province": province})
+		if _queues.erase(province):
+			_report({"type": "build_queued", "province": province})
 	var ids: Array[int] = units.keys()
 	ids.sort()
 	for id: int in ids:
@@ -159,6 +166,7 @@ func tick() -> Array[Dictionary]:
 	_march()
 	_fight()
 	_recover()
+	_build()
 	if hour % 24 == 0:
 		_collect_income()
 	_ticking = false
@@ -429,6 +437,55 @@ func country_tags() -> Array[String]:
 	return _countries
 
 
+func is_factory(province: int) -> bool:
+	return has_province(province) and _provinces.get_province(province).get("factory", false)
+
+
+func queue(province: int) -> Array:
+	return _queues.get(province, [])
+
+
+## Whether a country can order this unit type in this province: a factory it owns and controls, and
+## enough of every resource the unit costs.
+func can_build(country: String, province: int, unit_type: String) -> bool:
+	if not unit_types.has(unit_type) or not is_factory(province):
+		return false
+	if _owner[province] != country or _controller[province] != country:
+		return false
+	var cost: Dictionary = unit_types[unit_type]["cost"]
+	var stock: Dictionary = stockpile(country)
+	return cost.keys().all(func(resource: String) -> bool: return stock[resource] >= cost[resource])
+
+
+## Pays for a unit and puts it at the back of the factory's queue; check can_build first.
+func queue_build(country: String, province: int, unit_type: String) -> void:
+	var stock: Dictionary = stockpile(country)
+	var cost: Dictionary = unit_types[unit_type]["cost"]
+	for resource: String in cost:
+		stock[resource] -= cost[resource]
+	stockpiles[country] = stock
+	if not _queues.has(province):
+		_queues[province] = []
+	_queues[province].append({"owner": country, "type": unit_type, "hours_left": int(unit_types[unit_type]["build_days"]) * 24})
+	_report({"type": "build_queued", "province": province})
+	_report({"type": "resources_changed"})
+
+
+func _build() -> void:
+	var provinces: Array = _queues.keys()
+	provinces.sort()
+	for province: int in provinces:
+		var order: Dictionary = _queues[province][0]
+		order["hours_left"] -= 1
+		if order["hours_left"] > 0:
+			continue
+		_queues[province].pop_front()
+		if _queues[province].is_empty():
+			_queues.erase(province)
+		var unit: int = add_unit(order["owner"], province, order["type"])
+		_report({"type": "unit_built", "unit": unit, "province": province})
+
+
 func stockpile(country: String) -> Dictionary:
 	return stockpiles.get(country, _no_resources())
 
@@ -496,6 +553,7 @@ func to_dict() -> Dictionary:
 		"player": player,
 		"stockpiles": stockpiles.duplicate(true),
 		"oil_imports": oil_imports.duplicate(),
+		"queues": _queues.duplicate(true),
 		"rng_state": str(_rng.state),
 		"battles": _battles.keys(),
 	}
@@ -535,6 +593,11 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 	state.player = data["player"]
 	for tag: String in data["stockpiles"]:
 		state.stockpiles[tag] = data["stockpiles"][tag]
+	for key: Variant in data["queues"]:
+		var orders: Array = data["queues"][key]
+		for order: Dictionary in orders:
+			order["hours_left"] = int(order["hours_left"])
+		state._queues[int(key)] = orders
 	for tag: String in data["oil_imports"]:
 		state.oil_imports[tag] = float(data["oil_imports"][tag])
 	state._rng.seed = state.rng_seed

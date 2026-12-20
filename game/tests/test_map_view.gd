@@ -385,3 +385,40 @@ func test_the_resource_bar_shows_the_players_stock_and_income() -> void:
 
 func test_resource_bar_format() -> void:
 	assert_eq(ResourceBar.format({"manpower": 54.9, "steel": 9.0, "oil": 5.0}, {"manpower": 53.6, "steel": 9.0, "oil": 5.0}), "Manpower 54 (+54)    Steel 9 (+9)    Oil 5 (+5)")
+
+
+func _germany_at(city: String) -> MapView:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	view._on_tapped(_province_point(view, _city(view, city)))
+	return view
+
+
+func test_tapping_your_factory_opens_the_build_panel() -> void:
+	var view: MapView = _germany_at("Essen")
+	var build: Control = view.get_node("Ui/ProvincePanel/Box/Build")
+	assert_true(build.visible)
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/Build/Queue").text, "Factory: idle")
+	assert_eq(view._build_buttons["armour"].text, "Build armour\n5 manpower, 15 steel, 10 oil, 6 days")
+	assert_false(view._build_buttons["armour"].disabled)
+
+
+func test_the_build_button_queues_and_pays() -> void:
+	var view: MapView = _germany_at("Essen")
+	view._build_buttons["armour"].pressed.emit()
+	view._build_buttons["infantry"].pressed.emit()
+	assert_eq(view.state.stockpile("DEU")["steel"], 40.0)
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/Build/Queue").text, "Building Armour, 6 days left\nthen Infantry")
+
+
+func test_the_build_button_is_greyed_out_when_you_cannot_afford_it() -> void:
+	var view: MapView = _germany_at("Essen")
+	view.state.stockpiles["DEU"]["oil"] = 5.0
+	view._show_selected()
+	assert_true(view._build_buttons["armour"].disabled)
+	assert_false(view._build_buttons["infantry"].disabled)
+
+
+func test_no_build_panel_on_a_foreign_or_non_factory_province() -> void:
+	var view: MapView = _germany_at("Paris")
+	assert_false(view.get_node("Ui/ProvincePanel/Box/Build").visible)
