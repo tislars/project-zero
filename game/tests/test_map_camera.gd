@@ -136,3 +136,23 @@ func test_losing_focus_forgets_fingers() -> void:
 	camera._unhandled_input(_drag(0, Vector2(500, 400), Vector2(400, 400)))
 	assert_eq(camera.zoom.x, 1.0)
 	assert_eq(camera.position, Vector2(2100, 1800))
+
+
+func test_pinch_uses_tracked_positions_not_the_events_relative() -> void:
+	var camera: MapCamera = _camera()
+	var view: Vector2 = camera.get_viewport_rect().size
+	var world_under: Vector2 = MapCamera.screen_to_world(Vector2(600, 400), camera.position, camera.zoom.x, view)
+	camera._unhandled_input(_touch(0, Vector2(500, 400)))
+	camera._unhandled_input(_touch(1, Vector2(700, 400)))
+	# The web export can measure relative from the other finger: here 900 - 500 instead of 900 - 700.
+	camera._unhandled_input(_drag(1, Vector2(500, 400), Vector2(900, 400)))
+	var world_now: Vector2 = MapCamera.screen_to_world(Vector2(700, 400), camera.position, camera.zoom.x, view)
+	assert_almost_eq(world_now.x, world_under.x, 0.001)
+	assert_almost_eq(world_now.y, world_under.y, 0.001)
+
+
+func test_one_finger_pan_uses_tracked_position() -> void:
+	var camera: MapCamera = _camera()
+	camera._unhandled_input(_touch(0, Vector2(600, 400)))
+	camera._unhandled_input(_drag(0, Vector2(0, 0), Vector2(500, 350)))
+	assert_eq(camera.position, Vector2(2100, 1850))

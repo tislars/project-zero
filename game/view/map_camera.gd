@@ -50,16 +50,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_screen_drag(drag: InputEventScreenDrag) -> void:
+	# drag.relative is unreliable with two fingers on the web export, so measure from the tracked position.
 	var previous: Vector2 = _touches.get(drag.index, drag.position - drag.relative)
+	var moved: Vector2 = drag.position - previous
 	_touches[drag.index] = drag.position
 	if _touches.size() == 1:
-		_pan(drag.relative)
+		_pan(moved)
 	elif _touches.size() == 2:
 		var other: Vector2 = _other_touch(drag.index)
 		var before: float = previous.distance_to(other)
 		if before > 0.0:
 			_zoom_at((previous + other) / 2.0, zoom.x * drag.position.distance_to(other) / before)
-		_pan(drag.relative / 2.0)
+		_pan(moved / 2.0)
 
 
 func _other_touch(index: int) -> Vector2:
