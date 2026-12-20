@@ -7,7 +7,7 @@ extends Control
 
 const COUNTER_SIZE := Vector2(34, 24)
 ## Counters stand this far above their point, so the city dot and its name stay readable below.
-const LIFT := 22.0
+const LIFT := 30.0
 const INK := Color(0.09, 0.07, 0.05)
 const PAPER := Color(0.95, 0.92, 0.84)
 const SHADOW := Color(0, 0, 0, 0.35)
