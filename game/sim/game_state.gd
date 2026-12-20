@@ -138,6 +138,8 @@ func _check_capitulation(country: String) -> void:
 		if _controller[province] != taker:
 			_controller[province] = taker
 			_report({"type": "controller_changed", "province": province})
+		if _queues.erase(province):
+			_report({"type": "build_queued", "province": province})
 	var ids: Array[int] = units.keys()
 	ids.sort()
 	for id: int in ids:

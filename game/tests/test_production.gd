@@ -78,3 +78,20 @@ func test_queues_survive_a_save() -> void:
 		state.tick()
 		loaded.tick()
 	assert_eq(loaded.to_json(), state.to_json())
+
+
+func test_a_capitulation_clears_the_losers_queues() -> void:
+	var state: GameState = _state()
+	const EAST := 4
+	state._provinces.get_province(EAST)["factory"] = true
+	state.capitals["NLD"] = WEST
+	DeclareWarCommand.new("BEL", "NLD").apply(state)
+	assert_true(BuildUnitCommand.new("NLD", EAST, "infantry").apply(state))
+	for province: int in [WEST, NORTH, 3]:
+		state.set_controller(province, "BEL")
+	assert_true(state.is_defeated("NLD"))
+	assert_eq(state.controller_of(EAST), "BEL", "East changed hands in the capitulation")
+	assert_true(state.queue(EAST).is_empty())
+	for i: int in 80:
+		state.tick()
+	assert_true(state.units.is_empty(), "nothing built for a defeated country")
