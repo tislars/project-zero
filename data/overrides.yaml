@@ -78,7 +78,7 @@ terrain:
     mountains: [Valais, St. Gallen, Grisons, Bern]
   DEU:
     forest: [North Rhine-Westphalia 4, Freiburg im Breisgau, Kassel, Coburg, Hof, Regensburg, Passau, Berlin 1, Cottbus, Lubusz 1, Zielona Góra, West Pomeranian 2, Ełk, Olsztyn, South Bohemian, Lower Silesian 2]
-    hills: [Burgenland, Graz, Upper Austria 2, Linz, Vienna 2, Wiener Neustadt, Ústí nad Labem, Plzeň, Zlín, Vysočina, Hradec Králové, Moravian-Silesian, Baden-Württemberg 4, Göttingen, Erfurt, Jena, Koblenz, Saarbrücken, Würzburg, Nuremberg, Chemnitz, Dresden, Lower Silesian 3]
+    hills: [Burgenland, Graz, Upper Austria 2, Linz, Vienna 2, Wiener Neustadt, Ústí nad Labem, Plzeň, Zlín, Vysočina, Hradec Králové, Moravian-Silesian, Baden-Württemberg 4, Göttingen, Erfurt, Jena, Koblenz, Saarbrücken, Würzburg, Nuremberg, Chemnitz, Dresden, Lower Silesian 3, Wiesbaden, Bavaria 9]
     mountains: [Styria 1, Carinthia, Salzburg, Innsbruck, Bregenz, Rosenheim]
   ESP:
     forest: [A Coruña, Pontevedra, Lugo, Soria, Huelva]
@@ -99,8 +99,6 @@ terrain:
     mountains: [Nuoro, Cosenza, L'Aquila, Rieti, Verbano-Cusio-Ossola, Cuneo, Sondrio, Brescia, Lecco, South Tyrol, Trentino, Belluno]
   LUX:
     forest: [Luxembourg]
-  NLD:
-    forest: [Gelderland]  # the Veluwe
   POL:
     forest: [Pomeranian 3, Gdynia, Grudziądz, Podlaskie 1, Białystok, Podlaskie 2, Masovian 1, Lublin 1]
     hills: [Kielce, Świętokrzyskie 2, Kraków, Lublin 4]

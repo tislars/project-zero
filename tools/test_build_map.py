@@ -750,3 +750,5 @@ def test_the_shipped_map_has_the_expected_terrain():
     assert "mountains" in [t for (tag, _), t in terrain.items() if tag == "CHE"]
     assert terrain["FRA", "Paris"] == "city"
     assert terrain["BEL", "Antwerp"] == "plains"
+    dutch = [t for (tag, _), t in terrain.items() if tag == "NLD"]
+    assert dutch.count("plains") > len(dutch) / 2
