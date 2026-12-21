@@ -194,3 +194,18 @@ Factory provinces, where divisions are built, are those with a city of at least 
 - Without upkeep, the AI caps its army: it builds up to 1.5 divisions per front province, or half the enemy divisions on and next to its front if that is more, plus one for the capital. A country with a long front grows (Poland from 6 to about 22), France keeps pace when Germany masses on its short border, and Britain builds up only once Germans stand across the Channel.
 - One autosave and no slots keeps the UI small; a pause menu with Save and Load can come later.
 - Victory has no objectives or score yet; objectives per country are an idea for later (#111).
+
+## ADR-022: Armies, fronts and attack plans; terrain matters
+**Decision:** the player commands armies, not only single divisions, and terrain decides where an attack pays off.
+- **Army:** a named group of one country's divisions. A division is in at most one army.
+- **Front:** an army plus a neighbouring country. The army spreads over its country's provinces along that border and shifts as the border moves. An order by hand takes a division out of the front until the player puts it back.
+- **Plan:** an ordered list of target provinces for one army. Once started, the army attacks them one after another; the player can stop and change it at any time.
+- **Terrain:** each province is plains, forest, hills, mountains or city. Terrain multiplies an attacker's attack and a division's marching speed, per unit type, with the numbers in data.
+
+Armies, fronts and plans live in GameState, are saved, and change only through commands, so the AI can use them later.
+
+**Consequences:**
+- The play moves from repeating single orders to preparing a campaign, which is what Lars enjoyed at the M5 gate (PLAN §7). Single orders keep working.
+- Natural Earth has no terrain per province, so part of it is hand-picked in `overrides.yaml`, like the steel regions (ADR-019).
+- The AI still only defends (ADR-021). Its own offensives come in M7, so until then the player sets the pace of the war.
+- A bigger map, sea and air move from M6 to M8: more provinces with the same rules would not make the game more interesting.
