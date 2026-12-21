@@ -219,15 +219,17 @@ func can_enter(country: String, province: int) -> bool:
 	return controller == country or at_war(country, controller)
 
 
-## The route a unit would take to a province, around ground it may not enter; empty if there is none.
-func route_for(unit: int, destination: int) -> PackedInt32Array:
+## The route a unit would take to a province, around ground it may not enter, or with own_ground
+## around everything its country doesn't control; empty if there is none.
+func route_for(unit: int, destination: int, own_ground: bool = false) -> PackedInt32Array:
 	var start: int = route_start(unit)
 	var country: String = units[unit]["owner"]
-	if not has_province(destination) or not can_enter(country, destination):
+	var passable: Callable = func(p: int) -> bool: return _controller[p] == country if own_ground else can_enter(country, p)
+	if not has_province(destination) or not passable.call(destination):
 		return PackedInt32Array()
 	var closed := PackedInt32Array()
 	for province: int in _controller:
-		if province != start and not can_enter(country, province):
+		if province != start and not passable.call(province):
 			closed.append(province)
 	return _routers[units[unit]["type"]].route(start, destination, closed)
 
@@ -349,6 +351,11 @@ func eta_hours(unit: int) -> int:
 		hours += distance_km(from, to) / _speed_into(data["type"], to)
 		from = to
 	return ceili(hours - 0.000001)
+
+
+## How long a unit standing in a province takes to march into the one next to it.
+func hours_to(unit: int, next: int) -> float:
+	return distance_km(units[unit]["province"], next) / _speed_into(units[unit]["type"], next)
 
 
 func distance_km(from: int, to: int) -> float:

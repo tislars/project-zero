@@ -134,3 +134,15 @@ func test_fronts_survive_a_save() -> void:
 	_run(state, 4)
 	_run(loaded, 4)
 	assert_eq(loaded.to_json(), state.to_json())
+
+
+func test_an_army_goes_around_enemy_ground() -> void:
+	# From West to East the way through Belgian South is shorter than the one through Dutch North.
+	var state: GameState = _state(2)
+	state.set_owner(EAST, "NLD")
+	state.set_controller(EAST, "NLD")
+	state.set_owner(SOUTH, "BEL")
+	state.set_controller(SOUTH, "BEL")
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	_front(state)
+	assert_eq(state.units[1]["route"], [NORTH, EAST])

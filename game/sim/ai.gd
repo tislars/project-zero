@@ -113,8 +113,8 @@ static func spread(state: GameState, country: String, idle: Array[int], threats:
 				best_need = need
 		if best != here and _need(threats, defenders, here, capital) < STAY_RATIO * best_need:
 			# Defending only: no route through ground the country doesn't hold.
-			var route: PackedInt32Array = state.route_for(id, best)
-			if route.is_empty() or Array(route).any(func(p: int) -> bool: return state.controller_of(p) != country):
+			var route: PackedInt32Array = state.route_for(id, best, true)
+			if route.is_empty():
 				best = here
 			else:
 				state.set_route(id, route)  # what MoveUnitCommand does, but an order by hand leaves the front

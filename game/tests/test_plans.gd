@@ -23,6 +23,16 @@ func _state(dutch: int, war: bool = true) -> GameState:
 	return state
 
 
+## North is Dutch too, and these divisions stand there; all stand still.
+func _give_north(state: GameState, there: Array) -> void:
+	state.set_owner(NORTH, "NLD")
+	state.set_controller(NORTH, "NLD")
+	for id: int in state.units:
+		state.units[id]["route"] = []
+		if there.has(id):
+			state.units[id]["province"] = NORTH
+
+
 func _plan(state: GameState, targets: Array) -> bool:
 	return SetPlanCommand.new("NLD", 1, targets).apply(state)
 
@@ -87,6 +97,70 @@ func test_divisions_gather_before_they_attack() -> void:
 	_run(state, 4)
 	assert_eq(state.units[1]["route"], [SOUTH])
 	assert_eq(state.units[2]["route"], [SOUTH], "they go in together")
+
+
+func test_no_more_divisions_gather_than_the_attack_needs() -> void:
+	var state: GameState = _state(4)
+	_give_north(state, [1, 2, 3, 4])
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	SpawnUnitCommand.new("BEL", EAST).apply(state)  # so North needs its front too
+	_plan(state, [SOUTH])
+	_start(state)
+	for i: int in 24:
+		state.tick()
+	assert_eq(range(1, 5).filter(func(id: int) -> bool: return state.units[id]["route"] == [WEST]).size(), 2)
+
+
+func test_a_plan_waits_for_divisions_on_their_way_along_the_front() -> void:
+	var state: GameState = _state(1)
+	_give_north(state, [])
+	state.set_route(1, PackedInt32Array([WEST, NORTH]))
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_true(state.armies[1]["attacking"], "not too weak, only busy")
+	assert_eq(_taken(_run(state, 12)), [SOUTH])
+
+
+func test_the_strongest_divisions_next_to_the_target_attack() -> void:
+	var state: GameState = _state(3)
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	state.units[1]["strength"] = 60.0
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_eq(range(1, 4).filter(func(id: int) -> bool: return state.units[id]["route"] == [SOUTH]), [2, 3])
+
+
+func test_fast_and_slow_divisions_arrive_together() -> void:
+	var state: GameState = _state(3)
+	state.units[1]["type"] = "armour"
+	for i: int in 2:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH])
+	_start(state)
+	while not state.battle_at(SOUTH):
+		state.tick()
+	for i: int in Ai.EVERY_HOURS:
+		state.tick()
+	assert_true(range(1, 4).all(state.attacking))
+
+
+func test_an_attack_that_turns_hopeless_is_broken_off() -> void:
+	var state: GameState = _state(2)
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH])
+	_start(state)
+	for i: int in 4:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	assert_eq(_halts(_run(state, 10)), [["too_weak", SOUTH]])
+	assert_eq([1, 2].all(func(id: int) -> bool: return state.units.has(id)), true, "both got away")
+
+
+func test_a_plan_with_a_lost_link_can_still_be_shortened() -> void:
+	var state: GameState = _state(2)
+	_plan(state, [SOUTH, EAST])
+	state.armies[1]["plan"] = [EAST, NORTH]  # as if South was taken and lost again, and North can't be reached
+	assert_false(_plan(state, [EAST, SOUTH]))
+	assert_true(_plan(state, [EAST]), "dropping the last target is always possible")
 
 
 func test_stop_keeps_the_plan_and_start_goes_on() -> void:
