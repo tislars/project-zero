@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/army_bar.gd" id="1_army"]
+
+[node name="ArmyBar" type="ScrollContainer"]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -224.0
+offset_top = 172.0
+offset_right = -24.0
+offset_bottom = 172.0
+horizontal_scroll_mode = 0
+script = ExtResource("1_army")
+
+[node name="List" type="VBoxContainer" parent="."]
+size_flags_horizontal = 3
+theme_override_constants/separation = 0

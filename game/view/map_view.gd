@@ -47,6 +47,8 @@ var _countries: Array = []
 @onready var _stack_all: Button = $Ui/ProvincePanel/Box/Stack/All
 @onready var _stack_scroll: ScrollContainer = $Ui/ProvincePanel/Box/Stack/Scroll
 @onready var _stack_list: Control = $Ui/ProvincePanel/Box/Stack/Scroll/List
+@onready var _army_menu: MenuButton = $Ui/ProvincePanel/Box/Army
+@onready var _army_bar: ArmyBar = $Ui/ArmyBar
 @onready var _labels: MapLabels = $Ui/Labels
 @onready var _units: MapUnits = $Ui/Units
 @onready var _toast: Label = $Ui/Toast
@@ -80,6 +82,12 @@ func _ready() -> void:
 	_clock.state = state
 	_hud.clock = _clock
 	_resources.state = state
+	_army_bar.state = state
+	_army_bar.tapped.connect(_on_army_tapped)
+	_army_menu.about_to_popup.connect(_fill_army_menu)
+	_army_menu.get_popup().index_pressed.connect(_on_army_menu_pressed)
+	_army_menu.get_popup().add_theme_font_size_override("font_size", 28)
+	_army_menu.get_popup().add_theme_constant_override("v_separation", 28)
 	for tag: String in _tags:
 		_debug_country.add_item(tag)
 	$Ui/DebugPanel/Give.pressed.connect(_on_give_pressed)
@@ -267,6 +275,50 @@ func _on_tapped(screen_point: Vector2) -> void:
 	_show_selected()
 
 
+## The army whose divisions are exactly the selected ones; 0 if there is none.
+func _selected_army() -> int:
+	var picked: Array[int] = _units.selected_units
+	var army: int = 0 if picked.is_empty() else state.army_of(picked[0])
+	return army if army != 0 and state.armies[army]["units"] == Array(picked) else 0
+
+
+## A tap in the army bar selects that army, or clears the selection when it is selected already.
+func _on_army_tapped(army: int) -> void:
+	_pick([] if army == _selected_army() else state.armies[army]["units"])
+	_selected = 0
+	_inspected = 0
+	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", 0)
+	_show_selected()
+
+
+## New army, join each other army, or leave: whatever makes sense for the selected divisions. Each item
+## carries the army to give to AssignArmyCommand.
+func _fill_army_menu() -> void:
+	var menu: PopupMenu = _army_menu.get_popup()
+	menu.clear()
+	var picked: Array[int] = _units.selected_units
+	var country: String = state.units[picked[0]]["owner"]
+	_add_army_item("New army", AssignArmyCommand.NEW_ARMY)
+	for army: int in state.armies:
+		if state.armies[army]["owner"] == country and not picked.all(func(id: int) -> bool: return state.army_of(id) == army):
+			_add_army_item("Join %s" % state.armies[army]["name"], army)
+	if picked.any(func(id: int) -> bool: return state.army_of(id) != 0):
+		_add_army_item("Leave army", AssignArmyCommand.NO_ARMY)
+
+
+func _add_army_item(text: String, army: int) -> void:
+	var menu: PopupMenu = _army_menu.get_popup()
+	menu.add_item(text)
+	menu.set_item_metadata(menu.item_count - 1, army)
+
+
+func _on_army_menu_pressed(index: int) -> void:
+	var picked: Array[int] = _units.selected_units
+	if not picked.is_empty():
+		AssignArmyCommand.new(state.units[picked[0]]["owner"], picked, _army_menu.get_popup().get_item_metadata(index)).apply(state)
+		_show_selected()
+
+
 ## Selects these divisions and offers them in the list.
 func _pick(units: Array) -> void:
 	_stack.assign(units)
@@ -292,6 +344,7 @@ func _on_country_picked(tag: String) -> void:
 	state.ai_enabled = true
 	_start_screen.visible = false
 	_resources.refresh()
+	_army_bar.refresh()
 	_camera.focus(MapUnits.map_point(_provinces.get_province(_capitals[tag])), 1.0)
 
 
@@ -327,6 +380,8 @@ func _show_selected() -> void:
 	_debug.visible = _selected != 0 and OS.is_debug_build()
 	_declare_war.visible = false
 	_build.visible = false
+	_army_menu.visible = not picked.is_empty()
+	_army_bar.selected = _selected_army()
 	_terrain.visible = _selected != 0
 	if unit != 0:
 		_name.text = _unit_text(unit)
@@ -455,7 +510,9 @@ func _group_text(ids: Array[int]) -> String:
 		strength += state.units[id]["strength"]
 		counts[state.units[id]["type"]] = counts.get(state.units[id]["type"], 0) + 1
 	var types: Array = counts.keys().map(func(t: String) -> String: return "%d %s" % [counts[t], t])
-	return "%d divisions (%s), %d%% strength\n%s" % [ids.size(), state.units[ids[0]]["owner"], ceili(strength / ids.size()), ", ".join(types)]
+	var text := "%d divisions (%s), %d%% strength\n%s" % [ids.size(), state.units[ids[0]]["owner"], ceili(strength / ids.size()), ", ".join(types)]
+	var army: int = _selected_army()
+	return text if army == 0 else "%s\n%s" % [state.armies[army]["name"], text]
 
 
 func _unit_text(unit: int) -> String:

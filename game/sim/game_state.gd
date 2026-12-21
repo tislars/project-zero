@@ -6,7 +6,7 @@ extends RefCounted
 
 signal events(list: Array[Dictionary])
 
-const SAVE_VERSION := 9
+const SAVE_VERSION := 10
 const UNITS_PATH := "res://data/units.json"
 ## ADR-018: a unit recovers 1 strength per 6 hours on ground its country controls.
 const RECOVERY_PER_HOUR := 1.0 / 6.0
@@ -35,6 +35,9 @@ var _queues: Dictionary[int, Array] = {}
 ## progress_km along the leg to route[0], back_from}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack.
 var units: Dictionary[int, Dictionary] = {}
+## Army ID -> {id, owner, name, units}: the unit IDs in order (ADR-022). A unit is in one army at most.
+var armies: Dictionary[int, Dictionary] = {}
+var next_army_id: int = 1
 ## Unit type -> its fastest routes over the terrain (ADR-022).
 var _routers: Dictionary[String, Router] = {}
 ## Country tag -> its capital province, from the map's capital cities.
@@ -158,6 +161,7 @@ func _check_capitulation(country: String) -> void:
 		if units[id]["owner"] == country:
 			units.erase(id)
 			_fighting.erase(id)
+			_leave_army(id)
 			_report({"type": "unit_destroyed", "unit": id})
 	for key: String in _wars.keys():
 		if key.split("|").has(country):
@@ -480,6 +484,62 @@ func _power(ids: Array) -> float:
 	return power
 
 
+## The army a unit is in; 0 for none.
+func army_of(unit: int) -> int:
+	for army: int in armies:
+		if armies[army]["units"].has(unit):
+			return army
+	return 0
+
+
+## Moves units into an army: an existing one, AssignArmyCommand.NEW_ARMY or NO_ARMY. The caller checks them.
+func assign_army(country: String, ids: Array, army: int) -> void:
+	for id: int in ids:
+		_drop_from_army(id, army)
+	if army == AssignArmyCommand.NEW_ARMY:
+		army = next_army_id
+		next_army_id += 1
+		armies[army] = {"id": army, "owner": country, "name": _free_army_name(country), "units": []}
+	if army != AssignArmyCommand.NO_ARMY:
+		for id: int in ids:
+			if not armies[army]["units"].has(id):
+				armies[army]["units"].append(id)
+		armies[army]["units"].sort()
+	_report({"type": "armies_changed"})
+
+
+func _free_army_name(country: String) -> String:
+	var taken: Array = armies.values().filter(func(a: Dictionary) -> bool: return a["owner"] == country).map(func(a: Dictionary) -> String: return a["name"])
+	var number := 1
+	while taken.has(army_name(number)):
+		number += 1
+	return army_name(number)
+
+
+static func army_name(number: int) -> String:
+	var suffix := "th"
+	if number / 10 % 10 != 1:
+		suffix = {1: "st", 2: "nd", 3: "rd"}.get(number % 10, "th")
+	return "%d%s Army" % [number, suffix]
+
+
+## A destroyed unit leaves its army.
+func _leave_army(unit: int) -> void:
+	if army_of(unit) != 0:
+		_drop_from_army(unit)
+		_report({"type": "armies_changed"})
+
+
+## Takes a unit out of its army, unless that is the one to keep; an army without units is gone.
+func _drop_from_army(unit: int, keep: int = 0) -> void:
+	var army: int = army_of(unit)
+	if army == 0 or army == keep:
+		return
+	armies[army]["units"].erase(unit)
+	if armies[army]["units"].is_empty():
+		armies.erase(army)
+
+
 ## A unit's attack when it attacks this province: its strength counts, and the terrain.
 func attack_power(unit: int, province: int) -> float:
 	return _power([unit]) * terrain_effect(units[unit]["type"], province, "attack")
@@ -494,6 +554,7 @@ func _damage(unit: int, amount: float) -> void:
 	if units[unit]["strength"] <= 0.0:
 		units.erase(unit)
 		_fighting.erase(unit)
+		_leave_army(unit)
 		_report({"type": "unit_destroyed", "unit": unit})
 	else:
 		_report({"type": "unit_damaged", "unit": unit})
@@ -638,6 +699,8 @@ func to_dict() -> Dictionary:
 		"controller": _controller.duplicate(),
 		"units": units.duplicate(true),
 		"wars": _wars.keys(),
+		"armies": armies.duplicate(true),
+		"next_army_id": next_army_id,
 		"player": player,
 		"ai_enabled": ai_enabled,
 		"stockpiles": stockpiles.duplicate(true),
@@ -679,6 +742,12 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["strength"] = float(unit["strength"])
 		unit["back_from"] = int(unit["back_from"])
 		state.units[int(key)] = unit
+	state.next_army_id = int(data["next_army_id"])
+	for key: Variant in data["armies"]:
+		var army: Dictionary = data["armies"][key]
+		army["id"] = int(army["id"])
+		army["units"] = army["units"].map(func(u: float) -> int: return int(u))
+		state.armies[int(key)] = army
 	state.player = data["player"]
 	state.ai_enabled = data["ai_enabled"]
 	for tag: String in data["stockpiles"]:

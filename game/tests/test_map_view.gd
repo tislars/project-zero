@@ -649,3 +649,58 @@ func test_a_group_on_the_march_stays_one_counter() -> void:
 		view.state.tick()
 	var groups: Array = view._units.layout(camera.position, camera.zoom.x, view._units.size, 0.0).map(func(c: Dictionary) -> Array: return c["units"])
 	assert_eq(groups, [[1, 2], [3]], "the armour is faster and pulls ahead")
+
+
+## Presses the item with this text in the army menu, as a tap would.
+func _choose_army(view: MapView, text: String) -> void:
+	var menu: MenuButton = view.get_node("Ui/ProvincePanel/Box/Army")
+	assert_true(menu.visible)
+	menu.about_to_popup.emit()
+	var items: Array = range(menu.get_popup().item_count).map(menu.get_popup().get_item_text)
+	assert_has(items, text)
+	menu.get_popup().index_pressed.emit(items.find(text))
+
+
+func test_the_selected_divisions_form_an_army_that_shows_in_the_bar() -> void:
+	var view: MapView = _view_with_stack()
+	var bar: ArmyBar = view.get_node("Ui/ArmyBar")
+	assert_false(bar.visible)
+	_choose_army(view, "New army")
+	assert_eq(view.state.armies[1]["units"], [1, 2, 3])
+	assert_true(bar.visible)
+	assert_eq(bar._buttons[1].text, "1st Army (3)")
+	assert_true(bar._buttons[1].button_pressed, "it is selected")
+	assert_gte(bar._buttons[1].custom_minimum_size.y, 64.0)
+	assert_string_starts_with(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "1st Army\n3 divisions")
+
+
+func test_an_army_is_selected_from_the_bar_and_marches_with_one_tap() -> void:
+	var view: MapView = _view_with_stack()
+	_choose_army(view, "New army")
+	var bar: ArmyBar = view.get_node("Ui/ArmyBar")
+	bar._buttons[1].pressed.emit()
+	assert_eq(view._units.selected_units, [] as Array[int], "a tap on the selected army lets go of it")
+	view.state.units[3]["province"] = _city(view, "Arnhem")
+	bar._buttons[1].pressed.emit()
+	assert_eq(view._units.selected_units, [1, 2, 3] as Array[int], "wherever its divisions are")
+	view._on_tapped(_province_point(view, _city(view, "Paris")))
+	for id: int in [1, 2, 3]:
+		assert_eq(view.state.units[id]["route"].back(), _city(view, "Paris"))
+
+
+func test_divisions_join_and_leave_an_army() -> void:
+	var view: MapView = _view_with_stack()
+	_choose_army(view, "New army")
+	view._units.selected_units = [3] as Array[int]
+	view._show_selected()
+	_choose_army(view, "Leave army")
+	assert_eq(view.state.armies[1]["units"], [1, 2])
+	_choose_army(view, "Join 1st Army")
+	assert_eq(view.state.armies[1]["units"], [1, 2, 3])
+
+
+func test_the_bar_shows_only_your_armies() -> void:
+	var view: MapView = _view_with_stack()
+	SpawnUnitCommand.new("BEL", _city(view, "Antwerp")).apply(view.state)
+	AssignArmyCommand.new("BEL", [4]).apply(view.state)
+	assert_false(view.get_node("Ui/ArmyBar").visible)
