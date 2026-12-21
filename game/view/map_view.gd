@@ -43,10 +43,13 @@ var _countries: Array = []
 @onready var _panel: Control = $Ui/ProvincePanel
 @onready var _name: Label = $Ui/ProvincePanel/Box/ProvinceName
 @onready var _terrain: Label = $Ui/ProvincePanel/Box/Terrain
+<<<<<<< HEAD
 @onready var _stack_box: Control = $Ui/ProvincePanel/Box/Stack
 @onready var _stack_all: Button = $Ui/ProvincePanel/Box/Stack/All
 @onready var _stack_scroll: ScrollContainer = $Ui/ProvincePanel/Box/Stack/Scroll
 @onready var _stack_list: Control = $Ui/ProvincePanel/Box/Stack/Scroll/List
+=======
+>>>>>>> main
 @onready var _labels: MapLabels = $Ui/Labels
 @onready var _units: MapUnits = $Ui/Units
 @onready var _toast: Label = $Ui/Toast
@@ -327,7 +330,11 @@ func _show_selected() -> void:
 	_debug.visible = _selected != 0 and OS.is_debug_build()
 	_declare_war.visible = false
 	_build.visible = false
+<<<<<<< HEAD
 	_terrain.visible = _selected != 0
+=======
+	_terrain.visible = _selected != 0 and unit == 0
+>>>>>>> main
 	if unit != 0:
 		_name.text = _unit_text(unit)
 		return

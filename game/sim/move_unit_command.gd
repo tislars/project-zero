@@ -1,6 +1,6 @@
 class_name MoveUnitCommand
 extends RefCounted
-## Orders a unit to march to a province along the shortest route. A unit on the march finishes the leg it
+## Orders a unit to march to a province along the fastest route. A unit on the march finishes the leg it
 ## is on first (ADR-017); an order to the province it stands in, with no leg underway, stops it.
 
 var unit: int
