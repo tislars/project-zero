@@ -13,7 +13,7 @@ const STAY_RATIO := 0.8
 const FRONT_THREAT := 1.0
 ## One full-strength infantry division of attack 4 adds 1 to a neighbour's threat.
 const ATTACK_PER_THREAT := 4.0
-## Attack only with this much more attack × strength than the enemy's defence × strength, dug in (ADR-018).
+## Attack only with this much more attack × strength, over the target's terrain, than the enemy's defence × strength, dug in (ADR-018).
 const ATTACK_ODDS := 1.5
 ## Army size each country builds up to: this many divisions per front province, plus one for the capital.
 const DIVISIONS_PER_FRONT := 1.5
@@ -111,7 +111,7 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 		var enemy: float = guard.get(target, 0.0)
 		_break_off_if_outmatched(state, country, target, enemy)
 		var nearby: Array = free.filter(func(id: int) -> bool: return state.neighbours(state.units[id]["province"]).has(target))
-		nearby.sort_custom(func(a: int, b: int) -> bool: return _power(state, a) > _power(state, b) or (_power(state, a) == _power(state, b) and a < b))
+		nearby.sort_custom(func(a: int, b: int) -> bool: return state.attack_power(a, target) > state.attack_power(b, target) or (state.attack_power(a, target) == state.attack_power(b, target) and a < b))
 		var group: Array[int] = []
 		var power := 0.0
 		var from_capital := 0
@@ -123,7 +123,7 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 					continue
 				from_capital += 1
 			group.append(id)
-			power += _power(state, id)
+			power += state.attack_power(id, target)
 		if group.is_empty() or power < ATTACK_ODDS * enemy:
 			continue
 		in_capital -= from_capital
@@ -141,7 +141,7 @@ static func _break_off_if_outmatched(state: GameState, country: String, target: 
 		return u["owner"] == country and state.attacking(id) and u["route"][0] == target)
 	if attackers.is_empty():
 		return
-	var power: float = attackers.reduce(func(sum: float, id: int) -> float: return sum + _power(state, id), 0.0)
+	var power: float = attackers.reduce(func(sum: float, id: int) -> float: return sum + state.attack_power(id, target), 0.0)
 	if power >= BREAK_OFF_ODDS * enemy:
 		return
 	attackers.sort()
@@ -198,10 +198,6 @@ static func _affordable(state: GameState, country: String, unit_type: String) ->
 	var cost: Dictionary = state.unit_types[unit_type]["cost"]
 	var stock: Dictionary = state.stockpile(country)
 	return RESERVE.keys().all(func(r: String) -> bool: return stock[r] - cost.get(r, 0.0) >= RESERVE[r])
-
-
-static func _power(state: GameState, unit: int) -> float:
-	return state.unit_types[state.units[unit]["type"]]["attack"] * state.units[unit]["strength"] / 100.0
 
 
 static func _need(threat: Dictionary, defenders: Dictionary, province: int, capital: int) -> float:

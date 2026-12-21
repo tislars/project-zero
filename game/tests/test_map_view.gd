@@ -538,3 +538,20 @@ func test_leaving_the_app_on_the_end_screen_does_not_save_the_finished_game() ->
 	view.get_node("Ui/EndScreen").visible = false
 	view._notification(MainLoop.NOTIFICATION_APPLICATION_PAUSED)
 	assert_false(SaveFile.peek().is_empty(), "after Keep playing, leaving the app saves again")
+
+
+func test_the_province_panel_names_the_terrain_and_its_effect() -> void:
+	var view: MapView = _view()
+	view._selected = _province
+	view._show_selected()
+	var terrain: Label = view.get_node("Ui/ProvincePanel/Box/Terrain")
+	assert_true(terrain.visible)
+	assert_eq(terrain.text, "Plains")
+	view._provinces.get_province(_province)["terrain"] = "forest"
+	view._show_selected()
+	assert_eq(terrain.text, "Forest\nInfantry: attack 80%, speed 80%\nArmour: attack 50%, speed 50%")
+	view._selected = 0
+	view.state.add_unit("NLD", _province)
+	view._units.selected_unit = 1
+	view._show_selected()
+	assert_false(terrain.visible, "a division's panel shows no terrain")

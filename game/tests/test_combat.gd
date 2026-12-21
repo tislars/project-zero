@@ -172,3 +172,27 @@ func test_battle_provinces_lists_the_provinces_under_attack() -> void:
 	assert_eq(state.battle_provinces(), [SOUTH] as Array[int])
 	assert_true(state.attacking(1))
 	assert_false(state.attacking(2), "the defender is in battle but not attacking")
+
+
+## A battle for a South of the given terrain; true when the attackers take it.
+func _wins(terrain: String, attackers: Array, defenders: Array, p_seed: int) -> bool:
+	var state: GameState = _battle(attackers, defenders, p_seed)
+	state._provinces.get_province(SOUTH)["terrain"] = terrain
+	_tick_until(state, func() -> bool: return state.controller_of(SOUTH) == "NLD", 24 * 30)
+	return state.controller_of(SOUTH) == "NLD"
+
+
+func test_the_same_attack_wins_on_plains_and_fails_in_mountains() -> void:
+	for p_seed: int in range(1, 6):
+		var three: Array = ["infantry", "infantry", "infantry"]
+		assert_true(_wins("plains", three, ["infantry", "infantry"], p_seed), "seed %d" % p_seed)
+		assert_false(_wins("mountains", three, ["infantry", "infantry"], p_seed), "seed %d" % p_seed)
+
+
+func test_rough_terrain_weakens_every_attacker_and_armour_most() -> void:
+	var state: GameState = _battle(["infantry", "armour"], [])
+	assert_eq(state.attack_power(1, SOUTH), 4.0, "a province without terrain counts as plains")
+	for terrain: String in ["forest", "hills", "mountains", "city"]:
+		state._provinces.get_province(SOUTH)["terrain"] = terrain
+		assert_lt(state.attack_power(1, SOUTH), 4.0, terrain)
+		assert_lt(state.attack_power(2, SOUTH) / 8.0, state.attack_power(1, SOUTH) / 4.0, terrain)

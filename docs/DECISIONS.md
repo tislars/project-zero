@@ -155,7 +155,7 @@ Damage one unit deals per hour = attack × strength/100 × random factor × 4 ÷
 **Consequences:**
 - Battles take hours to days, so the player can react, reinforce or break off, which is the core of Call of War.
 - The random factor uses GameState's seed, so a battle is the same on every replay.
-- Terrain modifiers wait until provinces have terrain. Retreat and air support come later.
+- Terrain modifiers are in ADR-022. Retreat and air support come later.
 
 ## ADR-019: Three resources and factory provinces
 **Decision:** countries collect manpower, steel and oil, credited once per game day.
@@ -203,10 +203,21 @@ Factory provinces, where divisions are built, are those with a city of at least 
 - **Plan:** an ordered list of target provinces for one army. Once started, the army attacks them one after another; the player can stop and change it at any time.
 - **Terrain:** each province is plains, forest, hills, mountains or city. Terrain multiplies an attacker's attack and a division's marching speed, per unit type, with the numbers in data. The province being entered sets the speed for the whole leg.
 
+Starting values (`data/units.yaml`), as the share of attack and speed that is left; plains change nothing:
+
+| Terrain | Infantry attack | Infantry speed | Armour attack | Armour speed |
+| --- | --- | --- | --- | --- |
+| Forest | 80% | 80% | 50% | 50% |
+| Hills | 75% | 75% | 60% | 60% |
+| Mountains | 40% | 50% | 25% | 35% |
+| City | 60% | 100% | 40% | 80% |
+
+
 Armies, fronts and plans live in GameState, and are saved. The player changes them only through commands, so the AI can use them later; the tick itself moves fronts along and drops destroyed divisions.
 
 **Consequences:**
 - The play moves from repeating single orders to preparing a campaign, which is what Lars enjoyed at the M5 gate (PLAN §7). Single orders keep working.
 - Natural Earth has no terrain per province, so part of it is hand-picked in `overrides.yaml`, like the steel regions (ADR-019).
 - The AI still only defends (ADR-021). Its own offensives come in M7, so until then the player sets the pace of the war.
+- Charging straight at the capitals costs more: the scripted German attacker, which ignores terrain, needs 188 days for Poland, France and Britain instead of 131 (#124).
 - A bigger map, sea and air move from M6 to M8: more provinces with the same rules would not make the game more interesting.

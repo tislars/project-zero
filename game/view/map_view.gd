@@ -36,6 +36,7 @@ var _countries: Array = []
 @onready var _camera: MapCamera = $Camera
 @onready var _panel: Control = $Ui/ProvincePanel
 @onready var _name: Label = $Ui/ProvincePanel/Box/ProvinceName
+@onready var _terrain: Label = $Ui/ProvincePanel/Box/Terrain
 @onready var _labels: MapLabels = $Ui/Labels
 @onready var _units: MapUnits = $Ui/Units
 @onready var _toast: Label = $Ui/Toast
@@ -295,6 +296,7 @@ func _show_selected() -> void:
 	_debug.visible = _selected != 0 and OS.is_debug_build()
 	_declare_war.visible = false
 	_build.visible = false
+	_terrain.visible = _selected != 0 and unit == 0
 	if unit != 0:
 		_name.text = _unit_text(unit)
 		return
@@ -309,6 +311,7 @@ func _show_selected() -> void:
 	var enemies: Array[String] = _tags.filter(func(tag: String) -> bool: return state.at_war(owner_tag, tag))
 	if not enemies.is_empty():
 		_name.text += "\nat war with " + ", ".join(enemies)
+	_terrain.text = _terrain_text(_selected)
 	_show_factory()
 
 
@@ -330,6 +333,17 @@ func _show_factory() -> void:
 	_queue.text = "Building %s, %s left" % [names[0], _duration(orders[0]["hours_left"])]
 	if names.size() > 1:
 		_queue.text += "\nthen " + ", ".join(names.slice(1))
+
+
+## "Forest" and what it leaves of each unit type's attack and speed; plains change nothing.
+func _terrain_text(province: int) -> String:
+	var lines: Array[String] = [state.terrain_of(province).capitalize()]
+	for unit_type: String in state.unit_types:
+		var attack: float = state.terrain_effect(unit_type, province, "attack")
+		var speed: float = state.terrain_effect(unit_type, province, "speed")
+		if attack < 1.0 or speed < 1.0:
+			lines.append("%s: attack %d%%, speed %d%%" % [unit_type.capitalize(), roundi(attack * 100), roundi(speed * 100)])
+	return "\n".join(lines)
 
 
 func _build_text(unit_type: String) -> String:

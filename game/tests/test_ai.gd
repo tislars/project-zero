@@ -312,3 +312,12 @@ func test_half_a_year_of_1939_with_an_idle_player_holds_the_front() -> void:
 	assert_eq(moved, [], "the AI never invades; the probes on #110 cover a front under pressure")
 	assert_true(state.country_tags().all(func(tag: String) -> bool: return not state.is_defeated(tag)))
 	assert_lt(state.units.size(), 300, "armies stay in the tens per country")
+
+
+func test_no_counterattack_into_mountains_at_odds_that_do_on_plains() -> void:
+	var state: GameState = _state(3)
+	state._provinces.get_province(SOUTH)["terrain"] = "mountains"
+	_south_occupied(state, 1)
+	for i: int in 6:
+		state.tick()
+	assert_false(state.units.values().any(func(u: Dictionary) -> bool: return u["owner"] == "NLD" and u["route"] == [SOUTH]))
