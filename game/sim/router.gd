@@ -1,16 +1,17 @@
 class_name Router
 extends RefCounted
 ## Routes over the province neighbour graph (links over water included), built once from provinces.json.
-## A* over straight legs between the provinces' `position_km` points; terrain costs come later.
+## A* over straight legs between the provinces' `position_km` points. With speeds (terrain -> share of full speed), a leg costs more the slower the
+## province it enters.
 
 var _astar := AStar2D.new()
 var _positions: Dictionary[int, Vector2] = {}
 
 
-func _init(provinces: ProvinceIndex) -> void:
+func _init(provinces: ProvinceIndex, speeds: Dictionary = {}) -> void:
 	for id: int in provinces.ids():
 		_positions[id] = provinces.get_province(id)["position_km"]
-		_astar.add_point(id, _positions[id])
+		_astar.add_point(id, _positions[id], 1.0 / speeds.get(provinces.get_province(id)["terrain"], 1.0))
 	for id: int in provinces.ids():
 		for other: int in provinces.get_province(id)["neighbours"]:
 			if _astar.has_point(other) and not _astar.are_points_connected(id, other):

@@ -76,6 +76,10 @@ theme_override_constants/separation = 12
 [node name="ProvinceName" type="Label" parent="Ui/ProvincePanel/Box"]
 theme_override_font_sizes/font_size = 28
 
+[node name="Terrain" type="Label" parent="Ui/ProvincePanel/Box"]
+visible = false
+theme_override_font_sizes/font_size = 22
+
 [node name="DeclareWar" type="Button" parent="Ui/ProvincePanel/Box"]
 visible = false
 custom_minimum_size = Vector2(0, 64)

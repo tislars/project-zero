@@ -35,10 +35,11 @@ var _queues: Dictionary[int, Array] = {}
 ## progress_km along the leg to route[0], back_from}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack.
 var units: Dictionary[int, Dictionary] = {}
-var router: Router
+## Unit type -> its fastest routes over the terrain (ADR-022).
+var _routers: Dictionary[String, Router] = {}
 ## Country tag -> its capital province, from the map's capital cities.
 var capitals: Dictionary[String, int] = {}
-## Unit type -> speed_km_day, attack, defence, cost, build_days (data/units.yaml).
+## Unit type -> speed_km_day, attack, defence, cost, build_days, terrain (data/units.yaml).
 var unit_types: Dictionary = {}
 var _km_per_hour: Dictionary[String, float] = {}
 var _provinces: ProvinceIndex
@@ -71,7 +72,6 @@ static func create(provinces: ProvinceIndex, country_tags: Array[String], p_seed
 
 func _use_map(provinces: ProvinceIndex) -> void:
 	_provinces = provinces
-	router = Router.new(provinces)
 	for id: int in provinces.ids():
 		var city: Variant = provinces.get_province(id)["city"]
 		if city is Dictionary and city["capital"]:
@@ -81,6 +81,16 @@ func _use_map(provinces: ProvinceIndex) -> void:
 	unit_types = _type_cache
 	for unit_type: String in unit_types:
 		_km_per_hour[unit_type] = unit_types[unit_type]["speed_km_day"] / 24.0
+	_build_routers()
+
+
+func _build_routers() -> void:
+	for unit_type: String in unit_types:
+		var speeds: Dictionary = {}
+		var effects: Dictionary = unit_types[unit_type].get("terrain", {})
+		for terrain: String in effects:
+			speeds[terrain] = effects[terrain]["speed"]
+		_routers[unit_type] = Router.new(_provinces, speeds)
 
 
 func has_province(province: int) -> bool:
@@ -211,7 +221,7 @@ func route_for(unit: int, destination: int) -> PackedInt32Array:
 	for province: int in _controller:
 		if province != start and not can_enter(country, province):
 			closed.append(province)
-	return router.route(start, destination, closed)
+	return _routers[units[unit]["type"]].route(start, destination, closed)
 
 
 func at_war(a: String, b: String) -> bool:
@@ -259,7 +269,24 @@ func set_route(unit: int, route: PackedInt32Array) -> void:
 
 
 func km_per_hour(unit: int) -> float:
-	return _km_per_hour[units[unit]["type"]]
+	var data: Dictionary = units[unit]
+	var walking_back: bool = data["progress_km"] < 0.0
+	return _speed_into(data["type"], data["province"] if walking_back or data["route"].is_empty() else data["route"][0])
+
+
+func _speed_into(unit_type: String, province: int) -> float:
+	return _km_per_hour[unit_type] * terrain_effect(unit_type, province, "speed")
+
+
+## The share of its attack or speed a unit type keeps when it goes into a province (ADR-022).
+func terrain_effect(unit_type: String, province: int, stat: String) -> float:
+	var effects: Dictionary = unit_types[unit_type].get("terrain", {})
+	return effects.get(terrain_of(province), {}).get(stat, 1.0)
+
+
+func terrain_of(province: int) -> String:
+	var terrain: Variant = _provinces.get_province(province)["terrain"]
+	return terrain if terrain is String else "plains"
 
 
 ## How far a marching unit is along its current leg, 0 to 1, extra_hours from now; 0 for a unit that stands.
@@ -306,10 +333,14 @@ func attacking(unit: int) -> bool:
 
 func eta_hours(unit: int) -> int:
 	var data: Dictionary = units[unit]
-	if data["route"].is_empty():
-		return ceili(-data["progress_km"] / km_per_hour(unit) - 0.000001) if data["progress_km"] < 0.0 else 0
-	var path := PackedInt32Array([data["province"]] + data["route"])
-	return ceili((router.route_km(path) - data["progress_km"]) / km_per_hour(unit) - 0.000001)
+	if data["route"].is_empty() and data["progress_km"] >= 0.0:
+		return 0
+	var hours: float = -data["progress_km"] / km_per_hour(unit)
+	var from: int = data["province"]
+	for to: int in data["route"]:
+		hours += _leg_km(from, to) / _speed_into(data["type"], to)
+		from = to
+	return ceili(hours - 0.000001)
 
 
 func _leg_km(from: int, to: int) -> float:
@@ -326,11 +357,13 @@ func _march() -> void:
 		if data["route"].is_empty() and data["progress_km"] >= 0.0:
 			continue
 		var was_back: bool = data["progress_km"] < 0.0
-		data["progress_km"] += km_per_hour(id)
+		var speed: float = km_per_hour(id)
+		data["progress_km"] += speed
 		if data["progress_km"] < 0.0:
 			continue
 		if was_back:
 			data["back_from"] = 0
+			speed = _carry_over(id, speed)
 		while not data["route"].is_empty() and data["progress_km"] >= _leg_km(data["province"], data["route"][0]):
 			var next: int = data["route"][0]
 			if enemies_in(data["owner"], next):
@@ -338,6 +371,7 @@ func _march() -> void:
 				break
 			data["progress_km"] -= _leg_km(data["province"], next)
 			data["province"] = data["route"].pop_front()
+			speed = _carry_over(id, speed)
 			_report({"type": "unit_moved", "unit": id, "province": data["province"]})
 			if at_war(data["owner"], _controller[data["province"]]):
 				set_controller(data["province"], data["owner"])
@@ -348,6 +382,13 @@ func _march() -> void:
 		if data["route"].is_empty():
 			data["progress_km"] = 0.0
 			_report({"type": "unit_arrived", "unit": id})
+
+
+## Turns the km left over from a leg walked at this speed into km on the next leg, and returns its speed.
+func _carry_over(unit: int, speed: float) -> float:
+	var next: float = km_per_hour(unit)
+	units[unit]["progress_km"] *= next / speed
+	return next
 
 
 ## Whether a country at war with this one has units in the province.
@@ -421,7 +462,8 @@ func _fight() -> void:
 		var defending: Array[int] = _defenders(province, units[attacking[0]]["owner"])
 		if defending.is_empty():
 			continue
-		var hit_defenders: float = _power(attacking) * _rng.randf_range(0.8, 1.2) * DAMAGE_SCALE / defending.size()
+		var attack: float = attacking.reduce(func(sum: float, id: int) -> float: return sum + attack_power(id, province), 0.0)
+		var hit_defenders: float = attack * _rng.randf_range(0.8, 1.2) * DAMAGE_SCALE / defending.size()
 		var hit_attackers: float = _power(defending) * _rng.randf_range(0.8, 1.2) * DAMAGE_SCALE / attacking.size()
 		for id: int in defending:
 			_damage(id, hit_defenders / (_stat(id, "defence") * DEFENDER_BONUS))
@@ -436,6 +478,11 @@ func _power(ids: Array) -> float:
 	for id: int in ids:
 		power += _stat(id, "attack") * units[id]["strength"] / 100.0
 	return power
+
+
+## A unit's attack when it attacks this province: its strength counts, and the terrain.
+func attack_power(unit: int, province: int) -> float:
+	return _power([unit]) * terrain_effect(units[unit]["type"], province, "attack")
 
 
 func _stat(unit: int, stat: String) -> float:

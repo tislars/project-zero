@@ -218,3 +218,43 @@ func _at_war_through_belgium(provinces: ProvinceIndex) -> GameState:
 	DeclareWarCommand.new("NLD", "BEL").apply(state)
 	DeclareWarCommand.new("NLD", "FRA").apply(state)
 	return state
+
+
+func _state_with(terrain: Dictionary[int, String]) -> GameState:
+	var provinces := ProvinceIndex.load_from(FIXTURE)
+	for province: int in terrain:
+		provinces.get_province(province)["terrain"] = terrain[province]
+	return GameState.create(provinces, TAGS, 7)
+
+
+func test_a_route_goes_around_mountains_when_that_is_faster() -> void:
+	var state: GameState = _state_with({SOUTH: "mountains"})
+	var id: int = _spawn(state)
+	assert_true(MoveUnitCommand.new(id, EAST).apply(state))
+	assert_eq(state.units[id]["route"], [NORTH, EAST])
+
+
+func test_each_unit_type_gets_its_own_fastest_route() -> void:
+	# Through the city South is the short way; only armour is slowed enough by it to go around.
+	var state: GameState = _state_with({SOUTH: "city"})
+	state.unit_types = state.unit_types.duplicate(true)
+	state.unit_types["armour"]["terrain"]["city"]["speed"] = 0.3
+	state._build_routers()
+	SpawnUnitCommand.new("NLD", WEST, "infantry").apply(state)
+	SpawnUnitCommand.new("NLD", WEST, "armour").apply(state)
+	assert_eq(state.route_for(1, EAST), PackedInt32Array([WEST, SOUTH, EAST]))
+	assert_eq(state.route_for(2, EAST), PackedInt32Array([WEST, NORTH, EAST]))
+
+
+func test_the_province_entered_sets_the_speed_and_the_eta_is_right() -> void:
+	for terrain: String in ["plains", "hills", "mountains"]:
+		var state: GameState = _state_with({EAST: terrain})
+		var id: int = _spawn(state)
+		MoveUnitCommand.new(id, EAST).apply(state)
+		var eta: int = state.eta_hours(id)
+		for i: int in eta - 1:
+			state.tick()
+		assert_eq(state.units[id]["province"], SOUTH, "%s: not there an hour early" % terrain)
+		assert_eq(state.eta_hours(id), 1, terrain)
+		state.tick()
+		assert_eq(state.units[id]["province"], EAST, terrain)
