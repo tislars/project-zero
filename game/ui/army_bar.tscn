@@ -11,7 +11,9 @@ offset_left = -224.0
 offset_top = 172.0
 offset_right = -24.0
 offset_bottom = 172.0
+mouse_filter = 0
 horizontal_scroll_mode = 0
+scroll_deadzone = 12
 script = ExtResource("1_army")
 
 [node name="List" type="VBoxContainer" parent="."]

@@ -710,4 +710,5 @@ func test_a_tap_on_the_panel_or_its_list_never_reaches_the_map() -> void:
 	var view: MapView = _view_with_stack()
 	assert_eq(view.get_node("Ui/ProvincePanel").mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_eq(view._stack_scroll.mouse_filter, Control.MOUSE_FILTER_STOP)
+	assert_eq(view.get_node("Ui/ArmyBar").mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_eq(view._stack_scroll.scroll_deadzone, int(MapCamera.TAP_SLOP), "a finger that moves a little still taps")
