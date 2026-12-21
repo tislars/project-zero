@@ -552,7 +552,6 @@ func test_the_province_panel_names_the_terrain_and_its_effect() -> void:
 	assert_eq(terrain.text, "Forest\nInfantry: attack 80%, speed 80%\nArmour: attack 50%, speed 50%")
 	view._selected = 0
 	view.state.add_unit("NLD", _province)
-<<<<<<< HEAD
 	view._units.selected_units = [1] as Array[int]
 	view._show_selected()
 	assert_false(terrain.visible, "a division's panel shows no terrain")
@@ -650,8 +649,3 @@ func test_a_group_on_the_march_stays_one_counter() -> void:
 		view.state.tick()
 	var groups: Array = view._units.layout(camera.position, camera.zoom.x, view._units.size, 0.0).map(func(c: Dictionary) -> Array: return c["units"])
 	assert_eq(groups, [[1, 2], [3]], "the armour is faster and pulls ahead")
-=======
-	view._units.selected_unit = 1
-	view._show_selected()
-	assert_false(terrain.visible, "a division's panel shows no terrain")
->>>>>>> main

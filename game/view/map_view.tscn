@@ -80,7 +80,6 @@ theme_override_font_sizes/font_size = 28
 visible = false
 theme_override_font_sizes/font_size = 22
 
-<<<<<<< HEAD
 [node name="Stack" type="VBoxContainer" parent="Ui/ProvincePanel/Box"]
 visible = false
 theme_override_constants/separation = 8
@@ -98,8 +97,6 @@ horizontal_scroll_mode = 0
 size_flags_horizontal = 3
 theme_override_constants/separation = 0
 
-=======
->>>>>>> main
 [node name="DeclareWar" type="Button" parent="Ui/ProvincePanel/Box"]
 visible = false
 custom_minimum_size = Vector2(0, 64)
