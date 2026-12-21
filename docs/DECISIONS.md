@@ -212,7 +212,6 @@ Starting values (`data/units.yaml`), as the share of attack and speed that is le
 | Mountains | 40% | 50% | 25% | 35% |
 | City | 60% | 100% | 40% | 80% |
 
-
 Armies, fronts and plans live in GameState, and are saved. The player changes them only through commands, so the AI can use them later; the tick itself moves fronts along and drops destroyed divisions.
 
 **Consequences:**
