@@ -9100,7 +9100,8 @@
    289
   ],
   "resources": {
-   "manpower": 1.06
+   "manpower": 1.06,
+   "steel": 3
   },
   "factory": true
  },
@@ -10690,7 +10691,8 @@
    320
   ],
   "resources": {
-   "manpower": 0.85
+   "manpower": 0.85,
+   "steel": 3
   },
   "factory": true
  },
@@ -10968,7 +10970,8 @@
    338
   ],
   "resources": {
-   "manpower": 2.45
+   "manpower": 2.45,
+   "steel": 3
   },
   "factory": true
  },
@@ -11514,7 +11517,8 @@
    342
   ],
   "resources": {
-   "manpower": 0.35
+   "manpower": 0.35,
+   "steel": 3
   },
   "factory": false
  },
@@ -12172,7 +12176,8 @@
    364
   ],
   "resources": {
-   "manpower": 1.23
+   "manpower": 1.23,
+   "steel": 3
   },
   "factory": true
  },

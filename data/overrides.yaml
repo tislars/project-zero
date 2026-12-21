@@ -57,8 +57,9 @@ resources:
     FRA: [Moselle, Meurthe-et-Moselle, Nord]
     BEL: [Hainaut, Liège]
     LUX: [Luxembourg]
-    GBR: [Birmingham, Manchester, Leeds, Glasgow, Durham]
-    ITA: [Milan, Turin]
+    GBR: [Birmingham, Manchester, Leeds, Glasgow, Durham, Bridgend]
+    ITA: [Milan, Turin, Massa-Carrara, Perugia, Naples]  # Genoa lies in Massa-Carrara, Terni in Perugia
+    NLD: [Amsterdam]  # IJmuiden
     ESP: [Biscay]
   oil:
     DEU: {Hanover: 1, Vienna: 1}

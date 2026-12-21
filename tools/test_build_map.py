@@ -601,19 +601,22 @@ def test_scenario_records_turn_names_into_ids():
             {"owner": "DEU", "province": 1, "type": "infantry"},
             {"owner": "LUX", "province": 4, "type": "infantry"},
         ],
-        "oil_imports": {},
+        "imports": {tag: {} for tag in countries},
         "stockpiles": {},
     }
 
 
-def test_scenario_records_keep_oil_imports_and_stockpiles():
+def test_scenario_records_fill_in_imports_and_keep_stockpiles():
     scenario = {
         "wars": [], "divisions": {},
-        "oil_imports": {"DEU": 5, "POL": 1.5},
+        "imports": {"default": {"manpower": 3, "steel": 2, "oil": 1}, "DEU": {"oil": 5}},
         "stockpiles": {"DEU": {"manpower": 200, "steel": 60, "oil": 40}},
     }
     records = build_map.scenario_records(scenario, scenario_provinces(), {"DEU": {}, "POL": {}})
-    assert records["oil_imports"] == {"DEU": 5, "POL": 1.5}
+    assert records["imports"] == {
+        "DEU": {"manpower": 3, "steel": 2, "oil": 5},
+        "POL": {"manpower": 3, "steel": 2, "oil": 1},
+    }
     assert records["stockpiles"] == {"DEU": {"manpower": 200, "steel": 60, "oil": 40}}
 
 
@@ -623,8 +626,9 @@ def test_scenario_records_keep_oil_imports_and_stockpiles():
     ({"wars": [], "divisions": {"XXX": {"Berlin": 1}}}, "unknown country"),
     ({"wars": [], "divisions": {"DEU": {"Warsaw": 1}}}, "not a DEU province"),
     ({"wars": [], "divisions": {"DEU": {"Atlantis": 1}}}, "not a DEU province"),
-    ({"wars": [], "divisions": {}, "oil_imports": {"XXX": 1}}, "unknown country"),
-    ({"wars": [], "divisions": {}, "oil_imports": {"DEU": -1}}, "oil import"),
+    ({"wars": [], "divisions": {}, "imports": {"XXX": {"oil": 1}}}, "unknown country"),
+    ({"wars": [], "divisions": {}, "imports": {"DEU": {"oil": -1}}}, "negative import of oil"),
+    ({"wars": [], "divisions": {}, "imports": {"default": {"gold": 1}}}, "gold"),
     ({"wars": [], "divisions": {}, "stockpiles": {"XXX": {"oil": 1}}}, "unknown country"),
     ({"wars": [], "divisions": {}, "stockpiles": {"DEU": {"gold": 1}}}, "gold"),
     ({"wars": [], "divisions": {}, "stockpiles": {"DEU": {"oil": -1}}}, "stockpile"),
