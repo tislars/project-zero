@@ -67,3 +67,43 @@ resources:
   factories:
     add: {}
     remove: {}
+
+# Terrain per 1939 country (ADR-022), by province name: the terrain that shapes most of the province.
+# Provinces with a city of a million people are city, unless listed here; anything else is plains.
+terrain:
+  BEL:
+    forest: [Luxembourg]  # the Ardennes
+    hills: [Liège]
+  CHE:
+    mountains: [Valais, St. Gallen, Grisons, Bern]
+  DEU:
+    forest: [North Rhine-Westphalia 4, Freiburg im Breisgau, Kassel, Coburg, Hof, Regensburg, Passau, Berlin 1, Cottbus, Lubusz 1, Zielona Góra, West Pomeranian 2, Ełk, Olsztyn, South Bohemian, Lower Silesian 2]
+    hills: [Burgenland, Graz, Upper Austria 2, Linz, Vienna 2, Wiener Neustadt, Ústí nad Labem, Plzeň, Zlín, Vysočina, Hradec Králové, Moravian-Silesian, Baden-Württemberg 4, Göttingen, Erfurt, Jena, Koblenz, Saarbrücken, Würzburg, Nuremberg, Chemnitz, Dresden, Lower Silesian 3, Wiesbaden, Bavaria 9]
+    mountains: [Styria 1, Carinthia, Salzburg, Innsbruck, Bregenz, Rosenheim]
+  ESP:
+    forest: [A Coruña, Pontevedra, Lugo, Soria, Huelva]
+    hills: [Albacete 2, Alicante, Badajoz 3, Burgos 1, Cáceres 1, Cáceres 3, Castellón, Ciudad Real 1, Ciudad Real 3, Córdoba 1, Cuenca 1, Guadalajara 1, Jaén, La Rioja, Málaga, Murcia 1, Navarre, Ourense, Biscay, Salamanca 2, Segovia, Tarragona, Teruel 1, Valencia 2, Zamora 1, Girona]
+    mountains: [Almería, Gijón, Asturias 2, Ávila, Cantabria, Granada 1, Granada, Huesca 1, Jaén 1, León 2, Lleida 1, Teruel 2]
+  FRA:
+    forest: [Ardennes, Landes, Vosges, Haute-Marne, Meuse, Nièvre, Dordogne, Haute-Saône]
+    hills: [Ardèche, Aveyron, Aude, Cantal, Corrèze, Côte-d’Or, Creuse, Doubs, Gard, Haut-Rhin, Haute-Loire, Haute-Vienne, Jura, Lot, Lozère, Moselle, Meurthe-et-Moselle, Puy-de-Dôme, Pyrénées-Atlantiques, Tarn, Var, Drôme]
+    mountains: [Alpes-de-Haute-Provence, Alpes-Maritimes, Ariège, Corse-du-Sud, Haute-Corse, Haute-Savoie, Hautes-Alpes, Hautes-Pyrénées, Isère, Pyrénées-Orientales, Savoie]
+  GBR:
+    hills: [Scottish Borders, Durham, Northumberland, Devon, Ceredigion, Powys, Bridgend, Fermanagh, Dumfries and Galloway, North Yorkshire, Shropshire, Perth and Kinross, Aberdeenshire, Argyll and Bute]
+    mountains: [Gwynedd, Cumbria, Highland 2, Inverness, Fort William]
+  IRL:
+    hills: [Mayo, Kerry, Donegal, Cork]
+  ITA:
+    forest: [Grosseto]
+    hills: [Savona, Oristano, Sassari, Cagliari, Massa-Carrara, Arezzo, Siena, Potenza, Salerno, Messina, Catania, Caltanissetta, Agrigento, Palermo, Chieti, Viterbo, Pesaro and Urbino, Perugia, Catanzaro, Udine]
+    mountains: [Nuoro, Cosenza, L'Aquila, Rieti, Verbano-Cusio-Ossola, Cuneo, Sondrio, Brescia, Lecco, South Tyrol, Trentino, Belluno]
+  LUX:
+    forest: [Luxembourg]
+  POL:
+    forest: [Pomeranian 3, Gdynia, Grudziądz, Podlaskie 1, Białystok, Podlaskie 2, Masovian 1, Lublin 1]
+    hills: [Kielce, Świętokrzyskie 2, Kraków, Lublin 4]
+    mountains: [Podkarpackie 3, Lesser Poland 2]
+  PRT:
+    forest: [Setúbal, Coimbra]
+    hills: [Faro, Portalegre, Braga, Bragança, Castelo Branco, Viseu, Vila Real]
+    mountains: [Guarda]
