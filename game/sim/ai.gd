@@ -77,6 +77,15 @@ static func threat(state: GameState, country: String, enemies: Array) -> Diction
 	return result
 
 
+## What an attack on a province has to beat: the defence × strength, dug in, of these countries' divisions there.
+static func guard(state: GameState, province: int, enemies: Array) -> float:
+	var result := 0.0
+	for data: Dictionary in state.units.values():
+		if data["province"] == province and enemies.has(data["owner"]):
+			result += state.unit_types[data["type"]]["defence"] * data["strength"] / 100.0 * GameState.DEFENDER_BONUS
+	return result
+
+
 ## How many of a country's divisions stand in, or are on their way to, each province.
 static func headings(state: GameState, country: String) -> Dictionary:
 	var result: Dictionary = {}
