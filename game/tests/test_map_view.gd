@@ -649,3 +649,10 @@ func test_a_group_on_the_march_stays_one_counter() -> void:
 		view.state.tick()
 	var groups: Array = view._units.layout(camera.position, camera.zoom.x, view._units.size, 0.0).map(func(c: Dictionary) -> Array: return c["units"])
 	assert_eq(groups, [[1, 2], [3]], "the armour is faster and pulls ahead")
+
+
+func test_a_tap_on_the_panel_or_its_list_never_reaches_the_map() -> void:
+	var view: MapView = _view_with_stack()
+	assert_eq(view.get_node("Ui/ProvincePanel").mouse_filter, Control.MOUSE_FILTER_STOP)
+	assert_eq(view._stack_scroll.mouse_filter, Control.MOUSE_FILTER_STOP)
+	assert_eq(view._stack_scroll.scroll_deadzone, int(MapCamera.TAP_SLOP), "a finger that moves a little still taps")
