@@ -101,6 +101,7 @@ func _ready() -> void:
 	_camera.tapped.connect(_on_tapped)
 	_declare_war.pressed.connect(_on_declare_war_pressed)
 	_stack_all.toggled.connect(_on_all_toggled)
+	_light_up_when_pressed(_stack_all)
 	for unit_type: String in state.unit_types:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(0, 72)
@@ -374,9 +375,16 @@ func _fill_stack_list() -> void:
 		button.add_theme_font_size_override("font_size", 22)
 		button.mouse_filter = Control.MOUSE_FILTER_PASS  # so a drag over the buttons scrolls the list
 		button.toggled.connect(_on_division_toggled.bind(id))
+		_light_up_when_pressed(button)
 		_stack_list.add_child(button)
 		_stack_buttons[id] = button
 	_stack_scroll.custom_minimum_size.y = mini(_stack.size(), STACK_ROWS) * STACK_ROW_HEIGHT
+
+
+## Picked rows get the colour that marks a selected counter on the map.
+func _light_up_when_pressed(button: Button) -> void:
+	for colour: String in ["font_pressed_color", "font_hover_pressed_color"]:
+		button.add_theme_color_override(colour, MapUnits.HIGHLIGHT)
 
 
 func _on_division_toggled(on: bool, unit: int) -> void:

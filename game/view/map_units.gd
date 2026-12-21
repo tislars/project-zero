@@ -110,9 +110,14 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 			fronts[front] = {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor - size / 2.0, size), "marching": true}
 			counters.append(fronts[front])
 			continue
-		if not unit["route"].is_empty():
-			var marching := {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor - size / 2.0, size), "marching": true}
-			counters.append(marching)
+		if unit["progress_km"] != 0.0:
+			# Divisions marching side by side share one counter too.
+			var march: String = "%d>%d>%s>%s" % [unit["province"], unit["back_from"] if unit["route"].is_empty() else unit["route"][0], unit["owner"], unit["progress_km"]]
+			if fronts.has(march):
+				fronts[march]["units"].append(id)
+				continue
+			fronts[march] = {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor - size / 2.0, size), "marching": true}
+			counters.append(fronts[march])
 			continue
 		# One stack per owner in a province; each further owner stands beside the first.
 		var here: Dictionary = stacks.get(unit["province"], {})

@@ -638,3 +638,14 @@ func test_a_tap_on_the_sea_clears_the_selection() -> void:
 	assert_eq(view.province_at(_screen_point(view, Vector2(1300, 1000))), 0, "sea")
 	assert_eq(view._units.selected_units, [] as Array[int])
 	assert_false(view.get_node("Ui/ProvincePanel").visible)
+
+
+func test_a_group_on_the_march_stays_one_counter() -> void:
+	var view: MapView = _view_with_stack()
+	view._on_tapped(_province_point(view, _city(view, "Paris")))
+	var camera: MapCamera = view.get_node("Camera")
+	assert_eq(view._units.layout(camera.position, camera.zoom.x, view._units.size, 0.0).size(), 1, "ordered, but not on the way yet")
+	for i: int in 6:
+		view.state.tick()
+	var groups: Array = view._units.layout(camera.position, camera.zoom.x, view._units.size, 0.0).map(func(c: Dictionary) -> Array: return c["units"])
+	assert_eq(groups, [[1, 2], [3]], "the armour is faster and pulls ahead")
