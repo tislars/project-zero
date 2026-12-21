@@ -305,14 +305,72 @@
    "type": "infantry"
   }
  ],
- "oil_imports": {
-  "DEU": 5,
-  "GBR": 8,
-  "FRA": 6,
-  "ITA": 4,
-  "ESP": 2,
-  "NLD": 2,
-  "BEL": 2
+ "imports": {
+  "BEL": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 2
+  },
+  "CHE": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 1
+  },
+  "DEU": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 5
+  },
+  "DNK": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 1
+  },
+  "ESP": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 2
+  },
+  "FRA": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 6
+  },
+  "GBR": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 8
+  },
+  "IRL": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 1
+  },
+  "ITA": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 4
+  },
+  "LUX": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 1
+  },
+  "NLD": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 2
+  },
+  "POL": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 1
+  },
+  "PRT": {
+   "manpower": 3,
+   "steel": 2,
+   "oil": 1
+  }
  },
  "stockpiles": {
   "DEU": {

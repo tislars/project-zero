@@ -1,9 +1,8 @@
 class_name Scenario
 extends RefCounted
-## A starting position built by tools/build_map.py from data/scenario_1939.yaml: wars, divisions, oil
-## imports and stockpiles.
+## A starting position built by tools/build_map.py from data/scenario_1939.yaml: wars, divisions,
+## daily imports and stockpiles.
 
-const DEFAULT_OIL_IMPORT := 1.0
 const DEFAULT_STOCK_DAYS := 3.0
 const MINIMUM_INFANTRY := 2
 
@@ -22,11 +21,11 @@ static func apply(scenario: Dictionary, state: GameState) -> void:
 	for division: Dictionary in scenario["divisions"]:
 		var spawned: bool = SpawnUnitCommand.new(division["owner"], int(division["province"]), division["type"]).apply(state)
 		assert(spawned, "scenario division can't spawn: %s" % division)
-	var imports: Dictionary = scenario.get("oil_imports", {})
+	var imports: Dictionary = scenario.get("imports", {})
 	var stocks: Dictionary = scenario.get("stockpiles", {})
 	var infantry: Dictionary = state.unit_types["infantry"]["cost"]
 	for country: String in state.country_tags():
-		state.oil_imports[country] = float(imports.get(country, DEFAULT_OIL_IMPORT))
+		state.imports[country] = imports.get(country, {}).duplicate()
 	for country: String in state.country_tags():
 		var stock: Dictionary = {"manpower": 0.0, "steel": 0.0, "oil": 0.0}
 		if stocks.has(country):

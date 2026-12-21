@@ -21,8 +21,17 @@ divisions:
   CHE: {Bern: 1, Zürich: 1}
   DNK: {Copenhagen: 1}
   IRL: {Dublin: 1}
-# Daily oil imports (ADR-019); countries not listed import 1 a day.
-oil_imports: {DEU: 5, GBR: 8, FRA: 6, ITA: 4, ESP: 2, NLD: 2, BEL: 2}
+# Daily imports (ADR-019). Every country gets the default; an amount listed for a country replaces
+# it. The manpower and steel keep countries without industry building.
+imports:
+  default: {manpower: 3, steel: 2, oil: 1}
+  DEU: {oil: 5}
+  GBR: {oil: 8}
+  FRA: {oil: 6}
+  ITA: {oil: 4}
+  ESP: {oil: 2}
+  NLD: {oil: 2}
+  BEL: {oil: 2}
 # Starting stockpiles; countries not listed start with 3 days of income, and at
 # least enough for two infantry divisions.
 stockpiles:

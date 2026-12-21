@@ -160,13 +160,13 @@ Damage one unit deals per hour = attack × strength/100 × random factor × 4 ÷
 ## ADR-019: Three resources and factory provinces
 **Decision:** countries collect manpower, steel and oil, credited once per game day.
 - **Manpower** comes from every province, from its population.
-- **Steel** comes from the historic heavy-industry regions: the Ruhr, Saarland, Silesia, Lorraine, Wallonia and the British Midlands and North. They are listed in `overrides.yaml`.
+- **Steel** comes from the historic heavy-industry regions: the Ruhr, Saarland, Silesia, Lorraine, Wallonia, the British Midlands and North, South Wales, IJmuiden, and Milan, Turin, Genoa, Terni and Naples. They are listed in `overrides.yaml`.
 - **Oil:** Western Europe had very little, so each country gets a fixed daily import from the scenario, plus small yields where they existed. Oil limits how fast a country can build armour; upkeep, which would cap how much armour it can keep, comes later.
 
 Starting yields per game day:
-- **Manpower:** 0.2 per province, plus 1 per million people in its city (Natural Earth's figures are modern metro populations). That gives Germany about 54 a day, the Netherlands 5 and France 41.
+- **Manpower:** 0.2 per province, plus 1 per million people in its city (Natural Earth's figures are modern metro populations). That gives Germany about 54 a day, the Netherlands 5 and France 41, before imports.
 - **Steel:** 3 per steel province.
-- **Oil import:** Germany 5, Britain 8, France 6, Italy 4, the rest 1–2.
+- **Imports:** every country gets 3 manpower and 2 steel, so even Luxembourg can build an infantry division every 10 days. Oil: Germany 5, Britain 8, France 6, Italy 4, the rest 1–2.
 
 `scenario_1939.yaml` sets each country's starting stock. The default is 3 days of income, and at least enough for two infantry divisions. Germany's stock is set higher on purpose, at 200 manpower, 100 steel and 70 oil, so it can afford two armour divisions on the first day.
 
@@ -176,6 +176,7 @@ Factory provinces, where divisions are built, are those with a city of at least 
 - Natural Earth has no resource data, so the steel and oil regions are hand-picked approximations. They are written down in `overrides.yaml` so they are easy to tune.
 - Conquest pays off: taking the Ruhr or Silesia shifts steel to the attacker.
 - Balance pass (M5, #110): costs were tripled so armies stay in the tens. At the old costs Germany's 21 steel a day bought 4 divisions a day, and a 1939 game reached 500 German divisions. With the AI playing, a scripted German attacker beats Poland in about 4 weeks, France (through the Low Countries) 2 months later, and Britain over Kent a month after that. Steel is the limit that matters; manpower and oil pile up, which is left for a later pass with upkeep.
+- Imports for every country (M6, #122): the Netherlands went from no steel to 5 a day (IJmuiden and the import), about one infantry division every 4 days. The same scripted German attacker beats Poland on day 28, France on day 98 and Britain on day 131.
 
 ## ADR-020: The player picks one country
 **Decision:** a game starts with the player choosing one country. Only that country's units take the player's orders, and wars are declared through a command. Until the AI arrives (M5), other countries stand still and only defend where they are.

@@ -580,7 +580,7 @@ def unit_records(units: dict) -> dict:
 
 def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict, unit_types=frozenset({"infantry"})) -> dict:
     """scenario_1939.json: wars as tag pairs, one entry per starting division with its province ID, daily
-    oil imports and starting stockpiles per country (ADR-019).
+    imports per country (its own amounts over the defaults) and starting stockpiles (ADR-019).
     Divisions name their provinces, looked up among the country's own 1939 provinces; a count means
     infantry, a mapping gives counts per unit type."""
     def known(tag: str) -> str:
@@ -601,10 +601,17 @@ def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict, uni
                 if unit_type not in unit_types:
                     raise ValueError(f"scenario: unknown unit type {unit_type}")
                 divisions += [{"owner": tag, "province": own[name], "type": unit_type}] * count
-    imports = {known(tag): amount for tag, amount in scenario.get("oil_imports", {}).items()}
-    for tag, amount in imports.items():
-        if amount < 0:
-            raise ValueError(f"scenario: negative oil import for {tag}")
+    listed = dict(scenario.get("imports", {}))
+    default = listed.pop("default", {})
+    for tag in listed:
+        known(tag)
+    imports = {tag: {**default, **listed.get(tag, {})} for tag in countries}
+    for tag, amounts in imports.items():
+        for resource, amount in amounts.items():
+            if resource not in RESOURCES:
+                raise ValueError(f"scenario: unknown resource {resource} in {tag}'s imports")
+            if amount < 0:
+                raise ValueError(f"scenario: negative import of {resource} for {tag}")
     stockpiles = {known(tag): stock for tag, stock in scenario.get("stockpiles", {}).items()}
     for tag, stock in stockpiles.items():
         for resource, amount in stock.items():
@@ -612,7 +619,7 @@ def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict, uni
                 raise ValueError(f"scenario: unknown resource {resource} in {tag}'s stockpile")
             if amount < 0:
                 raise ValueError(f"scenario: negative stockpile of {resource} for {tag}")
-    return {"wars": [list(pair) for pair in scenario["wars"]], "divisions": divisions, "oil_imports": imports, "stockpiles": stockpiles}
+    return {"wars": [list(pair) for pair in scenario["wars"]], "divisions": divisions, "imports": imports, "stockpiles": stockpiles}
 
 
 def write_json(records: list | dict, path: Path) -> None:
