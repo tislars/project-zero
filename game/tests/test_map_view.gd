@@ -704,3 +704,47 @@ func test_the_bar_shows_only_your_armies() -> void:
 	SpawnUnitCommand.new("BEL", _city(view, "Antwerp")).apply(view.state)
 	AssignArmyCommand.new("BEL", [4]).apply(view.state)
 	assert_false(view.get_node("Ui/ArmyBar").visible)
+
+
+## The Dutch stack as an army, selected, with its front chosen by a tap on Antwerp.
+func _view_with_front() -> MapView:
+	var view: MapView = _view_with_stack()
+	_choose_army(view, "New army")
+	var button: Button = view.get_node("Ui/ProvincePanel/Box/Front")
+	assert_true(button.visible)
+	assert_eq(button.text, "Front line")
+	button.button_pressed = true
+	var camera: MapCamera = view.get_node("Camera")
+	camera.focus(MapUnits.map_point(view._provinces.get_province(_city(view, "Antwerp"))), 0.8)
+	view._on_tapped(_province_point(view, _city(view, "Antwerp")))
+	return view
+
+
+func test_a_front_is_given_with_a_button_and_a_tap_on_the_neighbour() -> void:
+	var view: MapView = _view_with_front()
+	var button: Button = view.get_node("Ui/ProvincePanel/Box/Front")
+	assert_eq(view.state.armies[1]["front"], "BEL")
+	assert_eq(button.text, "Front: Belgium")
+	assert_false(button.button_pressed, "the next tap is an order again")
+	assert_eq(view._selected_army(), 1, "still selected")
+
+
+func test_the_front_is_drawn_on_the_players_border_provinces() -> void:
+	var view: MapView = _view_with_front()
+	var brabant: int = _city(view, "Eindhoven")
+	var texel: Color = view.province_lut.get_pixel(brabant, MapView.FRONT_ROW)
+	assert_eq(texel.to_html(false), ArmyBar.colour(1).to_html(false))
+	assert_almost_eq(texel.a, view._texel("BEL").a, 0.001)
+	assert_eq(view.province_lut.get_pixel(_city(view, "Amsterdam"), MapView.FRONT_ROW).a, 0.0, "not on the border")
+	view.get_node("Ui/ProvincePanel/Box/Front").button_pressed = true
+	view._on_tapped(_province_point(view, brabant))
+	assert_eq(view.state.armies[1]["front"], "", "a tap on your own country ends it")
+	assert_eq(view.province_lut.get_pixel(brabant, MapView.FRONT_ROW).a, 0.0)
+
+
+func test_a_country_without_a_border_is_refused_with_a_message() -> void:
+	var view: MapView = _view_with_front()
+	view._choosing_front = true
+	view._choose_front(_city(view, "Madrid"))
+	assert_eq(view.get_node("Ui/Toast").text, "No border with Spain")
+	assert_eq(view.state.armies[1]["front"], "BEL")

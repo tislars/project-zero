@@ -6,6 +6,12 @@ signal tapped(army: int)
 
 const ROW_HEIGHT := 80.0
 const BOTTOM_MARGIN := 24.0
+const STRIPE_WIDTH := 10.0
+## Told apart from each other and from the country colours; armies past the last start over.
+const COLOURS: Array[Color] = [
+	Color("#ff3df0"), Color("#00e5ff"), Color("#ffe600"), Color("#ffffff"),
+	Color("#7cff4f"), Color("#ff8a00"), Color("#8f7bff"), Color("#1a1a1a"),
+]
 
 var state: GameState:
 	set(value):
@@ -21,6 +27,11 @@ var selected: int = 0:
 var _buttons: Dictionary[int, Button] = {}
 
 @onready var _list: Control = $List
+
+
+## The colour of an army's stripe in the bar and of its front line on the map.
+static func colour(army: int) -> Color:
+	return COLOURS[(army - 1) % COLOURS.size()]
 
 
 func _ready() -> void:
@@ -44,6 +55,12 @@ func refresh() -> void:
 		for colour: String in ["font_pressed_color", "font_hover_pressed_color"]:
 			button.add_theme_color_override(colour, MapUnits.HIGHLIGHT)
 		button.pressed.connect(func() -> void: tapped.emit(army))
+		var stripe := ColorRect.new()
+		stripe.color = colour(army)
+		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stripe.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+		stripe.offset_right = STRIPE_WIDTH
+		button.add_child(stripe)
 		_list.add_child(button)
 		_buttons[army] = button
 	selected = selected

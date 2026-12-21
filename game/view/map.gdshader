@@ -6,7 +6,7 @@ const float TIE_NUDGE = 0.01;
 const vec2 PAPER_OCTAVES[3] = vec2[](vec2(96.0, 0.5), vec2(20.0, 0.3), vec2(4.0, 0.2));
 
 // One column per province ID; row 0 is the owner, row 1 the controller: rgb is the country's colour,
-// alpha its number (MapView).
+// alpha its number (MapView). Row 2 is the front: rgb the army's colour, alpha the number of the country faced.
 uniform sampler2D province_lut : filter_nearest;
 uniform float stripe_period = 14.0; // in screen pixels, so stripes look the same at every zoom
 uniform int selected_id = 0;
@@ -15,6 +15,7 @@ uniform vec4 selected_outline_colour : source_color = vec4(1.0, 0.93, 0.55, 1.0)
 uniform float selected_brighten = 0.3;
 uniform float border_width = 1.0; // in screen pixels, at every zoom level
 uniform float country_border_width = 1.5; // reach to each side, so the line is about twice this wide
+uniform float front_width = 5.0; // in screen pixels, on the army's side of the border
 uniform vec4 border_colour : source_color = vec4(0.11, 0.08, 0.05, 0.4);
 uniform vec4 country_border_colour : source_color = vec4(0.09, 0.07, 0.05, 0.9);
 uniform vec4 coast_colour : source_color = vec4(0.09, 0.07, 0.05, 0.75);
@@ -108,11 +109,25 @@ void fragment() {
 			}
 		}
 	}
+	bool front = false;
+	vec4 front_texel = texelFetch(province_lut, ivec2(id, 2), 0);
+	if (id != 0 && front_texel.a > 0.0) {
+		int enemy = int(round(front_texel.a * 255.0));
+		for (int i = 0; i < 4; i++) {
+			vec2 step = steps[i / 2] * (i % 2 == 0 ? 1.0 : -1.0);
+			for (float reach = 1.0; reach <= front_width; reach += 1.0) {
+				int other = decode_id(texture(TEXTURE, UV + step * (reach + TIE_NUDGE)));
+				front = front || (other != 0 && int(round(controller_texel(other).a * 255.0)) == enemy);
+			}
+		}
+	}
 	if (selected) {
 		colour = mix(colour, vec3(1.0), selected_brighten);
 	}
 	if (outline) {
 		colour = selected_outline_colour.rgb;
+	} else if (front) {
+		colour = front_texel.rgb;
 	} else if (coast) {
 		colour = mix(colour, coast_colour.rgb, coast_colour.a);
 	} else if (country) {
