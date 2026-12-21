@@ -711,3 +711,42 @@ def test_province_records_carry_the_economy():
     assert records[0]["resources"] == {"manpower": 0.2, "steel": 3}
     assert records[0]["factory"] is True
     assert records[1]["resources"] == {} and records[1]["factory"] is False
+
+
+def test_terrain_is_plains_unless_listed_or_a_big_city():
+    rules = {"NLD": {"forest": ["Drenthe"]}}
+    cities = {1: city(1_000_000), 3: city(999_999)}
+    assert build_map.terrain(economy_provinces(), cities, rules) == {1: "city", 2: "forest", 3: "plains"}
+
+
+def test_a_listed_terrain_wins_over_a_big_city():
+    assert build_map.terrain(economy_provinces(), {1: city(2_000_000)}, {"DEU": {"hills": ["Essen"]}})[1] == "hills"
+
+
+@pytest.mark.parametrize("rules, error", [
+    ({"DEU": {"swamp": ["Essen"]}}, "unknown terrain swamp"),
+    ({"DEU": {"forest": ["Drenthe"]}}, "Drenthe is not a DEU province"),
+    ({"DEU": {"forest": ["Essen"], "hills": ["Essen"]}}, "Essen has two terrains"),
+])
+def test_terrain_rejects_bad_rules(rules, error):
+    with pytest.raises(ValueError, match=error):
+        build_map.terrain(economy_provinces(), {}, rules)
+
+
+def test_province_records_carry_the_terrain_and_fail_without_one():
+    gdf = named_squares().assign(adm1_code=["A-1", "A-2", "A-3"], owner=["NLD", "NLD", "NLD"])
+    neighbours = {1: [2], 2: [1, 3], 3: [2]}
+    records = build_map.province_records(gdf, neighbours, (0, -5, 30, 15), 30, terrain={1: "forest", 2: "plains", 3: "city"})
+    assert [r["terrain"] for r in records] == ["forest", "plains", "city"]
+    with pytest.raises(KeyError):
+        build_map.province_records(gdf, neighbours, (0, -5, 30, 15), 30, terrain={1: "forest", 2: "plains"})
+
+
+def test_the_shipped_map_has_the_expected_terrain():
+    provinces = json.loads(build_map.PROVINCES_JSON.read_text())
+    terrain = {(p["country_1939"], p["name"]): p["terrain"] for p in provinces}
+    assert set(terrain.values()) == set(build_map.TERRAIN_COLOURS)
+    assert terrain["FRA", "Ardennes"] == terrain["BEL", "Luxembourg"] == "forest"
+    assert "mountains" in [t for (tag, _), t in terrain.items() if tag == "CHE"]
+    assert terrain["FRA", "Paris"] == "city"
+    assert terrain["BEL", "Antwerp"] == "plains"

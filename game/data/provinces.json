@@ -5,7 +5,7 @@
   "name": "Burgenland",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Eisenstadt",
    "position": [
@@ -39,7 +39,7 @@
   "name": "Styria 1",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    2939,
@@ -69,7 +69,7 @@
   "name": "Graz",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Graz",
    "position": [
@@ -104,7 +104,7 @@
   "name": "Carinthia",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Klagenfurt",
    "position": [
@@ -141,7 +141,7 @@
   "name": "Linz",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Linz",
    "position": [
@@ -176,7 +176,7 @@
   "name": "Upper Austria 2",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    2846,
@@ -205,7 +205,7 @@
   "name": "Salzburg",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Salzburg",
    "position": [
@@ -242,7 +242,7 @@
   "name": "Innsbruck",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Innsbruck",
    "position": [
@@ -280,7 +280,7 @@
   "name": "Bregenz",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Bregenz",
    "position": [
@@ -319,7 +319,7 @@
   "name": "Vienna",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Vienna",
    "position": [
@@ -355,7 +355,7 @@
   "name": "Vienna 2",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    3048,
@@ -384,7 +384,7 @@
   "name": "Wiener Neustadt",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Wiener Neustadt",
    "position": [
@@ -420,7 +420,7 @@
   "name": "Hainaut",
   "country_1939": "BEL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Charleroi",
    "position": [
@@ -457,7 +457,7 @@
   "name": "Brussels",
   "country_1939": "BEL",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Brussels",
    "position": [
@@ -494,7 +494,7 @@
   "name": "Luxembourg",
   "country_1939": "BEL",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Arlon",
    "position": [
@@ -531,7 +531,7 @@
   "name": "West Flanders",
   "country_1939": "BEL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Ghent",
    "position": [
@@ -567,7 +567,7 @@
   "name": "Antwerp",
   "country_1939": "BEL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Antwerp",
    "position": [
@@ -604,7 +604,7 @@
   "name": "Liège",
   "country_1939": "BEL",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Liège",
    "position": [
@@ -643,7 +643,7 @@
   "name": "Valais",
   "country_1939": "CHE",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Sion",
    "position": [
@@ -680,7 +680,7 @@
   "name": "St. Gallen",
   "country_1939": "CHE",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Lugano",
    "position": [
@@ -718,7 +718,7 @@
   "name": "Grisons",
   "country_1939": "CHE",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Chur",
    "position": [
@@ -754,7 +754,7 @@
   "name": "Zürich",
   "country_1939": "CHE",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Zürich",
    "position": [
@@ -792,7 +792,7 @@
   "name": "Geneva",
   "country_1939": "CHE",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Geneva",
    "position": [
@@ -831,7 +831,7 @@
   "name": "Bern",
   "country_1939": "CHE",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Bern",
    "position": [
@@ -866,7 +866,7 @@
   "name": "Ústí nad Labem",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Ústí nad Labem",
    "position": [
@@ -903,7 +903,7 @@
   "name": "Plzeň",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Plzeň",
    "position": [
@@ -941,7 +941,7 @@
   "name": "South Moravian",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Brno",
    "position": [
@@ -979,7 +979,7 @@
   "name": "Zlín",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Zlín",
    "position": [
@@ -1013,7 +1013,7 @@
   "name": "Olomouc",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Olomouc",
    "position": [
@@ -1050,7 +1050,7 @@
   "name": "Pardubice",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Pardubice",
    "position": [
@@ -1087,7 +1087,7 @@
   "name": "South Bohemian",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "České Budějovice",
    "position": [
@@ -1127,7 +1127,7 @@
   "name": "Vysočina",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Jihlava",
    "position": [
@@ -1162,7 +1162,7 @@
   "name": "Prague",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Prague",
    "position": [
@@ -1198,7 +1198,7 @@
   "name": "Prague 2",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    2906,
@@ -1226,7 +1226,7 @@
   "name": "Hradec Králové",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Liberec",
    "position": [
@@ -1264,7 +1264,7 @@
   "name": "Moravian-Silesian",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Ostrava",
    "position": [
@@ -1300,7 +1300,7 @@
   "name": "Dortmund",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Dortmund",
    "position": [
@@ -1337,7 +1337,7 @@
   "name": "Bielefeld",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Bielefeld",
    "position": [
@@ -1374,7 +1374,7 @@
   "name": "Essen",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Essen",
    "position": [
@@ -1411,7 +1411,7 @@
   "name": "North Rhine-Westphalia 4",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    2199,
@@ -1441,7 +1441,7 @@
   "name": "Düsseldorf",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Düsseldorf",
    "position": [
@@ -1479,7 +1479,7 @@
   "name": "Mannheim",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Mannheim",
    "position": [
@@ -1516,7 +1516,7 @@
   "name": "Stuttgart",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Stuttgart",
    "position": [
@@ -1553,7 +1553,7 @@
   "name": "Karlsruhe",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Karlsruhe",
    "position": [
@@ -1590,7 +1590,7 @@
   "name": "Baden-Württemberg 4",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    2376,
@@ -1619,7 +1619,7 @@
   "name": "Freiburg im Breisgau",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Freiburg im Breisgau",
    "position": [
@@ -1655,7 +1655,7 @@
   "name": "Kassel",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Kassel",
    "position": [
@@ -1693,7 +1693,7 @@
   "name": "Wiesbaden",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Wiesbaden",
    "position": [
@@ -1729,7 +1729,7 @@
   "name": "Frankfurt",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Frankfurt",
    "position": [
@@ -1765,7 +1765,7 @@
   "name": "Bremen",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Bremen",
    "position": [
@@ -1800,7 +1800,7 @@
   "name": "Emden",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Emden",
    "position": [
@@ -1834,7 +1834,7 @@
   "name": "Lower Saxony 3",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    2442,
@@ -1862,7 +1862,7 @@
   "name": "Brunswick",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Brunswick",
    "position": [
@@ -1900,7 +1900,7 @@
   "name": "Osnabrück",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Osnabrück",
    "position": [
@@ -1938,7 +1938,7 @@
   "name": "Hanover",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Hanover",
    "position": [
@@ -1976,7 +1976,7 @@
   "name": "Göttingen",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Göttingen",
    "position": [
@@ -2013,7 +2013,7 @@
   "name": "Erfurt",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Erfurt",
    "position": [
@@ -2050,7 +2050,7 @@
   "name": "Jena",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Jena",
    "position": [
@@ -2088,7 +2088,7 @@
   "name": "Flensburg",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Flensburg",
    "position": [
@@ -2121,7 +2121,7 @@
   "name": "Hamburg",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Hamburg",
    "position": [
@@ -2155,7 +2155,7 @@
   "name": "Koblenz",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Koblenz",
    "position": [
@@ -2191,7 +2191,7 @@
   "name": "Saarbrücken",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Saarbrücken",
    "position": [
@@ -2229,7 +2229,7 @@
   "name": "Mainz",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Mainz",
    "position": [
@@ -2268,7 +2268,7 @@
   "name": "Coburg",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Coburg",
    "position": [
@@ -2304,7 +2304,7 @@
   "name": "Munich",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Munich",
    "position": [
@@ -2340,7 +2340,7 @@
   "name": "Würzburg",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Würzburg",
    "position": [
@@ -2378,7 +2378,7 @@
   "name": "Hof",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Hof",
    "position": [
@@ -2416,7 +2416,7 @@
   "name": "Nuremberg",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Nuremberg",
    "position": [
@@ -2455,7 +2455,7 @@
   "name": "Regensburg",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Regensburg",
    "position": [
@@ -2492,7 +2492,7 @@
   "name": "Passau",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Passau",
    "position": [
@@ -2528,7 +2528,7 @@
   "name": "Augsburg",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Augsburg",
    "position": [
@@ -2564,7 +2564,7 @@
   "name": "Rosenheim",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Rosenheim",
    "position": [
@@ -2602,7 +2602,7 @@
   "name": "Bavaria 9",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    2487,
@@ -2631,7 +2631,7 @@
   "name": "Magdeburg",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Magdeburg",
    "position": [
@@ -2667,7 +2667,7 @@
   "name": "Saxony-Anhalt 2",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    2583,
@@ -2696,7 +2696,7 @@
   "name": "Saxony-Anhalt 3",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    2699,
@@ -2725,7 +2725,7 @@
   "name": "Leipzig",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Leipzig",
    "position": [
@@ -2761,7 +2761,7 @@
   "name": "Dresden",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Dresden",
    "position": [
@@ -2799,7 +2799,7 @@
   "name": "Chemnitz",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Chemnitz",
    "position": [
@@ -2835,7 +2835,7 @@
   "name": "Berlin 1",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    2709,
@@ -2865,7 +2865,7 @@
   "name": "Berlin 2",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    2870,
@@ -2894,7 +2894,7 @@
   "name": "Berlin",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Berlin",
    "position": [
@@ -2930,7 +2930,7 @@
   "name": "Cottbus",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Cottbus",
    "position": [
@@ -2969,7 +2969,7 @@
   "name": "Rostock",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Rostock",
    "position": [
@@ -3003,7 +3003,7 @@
   "name": "Mecklenburg-Western Pomerania 2",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    2837,
@@ -3030,7 +3030,7 @@
   "name": "Schwerin",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Schwerin",
    "position": [
@@ -3066,7 +3066,7 @@
   "name": "Central Denmark 1",
   "country_1939": "DNK",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    2300,
@@ -3092,7 +3092,7 @@
   "name": "Aarhus",
   "country_1939": "DNK",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Aarhus",
    "position": [
@@ -3126,7 +3126,7 @@
   "name": "Esbjerg",
   "country_1939": "DNK",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Esbjerg",
    "position": [
@@ -3160,7 +3160,7 @@
   "name": "Odense",
   "country_1939": "DNK",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Odense",
    "position": [
@@ -3194,7 +3194,7 @@
   "name": "North Denmark",
   "country_1939": "DNK",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Aalborg",
    "position": [
@@ -3227,7 +3227,7 @@
   "name": "Copenhagen",
   "country_1939": "DNK",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Copenhagen",
    "position": [
@@ -3259,7 +3259,7 @@
   "name": "Albacete",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Albacete",
    "position": [
@@ -3297,7 +3297,7 @@
   "name": "Albacete 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1028,
@@ -3326,7 +3326,7 @@
   "name": "Alicante",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Alicante",
    "position": [
@@ -3361,7 +3361,7 @@
   "name": "Almería",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Almería",
    "position": [
@@ -3396,7 +3396,7 @@
   "name": "Gijón",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Gijón",
    "position": [
@@ -3431,7 +3431,7 @@
   "name": "Asturias 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    552,
@@ -3457,7 +3457,7 @@
   "name": "Ávila",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    732,
@@ -3486,7 +3486,7 @@
   "name": "Badajoz 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    684,
@@ -3515,7 +3515,7 @@
   "name": "Badajoz",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Badajoz",
    "position": [
@@ -3554,7 +3554,7 @@
   "name": "Badajoz 3",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    597,
@@ -3582,7 +3582,7 @@
   "name": "Balearic Islands",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Palma de Mallorca",
    "position": [
@@ -3612,7 +3612,7 @@
   "name": "Barcelona",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Barcelona",
    "position": [
@@ -3647,7 +3647,7 @@
   "name": "Burgos 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    888,
@@ -3675,7 +3675,7 @@
   "name": "Burgos",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Burgos",
    "position": [
@@ -3712,7 +3712,7 @@
   "name": "Cáceres 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    599,
@@ -3743,7 +3743,7 @@
   "name": "Cáceres 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    527,
@@ -3771,7 +3771,7 @@
   "name": "Cáceres 3",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    649,
@@ -3800,7 +3800,7 @@
   "name": "Cádiz",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Cádiz",
    "position": [
@@ -3835,7 +3835,7 @@
   "name": "Cantabria",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Santander",
    "position": [
@@ -3871,7 +3871,7 @@
   "name": "Castellón",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Castelló de la Plana",
    "position": [
@@ -3906,7 +3906,7 @@
   "name": "Ciudad Real 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    788,
@@ -3936,7 +3936,7 @@
   "name": "Ciudad Real 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    928,
@@ -3965,7 +3965,7 @@
   "name": "Ciudad Real 3",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    838,
@@ -3993,7 +3993,7 @@
   "name": "Córdoba 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    729,
@@ -4024,7 +4024,7 @@
   "name": "Córdoba",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Córdoba",
    "position": [
@@ -4060,7 +4060,7 @@
   "name": "Cuenca 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1089,
@@ -4088,7 +4088,7 @@
   "name": "Cuenca 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1007,
@@ -4119,7 +4119,7 @@
   "name": "Girona",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1603,
@@ -4145,7 +4145,7 @@
   "name": "Granada 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    983,
@@ -4174,7 +4174,7 @@
   "name": "Granada",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Granada",
    "position": [
@@ -4210,7 +4210,7 @@
   "name": "Guadalajara 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1062,
@@ -4239,7 +4239,7 @@
   "name": "Guadalajara",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Guadalajara",
    "position": [
@@ -4275,7 +4275,7 @@
   "name": "Huelva",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Huelva",
    "position": [
@@ -4312,7 +4312,7 @@
   "name": "Huesca 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    1267,
@@ -4342,7 +4342,7 @@
   "name": "Huesca 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1309,
@@ -4370,7 +4370,7 @@
   "name": "Jaén 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    948,
@@ -4398,7 +4398,7 @@
   "name": "Jaén",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Jaén",
    "position": [
@@ -4435,7 +4435,7 @@
   "name": "A Coruña",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "A Coruña",
    "position": [
@@ -4468,7 +4468,7 @@
   "name": "La Rioja",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Logroño",
    "position": [
@@ -4505,7 +4505,7 @@
   "name": "León",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "León",
    "position": [
@@ -4543,7 +4543,7 @@
   "name": "León 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    570,
@@ -4572,7 +4572,7 @@
   "name": "Lleida 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    1433,
@@ -4603,7 +4603,7 @@
   "name": "Lleida 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1397,
@@ -4631,7 +4631,7 @@
   "name": "Lugo",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    446,
@@ -4659,7 +4659,7 @@
   "name": "Madrid",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Madrid",
    "position": [
@@ -4696,7 +4696,7 @@
   "name": "Málaga",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Málaga",
    "position": [
@@ -4731,7 +4731,7 @@
   "name": "Murcia 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1150,
@@ -4760,7 +4760,7 @@
   "name": "Murcia",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Murcia",
    "position": [
@@ -4794,7 +4794,7 @@
   "name": "Navarre",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Pamplona",
    "position": [
@@ -4830,7 +4830,7 @@
   "name": "Ourense",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Ourense",
    "position": [
@@ -4868,7 +4868,7 @@
   "name": "Palencia",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    778,
@@ -4896,7 +4896,7 @@
   "name": "Pontevedra",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Vigo",
    "position": [
@@ -4931,7 +4931,7 @@
   "name": "Salamanca",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Salamanca",
    "position": [
@@ -4967,7 +4967,7 @@
   "name": "Salamanca 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    556,
@@ -4995,7 +4995,7 @@
   "name": "Segovia",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    833,
@@ -5024,7 +5024,7 @@
   "name": "Seville",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Seville",
    "position": [
@@ -5060,7 +5060,7 @@
   "name": "Seville 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    694,
@@ -5088,7 +5088,7 @@
   "name": "Soria",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    1001,
@@ -5118,7 +5118,7 @@
   "name": "Tarragona",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Tarragona",
    "position": [
@@ -5154,7 +5154,7 @@
   "name": "Teruel 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1250,
@@ -5181,7 +5181,7 @@
   "name": "Teruel 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    1170,
@@ -5210,7 +5210,7 @@
   "name": "Toledo 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    762,
@@ -5240,7 +5240,7 @@
   "name": "Toledo",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Toledo",
    "position": [
@@ -5276,7 +5276,7 @@
   "name": "Valencia",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Valencia",
    "position": [
@@ -5312,7 +5312,7 @@
   "name": "Valencia 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1223,
@@ -5338,7 +5338,7 @@
   "name": "Valladolid",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Valladolid",
    "position": [
@@ -5376,7 +5376,7 @@
   "name": "Biscay",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Bilbao",
    "position": [
@@ -5413,7 +5413,7 @@
   "name": "Zamora 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    569,
@@ -5441,7 +5441,7 @@
   "name": "Zamora 2",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    640,
@@ -5470,7 +5470,7 @@
   "name": "Zaragoza 1",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1171,
@@ -5499,7 +5499,7 @@
   "name": "Zaragoza",
   "country_1939": "ESP",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Zaragoza",
    "position": [
@@ -5538,7 +5538,7 @@
   "name": "Ain",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1908,
@@ -5568,7 +5568,7 @@
   "name": "Aisne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1704,
@@ -5598,7 +5598,7 @@
   "name": "Allier",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Vichy",
    "position": [
@@ -5635,7 +5635,7 @@
   "name": "Alpes-de-Haute-Provence",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    2010,
@@ -5664,7 +5664,7 @@
   "name": "Alpes-Maritimes",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Nice",
    "position": [
@@ -5699,7 +5699,7 @@
   "name": "Ardèche",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1803,
@@ -5729,7 +5729,7 @@
   "name": "Ardennes",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    1827,
@@ -5758,7 +5758,7 @@
   "name": "Ariège",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    1468,
@@ -5785,7 +5785,7 @@
   "name": "Aube",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Troyes",
    "position": [
@@ -5821,7 +5821,7 @@
   "name": "Aude",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1573,
@@ -5849,7 +5849,7 @@
   "name": "Aveyron",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1602,
@@ -5879,7 +5879,7 @@
   "name": "Bas-Rhin",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Strasbourg",
    "position": [
@@ -5917,7 +5917,7 @@
   "name": "Marseille",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Marseille",
    "position": [
@@ -5953,7 +5953,7 @@
   "name": "Calvados",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Caen",
    "position": [
@@ -5987,7 +5987,7 @@
   "name": "Cantal",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1589,
@@ -6016,7 +6016,7 @@
   "name": "Charente",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1319,
@@ -6044,7 +6044,7 @@
   "name": "Charente-Maritime",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "La Rochelle",
    "position": [
@@ -6080,7 +6080,7 @@
   "name": "Cher",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Bourges",
    "position": [
@@ -6117,7 +6117,7 @@
   "name": "Corrèze",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Brive-la-Gaillarde",
    "position": [
@@ -6154,7 +6154,7 @@
   "name": "Corse-du-Sud",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Ajaccio",
    "position": [
@@ -6186,7 +6186,7 @@
   "name": "Côte-d’Or",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Dijon",
    "position": [
@@ -6224,7 +6224,7 @@
   "name": "Côtes-d'Armor",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Saint-Brieuc",
    "position": [
@@ -6258,7 +6258,7 @@
   "name": "Creuse",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1527,
@@ -6287,7 +6287,7 @@
   "name": "Deux-Sèvres",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1260,
@@ -6315,7 +6315,7 @@
   "name": "Dordogne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    1382,
@@ -6345,7 +6345,7 @@
   "name": "Doubs",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Besançon",
    "position": [
@@ -6380,7 +6380,7 @@
   "name": "Drôme",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1888,
@@ -6408,7 +6408,7 @@
   "name": "Eure",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1401,
@@ -6437,7 +6437,7 @@
   "name": "Eure-et-Loir",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1453,
@@ -6466,7 +6466,7 @@
   "name": "Finistère",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Brest",
    "position": [
@@ -6499,7 +6499,7 @@
   "name": "Gard",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Nîmes",
    "position": [
@@ -6535,7 +6535,7 @@
   "name": "Gers",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1349,
@@ -6564,7 +6564,7 @@
   "name": "Gironde",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Bordeaux",
    "position": [
@@ -6599,7 +6599,7 @@
   "name": "Haut-Rhin",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Mulhouse",
    "position": [
@@ -6637,7 +6637,7 @@
   "name": "Haute-Corse",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Bastia",
    "position": [
@@ -6669,7 +6669,7 @@
   "name": "Haute-Garonne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Toulouse",
    "position": [
@@ -6708,7 +6708,7 @@
   "name": "Haute-Loire",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1731,
@@ -6736,7 +6736,7 @@
   "name": "Haute-Marne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    1894,
@@ -6765,7 +6765,7 @@
   "name": "Haute-Saône",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    1993,
@@ -6794,7 +6794,7 @@
   "name": "Haute-Savoie",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Annecy",
    "position": [
@@ -6830,7 +6830,7 @@
   "name": "Haute-Vienne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Limoges",
    "position": [
@@ -6867,7 +6867,7 @@
   "name": "Hautes-Alpes",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    2012,
@@ -6896,7 +6896,7 @@
   "name": "Hautes-Pyrénées",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Tarbes",
    "position": [
@@ -6931,7 +6931,7 @@
   "name": "Hérault",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Montpellier",
    "position": [
@@ -6966,7 +6966,7 @@
   "name": "Ille-et-Vilaine",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Rennes",
    "position": [
@@ -7003,7 +7003,7 @@
   "name": "Indre",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1477,
@@ -7032,7 +7032,7 @@
   "name": "Indre-et-Loire",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Tours",
    "position": [
@@ -7068,7 +7068,7 @@
   "name": "Isère",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Grenoble",
    "position": [
@@ -7105,7 +7105,7 @@
   "name": "Jura",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1948,
@@ -7134,7 +7134,7 @@
   "name": "Landes",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    1207,
@@ -7161,7 +7161,7 @@
   "name": "Loir-et-Cher",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1460,
@@ -7190,7 +7190,7 @@
   "name": "Lyon",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Lyon",
    "position": [
@@ -7228,7 +7228,7 @@
   "name": "Loire-Atlantique",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Nantes",
    "position": [
@@ -7263,7 +7263,7 @@
   "name": "Loiret",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Orléans",
    "position": [
@@ -7301,7 +7301,7 @@
   "name": "Lot",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1480,
@@ -7330,7 +7330,7 @@
   "name": "Lot-et-Garonne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Agen",
    "position": [
@@ -7367,7 +7367,7 @@
   "name": "Lozère",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1696,
@@ -7395,7 +7395,7 @@
   "name": "Maine-et-Loire",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Angers",
    "position": [
@@ -7434,7 +7434,7 @@
   "name": "Manche",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Cherbourg-Octeville",
    "position": [
@@ -7469,7 +7469,7 @@
   "name": "Marne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Reims",
    "position": [
@@ -7506,7 +7506,7 @@
   "name": "Mayenne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1221,
@@ -7534,7 +7534,7 @@
   "name": "Meurthe-et-Moselle",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Nancy",
    "position": [
@@ -7572,7 +7572,7 @@
   "name": "Meuse",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    1912,
@@ -7601,7 +7601,7 @@
   "name": "Morbihan",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Lorient",
    "position": [
@@ -7636,7 +7636,7 @@
   "name": "Moselle",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Metz",
    "position": [
@@ -7674,7 +7674,7 @@
   "name": "Nièvre",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Nevers",
    "position": [
@@ -7711,7 +7711,7 @@
   "name": "Nord",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Lille",
    "position": [
@@ -7748,7 +7748,7 @@
   "name": "Oise",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1573,
@@ -7777,7 +7777,7 @@
   "name": "Orne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1311,
@@ -7806,7 +7806,7 @@
   "name": "Pas-de-Calais",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Calais",
    "position": [
@@ -7840,7 +7840,7 @@
   "name": "Puy-de-Dôme",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Clermont-Ferrand",
    "position": [
@@ -7877,7 +7877,7 @@
   "name": "Pyrénées-Atlantiques",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Biarritz",
    "position": [
@@ -7914,7 +7914,7 @@
   "name": "Pyrénées-Orientales",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Perpignan",
    "position": [
@@ -7949,7 +7949,7 @@
   "name": "Saône-et-Loire",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1816,
@@ -7978,7 +7978,7 @@
   "name": "Sarthe",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Le Mans",
    "position": [
@@ -8015,7 +8015,7 @@
   "name": "Savoie",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    2031,
@@ -8044,7 +8044,7 @@
   "name": "Seine-et-Marne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Melun",
    "position": [
@@ -8082,7 +8082,7 @@
   "name": "Seine-Maritime",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Rouen",
    "position": [
@@ -8116,7 +8116,7 @@
   "name": "Somme",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Amiens",
    "position": [
@@ -8152,7 +8152,7 @@
   "name": "Tarn",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1544,
@@ -8180,7 +8180,7 @@
   "name": "Tarn-et-Garonne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1443,
@@ -8209,7 +8209,7 @@
   "name": "Paris",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Paris",
    "position": [
@@ -8245,7 +8245,7 @@
   "name": "Var",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Toulon",
    "position": [
@@ -8279,7 +8279,7 @@
   "name": "Vendée",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1150,
@@ -8306,7 +8306,7 @@
   "name": "Vienne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Poitiers",
    "position": [
@@ -8343,7 +8343,7 @@
   "name": "Vosges",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    2027,
@@ -8373,7 +8373,7 @@
   "name": "Yonne",
   "country_1939": "FRA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Auxerre",
    "position": [
@@ -8409,7 +8409,7 @@
   "name": "Glasgow",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Glasgow",
    "position": [
@@ -8445,7 +8445,7 @@
   "name": "Aberdeenshire",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Aberdeen",
    "position": [
@@ -8479,7 +8479,7 @@
   "name": "Perth and Kinross",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Perth",
    "position": [
@@ -8516,7 +8516,7 @@
   "name": "Angus",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Dundee",
    "position": [
@@ -8550,7 +8550,7 @@
   "name": "East Lothian",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Edinburgh",
    "position": [
@@ -8586,7 +8586,7 @@
   "name": "Scottish Borders",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    978,
@@ -8614,7 +8614,7 @@
   "name": "Durham",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Newcastle upon Tyne",
    "position": [
@@ -8649,7 +8649,7 @@
   "name": "Northumberland",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1061,
@@ -8675,7 +8675,7 @@
   "name": "Hampshire",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Portsmouth",
    "position": [
@@ -8710,7 +8710,7 @@
   "name": "Gloucestershire",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Bristol",
    "position": [
@@ -8747,7 +8747,7 @@
   "name": "Buckinghamshire",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Reading",
    "position": [
@@ -8784,7 +8784,7 @@
   "name": "Hertfordshire",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Luton",
    "position": [
@@ -8822,7 +8822,7 @@
   "name": "Devon",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Plymouth",
    "position": [
@@ -8856,7 +8856,7 @@
   "name": "Leicestershire",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Leicester",
    "position": [
@@ -8894,7 +8894,7 @@
   "name": "Lincolnshire",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1269,
@@ -8922,7 +8922,7 @@
   "name": "Lisburn",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Belfast",
    "position": [
@@ -8955,7 +8955,7 @@
   "name": "Magherafelt",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Omagh",
    "position": [
@@ -8989,7 +8989,7 @@
   "name": "Ceredigion",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    803,
@@ -9015,7 +9015,7 @@
   "name": "Cornwall",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Penzance",
    "position": [
@@ -9047,7 +9047,7 @@
   "name": "Powys",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    908,
@@ -9075,7 +9075,7 @@
   "name": "Bridgend",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Cardiff",
    "position": [
@@ -9111,7 +9111,7 @@
   "name": "Gwynedd",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    876,
@@ -9138,7 +9138,7 @@
   "name": "Fermanagh",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Londonderry/Derry",
    "position": [
@@ -9173,7 +9173,7 @@
   "name": "Dumfries and Galloway",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Dumfries",
    "position": [
@@ -9207,7 +9207,7 @@
   "name": "Cumbria",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Carlisle",
    "position": [
@@ -9244,7 +9244,7 @@
   "name": "North Yorkshire",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Scarborough",
    "position": [
@@ -9279,7 +9279,7 @@
   "name": "Suffolk",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Ipswich",
    "position": [
@@ -9313,7 +9313,7 @@
   "name": "Norfolk",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Norwich",
    "position": [
@@ -9347,7 +9347,7 @@
   "name": "Kirkwall",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Kirkwall",
    "position": [
@@ -9379,7 +9379,7 @@
   "name": "Highland 2",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    759,
@@ -9405,7 +9405,7 @@
   "name": "Inverness",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Inverness",
    "position": [
@@ -9440,7 +9440,7 @@
   "name": "Fort William",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Fort William",
    "position": [
@@ -9475,7 +9475,7 @@
   "name": "Argyll and Bute",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    696,
@@ -9502,7 +9502,7 @@
   "name": "West Sussex",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Brighton",
    "position": [
@@ -9536,7 +9536,7 @@
   "name": "Northamptonshire",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    1176,
@@ -9566,7 +9566,7 @@
   "name": "Wiltshire",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Bournemouth",
    "position": [
@@ -9601,7 +9601,7 @@
   "name": "Nottinghamshire",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Nottingham",
    "position": [
@@ -9636,7 +9636,7 @@
   "name": "London",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "London",
    "position": [
@@ -9673,7 +9673,7 @@
   "name": "Birmingham",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Birmingham",
    "position": [
@@ -9710,7 +9710,7 @@
   "name": "Shropshire",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    1021,
@@ -9739,7 +9739,7 @@
   "name": "Kent",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Dover",
    "position": [
@@ -9773,7 +9773,7 @@
   "name": "Leeds",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Leeds",
    "position": [
@@ -9810,7 +9810,7 @@
   "name": "Manchester",
   "country_1939": "GBR",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Manchester",
    "position": [
@@ -9846,7 +9846,7 @@
   "name": "Galway",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Galway",
    "position": [
@@ -9880,7 +9880,7 @@
   "name": "Mayo",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    243,
@@ -9905,7 +9905,7 @@
   "name": "Meath",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Dundalk",
    "position": [
@@ -9942,7 +9942,7 @@
   "name": "Wexford",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    576,
@@ -9967,7 +9967,7 @@
   "name": "Dublin",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Dublin",
    "position": [
@@ -10002,7 +10002,7 @@
   "name": "Kilkenny",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Waterford",
    "position": [
@@ -10038,7 +10038,7 @@
   "name": "North Tipperary",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Shannon",
    "position": [
@@ -10076,7 +10076,7 @@
   "name": "Kerry",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Tralee",
    "position": [
@@ -10109,7 +10109,7 @@
   "name": "Limerick",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Limerick",
    "position": [
@@ -10144,7 +10144,7 @@
   "name": "Roscommon",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Sligo",
    "position": [
@@ -10179,7 +10179,7 @@
   "name": "Donegal",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Donegal",
    "position": [
@@ -10212,7 +10212,7 @@
   "name": "Cork",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Cork",
    "position": [
@@ -10246,7 +10246,7 @@
   "name": "Cavan",
   "country_1939": "IRL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    428,
@@ -10274,7 +10274,7 @@
   "name": "Modena",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Modena",
    "position": [
@@ -10312,7 +10312,7 @@
   "name": "Reggio Emilia",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    2502,
@@ -10341,7 +10341,7 @@
   "name": "Milan",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Milan",
    "position": [
@@ -10380,7 +10380,7 @@
   "name": "Bologna",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Bologna",
    "position": [
@@ -10414,7 +10414,7 @@
   "name": "Ferrara",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Ravenna",
    "position": [
@@ -10450,7 +10450,7 @@
   "name": "Savona",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Asti",
    "position": [
@@ -10487,7 +10487,7 @@
   "name": "Oristano",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    2299,
@@ -10513,7 +10513,7 @@
   "name": "Sassari",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Sassari",
    "position": [
@@ -10546,7 +10546,7 @@
   "name": "Nuoro",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    2367,
@@ -10572,7 +10572,7 @@
   "name": "Cagliari",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Cagliari",
    "position": [
@@ -10605,7 +10605,7 @@
   "name": "Grosseto",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    2582,
@@ -10631,7 +10631,7 @@
   "name": "Pisa",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Pisa",
    "position": [
@@ -10665,7 +10665,7 @@
   "name": "Massa-Carrara",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Genoa",
    "position": [
@@ -10702,7 +10702,7 @@
   "name": "Florence",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Florence",
    "position": [
@@ -10741,7 +10741,7 @@
   "name": "Arezzo",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Arezzo",
    "position": [
@@ -10777,7 +10777,7 @@
   "name": "Siena",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Siena",
    "position": [
@@ -10814,7 +10814,7 @@
   "name": "Potenza",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Potenza",
    "position": [
@@ -10850,7 +10850,7 @@
   "name": "Cosenza",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    3162,
@@ -10876,7 +10876,7 @@
   "name": "Catanzaro",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Reggio Calabria",
    "position": [
@@ -10909,7 +10909,7 @@
   "name": "Caserta",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Caserta",
    "position": [
@@ -10944,7 +10944,7 @@
   "name": "Naples",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Naples",
    "position": [
@@ -10981,7 +10981,7 @@
   "name": "Salerno",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Salerno",
    "position": [
@@ -11014,7 +11014,7 @@
   "name": "Bari",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Bari",
    "position": [
@@ -11049,7 +11049,7 @@
   "name": "Foggia",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Foggia",
    "position": [
@@ -11084,7 +11084,7 @@
   "name": "Taranto",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Taranto",
    "position": [
@@ -11116,7 +11116,7 @@
   "name": "Palermo",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Palermo",
    "position": [
@@ -11150,7 +11150,7 @@
   "name": "Messina",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Messina",
    "position": [
@@ -11185,7 +11185,7 @@
   "name": "Catania",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Catania",
    "position": [
@@ -11218,7 +11218,7 @@
   "name": "Caltanissetta",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Ragusa",
    "position": [
@@ -11253,7 +11253,7 @@
   "name": "Agrigento",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Marsala",
    "position": [
@@ -11286,7 +11286,7 @@
   "name": "L'Aquila",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "L’Aquila",
    "position": [
@@ -11321,7 +11321,7 @@
   "name": "Chieti",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Campobasso",
    "position": [
@@ -11357,7 +11357,7 @@
   "name": "Rome",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Rome",
    "position": [
@@ -11392,7 +11392,7 @@
   "name": "Viterbo",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    2683,
@@ -11420,7 +11420,7 @@
   "name": "Rieti",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Pescara",
    "position": [
@@ -11457,7 +11457,7 @@
   "name": "Pesaro and Urbino",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Ancona",
    "position": [
@@ -11491,7 +11491,7 @@
   "name": "Perugia",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Perugia",
    "position": [
@@ -11528,7 +11528,7 @@
   "name": "Turin",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Turin",
    "position": [
@@ -11566,7 +11566,7 @@
   "name": "Verbano-Cusio-Ossola",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Novara",
    "position": [
@@ -11605,7 +11605,7 @@
   "name": "Cuneo",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    2162,
@@ -11633,7 +11633,7 @@
   "name": "Sondrio",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Bergamo",
    "position": [
@@ -11671,7 +11671,7 @@
   "name": "Brescia",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    2476,
@@ -11699,7 +11699,7 @@
   "name": "Pavia",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    2341,
@@ -11727,7 +11727,7 @@
   "name": "Lecco",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Como",
    "position": [
@@ -11763,7 +11763,7 @@
   "name": "Udine",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Trieste",
    "position": [
@@ -11797,7 +11797,7 @@
   "name": "Pordenone",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Venice",
    "position": [
@@ -11832,7 +11832,7 @@
   "name": "South Tyrol",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Bolzano",
    "position": [
@@ -11870,7 +11870,7 @@
   "name": "Trentino",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Trento",
    "position": [
@@ -11907,7 +11907,7 @@
   "name": "Padua",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Verona",
    "position": [
@@ -11944,7 +11944,7 @@
   "name": "Vicenza",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Treviso",
    "position": [
@@ -11979,7 +11979,7 @@
   "name": "Belluno",
   "country_1939": "ITA",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    2688,
@@ -12009,7 +12009,7 @@
   "name": "Luxembourg",
   "country_1939": "LUX",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Luxembourg",
    "position": [
@@ -12046,7 +12046,7 @@
   "name": "North Brabant",
   "country_1939": "NLD",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Eindhoven",
    "position": [
@@ -12080,7 +12080,7 @@
   "name": "The Hague",
   "country_1939": "NLD",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "The Hague",
    "position": [
@@ -12117,7 +12117,7 @@
   "name": "Drenthe",
   "country_1939": "NLD",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Groningen",
    "position": [
@@ -12152,7 +12152,7 @@
   "name": "Amsterdam",
   "country_1939": "NLD",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Amsterdam",
    "position": [
@@ -12187,7 +12187,7 @@
   "name": "Gelderland",
   "country_1939": "NLD",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Arnhem",
    "position": [
@@ -12225,7 +12225,7 @@
   "name": "Flevoland",
   "country_1939": "NLD",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Utrecht",
    "position": [
@@ -12263,7 +12263,7 @@
   "name": "Ełk",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Ełk",
    "position": [
@@ -12300,7 +12300,7 @@
   "name": "Elbląg",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Elbląg",
    "position": [
@@ -12335,7 +12335,7 @@
   "name": "Olsztyn",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Olsztyn",
    "position": [
@@ -12372,7 +12372,7 @@
   "name": "Gdynia",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Gdynia",
    "position": [
@@ -12406,7 +12406,7 @@
   "name": "Gdańsk",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Gdańsk",
    "position": [
@@ -12443,7 +12443,7 @@
   "name": "Pomeranian 3",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    3297,
@@ -12472,7 +12472,7 @@
   "name": "Wrocław",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Wrocław",
    "position": [
@@ -12509,7 +12509,7 @@
   "name": "Lower Silesian 2",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    3092,
@@ -12537,7 +12537,7 @@
   "name": "Lower Silesian 3",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    3195,
@@ -12566,7 +12566,7 @@
   "name": "Koszalin",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Koszalin",
    "position": [
@@ -12601,7 +12601,7 @@
   "name": "West Pomeranian 2",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    3128,
@@ -12629,7 +12629,7 @@
   "name": "Szczecin",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Szczecin",
    "position": [
@@ -12666,7 +12666,7 @@
   "name": "Lubusz 1",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    3048,
@@ -12696,7 +12696,7 @@
   "name": "Zielona Góra",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Zielona Góra",
    "position": [
@@ -12733,7 +12733,7 @@
   "name": "Greater Poland 1",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    3212,
@@ -12762,7 +12762,7 @@
   "name": "Greater Poland 2",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    3370,
@@ -12792,7 +12792,7 @@
   "name": "Poznań",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Poznań",
    "position": [
@@ -12829,7 +12829,7 @@
   "name": "Greater Poland 4",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    3328,
@@ -12857,7 +12857,7 @@
   "name": "Grudziądz",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Grudziądz",
    "position": [
@@ -12894,7 +12894,7 @@
   "name": "Bydgoszcz",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Bydgoszcz",
    "position": [
@@ -12931,7 +12931,7 @@
   "name": "Kuyavian-Pomeranian 3",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    3446,
@@ -12959,7 +12959,7 @@
   "name": "Bytom",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Bytom",
    "position": [
@@ -12996,7 +12996,7 @@
   "name": "Katowice",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Katowice",
    "position": [
@@ -13032,7 +13032,7 @@
   "name": "Łódź",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Łódź",
    "position": [
@@ -13069,7 +13069,7 @@
   "name": "Łódź 2",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    3571,
@@ -13098,7 +13098,7 @@
   "name": "Łódź 3",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    3442,
@@ -13127,7 +13127,7 @@
   "name": "Masovian 1",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    3722,
@@ -13156,7 +13156,7 @@
   "name": "Masovian 2",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    3587,
@@ -13185,7 +13185,7 @@
   "name": "Masovian 3",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    3823,
@@ -13215,7 +13215,7 @@
   "name": "Warsaw",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Warsaw",
    "position": [
@@ -13252,7 +13252,7 @@
   "name": "Masovian 5",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    3723,
@@ -13282,7 +13282,7 @@
   "name": "Kielce",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Kielce",
    "position": [
@@ -13318,7 +13318,7 @@
   "name": "Świętokrzyskie 2",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    3718,
@@ -13347,7 +13347,7 @@
   "name": "Podlaskie 1",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    3926,
@@ -13373,7 +13373,7 @@
   "name": "Podlaskie 2",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    3842,
@@ -13401,7 +13401,7 @@
   "name": "Białystok",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Białystok",
    "position": [
@@ -13436,7 +13436,7 @@
   "name": "Lublin 1",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": null,
   "centroid": [
    3949,
@@ -13464,7 +13464,7 @@
   "name": "Lublin 2",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    3845,
@@ -13491,7 +13491,7 @@
   "name": "Lublin",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Lublin",
    "position": [
@@ -13529,7 +13529,7 @@
   "name": "Lublin 4",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": null,
   "centroid": [
    3971,
@@ -13555,7 +13555,7 @@
   "name": "Rzeszów",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Rzeszów",
    "position": [
@@ -13591,7 +13591,7 @@
   "name": "Podkarpackie 2",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": null,
   "centroid": [
    3906,
@@ -13619,7 +13619,7 @@
   "name": "Podkarpackie 3",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    3831,
@@ -13645,7 +13645,7 @@
   "name": "Opole",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Opole",
    "position": [
@@ -13685,7 +13685,7 @@
   "name": "Kraków",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Kraków",
    "position": [
@@ -13721,7 +13721,7 @@
   "name": "Lesser Poland 2",
   "country_1939": "POL",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": null,
   "centroid": [
    3675,
@@ -13748,7 +13748,7 @@
   "name": "Setúbal",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Setúbal",
    "position": [
@@ -13783,7 +13783,7 @@
   "name": "Porto",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Porto",
    "position": [
@@ -13818,7 +13818,7 @@
   "name": "Lisbon",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "city",
   "city": {
    "name": "Lisbon",
    "position": [
@@ -13853,7 +13853,7 @@
   "name": "Beja",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Beja",
    "position": [
@@ -13889,7 +13889,7 @@
   "name": "Évora",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Évora",
    "position": [
@@ -13925,7 +13925,7 @@
   "name": "Faro",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Portimão",
    "position": [
@@ -13958,7 +13958,7 @@
   "name": "Portalegre",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Portalegre",
    "position": [
@@ -13994,7 +13994,7 @@
   "name": "Santarém",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Santarém",
    "position": [
@@ -14030,7 +14030,7 @@
   "name": "Braga",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Braga",
    "position": [
@@ -14065,7 +14065,7 @@
   "name": "Bragança",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Bragança",
    "position": [
@@ -14103,7 +14103,7 @@
   "name": "Castelo Branco",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Castelo Branco",
    "position": [
@@ -14141,7 +14141,7 @@
   "name": "Coimbra",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "forest",
   "city": {
    "name": "Coimbra",
    "position": [
@@ -14177,7 +14177,7 @@
   "name": "Guarda",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "mountains",
   "city": {
    "name": "Guarda",
    "position": [
@@ -14214,7 +14214,7 @@
   "name": "Viseu",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Viseu",
    "position": [
@@ -14250,7 +14250,7 @@
   "name": "Vila Real",
   "country_1939": "PRT",
   "type": "land",
-  "terrain": null,
+  "terrain": "hills",
   "city": {
    "name": "Vila Real",
    "position": [
@@ -14286,7 +14286,7 @@
   "name": "Chernyakhovsk",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Chernyakhovsk",
    "position": [
@@ -14319,7 +14319,7 @@
   "name": "Kaliningrad",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": null,
+  "terrain": "plains",
   "city": {
    "name": "Kaliningrad",
    "position": [

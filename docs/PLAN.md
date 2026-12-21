@@ -129,7 +129,7 @@ project-zero/
 
 | Command | Does |
 | --- | --- |
-| `make map` | Pipeline: PNG, JSON, preview |
+| `make map` | Pipeline: PNG, JSON, previews (countries and terrain) |
 | `make test` | pytest and GUT headless |
 | `make shot` | Screenshot under Xvfb to `out/` |
 | `make web` | Web export to `out/web/` (view via `tailscale serve`) |

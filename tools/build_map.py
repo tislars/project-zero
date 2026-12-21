@@ -52,6 +52,7 @@ UNITS_JSON = ROOT / "game" / "data" / "units.json"
 RESOURCES = ("manpower", "steel", "oil")
 SCENARIO_JSON = ROOT / "game" / "data" / "scenario_1939.json"
 PREVIEW_PNG = ROOT / "out" / "preview.png"
+TERRAIN_PREVIEW_PNG = ROOT / "out" / "terrain.png"
 SEA_COLOUR = (46, 66, 82)
 DEFAULT_WIDTH = 4096
 MIN_PIXELS = 50
@@ -430,8 +431,8 @@ def province_cities(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, capital_ids
 
 
 def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, width: int, cities: dict | None = None,
-                     economy: dict | None = None) -> list:
-    """provinces.json entries, schema from PLAN §4. Terrain comes later."""
+                     economy: dict | None = None, terrain: dict | None = None) -> list:
+    """provinces.json entries, schema from PLAN §4."""
     cities = cities or {}
     economy = economy or {}
     to_pixel = ~raster_grid(extent, width)[0]
@@ -445,7 +446,7 @@ def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, wid
             "name": row.name,
             "country_1939": row.owner,
             "type": "land",
-            "terrain": None,
+            "terrain": terrain[int(row.id)] if terrain else None,
             "city": _city_record(cities.get(int(row.id)), to_pixel),
             "centroid": [int(col), int(line)],
             "position_km": position_km(cities[int(row.id)]["point"] if int(row.id) in cities else point),
@@ -561,6 +562,32 @@ def economy(gdf: gpd.GeoDataFrame, cities: dict, capital_ids: dict, rules: dict)
             for province in _province_ids(gdf, tag, names).values():
                 result[province]["factory"] = value
     return result
+
+
+TERRAIN_CITY_POPULATION = 1_000_000
+TERRAIN_COLOURS = {  # and the terrains there are
+    "plains": (196, 204, 140),
+    "forest": (62, 110, 62),
+    "hills": (176, 140, 92),
+    "mountains": (120, 112, 112),
+    "city": (190, 70, 60),
+}
+
+
+def terrain(gdf: gpd.GeoDataFrame, cities: dict, rules: dict) -> dict:
+    """Province ID -> terrain (ADR-022): as listed in rules (owner tag -> terrain -> province names), else city
+    from TERRAIN_CITY_POPULATION people, else plains."""
+    listed = {}
+    for tag, by_terrain in rules.items():
+        for kind, names in by_terrain.items():
+            if kind not in TERRAIN_COLOURS:
+                raise ValueError(f"unknown terrain {kind} for {tag}")
+            for name, province in _province_ids(gdf, tag, names).items():
+                if province in listed:
+                    raise ValueError(f"{name} has two terrains")
+                listed[province] = kind
+    big = {province for province, city in cities.items() if city["population"] >= TERRAIN_CITY_POPULATION}
+    return {i: listed.get(i, "city" if i in big else "plains") for i in gdf["id"].astype(int)}
 
 
 def unit_records(units: dict) -> dict:
@@ -698,7 +725,9 @@ def main() -> None:
     log.info("wrote %s (%dx%d)", PROVINCES_PNG.relative_to(ROOT), ids.shape[1], ids.shape[0])
     main_cities = province_cities(provinces, cities, capital_ids)
     province_economy = economy(provinces, main_cities, capital_ids, overrides["resources"])
-    write_json(province_records(provinces, neighbours, extent, args.width, main_cities, province_economy), PROVINCES_JSON)
+    province_terrain = terrain(provinces, main_cities, overrides["terrain"])
+    records = province_records(provinces, neighbours, extent, args.width, main_cities, province_economy, province_terrain)
+    write_json(records, PROVINCES_JSON)
     log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
     write_json(country_records(countries, capital_ids), COUNTRIES_JSON)
     log.info("wrote %s", COUNTRIES_JSON.relative_to(ROOT))
@@ -710,6 +739,8 @@ def main() -> None:
     colour_by_tag = {tag: tuple(bytes.fromhex(c["colour"][1:])) for tag, c in countries.items()}
     write_png(render_preview(ids, {int(r.id): colour_by_tag[r.owner] for r in provinces.itertuples()}), PREVIEW_PNG)
     log.info("wrote %s", PREVIEW_PNG.relative_to(ROOT))
+    write_png(render_preview(ids, {i: TERRAIN_COLOURS[kind] for i, kind in province_terrain.items()}), TERRAIN_PREVIEW_PNG)
+    log.info("wrote %s", TERRAIN_PREVIEW_PNG.relative_to(ROOT))
 
 
 if __name__ == "__main__":
