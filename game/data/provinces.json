@@ -1693,7 +1693,7 @@
   "name": "Wiesbaden",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": "plains",
+  "terrain": "hills",
   "city": {
    "name": "Wiesbaden",
    "position": [
@@ -2602,7 +2602,7 @@
   "name": "Bavaria 9",
   "country_1939": "DEU",
   "type": "land",
-  "terrain": "plains",
+  "terrain": "hills",
   "city": null,
   "centroid": [
    2487,
@@ -12187,7 +12187,7 @@
   "name": "Gelderland",
   "country_1939": "NLD",
   "type": "land",
-  "terrain": "forest",
+  "terrain": "plains",
   "city": {
    "name": "Arnhem",
    "position": [
