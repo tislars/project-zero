@@ -68,7 +68,7 @@ script = ExtResource("8_units")
 visible = false
 offset_left = 24.0
 offset_top = 24.0
-mouse_filter = 2
+mouse_filter = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
 [node name="Box" type="VBoxContainer" parent="Ui/ProvincePanel"]
@@ -92,7 +92,9 @@ toggle_mode = true
 text = "All"
 
 [node name="Scroll" type="ScrollContainer" parent="Ui/ProvincePanel/Box/Stack"]
+mouse_filter = 0
 horizontal_scroll_mode = 0
+scroll_deadzone = 12
 
 [node name="List" type="VBoxContainer" parent="Ui/ProvincePanel/Box/Stack/Scroll"]
 size_flags_horizontal = 3
