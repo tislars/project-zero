@@ -4,7 +4,7 @@
 
 ## 1. Pace and approach
 
-Build one milestone at a time. M0–M3 are written out as issues. M4–M6 stay epics until the milestone before them works.
+Build one milestone at a time. M0–M3 are written out as issues. Later milestones stay epics until the milestone before them works.
 
 The map carries the biggest technical risk. It also fixes the data model (provinces, neighbours, owner) that the rest of the game is built on. If units or economy come first, they rest on a foundation that will still change.
 
@@ -153,7 +153,7 @@ The cycle for each issue:
 | M3 Units (epic) | GameState, tick with pause and speed, units move via A* | A division walks from Amsterdam to Paris |
 | M4 War and economy (epic) | Combat, conquest, production | You can conquer a country |
 | M5 AI and saves (epic) | Simple AI, save and load | A full game against the AI |
-| M6 Fronts and terrain | Armies, front lines, attack plans, terrain, unit and battle graphics | Plan and win a campaign as the Netherlands |
+| M6 Fronts and terrain | Armies, front lines, attack plans, terrain, unit and battle graphics | As the Netherlands, plan a campaign against Belgium and win it |
 | M7 Living war (epic) | The AI attacks, countries join along historical lines, news, objectives (#111), more unit types, buildings | You have to defend yourself |
 | M8 Long campaign (epic) | Hearts of Iron elements: research, sea zones, air force, a bigger map | A 1939 campaign that lasts many sessions |
 
@@ -209,16 +209,17 @@ Lars's verdict on the M5 gate, played as the Netherlands: it works, but it is th
 | --- | --- | --- |
 | #122 Every country can keep building | data, sim | – |
 | #123 Terrain per province | tools | – |
-| #124 Terrain changes combat and speed | sim | #123 |
-| #125 Armies: command divisions as a group | sim, ui | – |
+| #124 Terrain changes combat and speed | sim, ui | #123 |
+| #132 Select and order several divisions | sim, ui | – |
+| #125 Armies: command divisions as a group | sim, ui | #132 |
 | #126 Front lines | sim, ui | #125 |
 | #127 Attack plans: which provinces, in what order | sim, ui | #126 |
-| #128 Battle panel and odds | ui, sim | #124 |
+| #128 Battle panel and odds | ui, sim | #124, #132, #127 |
 | #129 Draw the terrain on the map | view | #123 |
 | #102 Unit and battle graphics | view | – |
 | #130 Balance pass and the M6 gate | data, sim | all |
 
-The design is in ADR-022. #122, #123 and #124 merge on review. The others change what Lars sees and wait for him. The gate is #130's test: as the Netherlands, form an army, give it the Belgian border as its front, and carry out a plan to Brussels.
+The design is in ADR-022. The agent works in the order of this table, not by issue number. #122 and #123 merge on review. The others change what Lars sees and wait for him. The gate is #130's test: as the Netherlands, form an army, give it the Belgian border as its front, and carry out a plan through Antwerp, Brussels and West Flanders until Belgium capitulates.
 
 `scripts/create_issues.sh` creates the M0–M2 issues. Issue M0-3 (Android export) is the most error-prone, so do it before travelling.
 

@@ -64,7 +64,7 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 
 **Decision:** Project to Miller cylindrical (`ESRI:54003`). Python dependencies are pinned in `tools/requirements.txt` and installed in a venv in the Docker image; pyproj stays at 3.7.2 because the image's Python is 3.11.
 
-**Consequences:** North–south shapes look closer to the familiar atlas map than equirectangular, without Mercator's blow-up of Scandinavia. Miller is defined for the whole world, so M6 can reuse it. Distances and areas are not true, so game rules must use the neighbour graph, not pixel distances.
+**Consequences:** North–south shapes look closer to the familiar atlas map than equirectangular, without Mercator's blow-up of Scandinavia. Miller is defined for the whole world, so M8 can reuse it. Distances and areas are not true, so game rules must use the neighbour graph, not pixel distances.
 
 ## ADR-009: Province IDs follow Natural Earth's adm1_code order
 
@@ -122,7 +122,7 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 **Consequences:**
 - Distances are within a few percent of the real ones across Europe; Amsterdam to Paris comes out at 429 km.
 - Units stand on the city, where a player expects them, and march city to city.
-- EPSG:3035 is made for Europe. When the map grows to the world (M6), distances need a global approach, such as great-circle distances.
+- EPSG:3035 is made for Europe. When the map grows to the world (M8), distances need a global approach, such as great-circle distances.
 
 ## ADR-016: Events as dictionaries through one signal
 **Decision:** `GameState` reports every change through one signal, `events(list)`, carrying dictionaries with a `type` and the IDs involved, such as `{"type": "controller_changed", "province": 300}`. `tick()` also returns its list, for tests. The save is `to_dict()` as JSON with full-precision floats; map data is not in it and is passed back in on load.
@@ -198,11 +198,11 @@ Factory provinces, where divisions are built, are those with a city of at least 
 ## ADR-022: Armies, fronts and attack plans; terrain matters
 **Decision:** the player commands armies, not only single divisions, and terrain decides where an attack pays off.
 - **Army:** a named group of one country's divisions. A division is in at most one army.
-- **Front:** an army plus a neighbouring country. The army spreads over its country's provinces along that border and shifts as the border moves. An order by hand takes a division out of the front until the player puts it back.
+- **Front:** an army plus a neighbouring country. The army spreads over its country's provinces along that border and shifts as the border moves. It ends when that country capitulates or the border is gone. An order by hand takes a division out of the front until the player puts it back.
 - **Plan:** an ordered list of target provinces for one army. Once started, the army attacks them one after another; the player can stop and change it at any time.
-- **Terrain:** each province is plains, forest, hills, mountains or city. Terrain multiplies an attacker's attack and a division's marching speed, per unit type, with the numbers in data.
+- **Terrain:** each province is plains, forest, hills, mountains or city. Terrain multiplies an attacker's attack and a division's marching speed, per unit type, with the numbers in data. The province being entered sets the speed for the whole leg.
 
-Armies, fronts and plans live in GameState, are saved, and change only through commands, so the AI can use them later.
+Armies, fronts and plans live in GameState, and are saved. The player changes them only through commands, so the AI can use them later; the tick itself moves fronts along and drops destroyed divisions.
 
 **Consequences:**
 - The play moves from repeating single orders to preparing a campaign, which is what Lars enjoyed at the M5 gate (PLAN §7). Single orders keep working.
