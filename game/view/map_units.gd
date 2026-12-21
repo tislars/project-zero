@@ -24,10 +24,10 @@ var state: GameState
 var clock: GameClock
 var camera: MapCamera
 var labels: MapLabels
-## The unit given orders; it lights up and shows its route.
-var selected_unit: int = 0:
+## The units given orders; their counters light up and show their routes. Assign a new array to change it.
+var selected_units: Array[int] = []:
 	set(value):
-		selected_unit = value
+		selected_units = value
 		queue_redraw()
 var ui_scale: float = maxf(1.0, DisplayServer.screen_get_dpi() / 160.0)
 var _provinces: ProvinceIndex
@@ -143,21 +143,27 @@ func route_points(unit: int, tick_fraction: float) -> PackedVector2Array:
 	return points
 
 
-## The first unit of the topmost counter under a screen point; 0 if none.
-func counter_at(screen_point: Vector2) -> int:
+## The topmost counter under a screen point, as in layout(); empty if none.
+func counter_at(screen_point: Vector2) -> Dictionary:
 	var counters: Array[Dictionary] = layout(camera.position, camera.zoom.x, size, clock.tick_fraction())
 	for i: int in range(counters.size() - 1, -1, -1):
 		if (counters[i]["rect"] as Rect2).grow(6.0 * ui_scale).has_point(screen_point):
-			return counters[i]["units"][0]
-	return 0
+			return counters[i]
+	return {}
 
 
 func _draw() -> void:
 	if state == null:
 		return
 	var fraction: float = clock.tick_fraction()
-	if state.units.has(selected_unit):
-		_draw_route(selected_unit, fraction)
+	var drawn: Dictionary = {}
+	for id: int in selected_units:
+		if state.units.has(id):
+			# A group on the same march needs its route drawn only once.
+			var march: Array = [state.units[id]["province"], state.units[id]["route"], state.units[id]["progress_km"]]
+			if not drawn.has(march):
+				drawn[march] = true
+				_draw_route(id, fraction)
 	var counters: Array[Dictionary] = layout(camera.position, camera.zoom.x, size, fraction)
 	for id: int in _fading:
 		var anchor: Vector2 = (_fading[id]["map"] - camera.position) * camera.zoom.x + size / 2.0
@@ -205,7 +211,7 @@ func _draw_counter(counter: Dictionary, alpha: float = 1.0) -> void:
 	var rect: Rect2 = counter["rect"]
 	var line: float = 2.0 * ui_scale
 	var ink := Color(INK, alpha)
-	if counter["units"].has(selected_unit):
+	if counter["units"].any(selected_units.has):
 		draw_rect(rect.grow(line * 4.0), HIGHLIGHT)
 	draw_rect(Rect2(rect.position + Vector2(line, line) * 1.5, rect.size).grow(line * 2.0), Color(SHADOW, SHADOW.a * alpha))
 	draw_rect(rect.grow(line * 2.0), ink)

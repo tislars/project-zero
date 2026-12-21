@@ -80,6 +80,23 @@ theme_override_font_sizes/font_size = 28
 visible = false
 theme_override_font_sizes/font_size = 22
 
+[node name="Stack" type="VBoxContainer" parent="Ui/ProvincePanel/Box"]
+visible = false
+theme_override_constants/separation = 8
+
+[node name="All" type="Button" parent="Ui/ProvincePanel/Box/Stack"]
+custom_minimum_size = Vector2(260, 64)
+theme_override_font_sizes/font_size = 22
+toggle_mode = true
+text = "All"
+
+[node name="Scroll" type="ScrollContainer" parent="Ui/ProvincePanel/Box/Stack"]
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Ui/ProvincePanel/Box/Stack/Scroll"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
 [node name="DeclareWar" type="Button" parent="Ui/ProvincePanel/Box"]
 visible = false
 custom_minimum_size = Vector2(0, 64)

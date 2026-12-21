@@ -9,6 +9,9 @@ const COUNTRIES_PATH := "res://data/countries.json"
 
 const OWNER_ROW := 0
 const CONTROLLER_ROW := 1
+## The division list scrolls past this many rows.
+const STACK_ROWS := 5
+const STACK_ROW_HEIGHT := 64.0
 
 ## The starting position for a new game; empty for a blank map (tests).
 @export var scenario: String = Scenario.PATH_1939
@@ -29,6 +32,9 @@ var _provinces: ProvinceIndex
 var _selected: int = 0
 ## A unit of another country, shown in the panel but not under the player's orders.
 var _inspected: int = 0
+## The divisions of the tapped counter, listed in the panel to pick from.
+var _stack: Array[int] = []
+var _stack_buttons: Dictionary[int, Button] = {}
 var _capitals: Dictionary[String, int] = {}
 var _countries: Array = []
 
@@ -37,6 +43,10 @@ var _countries: Array = []
 @onready var _panel: Control = $Ui/ProvincePanel
 @onready var _name: Label = $Ui/ProvincePanel/Box/ProvinceName
 @onready var _terrain: Label = $Ui/ProvincePanel/Box/Terrain
+@onready var _stack_box: Control = $Ui/ProvincePanel/Box/Stack
+@onready var _stack_all: Button = $Ui/ProvincePanel/Box/Stack/All
+@onready var _stack_scroll: ScrollContainer = $Ui/ProvincePanel/Box/Stack/Scroll
+@onready var _stack_list: Control = $Ui/ProvincePanel/Box/Stack/Scroll/List
 @onready var _labels: MapLabels = $Ui/Labels
 @onready var _units: MapUnits = $Ui/Units
 @onready var _toast: Label = $Ui/Toast
@@ -90,6 +100,7 @@ func _ready() -> void:
 	_units.setup(_provinces, colours)
 	_camera.tapped.connect(_on_tapped)
 	_declare_war.pressed.connect(_on_declare_war_pressed)
+	_stack_all.toggled.connect(_on_all_toggled)
 	for unit_type: String in state.unit_types:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(0, 72)
@@ -192,7 +203,7 @@ func _on_events(list: Array[Dictionary]) -> void:
 				_on_game_over(event["outcome"])
 			"country_defeated":
 				_show_toast("%s capitulates" % _country_name(event["country"]), 3.0)
-	if lut_changed or _units.selected_unit != 0 or _inspected != 0 or _selected != 0:
+	if lut_changed or not _stack.is_empty() or not _units.selected_units.is_empty() or _inspected != 0 or _selected != 0:
 		if lut_changed:
 			_lut_texture.update(province_lut)
 		_show_selected()
@@ -223,36 +234,51 @@ func province_at(screen_point: Vector2) -> int:
 	return ProvinceIndex.decode_id(_ids.get_pixelv(pixel))
 
 
-## A tap on a counter selects (or deselects) its unit. With a unit selected, a tap on a province orders it
-## there and a tap on the sea deselects it. Otherwise a tap selects the province.
+## With nothing selected, a tap on your counter selects all its divisions and lists them, and any other tap
+## selects the province (or inspects a foreign unit). With divisions selected, a tap sends them to that
+## province, whoever stands there; a tap on their own counter or the sea clears the selection.
 func _on_tapped(screen_point: Vector2) -> void:
-	var unit: int = _units.counter_at(screen_point)
+	var counter: Dictionary = _units.counter_at(screen_point)
 	var id: int = province_at(screen_point)
+	var unit: int = 0 if counter.is_empty() else counter["units"][0]
 	var inspected: int = 0
-	if unit != 0 and not _commands(unit) and _units.selected_unit != 0:
-		# Your division is selected and you tap an enemy counter: march on that province.
-		if not MoveUnitCommand.new(_units.selected_unit, state.units[unit]["province"]).apply(state):
-			_show_toast("No route")
+	if not _units.selected_units.is_empty():
+		if unit != 0 and not (_commands(unit) and counter["marching"]):
+			id = state.units[unit]["province"]
+		if id == 0 or (unit != 0 and counter["units"].any(_units.selected_units.has)):
+			_pick([])
+		else:
+			_order_selected(id)
 		id = 0
-	elif unit != 0 and not _commands(unit):
-		inspected = 0 if unit == _inspected else unit
-		_units.selected_unit = 0
+	elif unit != 0 and _commands(unit):
+		_pick(counter["units"])
 		id = 0
-	elif unit != 0:
-		_units.selected_unit = 0 if unit == _units.selected_unit else unit
-		id = 0
-	elif _units.selected_unit != 0:
-		if id == 0:
-			_units.selected_unit = 0
-		elif not MoveUnitCommand.new(_units.selected_unit, id).apply(state):
-			_show_toast("No route")
-		id = 0
-	elif id == _selected:
-		id = 0
+	else:
+		_pick([])
+		if unit != 0:
+			inspected = 0 if unit == _inspected else unit
+			id = 0
+		elif id == _selected:
+			id = 0
 	_selected = id
 	_inspected = inspected
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", _selected)
 	_show_selected()
+
+
+## Selects these divisions and offers them in the list.
+func _pick(units: Array) -> void:
+	_stack.assign(units)
+	_units.selected_units = _stack.duplicate()
+
+
+func _order_selected(province: int) -> void:
+	var total: int = _units.selected_units.size()
+	var stuck: int = _units.selected_units.filter(func(id: int) -> bool: return not MoveUnitCommand.new(id, province).apply(state)).size()
+	if stuck == total:
+		_show_toast("No route")
+	elif stuck > 0:
+		_show_toast("%d of %d divisions have no route" % [stuck, total], 3.0)
 
 
 ## Whether the player may give this unit orders: their own, or any unit before a country is chosen.
@@ -287,18 +313,25 @@ func _country_name(tag: String) -> String:
 
 
 func _show_selected() -> void:
-	if not state.units.has(_units.selected_unit):
-		_units.selected_unit = 0
+	var alive: Callable = func(id: int) -> bool: return state.units.has(id)
+	_stack = _stack.filter(alive)
+	if not _units.selected_units.all(alive):
+		_units.selected_units = _units.selected_units.filter(alive)
+	var picked: Array[int] = _units.selected_units
 	if not state.units.has(_inspected):
 		_inspected = 0
-	var unit: int = _units.selected_unit if _units.selected_unit != 0 else _inspected
-	_panel.visible = _selected != 0 or unit != 0
+	_show_stack()
+	var unit: int = picked[0] if picked.size() == 1 else _inspected
+	_panel.visible = _selected != 0 or unit != 0 or picked.size() > 1 or _stack_box.visible
 	_debug.visible = _selected != 0 and OS.is_debug_build()
 	_declare_war.visible = false
 	_build.visible = false
-	_terrain.visible = _selected != 0 and unit == 0
+	_terrain.visible = _selected != 0
 	if unit != 0:
 		_name.text = _unit_text(unit)
+		return
+	if picked.size() > 1 or _stack_box.visible:
+		_name.text = _group_text(picked)
 		return
 	if not _panel.visible:
 		return
@@ -313,6 +346,47 @@ func _show_selected() -> void:
 		_name.text += "\nat war with " + ", ".join(enemies)
 	_terrain.text = _terrain_text(_selected)
 	_show_factory()
+
+
+## The list to pick divisions from, when the tapped counter holds more than one.
+func _show_stack() -> void:
+	_stack_box.visible = _stack.size() > 1
+	if not _stack_box.visible:
+		return
+	if _stack_buttons.keys() != _stack:
+		_fill_stack_list()
+	for id: int in _stack:
+		var button: Button = _stack_buttons[id]
+		button.text = "%s, %d%%" % [state.units[id]["type"].capitalize(), ceili(state.units[id]["strength"])]
+		button.set_pressed_no_signal(_units.selected_units.has(id))
+	_stack_all.set_pressed_no_signal(_units.selected_units.size() == _stack.size())
+
+
+func _fill_stack_list() -> void:
+	for button: Button in _stack_buttons.values():
+		button.queue_free()
+	_stack_buttons.clear()
+	for id: int in _stack:
+		var button := Button.new()
+		button.toggle_mode = true
+		button.custom_minimum_size = Vector2(0, STACK_ROW_HEIGHT)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.add_theme_font_size_override("font_size", 22)
+		button.mouse_filter = Control.MOUSE_FILTER_PASS  # so a drag over the buttons scrolls the list
+		button.toggled.connect(_on_division_toggled.bind(id))
+		_stack_list.add_child(button)
+		_stack_buttons[id] = button
+	_stack_scroll.custom_minimum_size.y = mini(_stack.size(), STACK_ROWS) * STACK_ROW_HEIGHT
+
+
+func _on_division_toggled(on: bool, unit: int) -> void:
+	_units.selected_units = _stack.filter(func(id: int) -> bool: return on if id == unit else _units.selected_units.has(id))
+	_show_selected()
+
+
+func _on_all_toggled(on: bool) -> void:
+	_units.selected_units = _stack.filter(func(_id: int) -> bool: return on)
+	_show_selected()
 
 
 ## The build panel, for a factory province the player owns and controls.
@@ -361,6 +435,19 @@ func _duration(hours: int) -> String:
 func _on_build_pressed(unit_type: String) -> void:
 	BuildUnitCommand.new(state.player, _selected, unit_type).apply(state)
 	_show_selected()
+
+
+## "3 divisions (NLD), 92% strength" and how many of each type.
+func _group_text(ids: Array[int]) -> String:
+	if ids.is_empty():
+		return "No division picked"
+	var strength := 0.0
+	var counts: Dictionary = {}
+	for id: int in ids:
+		strength += state.units[id]["strength"]
+		counts[state.units[id]["type"]] = counts.get(state.units[id]["type"], 0) + 1
+	var types: Array = counts.keys().map(func(t: String) -> String: return "%d %s" % [counts[t], t])
+	return "%d divisions (%s), %d%% strength\n%s" % [ids.size(), state.units[ids[0]]["owner"], ceili(strength / ids.size()), ", ".join(types)]
 
 
 func _unit_text(unit: int) -> String:
