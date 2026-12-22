@@ -64,7 +64,7 @@ func _check_divisions(state: GameState) -> void:
 			legs[id] = _leg(state, id)
 			if _legs.has(id):
 				_check_speed(state, id, _legs[id], legs[id])
-		if standing and not state.can_enter(data["owner"], province) and _has_way_out(state, id):
+		if standing and not state._may_march(id, province) and _has_way_out(state, id):
 			_break(state, "closed ground", _who(state, id), "stands on closed ground in %s, with a way home" % _province(province))
 		if data["route"].is_empty() or state.in_battle(id):
 			_marches.erase(id)
@@ -102,10 +102,11 @@ func _check_stall(state: GameState, unit: int) -> void:
 		_break(state, "stalled", _who(state, unit), "marches to %s but got no closer in %d hours" % [_province(destination), MAX_STALL_HOURS])
 
 
+## By the game's own rule: artillery doesn't go home through enemy ground (ADR-035).
 func _has_way_out(state: GameState, unit: int) -> bool:
 	var country: String = state.units[unit]["owner"]
-	return state.provinces_controlled_by(country).any(func(p: int) -> bool:
-		return not state._routers[state.units[unit]["type"]].route(state.units[unit]["province"], p).is_empty())
+	var enemy_ground: Array = _provinces.ids().filter(func(p: int) -> bool: return state.at_war(country, state.controller_of(p)))
+	return not state._route_home(unit, state.provinces_controlled_by(country), enemy_ground).is_empty()
 
 
 func _check_battles(state: GameState) -> void:
@@ -118,6 +119,8 @@ func _check_battles(state: GameState) -> void:
 		longest_battle = maxi(longest_battle, hours)
 		if hours > MAX_BATTLE_HOURS:
 			_break(state, "battle length", where, "lasts more than %d hours" % MAX_BATTLE_HOURS)
+		for id: int in battle["attackers"].filter(func(id: int) -> bool: return state.units.has(id) and state.is_artillery(id)):
+			_break(state, "guns", where, "has artillery among the attackers: division %d (%s)" % [id, state.units[id]["owner"]])
 		for side: Array in [[battle["attackers"], battle["defenders"]], [battle["defenders"], battle["attackers"]]]:
 			if side[0].is_empty():
 				_break(state, "battle side", where, "has nobody on one side: %s" % battle)

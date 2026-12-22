@@ -50,7 +50,7 @@ func _initialize() -> void:
 			return
 	_provinces = ProvinceIndex.load_from("res://data/provinces.json")
 	_part = args["part"]
-	print("| # | Game | Seed | Player | Result | Days | Built inf/arm | Lost inf/arm | Enemy built | Enemy lost | Unspent manpower/steel/oil | Longest battle | Plan idle: hours, longest |")
+	print("| # | Game | Seed | Player | Result | Days | Built %s | Lost | Enemy built | Enemy lost | Unspent manpower/steel/oil | Longest battle | Plan idle: hours, longest |" % "/".join(JSON.parse_string(FileAccess.get_file_as_string(GameState.UNITS_PATH)).keys()))
 	print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 	var game := 0
 	var broken := 0
@@ -123,7 +123,7 @@ func _game(number: int, me: String, p_seed: int, days: int) -> int:
 	var row: Array = ["%02d" % number, "%s–%s" % [me, "/".join(SETUPS[me])], p_seed, style, "stuck" if state.hour == conquest + STUCK_HOURS else {"playing": "not won"}.get(state.outcome(me), state.outcome(me)), "%.1f" % (state.hour / 24.0)]
 	for side: Array in [[me], SETUPS[me]]:
 		for what: String in ["built", "lost"]:
-			row.append("/".join(["infantry", "armour"].map(func(unit_type: String) -> String:
+			row.append("/".join(state.unit_types.keys().map(func(unit_type: String) -> String:
 				return str(side.reduce(func(sum: int, tag: String) -> int: return sum + tally.get([what, tag], {}).get(unit_type, 0), 0)))))
 	row += ["%d/%d/%d" % [stock["manpower"], stock["steel"], stock["oil"]], "%d h" % rules.longest_battle, "%d, %d" % [idle, idle_longest] if style.begins_with("plan") else "-"]
 	print("| %s |" % " | ".join(row.map(str)))

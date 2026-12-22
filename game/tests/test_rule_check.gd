@@ -89,6 +89,21 @@ func test_catches_a_division_left_on_closed_ground() -> void:
 	_assert_caught(["hour 1, division 1 (NLD) stands on closed ground in West (1)"])
 
 
+func test_shelling_breaks_no_rule_and_a_gun_on_enemy_ground_is_caught() -> void:
+	SpawnUnitCommand.new("NLD", WEST, "artillery").apply(_state)
+	assert_true(MoveUnitCommand.new(3, SOUTH).apply(_state))
+	_play(24)
+	assert_lt(_state.units[2]["strength"], 100.0, "it was shelled")
+	assert_eq(_rules.broken, [] as Array[String])
+	_state = GameState.create(_provinces, ["NLD", "BEL"] as Array[String], 1)
+	_state.set_controller(SOUTH, "BEL")
+	DeclareWarCommand.new("NLD", "BEL").apply(_state)
+	SpawnUnitCommand.new("NLD", SOUTH, "artillery").apply(_state)
+	_rules = RuleCheck.new(_provinces)
+	_play(1)
+	_assert_caught(["division 1 (NLD) stands on closed ground in South (3)"])
+
+
 func test_a_division_without_a_way_home_may_stand_on_closed_ground() -> void:
 	for province: int in [WEST, 2, EAST, 5]:
 		_state.set_controller(province, "DEU")
