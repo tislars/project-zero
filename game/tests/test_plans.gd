@@ -137,6 +137,25 @@ func test_the_last_division_in_a_province_does_not_leave_it_for_an_empty_one() -
 	assert_eq(state.units[1]["route"], [], "West would be empty instead")
 
 
+func test_two_divisions_do_not_leave_a_province_empty_together() -> void:
+	var provinces := ProvinceIndex.load_from("res://data/provinces.json")
+	var by_name: Dictionary = {}
+	for id: int in provinces.ids():
+		by_name[provinces.get_province(id)["name"]] = id
+	var state := GameState.create(provinces, ["NLD", "BEL"] as Array[String])
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	for province: String in ["Gelderland", "North Brabant", "North Brabant"]:
+		state.add_unit("NLD", by_name[province])
+	AssignArmyCommand.new("NLD", [1, 2, 3]).apply(state)
+	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
+	for id: int in state.units:
+		state.units[id]["route"] = []
+	_plan(state, [by_name["Liège"]])
+	_start(state)
+	assert_eq(_sent_to(state, by_name["Liège"]), [1], "which leaves Gelderland empty, and The Hague is empty too")
+	assert_eq([2, 3].filter(func(id: int) -> bool: return state.is_idle(id)).size(), 1)
+
+
 func test_a_plan_only_runs_when_started() -> void:
 	var state: GameState = _state(3)
 	_plan(state, [SOUTH])

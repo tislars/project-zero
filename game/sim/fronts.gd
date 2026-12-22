@@ -45,9 +45,13 @@ static func _hold(state: GameState, army: Dictionary) -> void:
 			threat[province] *= TAKEN_THREAT
 	if army["attacking"]:
 		# It only fills gaps, so that most stand ready for the next target, and makes no new ones.
+		var staying: Dictionary = defenders.duplicate()
 		idle = idle.filter(func(id: int) -> bool:
 			var here: int = state.units[id]["province"]
-			return defenders[here] > 1 or threat.get(here, 0.0) == 0.0)
+			if threat.get(here, 0.0) == 0.0:
+				return true
+			staying[here] -= 1
+			return staying[here] > 0)
 		for province: int in threat:
 			if defenders.get(province, 0) > 0:
 				threat[province] = 0.0
