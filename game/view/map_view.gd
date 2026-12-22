@@ -306,12 +306,16 @@ func province_at(screen_point: Vector2) -> int:
 ## With nothing selected, a tap on your counter selects all its divisions and lists them, and any other tap
 ## selects the province (or inspects a foreign unit). With divisions selected, a tap sends them to that
 ## province, whoever stands there; a tap on their own counter or the sea clears the selection. A tap on crossed
-## swords counts as one on the province fought over.
+## swords or on odds counts as one on their province.
 func _on_tapped(screen_point: Vector2) -> void:
 	var counter: Dictionary = _units.counter_at(screen_point)
 	var id: int = province_at(screen_point)
 	var unit: int = 0 if counter.is_empty() else counter["units"][0]
-	if unit == 0 and _odds.battle_under(screen_point) != 0:
+	if _odds.mark_under(screen_point) != 0:
+		counter = {}
+		unit = 0
+		id = _odds.mark_under(screen_point)
+	elif unit == 0 and _odds.battle_under(screen_point) != 0:
 		id = _odds.battle_under(screen_point)
 	var inspected: int = 0
 	if _choosing_front:
@@ -365,7 +369,7 @@ func _show_battle() -> void:
 	var forecast: Dictionary = {}
 	if province != 0:
 		forecast = Odds.at(state, province, country)
-		if not state.battle_at(province):
+		if not forecast.is_empty() and not state.battle_at(province):
 			marks[province] = forecast
 	elif not plan.is_empty():
 		province = plan.keys()[0]
@@ -548,7 +552,8 @@ func _pick(units: Array) -> void:
 
 func _order_selected(province: int) -> void:
 	var total: int = _units.selected_units.size()
-	var stuck: int = _units.selected_units.filter(func(id: int) -> bool: return not MoveUnitCommand.new(id, province).apply(state)).size()
+	var stuck: int = state.together(func() -> int:
+		return _units.selected_units.filter(func(id: int) -> bool: return not MoveUnitCommand.new(id, province).apply(state)).size())
 	if stuck == total:
 		_show_toast("No route")
 	elif stuck > 0:
@@ -755,10 +760,10 @@ func _group_text(ids: Array[int]) -> String:
 
 func _unit_text(unit: int) -> String:
 	var data: Dictionary = state.units[unit]
-	var text := "%s division (%s), %d%% strength\n" % [data["type"].capitalize(), data["owner"], ceili(data["strength"])]
+	var text := "%s (%s), %d%% strength\n" % [data["type"].capitalize(), data["owner"], ceili(data["strength"])]
 	if state.in_battle(unit):
 		return text + "in battle at %s" % _provinces.get_province(state.battle_of(unit))["name"]
 	if data["route"].is_empty():
 		return text + "in %s" % _provinces.get_province(data["province"])["name"]
 	var eta: String = _duration(state.eta_hours(unit))
-	return text + "marching to %s, %s" % [_provinces.get_province(data["route"].back())["name"], eta]
+	return text + "to %s in %s" % [_provinces.get_province(data["route"].back())["name"], eta]

@@ -15,13 +15,14 @@ func _init(p_country: String, p_province: int) -> void:
 ## False, and nothing changes, when none of the country's divisions fight there or they have nowhere to go.
 func apply(state: GameState) -> bool:
 	var leaving: Dictionary = refuges(state, country, province)
-	for id: int in leaving:
-		state.detach(id)
-		if state.units[id]["province"] == province:
-			state.fall_back(id, leaving[id])
-		else:
+	state.together(func() -> void:
+		for id: int in leaving:
+			state.detach(id)
 			var here: int = state.units[id]["province"]
-			state.set_route(id, PackedInt32Array([here] if leaving[id] == here else [here, leaving[id]]))
+			if here == province:
+				state.fall_back(id, leaving[id])
+			else:
+				state.set_route(id, PackedInt32Array([here] if leaving[id] == here else [here, leaving[id]])))
 	return not leaving.is_empty()
 
 

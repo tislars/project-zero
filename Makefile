@@ -10,7 +10,7 @@ GODOT := $(RUN) godot --headless --path game
 SCENE ?= res://main.tscn
 SHOT_TIMEOUT := 60
 
-.PHONY: help image check map test balance shot web apk
+.PHONY: help image check map art test balance shot web apk
 
 help: ## List targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -23,6 +23,9 @@ check: image ## Open the Godot project headless and quit
 
 map: image ## Build the map data from Natural Earth
 	$(RUN) python3 tools/build_map.py
+
+art: image ## Draw the unit and battle sprites
+	$(RUN) python3 tools/build_unit_art.py
 
 test: image ## Run pytest (tools/) and GUT headless (game/tests/)
 	$(RUN) pytest -q -p no:cacheprovider tools

@@ -117,6 +117,31 @@ func test_a_planned_attack_is_stronger_and_the_odds_know() -> void:
 	assert_lt(planned["hours"], unplanned["hours"])
 
 
+func test_divisions_that_arrive_after_the_end_do_not_count() -> void:
+	var state: GameState = _state(["infantry", "infantry", "infantry", "infantry"], ["infantry"], "mountains")
+	var alone: Dictionary = Odds.forecast(state, SOUTH, {1: 0, 2: 0}, {5: 0})
+	assert_eq(alone["odds"], "even")
+	var late: Dictionary = Odds.forecast(state, SOUTH, {1: 0, 2: 0, 3: 500, 4: 500}, {5: 0})
+	assert_eq(late["odds"], "even")
+	assert_eq(late["attackers_left"], alone["attackers_left"])
+	assert_eq(late["attackers_in_time"], 2)
+	var helper: int = state.add_unit("BEL", EAST)
+	alone = Odds.forecast(state, SOUTH, {1: 0}, {5: 0})
+	assert_eq(Odds.forecast(state, SOUTH, {1: 0}, {5: 0, helper: 500})["defenders_left"], alone["defenders_left"])
+
+
+func test_a_defender_marching_out_fights_where_it_stands() -> void:
+	var state: GameState = _state(["infantry"], ["infantry"])
+	state.set_route(1, PackedInt32Array([WEST, SOUTH]))
+	state.units[1]["progress_km"] = state.distance_km(WEST, SOUTH)
+	state.set_route(2, PackedInt32Array([SOUTH, EAST]))
+	state.tick()
+	state.tick()
+	assert_gt(state.units[2]["progress_km"], 0.0)
+	assert_eq(state.battle_of(2), SOUTH)
+	assert_eq(state.battle_of(1), SOUTH)
+
+
 func test_a_forecast_changes_nothing() -> void:
 	var state: GameState = _state(["infantry"], ["infantry"])
 	var before: String = state.to_json()

@@ -133,3 +133,33 @@ func test_the_losses_of_a_battle_survive_a_save() -> void:
 	var loaded: GameState = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
 	assert_eq(loaded.battle(SOUTH), state.battle(SOUTH))
 	assert_gt(loaded.battle(SOUTH)["losses"]["NLD"], 0.0)
+
+
+func test_reinforce_does_not_count_on_divisions_that_come_too_late() -> void:
+	var state: GameState = _battle(2, 1)
+	state._provinces.get_province(SOUTH)["terrain"] = "mountains"
+	assert_eq(Odds.at(state, SOUTH, "NLD")["odds"], "even")
+	for i: int in 4:
+		state.add_unit("NLD", WEST)
+	assert_gt(state.hours_to(4, SOUTH), Odds.at(state, SOUTH, "NLD")["hours"], "they come too late")
+	assert_eq(ReinforceCommand.choose(state, "NLD", SOUTH).size(), ReinforceCommand.MAX_SENT)
+
+
+func test_defenders_in_a_province_another_country_controls_are_reinforced() -> void:
+	var state: GameState = _battle(3, 1)
+	state.set_controller(SOUTH, "NLD")
+	var helper: int = state.add_unit("BEL", EAST)
+	assert_true(ReinforceCommand.new("BEL", SOUTH).apply(state))
+	assert_eq(state.units[helper]["route"], [SOUTH])
+	assert_eq(Odds.at(state, SOUTH, "BEL")["defenders"].keys(), [4, helper])
+
+
+func test_orders_given_together_go_out_as_one_list_of_events() -> void:
+	var state: GameState = _battle(3, 1)
+	var lists: Array = []
+	state.events.connect(func(list: Array[Dictionary]) -> void: lists.append(list))
+	assert_true(RetreatCommand.new("NLD", SOUTH).apply(state))
+	assert_eq(lists.size(), 1)
+	assert_eq(lists[0].filter(func(e: Dictionary) -> bool: return e["type"] == "unit_ordered").size(), 3)
+	state.together(func() -> void: pass)
+	assert_eq(lists.size(), 1, "nothing happened")

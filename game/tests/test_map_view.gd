@@ -211,7 +211,7 @@ func test_tapping_a_counter_selects_the_unit_over_the_province() -> void:
 	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_units, [1] as Array[int])
 	assert_eq(view._selected, 0, "the province under the counter stays unselected")
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD), 100% strength\nin Amsterdam")
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry (NLD), 100% strength\nin Amsterdam")
 	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_units, [] as Array[int], "a second tap deselects")
 
@@ -225,7 +225,7 @@ func test_with_a_unit_selected_a_tap_on_a_province_orders_the_move() -> void:
 	assert_eq(view.state.units[1]["route"].back(), paris)
 	assert_eq(units.selected_units, [1] as Array[int], "the unit stays selected")
 	var days: int = ceili(view.state.eta_hours(1) / 24.0)
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD), 100%% strength\nmarching to Paris, %d days" % days)
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry (NLD), 100%% strength\nto Paris in %d days" % days)
 
 
 func test_a_province_without_a_route_shows_no_route() -> void:
@@ -293,7 +293,7 @@ func test_a_foreign_unit_shows_its_owner_but_takes_no_orders() -> void:
 	var units: MapUnits = view.get_node("Ui/Units")
 	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_units, [] as Array[int])
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD), 100% strength\nin Amsterdam")
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry (NLD), 100% strength\nin Amsterdam")
 	view._on_tapped(_province_point(view, _city(view, "Paris")))
 	assert_eq(view.state.units[1]["route"], [], "no order")
 
@@ -339,7 +339,7 @@ func test_an_inspected_unit_stays_up_to_date() -> void:
 	view.state.player = "DEU"
 	view._on_tapped(_counter_point(view))
 	MoveUnitCommand.new(1, _city(view, "Paris")).apply(view.state)
-	assert_string_contains(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "marching to Paris")
+	assert_string_contains(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "to Paris in")
 
 
 func test_the_panel_shows_strength_and_the_battle() -> void:
@@ -355,7 +355,7 @@ func test_the_panel_shows_strength_and_the_battle() -> void:
 	view._units.selected_units = [1] as Array[int]
 	view._show_selected()
 	var text: String = view.get_node("Ui/ProvincePanel/Box/ProvinceName").text
-	assert_true(text.begins_with("Infantry division (NLD), "), text)
+	assert_true(text.begins_with("Infantry (NLD), "), text)
 	assert_string_ends_with(text, "in battle at Antwerp")
 	assert_false(text.contains("100%"), "it has taken losses")
 
@@ -629,7 +629,7 @@ func test_a_destroyed_division_drops_out_of_the_selection() -> void:
 	assert_eq(view._stack_buttons.keys(), [1, 3])
 	view.state._damage(1, 200.0)
 	assert_eq(view._units.selected_units, [3] as Array[int])
-	assert_string_starts_with(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Armour division (NLD)")
+	assert_string_starts_with(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Armour (NLD)")
 
 
 func test_a_tap_on_the_sea_clears_the_selection() -> void:
@@ -870,7 +870,7 @@ func test_an_army_keeps_its_button_when_it_changes() -> void:
 	assert_same(bar._buttons[1], button)
 	assert_eq(button.text, "1st Army (2)")
 	view.state._damage(2, 200.0)
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "1st Army\nInfantry division (NLD), 100% strength\nin Amsterdam")
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "1st Army\nInfantry (NLD), 100% strength\nin Amsterdam")
 
 
 func test_tapping_an_army_ends_choosing_a_front() -> void:
@@ -997,7 +997,7 @@ func test_selected_divisions_see_the_odds_next_door_and_on_the_march() -> void:
 	view._show_selected()
 	assert_eq(view._odds.marks[antwerp]["odds"], "poor")
 	assert_false(view._battle.visible, "nothing is under way")
-	assert_eq(view._odds.lines(antwerp), ["Poor odds", "1 against 1, %s" % view.state.terrain_of(antwerp)] as Array[String])
+	assert_eq(view._odds.place(antwerp)["text"], ["Poor odds", "1 against 1, %s" % view.state.terrain_of(antwerp)] as Array[String])
 	_tap_city(view, "Antwerp")
 	assert_eq(view._battle._title.text, "Attack on Antwerp")
 	assert_eq(view._battle._odds.text, "Poor odds")
@@ -1021,6 +1021,7 @@ func test_the_battle_panel_fits_and_keeps_taps_off_the_map() -> void:
 	view._show_selected()
 	view._battle.reinforce.emit()
 	await wait_process_frames(2)
+	assert_gte(-view._battle.offset_bottom, 100.0, "clear of a message of two lines and the debug buttons")
 	# The panel hangs from the bottom right corner, which is not at 1280x800 in a headless run.
 	var corner: Vector2 = Vector2(1280, 800) - view.get_viewport_rect().size
 	var rect := Rect2(view._battle.get_global_rect().position + corner, view._battle.size)
@@ -1031,3 +1032,62 @@ func test_the_battle_panel_fits_and_keeps_taps_off_the_map() -> void:
 	assert_eq(view._battle.mouse_filter, Control.MOUSE_FILTER_STOP)
 	for button: Button in [view._battle._retreat, view._battle._reinforce]:
 		assert_gte(button.size.y, 64.0)
+
+
+func test_a_figure_can_be_tapped_on_its_head_too() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	var units: MapUnits = view.get_node("Ui/Units")
+	var head: Vector2 = Vector2(0, -MapUnits.COUNTER_SIZE.y * 1.1 * units.ui_scale)
+	var camera: MapCamera = view.get_node("Camera")
+	var middle: Vector2 = MapUnits.map_point(view._provinces.get_province(_city(view, "Amsterdam")))
+	camera.focus(middle, 2.0)
+	assert_true(units.shows_figures(camera.zoom.x))
+	assert_eq(units.counter_at(_screen_point(view, middle) + head).get("units", []), [1])
+	camera.focus(middle, 0.4)
+	assert_false(units.shows_figures(camera.zoom.x))
+	assert_true(units.counter_at(_screen_point(view, middle) + head).is_empty(), "nothing rises above the plate")
+
+
+func test_a_tap_on_an_odds_mark_is_one_on_its_province() -> void:
+	var view: MapView = _view_with_battle(1)
+	var antwerp: int = _city(view, "Antwerp")
+	RetreatCommand.new("NLD", antwerp).apply(view.state)
+	SpawnUnitCommand.new("NLD", view.state.units[1]["province"]).apply(view.state)
+	view._pick([3])
+	view._show_selected()
+	view._camera.focus(view._camera.position, 0.5)
+	var mark: Vector2 = view._odds.place(antwerp)["box"].get_center()
+	assert_ne(view.province_at(mark), antwerp, "it lies over another province")
+	view._on_tapped(mark)
+	assert_eq(view.state.units[3]["route"].back(), antwerp)
+
+
+func test_an_order_to_many_divisions_refreshes_once() -> void:
+	var view: MapView = _view_with_stack()
+	watch_signals(view.state)
+	view._order_selected(_city(view, "Paris"))
+	assert_signal_emit_count(view.state, "events", 1)
+
+
+func test_a_battle_opens_with_a_tap_zoomed_in_and_out() -> void:
+	var view: MapView = _view_with_battle()
+	var antwerp: int = _city(view, "Antwerp")
+	for zoom: float in [0.5, 2.0]:
+		view._camera.focus(view._camera.position, zoom)
+		for up: float in [0.0, 1.0, 2.0]:  # the counter, the figure's head or the swords, the smoke
+			view._pick([])
+			view._selected = 0
+			view._inspected = 0
+			view._on_tapped(_province_point(view, antwerp) - Vector2(0, up * MapUnits.COUNTER_SIZE.y * view._units.ui_scale))
+			assert_true(view._battle.visible, "zoom %s, %s up" % [zoom, up])
+
+
+func test_a_march_to_an_enemy_in_an_own_province_has_no_odds() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	var arnhem: int = _city(view, "Arnhem")
+	SpawnUnitCommand.new("BEL", arnhem).apply(view.state)
+	view._pick([1])
+	view._order_selected(arnhem)
+	view._show_selected()
+	assert_false(view._odds.marks.has(arnhem))
+	assert_false(view._battle.visible)

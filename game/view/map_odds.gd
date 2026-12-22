@@ -7,6 +7,8 @@ const FONT_SIZES: Array[int] = [16, 14]
 const PADDING := Vector2(8, 1)
 ## How far below a province's point a mark starts: clear of a counter and its strength bar.
 const BELOW := 24.0
+## How far above it a mark ends: clear of the figure on the counter.
+const ABOVE := 36.0
 const FINGER := 28.0
 
 var state: GameState
@@ -41,32 +43,52 @@ func battle_under(screen_point: Vector2) -> int:
 	return 0
 
 
-## The odds, and why when there is room for it: the divisions on each side and the terrain.
-func lines(province: int) -> Array[String]:
+## The province whose mark is under a screen point, the topmost if they overlap; 0 if none.
+func mark_under(screen_point: Vector2) -> int:
+	var provinces: Array = marks.keys()
+	provinces.reverse()
+	for province: int in provinces:
+		if (place(province)["box"] as Rect2).grow(2.0 * ui_scale).has_point(screen_point):
+			return province
+	return 0
+
+
+## What a mark says and where: the odds, and why when there is room for it (the divisions on each side and the terrain).
+## It stands below the province's counter, or above it if it would cover a neighbour's counter there.
+func place(province: int) -> Dictionary:
 	var forecast: Dictionary = marks[province]
 	var terrain: String = state.terrain_of(province)
 	var why: String = terrain.capitalize() if forecast["defenders"].is_empty() \
-		else "%d against %d, %s" % [forecast["attackers"].size(), forecast["defenders"].size(), terrain]
-	var result: Array[String] = [BattlePanel.VERDICTS[forecast["odds"]][0], why]
-	var box: Rect2 = _box(province, result)
+		else "%d against %d, %s" % [forecast["attackers_in_time"], forecast["defenders"].size(), terrain]
+	var odds: String = BattlePanel.VERDICTS[forecast["odds"]][0]
+	var short: Array[String] = [odds]
+	var full: Array[String] = [odds, why]
+	for text: Array[String] in [full, short]:
+		for above: bool in [false, true]:
+			var box: Rect2 = _box(province, text, above)
+			if not _covers_a_neighbour(province, box):
+				return {"text": text, "box": box}
+	return {"text": short, "box": _box(province, short, false)}
+
+
+func _covers_a_neighbour(province: int, box: Rect2) -> bool:
 	var counter: Vector2 = MapUnits.COUNTER_SIZE * ui_scale
-	for other: int in state.neighbours(province):
-		if box.intersects(Rect2(_on_screen(other) - counter / 2.0, counter)):
-			return [result[0]] as Array[String]
-	return result
+	var head := Vector2(0, counter.y * 0.8)  # of the figure on the counter
+	return state.neighbours(province).any(func(other: int) -> bool:
+		return box.intersects(Rect2(_on_screen(other) - counter / 2.0 - head, counter + head)))
 
 
 func _line_size(text: Array[String], i: int) -> Vector2:
 	return get_theme_default_font().get_string_size(text[i], HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(FONT_SIZES[i] * ui_scale))
 
 
-func _box(province: int, text: Array[String]) -> Rect2:
+func _box(province: int, text: Array[String], above: bool) -> Rect2:
 	var box := Vector2.ZERO
 	for i: int in text.size():
 		var line: Vector2 = _line_size(text, i)
 		box = Vector2(maxf(box.x, line.x), box.y + line.y)
 	box += PADDING * 2.0 * ui_scale
-	return Rect2(_on_screen(province) + Vector2(-box.x / 2.0, BELOW * ui_scale), box)
+	return Rect2(_on_screen(province) + Vector2(-box.x / 2.0, -ABOVE * ui_scale - box.y if above else BELOW * ui_scale), box)
 
 
 func _on_screen(province: int) -> Vector2:
@@ -76,8 +98,9 @@ func _on_screen(province: int) -> Vector2:
 func _draw() -> void:
 	var font: Font = get_theme_default_font()
 	for province: int in marks:
-		var text: Array[String] = lines(province)
-		var box: Rect2 = _box(province, text)
+		var placed: Dictionary = place(province)
+		var text: Array[String] = placed["text"]
+		var box: Rect2 = placed["box"]
 		draw_rect(box.grow(2.0 * ui_scale), MapUnits.INK)
 		draw_rect(box, BattlePanel.VERDICTS[marks[province]["odds"]][1])
 		var y: float = box.position.y + PADDING.y * ui_scale

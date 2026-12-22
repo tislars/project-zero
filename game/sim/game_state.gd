@@ -61,7 +61,7 @@ var _battles: Dictionary[int, Dictionary] = {}
 var _fighting: Dictionary[int, bool] = {}
 ## Pairs of countries at war, keyed by _war_key.
 var _wars: Dictionary[String, bool] = {}
-## While a tick runs, changes collect here and go out as one list at its end.
+## While a tick or together() runs, changes collect here and go out as one list at its end.
 var _tick_events: Array[Dictionary] = []
 var _ticking := false
 
@@ -210,6 +210,24 @@ func tick() -> Array[Dictionary]:
 		Fronts.run(self)
 	if ai_enabled and hour % Ai.EVERY_HOURS == 0:
 		Ai.run(self)
+	return _emit_collected()
+
+
+## Runs a function that gives several orders and sends all that happens out as one list of events (ADR-016), so
+## listeners refresh once. Returns what the function returns.
+func together(orders: Callable) -> Variant:
+	if _ticking:
+		return orders.call()
+	_ticking = true
+	var result: Variant = orders.call()
+	if _tick_events.is_empty():
+		_ticking = false
+	else:
+		_emit_collected()
+	return result
+
+
+func _emit_collected() -> Array[Dictionary]:
 	_ticking = false
 	var happened: Array[Dictionary] = _tick_events
 	_tick_events = []
@@ -358,7 +376,9 @@ func battle(province: int) -> Dictionary:
 func battle_of(unit: int) -> int:
 	if not in_battle(unit):
 		return 0
-	return units[unit]["route"][0] if attacking(unit) else units[unit]["province"]
+	var route: Array = units[unit]["route"]
+	# A defender marching out of its province still fights there.
+	return route[0] if not route.is_empty() and battle(route[0]).get("attackers", []).has(unit) else units[unit]["province"]
 
 
 func in_battle(unit: int) -> bool:
@@ -588,13 +608,14 @@ static func army_name(number: int) -> String:
 
 ## Gives an army a front, or none with ""; all its units belong to it again and take their places at once.
 func set_front(army: int, enemy: String) -> void:
-	if armies[army]["front"] != enemy:
-		armies[army]["plan"] = []
-		armies[army]["attacking"] = false
-	armies[army]["front"] = enemy
-	armies[army]["detached"] = []
-	_report({"type": "armies_changed"})
-	Fronts.run(self)
+	together(func() -> void:
+		if armies[army]["front"] != enemy:
+			armies[army]["plan"] = []
+			armies[army]["attacking"] = false
+		armies[army]["front"] = enemy
+		armies[army]["detached"] = []
+		_report({"type": "armies_changed"})
+		Fronts.run(self))
 
 
 ## The border is gone: the army stays where it is.
@@ -616,9 +637,10 @@ func set_plan(army: int, targets: Array) -> void:
 
 
 func run_plan(army: int, start: bool) -> void:
-	armies[army]["attacking"] = start
-	_report({"type": "armies_changed"})
-	Fronts.run(self)
+	together(func() -> void:
+		armies[army]["attacking"] = start
+		_report({"type": "armies_changed"})
+		Fronts.run(self))
 
 
 ## The first target of a plan is taken.
