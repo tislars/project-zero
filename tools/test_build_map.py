@@ -678,18 +678,22 @@ def test_scenario_records_reject_bad_entries(scenario, error):
 
 
 def test_unit_records_keep_every_type_with_its_stats():
-    units = {"infantry": {"speed_km_day": 40, "attack": 4, "defence": 4, "cost": {"manpower": 10, "steel": 5}, "build_days": 3}}
-    assert build_map.unit_records(units) == {"infantry": {"speed_km_day": 40, "attack": 4, "defence": 4, "cost": {"manpower": 10, "steel": 5}, "build_days": 3}}
+    units = {"infantry": {"speed_km_day": 40, "target": "soft", "attack": {"soft": 4, "armoured": 3}, "defence": 4, "cost": {"manpower": 10, "steel": 5}, "build_days": 3}}
+    assert build_map.unit_records(units) == {"infantry": {"speed_km_day": 40, "target": "soft", "attack": {"soft": 4, "armoured": 3}, "defence": 4, "cost": {"manpower": 10, "steel": 5}, "build_days": 3}}
 
 
 @pytest.mark.parametrize("unit, error", [
-    ({"speed_km_day": 40, "attack": 4, "defence": 4, "cost": {}}, "build_days"),
-    ({"speed_km_day": 0, "attack": 4, "defence": 4, "cost": {}, "build_days": 3}, "speed_km_day"),
-    ({"speed_km_day": 40, "attack": 4, "defence": 0, "cost": {}, "build_days": 3}, "defence"),
-    ({"speed_km_day": 40, "attack": 4, "defence": 4, "cost": {"gold": 1}, "build_days": 3}, "gold"),
-    ({"speed_km_day": 40, "attack": 4, "defence": 4, "cost": {}, "build_days": 3, "terrain": {"swamp": {"attack": 0.5, "speed": 0.5}}}, "unknown terrain swamp"),
-    ({"speed_km_day": 40, "attack": 4, "defence": 4, "cost": {}, "build_days": 3, "terrain": {"forest": {"attack": 0.5}}}, "speed"),
-    ({"speed_km_day": 40, "attack": 4, "defence": 4, "cost": {}, "build_days": 3, "terrain": {"forest": {"attack": 1.5, "speed": 0.5}}}, "forest attack"),
+    ({"speed_km_day": 40, "target": "soft", "attack": {"soft": 4, "armoured": 3}, "defence": 4, "cost": {}}, "build_days"),
+    ({"speed_km_day": 0, "target": "soft", "attack": {"soft": 4, "armoured": 3}, "defence": 4, "cost": {}, "build_days": 3}, "speed_km_day"),
+    ({"speed_km_day": 40, "target": "soft", "attack": {"soft": 4, "armoured": 3}, "defence": 0, "cost": {}, "build_days": 3}, "defence"),
+    ({"speed_km_day": 40, "target": "soft", "attack": {"soft": 4, "armoured": 3}, "defence": 4, "cost": {"gold": 1}, "build_days": 3}, "gold"),
+    ({"speed_km_day": 40, "target": "soft", "attack": {"soft": 4, "armoured": 3}, "defence": 4, "cost": {}, "build_days": 3, "terrain": {"swamp": {"attack": 0.5, "speed": 0.5}}}, "unknown terrain swamp"),
+    ({"speed_km_day": 40, "target": "soft", "attack": {"soft": 4, "armoured": 3}, "defence": 4, "cost": {}, "build_days": 3, "terrain": {"forest": {"attack": 0.5}}}, "speed"),
+    ({"speed_km_day": 40, "target": "soft", "attack": {"soft": 4, "armoured": 3}, "defence": 4, "cost": {}, "build_days": 3, "terrain": {"forest": {"attack": 1.5, "speed": 0.5}}}, "forest attack"),
+    ({"speed_km_day": 40, "attack": {"soft": 4, "armoured": 3}, "defence": 4, "cost": {}, "build_days": 3}, "no target"),
+    ({"speed_km_day": 40, "target": "naval", "attack": {"soft": 4, "armoured": 3}, "defence": 4, "cost": {}, "build_days": 3}, "unknown target naval"),
+    ({"speed_km_day": 40, "target": "soft", "attack": {"soft": 4}, "defence": 4, "cost": {}, "build_days": 3}, "attack against armoured"),
+    ({"speed_km_day": 40, "target": "soft", "attack": {"soft": 4, "armoured": 0}, "defence": 4, "cost": {}, "build_days": 3}, "attack against armoured"),
 ])
 def test_unit_records_reject_bad_types(unit, error):
     with pytest.raises(ValueError, match=error):

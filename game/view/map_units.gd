@@ -234,13 +234,16 @@ func counter_at(screen_point: Vector2) -> Dictionary:
 	return {}
 
 
-## The type a counter shows: the one with the most attack power in the stack.
+## The type a counter shows: the one with the most attack in the stack, against those it fights or else infantry.
 func shown_type(ids: Array) -> String:
+	if ids.all(func(id: int) -> bool: return state.units[id]["type"] == state.units[ids[0]]["type"]):
+		return state.units[ids[0]]["type"]
+	var targets: Dictionary = state.opposition(state.opponents(ids[0]))["targets"]
 	var power: Dictionary[String, float] = {}
 	var best := ""
 	for id: int in ids:
 		var type: String = state.units[id]["type"]
-		power[type] = power.get(type, 0.0) + state.unit_types[type]["attack"]
+		power[type] = power.get(type, 0.0) + state.attack_against(type, targets)
 		if best.is_empty() or power[type] > power[best]:
 			best = type
 	return best

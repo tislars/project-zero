@@ -11,6 +11,8 @@ func test_unit_types_come_from_the_data_file() -> void:
 	var state: GameState = _state()
 	assert_eq(state.unit_types["infantry"]["speed_km_day"], 40.0)
 	assert_eq(state.unit_types["armour"]["speed_km_day"], 60.0)
+	assert_eq([state.unit_types["infantry"]["target"], state.unit_types["infantry"]["attack"]], ["soft", {"soft": 4.0, "armoured": 3.0}])
+	assert_eq([state.unit_types["armour"]["target"], state.unit_types["armour"]["attack"]], ["armoured", {"soft": 8.0, "armoured": 6.0}])
 
 
 func test_a_new_unit_has_its_type_and_full_strength() -> void:

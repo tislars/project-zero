@@ -252,6 +252,23 @@ func test_a_stack_shows_the_type_with_the_most_attack_power() -> void:
 	assert_eq(units.shown_type([1, 2, 3, 4]), "infantry")
 
 
+func test_a_stack_in_battle_shows_the_type_that_counts_against_the_enemy() -> void:
+	var state: GameState = _state()
+	AntiTank.add(state)
+	var units: MapUnits = _units(state)
+	state.set_owner(3, "BEL")
+	state.set_controller(3, "BEL")
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	state.add_unit("BEL", 3, "infantry")
+	state.add_unit("BEL", 3, "anti_tank")
+	state.add_unit("NLD", 1, "armour")
+	assert_eq(units.shown_type([1, 2]), "infantry", "nobody attacks it")
+	MoveUnitCommand.new(3, 3).apply(state)
+	state.units[3]["progress_km"] = 100.4
+	state.tick()
+	assert_eq(units.shown_type([1, 2]), "anti_tank")
+
+
 func test_figures_face_where_they_go_or_fight() -> void:
 	var state: GameState = _state()
 	var units: MapUnits = _units(state)

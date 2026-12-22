@@ -13,6 +13,7 @@ func _state(attackers: Array, defenders: Array, terrain: Variant = null, p_seed:
 	var index := ProvinceIndex.load_from(FIXTURE)
 	index.get_province(SOUTH)["terrain"] = terrain
 	var state := GameState.create(index, ["NLD", "BEL"] as Array[String], p_seed)
+	AntiTank.add(state)
 	state.set_owner(SOUTH, "BEL")
 	state.set_controller(SOUTH, "BEL")
 	DeclareWarCommand.new("NLD", "BEL").apply(state)
@@ -63,6 +64,10 @@ func test_the_forecast_matches_simulated_battles() -> void:
 		[["infantry", "armour"], ["infantry", "infantry"], "hills"],
 		[["infantry", "infantry", "infantry"], ["armour"], null],
 		[["armour", "infantry", "infantry", "infantry"], ["infantry", "armour"], "forest"],
+		[["armour"], ["armour"], null],
+		[["infantry", "infantry"], ["armour"], null],
+		[["infantry", "anti_tank"], ["armour"], null],
+		[["infantry", "infantry", "armour"], ["infantry", "anti_tank"], "hills"],
 	]
 	var worst := {"hours": 0.0, "left": 0.0}
 	for case: Array in cases:
@@ -121,13 +126,13 @@ func test_an_attack_by_the_plan_is_stronger_and_the_odds_know() -> void:
 	assert_lt(planned["hours"], by_hand["hours"])
 	RunPlanCommand.new("NLD", 1, true).apply(state)
 	assert_eq(state.units[1]["route"], [SOUTH])
-	assert_eq(state.attack_power(1, SOUTH), 4.0 * GameState.PLAN_BONUS)
-	assert_eq(state.attack_power(1, EAST), 4.0, "only where the plan sent it")
+	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0 * GameState.PLAN_BONUS)
+	assert_eq(state.attack_power(1, EAST, state.opposition([])), 4.0, "only where the plan sent it")
 	assert_eq(Odds.at(state, SOUTH, "NLD")["plan"], GameState.PLAN_BONUS)
 	var loaded: GameState = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
-	assert_eq(loaded.attack_power(1, SOUTH), 4.0 * GameState.PLAN_BONUS)
+	assert_eq(loaded.attack_power(1, SOUTH, loaded.opposition([])), 4.0 * GameState.PLAN_BONUS)
 	MoveUnitCommand.new(1, SOUTH).apply(state)
-	assert_eq(state.attack_power(1, SOUTH), 4.0, "by hand from now on")
+	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0, "by hand from now on")
 
 
 func test_a_charge_by_hand_gets_nothing_from_a_plan() -> void:
@@ -135,17 +140,17 @@ func test_a_charge_by_hand_gets_nothing_from_a_plan() -> void:
 	_with_plan(state)
 	for id: int in [1, 2]:
 		MoveUnitCommand.new(id, SOUTH).apply(state)
-	assert_eq(state.attack_power(1, SOUTH), 4.0)
+	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0)
 	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
-	assert_eq(state.attack_power(1, SOUTH), 4.0, "giving the front again")
+	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0, "giving the front again")
 	RunPlanCommand.new("NLD", 1, true).apply(state)
-	assert_eq(state.attack_power(1, SOUTH), 4.0, "starting the plan on the way")
+	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0, "starting the plan on the way")
 	AssignArmyCommand.new("NLD", [1, 2], AssignArmyCommand.NO_ARMY).apply(state)
 	AssignArmyCommand.new("NLD", [1, 2]).apply(state)
 	SetFrontCommand.new("NLD", 2, "BEL").apply(state)
 	SetPlanCommand.new("NLD", 2, [SOUTH]).apply(state)
 	RunPlanCommand.new("NLD", 2, true).apply(state)
-	assert_eq(state.attack_power(1, SOUTH), 4.0, "a new army and plan")
+	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0, "a new army and plan")
 
 
 func test_divisions_that_arrive_after_the_end_do_not_count() -> void:

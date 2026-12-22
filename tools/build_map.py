@@ -52,6 +52,7 @@ SCENARIO_FILE = ROOT / "data" / "scenario_1939.yaml"
 UNITS_FILE = ROOT / "data" / "units.yaml"
 UNITS_JSON = ROOT / "game" / "data" / "units.json"
 RESOURCES = ("manpower", "steel", "oil")
+TARGETS = ("soft", "armoured")
 SCENARIO_JSON = ROOT / "game" / "data" / "scenario_1939.json"
 PREVIEW_PNG = ROOT / "out" / "preview.png"
 TERRAIN_ART_PNG = ROOT / "game" / "data" / "terrain_art.png"
@@ -656,15 +657,20 @@ def terrain(gdf: gpd.GeoDataFrame, cities: dict, rules: dict) -> dict:
 
 
 def unit_records(units: dict) -> dict:
-    """units.json: unit types with speed, attack, defence, cost and build time (ADR-018, ADR-019) and terrain effects
-    (ADR-022), checked."""
+    """units.json: unit types with speed, kind of target, attack against each kind, defence, cost and build time
+    (ADR-018, ADR-019, ADR-032) and terrain effects (ADR-022), checked."""
     for name, unit in units.items():
-        for key in ("speed_km_day", "attack", "defence", "cost", "build_days"):
+        for key in ("speed_km_day", "target", "attack", "defence", "cost", "build_days"):
             if key not in unit:
                 raise ValueError(f"unit type {name} has no {key}")
-        for key in ("speed_km_day", "attack", "defence", "build_days"):
+        for key in ("speed_km_day", "defence", "build_days"):
             if unit[key] <= 0:
                 raise ValueError(f"unit type {name}: {key} must be positive")
+        if unit["target"] not in TARGETS:
+            raise ValueError(f"unit type {name}: unknown target {unit['target']}")
+        for target in TARGETS:
+            if unit["attack"].get(target, 0) <= 0:
+                raise ValueError(f"unit type {name}: attack against {target} must be positive")
         for resource in unit["cost"]:
             if resource not in RESOURCES:
                 raise ValueError(f"unit type {name} costs an unknown resource {resource}")

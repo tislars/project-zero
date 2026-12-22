@@ -1,7 +1,11 @@
 {
  "infantry": {
   "speed_km_day": 40,
-  "attack": 4,
+  "target": "soft",
+  "attack": {
+   "soft": 4,
+   "armoured": 3
+  },
   "defence": 4,
   "cost": {
    "manpower": 30,
@@ -29,7 +33,11 @@
  },
  "armour": {
   "speed_km_day": 60,
-  "attack": 8,
+  "target": "armoured",
+  "attack": {
+   "soft": 8,
+   "armoured": 6
+  },
   "defence": 3,
   "cost": {
    "manpower": 15,

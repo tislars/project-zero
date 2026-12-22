@@ -46,7 +46,7 @@ func test_enemy_strength_counts_before_any_war() -> void:
 	var state: GameState = _state(4)
 	for i: int in 3:
 		SpawnUnitCommand.new("BEL", EAST).apply(state)
-	var threats: Dictionary = Ai.threat(state, "NLD", ["BEL"])
+	var threats: Dictionary = Ai.threat(state, "NLD", ["BEL"], range(1, 5))
 	assert_eq(threats[SOUTH], 4.0, "a border province next to three divisions")
 	assert_eq(threats[WEST], 0.0, "not on the border")
 

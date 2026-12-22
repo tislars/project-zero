@@ -15,6 +15,8 @@ const DEFENDER_BONUS := 1.25
 const DAMAGE_SCALE := 4.0
 ## ADR-025: a division attacks this much better where its army's plan sent it.
 const PLAN_BONUS := 1.5
+## ADR-032: an enemy nobody knows counts as this type.
+const UNKNOWN_TYPE := "infantry"
 
 static var _type_cache: Dictionary = {}
 ## 1939-09-01 00:00 UTC; game hour 0.
@@ -48,7 +50,7 @@ var next_army_id: int = 1
 var _routers: Dictionary[String, Router] = {}
 ## Country tag -> its capital province, from the map's capital cities.
 var capitals: Dictionary[String, int] = {}
-## Unit type -> speed_km_day, attack, defence, cost, build_days, terrain (data/units.yaml).
+## Unit type -> speed_km_day, target, attack (per kind of target), defence, cost, build_days, terrain (data/units.yaml).
 var unit_types: Dictionary = {}
 var _km_per_hour: Dictionary[String, float] = {}
 var _provinces: ProvinceIndex
@@ -671,22 +673,29 @@ func _fight() -> void:
 
 
 ## What one hour of battle costs each unit, defenders first (ADR-018): each side's damage, times its luck, is
-## spread evenly over the other side. strengths: unit -> its strength; planned: those a plan would send.
+## spread evenly over the other side, and a unit takes it at the attack against its own kind of target (ADR-032).
+## strengths: unit -> its strength; planned: those a plan would send.
 func battle_damage(province: int, attacking_units: Array, defending: Array, strengths: Dictionary, attack_luck: float = 1.0, defence_luck: float = 1.0, planned: Array = []) -> Dictionary:
-	var attack: float = attacking_units.reduce(func(sum: float, id: int) -> float: return sum + _power(id, strengths[id]) * terrain_effect(units[id]["type"], province, "attack") * plan_effect(id, province, planned.has(id)), 0.0)
-	var defence: float = defending.reduce(func(sum: float, id: int) -> float: return sum + _power(id, strengths[id]), 0.0)
-	var hit_defenders: float = attack * attack_luck * DAMAGE_SCALE / defending.size()
-	var hit_attackers: float = defence * defence_luck * DAMAGE_SCALE / attacking_units.size()
+	var attack: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
+	for id: int in attacking_units:
+		var numbers: Dictionary = _stats(id)["attack"]
+		var terrain: float = terrain_effect(units[id]["type"], province, "attack")
+		var plan: float = plan_effect(id, province, planned.has(id))
+		for kind: String in attack:
+			attack[kind] += numbers[kind] * strengths[id] / 100.0 * terrain * plan
+	var defence: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
+	for id: int in defending:
+		var numbers: Dictionary = _stats(id)["attack"]
+		for kind: String in defence:
+			defence[kind] += numbers[kind] * strengths[id] / 100.0
 	var result: Dictionary = {}
 	for id: int in defending:
-		result[id] = hit_defenders / (_stat(id, "defence") * DEFENDER_BONUS)
+		var stats: Dictionary = _stats(id)
+		result[id] = attack[stats["target"]] * attack_luck * DAMAGE_SCALE / defending.size() / (stats["defence"] * DEFENDER_BONUS)
 	for id: int in attacking_units:
-		result[id] = hit_attackers / _stat(id, "defence")
+		var stats: Dictionary = _stats(id)
+		result[id] = defence[stats["target"]] * defence_luck * DAMAGE_SCALE / attacking_units.size() / stats["defence"]
 	return result
-
-
-func _power(unit: int, strength: float) -> float:
-	return _stat(unit, "attack") * strength / 100.0
 
 
 ## The army a unit is in; 0 for none.
@@ -876,9 +885,51 @@ func _drop_from_army(unit: int, keep: int = 0) -> void:
 		armies.erase(army)
 
 
-## A unit's attack when it attacks this province, sent by a plan or not: its strength counts, the terrain, and a plan.
-func attack_power(unit: int, province: int, planned: bool = false) -> float:
-	return _power(unit, units[unit]["strength"]) * terrain_effect(units[unit]["type"], province, "attack") * plan_effect(unit, province, planned)
+## What the units on one side are to those on the other, for attack_power (ADR-032): the share of them that is each
+## kind of target; staying, their defence for every point they fire at each kind; and guard, what an attack on them has
+## to beat: their defence × strength, dug in. No units means unknown ones: UNKNOWN_TYPE, with nothing to beat.
+func opposition(ids: Array) -> Dictionary:
+	var targets: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
+	var fire: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
+	var defence := 0.0
+	for id: int in ids:
+		var stats: Dictionary = _stats(id)
+		var strength: float = units[id]["strength"] / 100.0
+		targets[stats["target"]] += 1.0
+		defence += stats["defence"] * strength
+		for kind: String in fire:
+			fire[kind] += stats["attack"][kind] * strength
+	var guard: float = defence * DEFENDER_BONUS
+	for kind: String in targets:
+		targets[kind] /= maxi(1, ids.size())  # at the end, so that all of one kind is exactly 1 and equal threats stay equal
+	if ids.is_empty():
+		var stats: Dictionary = unit_types[UNKNOWN_TYPE]
+		targets[stats["target"]] = 1.0
+		defence = stats["defence"]
+		fire.assign(stats["attack"])
+	return {"targets": targets, "staying": {"soft": defence / fire["soft"], "armoured": defence / fire["armoured"]}, "guard": guard}
+
+
+## The attack of a unit type against a mix of targets, given as the share of each kind.
+func attack_against(unit_type: String, targets: Dictionary) -> float:
+	var numbers: Dictionary = unit_types[unit_type]["attack"]
+	return numbers["soft"] * targets["soft"] + numbers["armoured"] * targets["armoured"]
+
+
+## What a unit is worth in an attack on this province against these units (from opposition), sent by a plan or not: the
+## mean of the damage it does and the damage it can take from them, times its strength, the terrain, and a plan.
+func attack_power(unit: int, province: int, against: Dictionary, planned: bool = false) -> float:
+	var stats: Dictionary = _stats(unit)
+	var worth: float = sqrt(attack_against(units[unit]["type"], against["targets"]) * stats["defence"] * against["staying"][stats["target"]])
+	return worth * units[unit]["strength"] / 100.0 * terrain_effect(units[unit]["type"], province, "attack") * plan_effect(unit, province, planned)
+
+
+## The units a unit is in battle with; none when it isn't.
+func opponents(unit: int) -> Array:
+	var fight: Dictionary = battle(battle_of(unit))
+	if fight.is_empty():
+		return []
+	return fight["defenders" if fight["attackers"].has(unit) else "attackers"].filter(func(id: int) -> bool: return units.has(id))
 
 
 ## What a plan adds to a unit's attack on a province: only when the plan sent it there, or would, not an order by
@@ -887,8 +938,8 @@ func plan_effect(unit: int, province: int, planned: bool = false) -> float:
 	return PLAN_BONUS if planned or units[unit]["by_plan"] and units[unit]["route"].has(province) else 1.0
 
 
-func _stat(unit: int, stat: String) -> float:
-	return unit_types[units[unit]["type"]][stat]
+func _stats(unit: int) -> Dictionary:
+	return unit_types[units[unit]["type"]]
 
 
 func _damage(unit: int, amount: float) -> void:
