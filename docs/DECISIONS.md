@@ -271,6 +271,7 @@ Averages of 5 seeds; "lost" is the strength lost in battle, in full divisions. T
 **Decision:** whenever a province changes hands, which is also when a capitulation ends wars, every division's march is checked against where it may go: ground its country controls or is at war with.
 - A march stops at the last province before the closed ground. A division already on the leg into it turns round and walks back the way it came, like an attack that breaks off. Its goal is dropped; it isn't re-planned.
 - A division left standing on closed ground walks home at once, towards the nearest province its country controls and no further than the first one on the way. Only this walk may cross neutral ground, and it goes around enemies when it can. It takes no neutral ground it crosses. The player can redirect it to any province it can reach over open ground, but can't stop it on closed ground.
+- **Ground the enemy takes (#195)** stops a division that its front sent to hold a province there or behind it, in the same way, so that they don't attack alone, one after another. But they go on to take it back when nobody is there, or when the country's divisions on their way and those already fighting there have good odds together (ADR-034). Every front run (6 hours) weighs that again for those still marching. The save remembers which divisions go on (`retaking`; older saves load without it). Attacks by a plan and orders by hand always go on, also those of divisions in an army without a front. The same holds when an ally's ground becomes the enemy's because it capitulates or war is declared on it. The computer's divisions march on as before (#208).
 
 **Consequences:**
 - The rule is in `GameState` and holds for orders by hand, fronts, plans and the AI alike. A division that stopped is idle again, so its front or the AI gives it a new task within 6 hours.
@@ -539,7 +540,7 @@ TABLE
 - **Enemy ground** goes to the country whose division enters first; in the same hour, to the division with the lowest number. The others go on over it as allied ground.
 - **The shared war ends:** the ground closes and the divisions walk home (ADR-026).
 - **The ally capitulates:** its provinces go to the enemy, but divisions of allies that stand in one hold it for their own country, as if they had marched in. They don't vanish or stand on ground the enemy gets for free. Artillery alone takes no ground, so it walks home.
-- **War on an ally** can't be declared while divisions of one stand on the other's ground: an army could otherwise appear behind the front. A message says to move them out first. Those still on their way keep their order and attack, but artillery turns round: it never enters enemy ground (ADR-035).
+- **War on an ally** can't be declared while divisions of one stand on the other's ground: an army could otherwise appear behind the front. A message says to move them out first. Those still on their way by hand keep their order and attack, those on their way to a front follow ADR-026, and artillery turns round: it never enters enemy ground (ADR-035).
 - Divisions recover on allied ground as on their own. France supplied the British army there too.
 
 **Fronts and plans:** the stretch of ADR-028 may hold allied provinces next to the enemy. The player taps Alsace instead of Germany.

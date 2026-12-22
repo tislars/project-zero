@@ -22,7 +22,7 @@ var _provinces: ProvinceIndex
 var _reported: Dictionary = {}
 var _legs: Dictionary = {}  # division -> its unit_leg after the last hour
 var _places: Dictionary = {}  # division -> [progress_km, province, other end of its leg] then: most stand still
-var _marches: Dictionary = {}  # division -> [destination, fewest hours left so far, hour of that]
+var _marches: Dictionary = {}  # division -> [destination, fewest hours left so far, hour of that, the friendly ground on its route then]
 var _alone: Dictionary = {}  # artillery on taken ground without another division -> since which hour
 var _battles: Dictionary = {}  # province -> hour its battle was first seen
 
@@ -107,11 +107,14 @@ func _check_speed(state: GameState, unit: int, before: Dictionary, now: Dictiona
 
 
 func _check_stall(state: GameState, unit: int) -> void:
-	var destination: int = state.units[unit]["route"].back()
+	var route: Array = state.units[unit]["route"]
+	var destination: int = route.back()
 	var left: int = state.eta_hours(unit)
-	var march: Array = _marches.get(unit, [0, 0, 0])
-	if march[0] != destination or left < march[1]:
-		_marches[unit] = [destination, left, state.hour]
+	var march: Array = _marches.get(unit, [0, 0, 0, []])
+	var open: Callable = func(p: int) -> bool: return state.friendly(state.units[unit]["owner"], p)
+	var closed: bool = not march[3].all(open)  # then it goes round
+	if march[0] != destination or left < march[1] or closed:
+		_marches[unit] = [destination, left, state.hour, route.filter(open)]
 	elif state.hour - march[2] >= MAX_STALL_HOURS:
 		_break(state, "stalled", _who(state, unit), "marches to %s but got no closer in %d hours" % [_province(destination), MAX_STALL_HOURS])
 
