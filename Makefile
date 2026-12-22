@@ -10,7 +10,7 @@ GODOT := $(RUN) godot --headless --path game
 SCENE ?= res://main.tscn
 SHOT_TIMEOUT := 60
 
-.PHONY: help image check map art test shot web apk
+.PHONY: help image check map art test balance shot web apk
 
 help: ## List targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -34,6 +34,10 @@ test: image ## Run pytest (tools/) and GUT headless (game/tests/)
 	@# GUT skips test scripts that fail to parse and still reports success, so fail on any script error.
 	@$(GODOT) -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit > out/gut.log 2>&1; \
 		status=$$?; cat out/gut.log; [ $$status -eq 0 ] && ! grep -q 'SCRIPT ERROR' out/gut.log
+
+balance: image ## Play NLD against BEL headless: planned attack against brute force (ARGS=--seeds=2)
+	$(GODOT) --import
+	$(GODOT) -s res://tools/campaign.gd -- $(ARGS)
 
 shot: image ## Screenshot to out/shot.png (SCENE=res://... for another scene)
 	@mkdir -p out && rm -f out/shot.png
