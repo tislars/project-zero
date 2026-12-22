@@ -106,7 +106,7 @@ func test_only_enemy_guns_in_the_shelled_province_shoot_back() -> void:
 	var state: GameState = _state(["artillery", "infantry"], ["artillery", "infantry", "armour"])
 	state.add_unit("BEL", EAST, "artillery")
 	_order(state, 1, SOUTH)
-	assert_eq([state.fires_at(1), state.fires_at(3), state.fires_at(6)], [SOUTH, WEST, 0])
+	assert_eq(state.gunfire(), {1: SOUTH, 3: WEST})
 	_tick(state, 5)
 	assert_lt(state.units[1]["strength"], 100.0, "the guns are hit")
 	assert_eq(state.units[2]["strength"], 100.0, "the division next to them isn't")
@@ -188,7 +188,7 @@ func test_guns_under_attack_defend_themselves_and_shell_on_afterwards() -> void:
 	_to_border(state, 4, SOUTH, WEST)
 	state.tick()
 	assert_true(state.in_battle(1))
-	assert_eq(state.fires_at(1), 0)
+	assert_eq(state.gunfire(), {})
 	assert_eq(state.units[5]["strength"], 100.0, "no shells next door")
 	for i: int in 24 * 5:
 		if not state.units.has(4):
@@ -384,3 +384,17 @@ func test_without_shelling_a_battle_draws_the_same_luck() -> void:
 		_tick(state, 24 * 6)
 	assert_eq(with_guns._rng.state, without._rng.state)
 	assert_eq(with_guns.units[1]["strength"], without.units[1]["strength"])
+
+
+func test_shelling_guns_see_the_other_targets_next_door() -> void:
+	var state: GameState = _state([], ["infantry"])
+	var guns: int = state.add_unit("NLD", NORTH, "artillery")
+	state.set_owner(WEST, "BEL")
+	state.set_controller(WEST, "BEL")
+	state.add_unit("BEL", WEST)
+	state.add_unit("BEL", EAST)
+	_order(state, guns, EAST)
+	assert_eq(state.shells(guns), EAST)
+	var choices: Dictionary = Odds.choices(state, [guns])
+	assert_eq(choices.keys(), [WEST], "not the one they shell already")
+	assert_eq([choices[WEST]["odds"], choices[WEST]["guns"]], ["shell", {guns: 0}])

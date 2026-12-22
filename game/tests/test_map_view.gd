@@ -1352,3 +1352,14 @@ func test_a_shelled_division_says_so() -> void:
 	view._inspected = 2
 	view._show_selected()
 	assert_true(view._name.text.ends_with("in Antwerp, under artillery fire"))
+
+
+func test_guns_that_cannot_get_there_have_no_route() -> void:
+	var view: MapView = _view_with_guns()
+	view.state.units[3]["province"] = _city(view, "Amsterdam")
+	for province: int in view.state.neighbours(_city(view, "Antwerp")):
+		if view.state.controller_of(province) == "NLD":
+			view.state.set_controller(province, "BEL")
+	view._pick([3])
+	_tap_city(view, "Antwerp")
+	assert_eq(view._toast.text, "No route", "there is an enemy to shell")

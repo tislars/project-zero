@@ -435,16 +435,42 @@ func guns_on(province: int) -> Array[int]:
 	return result
 
 
-## The province artillery fires at now: the one it shells, else the one that enemy artillery shells it from.
-func fires_at(unit: int) -> int:
-	if not is_artillery(unit) or not _stands(unit):
-		return 0
-	if shells(unit) != 0:
-		return shells(unit)
-	for gun: int in guns_on(units[unit]["province"]):
-		if at_war(units[unit]["owner"], units[gun]["owner"]):
-			return units[gun]["province"]
-	return 0
+## All artillery that fires now -> the province it fires at: the one it shells, else the one that enemy artillery shells
+## it from. One pass over the units, so ask once for many.
+func gunfire() -> Dictionary[int, int]:
+	var result: Dictionary[int, int] = {}
+	var guns: Array = units.keys().filter(is_artillery)
+	if guns.is_empty():
+		return result
+	guns.sort()
+	var standing: Dictionary[int, Array] = _by_province()
+	var shelling: Dictionary[int, Array] = {}  # province -> the guns that shell it, in ID order
+	for id: int in guns:
+		var target: int = units[id]["shelling"]
+		if target != 0 and _stands(id) and neighbours(units[id]["province"]).has(target) and not _hostile(standing.get(target, []), units[id]["owner"]).is_empty():
+			result[id] = target
+			shelling.get_or_add(target, []).append(id)
+	for id: int in guns:
+		if not result.has(id) and _stands(id):
+			var hostile: Array = _hostile(shelling.get(units[id]["province"], []), units[id]["owner"])
+			if not hostile.is_empty():
+				result[id] = units[hostile[0]]["province"]
+	return result
+
+
+## Province -> the units in it, in ID order.
+func _by_province() -> Dictionary[int, Array]:
+	var result: Dictionary[int, Array] = {}
+	var ids: Array[int] = units.keys()
+	ids.sort()
+	for id: int in ids:
+		result.get_or_add(units[id]["province"], []).append(id)
+	return result
+
+
+## Those of these units whose country is at war with this one.
+func _hostile(ids: Array, country: String) -> Array:
+	return ids.filter(func(id: int) -> bool: return at_war(country, units[id]["owner"]))
 
 
 ## Whether a unit is neither on the road nor in battle.
@@ -745,21 +771,24 @@ func _shell() -> void:
 	if ids.is_empty():
 		return
 	ids.sort()
+	var fire: Dictionary[int, int] = gunfire()
 	for id: int in ids:
-		if _shelling_is_over(id):
+		if _shelling_is_over(id, fire.get(id, 0)):
 			units[id]["shelling"] = 0
 			_report({"type": "unit_ordered", "unit": id})
+	var standing: Dictionary[int, Array] = _by_province()
 	var strengths: Dictionary = {}
 	for id: int in units:
 		strengths[id] = units[id]["strength"]
 	for id: int in ids:
-		var target: int = fires_at(id)
+		var target: int = fire.get(id, 0)
+		var by_order: bool = units[id]["shelling"] != 0
 		var country: String = units[id]["owner"]
-		if target == 0 or shells(id) != 0 and battle_at(target) and not at_war(country, _battles[target]["attacker"]):
+		if target == 0 or by_order and battle_at(target) and not at_war(country, _battles[target]["attacker"]):
 			continue  # those count in the battle
-		var hit: Array[int] = _defenders(target, country)
-		if shells(id) == 0:
-			hit = hit.filter(func(gun: int) -> bool: return shells(gun) == units[id]["province"])
+		var hit: Array = _hostile(standing[target], country)
+		if not by_order:
+			hit = hit.filter(func(gun: int) -> bool: return units[gun]["shelling"] == units[id]["province"] and fire.has(gun))
 		var damage: Dictionary = battle_damage(target, [], hit, strengths, _rng.randf_range(0.8, 1.2), 1.0, [], [id])
 		for unit: int in hit:
 			_shelled[unit] = true
@@ -768,14 +797,14 @@ func _shell() -> void:
 				_damage(unit, minf(damage[unit], spare))
 
 
-## No enemy is left in the target, or the guns stand where they can't reach it.
-func _shelling_is_over(unit: int) -> bool:
+## No enemy is left in the target, or the guns stand where they can't reach it. fires_at: where the unit fires now.
+func _shelling_is_over(unit: int, fires_at: int) -> bool:
 	var target: int = units[unit]["shelling"]
 	if target == 0:
 		return false
-	var country: String = units[unit]["owner"]
 	if _stands(unit):
-		return shells(unit) == 0
+		return fires_at != target
+	var country: String = units[unit]["owner"]
 	return not at_war(country, _controller[target]) and not enemies_in(country, target)
 
 
