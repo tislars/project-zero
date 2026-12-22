@@ -19,6 +19,8 @@ const STYLES: Array[String] = ["plan, 1 army", "plan, 2 armies", "charge", "rand
 const WAR_HOUR := 6 * 24
 ## One division in this many is armour, when there is oil for it.
 const ARMOUR_SHARE := 4
+## And one in this many is artillery.
+const GUNS_SHARE := 6
 ## More divisions than this are too many to command, and slow the run down.
 const MAX_DIVISIONS := 60
 ## The random player declares war on another country about once in this many orders.
@@ -182,22 +184,22 @@ func _order(state: GameState, me: String, style: String, rng: RandomNumberGenera
 		_command(state, STYLES.find(style) + 1, me, enemies[0])
 
 
-## Orders divisions until the stock runs out or the army is big enough, each at the factory with the shortest queue. It
-## saves up for armour when that is due.
+## Orders divisions until the stock runs out or the army is big enough, each at the factory with the shortest queue.
 func _spend(state: GameState, me: String) -> void:
 	var factories: Array = state.provinces_owned_by(me).filter(state.is_factory)
-	var armour: int = _units(state, me).filter(func(id: int) -> bool: return state.units[id]["type"] == "armour").size()
-	var all: int = _units(state, me).size()
+	var types: Array = _units(state, me).map(func(id: int) -> String: return state.units[id]["type"])
 	for factory: int in factories:
-		all += state.queue(factory).size()
-		armour += state.queue(factory).filter(func(order: Dictionary) -> bool: return order["type"] == "armour").size()
-	while not factories.is_empty() and all < MAX_DIVISIONS:
+		types.append_array(state.queue(factory).map(func(order: Dictionary) -> String: return order["type"]))
+	while not factories.is_empty() and types.size() < MAX_DIVISIONS:
 		factories.sort_custom(func(a: int, b: int) -> bool: return [state.queue(a).size(), a] < [state.queue(b).size(), b])
-		var unit_type: String = "armour" if armour * ARMOUR_SHARE < all and state.stockpile(me)["oil"] >= state.unit_types["armour"]["cost"]["oil"] else "infantry"
+		var unit_type := "infantry"
+		if types.count("armour") * ARMOUR_SHARE < types.size() and state.stockpile(me)["oil"] >= state.unit_types["armour"]["cost"]["oil"]:
+			unit_type = "armour"
+		elif types.count("artillery") * GUNS_SHARE < types.size():
+			unit_type = "artillery"
 		if not BuildUnitCommand.new(me, factories[0], unit_type).apply(state):
 			return
-		armour += 1 if unit_type == "armour" else 0
-		all += 1
+		types.append(unit_type)
 
 
 ## One order, as a player who taps at random could give it. Most are possible, some are refused.

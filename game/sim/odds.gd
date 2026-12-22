@@ -180,11 +180,16 @@ static func of_plan(state: GameState, army: int) -> Dictionary:
 		var guns: Dictionary = {}
 		for id: int in ids:
 			(guns if state.is_artillery(id) else attackers)[id] = 0
+		if province == data["plan"][0]:
+			guns = Fronts.support(state, data, province, Fronts.routes_of_guns(state, data, province, bases))
+			for id: int in guns:
+				guns[id] = 0
 		if state.fights(data["owner"], province):
 			result[province] = at(state, province, data["owner"])
 		elif not attackers.is_empty() and not state.is_behind_front(province, data):
 			var planned: Array = attackers.keys()
-			guns.merge(artillery_on(state, province, planned[0], data["owner"]))
+			if province != data["plan"][0]:
+				guns.merge(artillery_on(state, province, planned[0], data["owner"]))
 			attackers.merge(allies(state, province, data["owner"]))
 			result[province] = forecast(state, province, attackers, standing(state, province, data["owner"]), planned, guns)
 	return result

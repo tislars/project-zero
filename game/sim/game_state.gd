@@ -424,11 +424,9 @@ func _give_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> v
 	data["shelling"] = 0
 	var legs: Array = Array(route)
 	var is_attacking: bool = attacking(unit)
-	# Only a plan turns a unit around on the road without a battle.
-	var turns: bool = is_attacking or data["progress_km"] > 0.0 and legs == [data["province"]]
-	if data["progress_km"] <= 0.0 or turns:
+	if data["progress_km"] <= 0.0 or is_attacking:
 		legs = legs.slice(1)
-	if turns and (legs.is_empty() or legs[0] != data["route"][0]):
+	if is_attacking and (legs.is_empty() or legs[0] != data["route"][0]):
 		data["back_from"] = data["route"][0]
 		data["progress_km"] = -data["progress_km"]
 	data["route"] = legs
@@ -1136,8 +1134,8 @@ func halt_plan(army: int, reason: String, target: int) -> void:
 
 
 ## An army pulls its divisions out of a battle by itself, too weak to go on.
-func report_broken_off(army: int, target: int) -> void:
-	_report({"type": "attack_broken_off", "army": army, "province": target})
+func report_broken_off(army: int, target: int, without_guns: bool = false) -> void:
+	_report({"type": "attack_broken_off", "army": army, "province": target, "without_guns": without_guns})
 
 
 ## An order by hand takes a unit off its army's front until the front is given again.

@@ -191,3 +191,21 @@ func test_names_the_division_that_differs_between_two_games() -> void:
 	assert_string_starts_with(RuleCheck.difference(before, _state.units), "division 2 is ")
 	_state.units.erase(2)
 	assert_eq(RuleCheck.difference(before, _state.units), "division 2 is gone")
+
+
+func test_catches_guns_left_alone_on_taken_ground() -> void:
+	_state.set_controller(SOUTH, "NLD")
+	_state.units.erase(2)
+	_state.units[1]["route"] = []
+	var gun: int = _state.add_unit("NLD", SOUTH, "artillery")
+	AssignArmyCommand.new("NLD", [gun]).apply(_state)
+	_state.set_owner(EAST, "BEL")
+	_state.set_controller(EAST, "BEL")
+	_state.armies[2]["front"] = "BEL"
+	_rules.check(_state)
+	_state.hour += RuleCheck.MAX_ALONE_HOURS - 1
+	_rules.check(_state)
+	assert_eq(_rules.broken, [] as Array[String])
+	_state.hour += 1
+	_rules.check(_state)
+	_assert_caught(["division %d (NLD)" % gun, "South (3)", "alone"])

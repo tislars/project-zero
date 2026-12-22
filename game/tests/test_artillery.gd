@@ -373,33 +373,72 @@ func test_the_guns_of_a_plan_follow_to_the_next_target_and_never_march_in() -> v
 	_plan(state, [SOUTH, EAST])
 	_start(state)
 	var shelled: Dictionary = {}
+	var alone := 0
 	for i: int in 24 * 25:
 		state.tick()
 		shelled[state.shells(5)] = true
 		var here: int = state.units[5]["province"]
 		assert_false(state.attacking(5))
 		assert_eq(state.controller_of(here), "NLD")
-		if state.owner_of(here) == "BEL" and state.units[5]["route"].is_empty():
-			assert_true(range(1, 5).any(func(id: int) -> bool: return state.units.has(id) and state.units[id]["province"] == here), "alone in hour %d" % i)
+		var beside: bool = Fronts.posts(state, "NLD").has(here)
+		alone = alone + 1 if not beside and state.units[5]["route"].is_empty() and state.armies[1]["front"] != "" else 0
+		assert_lt(alone, RuleCheck.MAX_ALONE_HOURS)
 	assert_eq(state.controller_of(EAST), "NLD")
 	assert_true(shelled.has(SOUTH) and shelled.has(EAST), "%s" % shelled)
 
 
-func test_a_division_that_stays_with_the_guns_walks_back_over_the_road() -> void:
-	var state: GameState = _state(["infantry", "infantry", "artillery"], [])
-	state.set_owner(WEST, "BEL")
-	state.add_unit("BEL", EAST)
-	_plan(state, [SOUTH, EAST])
-	for id: int in [1, 2]:
-		_to_border(state, id, WEST, SOUTH)
-	var before: Dictionary = state.unit_leg(2)
-	state.armies[1]["attacking"] = true
+func test_guns_do_not_hold_a_province_for_the_other_divisions() -> void:
+	var state: GameState = _state(["infantry", "artillery", "artillery", "artillery"], ["infantry"])
+	state.add_unit("NLD", NORTH)
+	for i: int in 2:
+		state.add_unit("BEL", EAST)
+	_plan(state, [])
 	Fronts.run(state)
-	assert_eq(state.units[1]["route"], [SOUTH])
-	assert_eq(state.units[2]["route"], [])
-	assert_eq(state.unit_leg(2), before, "it turns around where it is")
-	_tick(state, 1)
-	assert_between(state.unit_leg(2)["fraction"], 0.01, before["fraction"] - 0.001)
+	assert_eq(state.units[1]["route"], [], "it stays with the guns")
+
+
+func test_guns_without_another_division_go_back_to_one() -> void:
+	for shelling: int in [0, EAST]:
+		for attacking: bool in [false, true]:
+			var state: GameState = _state(["infantry", "infantry"], [])
+			var gun: int = state.add_unit("NLD", SOUTH, "artillery")
+			state.set_controller(SOUTH, "NLD")
+			for i: int in 9:
+				state.add_unit("BEL", EAST)
+			_plan(state, [EAST])
+			state.units[gun]["shelling"] = shelling
+			state.armies[1]["attacking"] = attacking
+			Fronts.run(state)
+			var post: Array = state.units[gun]["route"].slice(-1) if not state.units[gun]["route"].is_empty() else [SOUTH]
+			assert_true(range(1, 3).any(func(id: int) -> bool: return (state.units[id]["route"].slice(-1) if not state.units[id]["route"].is_empty() else [WEST]) == post), "shelling %d, attacking %s" % [shelling, attacking])
+			state.units.erase(1)
+			state.units.erase(2)
+			state.armies[1]["units"] = [gun]
+			state.add_unit("NLD", WEST)
+			state.set_route(gun, PackedInt32Array([SOUTH]))
+			Fronts.run(state)
+			assert_eq(state.units[gun]["route"], [WEST], "to a division outside the army")
+			state.set_route(gun, PackedInt32Array([SOUTH]))
+			state.armies[1]["detached"] = [gun]
+			Fronts.run(state)
+			assert_eq(state.units[gun]["route"], [], "not when ordered by hand")
+
+
+func test_a_plan_does_not_wait_for_guns_a_week_away_and_the_map_does_not_count_them() -> void:
+	for guns_in: int in [WEST, NORTH]:  # 100 and 228 km from South
+		var state: GameState = _state([], [])
+		state.set_controller(SOUTH, "NLD")
+		for i: int in 2:
+			state.add_unit("NLD", SOUTH)
+		var gun: int = state.add_unit("NLD", guns_in, "artillery")
+		for i: int in 2:
+			state.add_unit("BEL", EAST)
+		state._provinces.get_province(EAST)["terrain"] = "hills"
+		_plan(state, [EAST])
+		assert_eq(Odds.of_plan(state, 1)[EAST]["guns"], {gun: 0} if guns_in == WEST else {})
+		_start(state)
+		assert_eq(state.armies[1]["attacking"], guns_in == WEST)
+		state._provinces.get_province(EAST)["terrain"] = null
 
 
 func test_the_odds_of_a_plan_count_the_guns_of_the_army() -> void:
@@ -436,9 +475,12 @@ func test_a_battle_that_only_the_guns_keep_going_is_broken_off() -> void:
 		var odds: Dictionary = Odds.at(state, SOUTH, "NLD")
 		assert_eq([odds["odds"], odds["won"]], ["even", true] if not guns.is_empty() else ["poor", false])
 		state.armies[1]["attacking"] = true
+		watch_signals(state)
 		Fronts.run(state)
 		for id: int in [1, 2, 3]:
 			assert_false(state.attacking(id))
+		var said: Array = range(get_signal_emit_count(state, "events")).map(func(i: int) -> Dictionary: return get_signal_parameters(state, "events", i)[0][0]).filter(func(e: Dictionary) -> bool: return e["type"] == "attack_broken_off")
+		assert_eq(said.map(func(e: Dictionary) -> bool: return e["without_guns"]), [not guns.is_empty()])
 
 
 func test_an_army_counts_on_the_guns_of_another_with_the_same_target() -> void:

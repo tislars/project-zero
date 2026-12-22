@@ -10,6 +10,8 @@ const STUCK_HOURS := 60 * 24
 const LONG_BATTLE_HOURS := 10 * 24
 const MAX_STALL_HOURS := 3 * 24
 const STALL_CHECK_HOURS := 6
+## A front looks every 6 hours whether its artillery has another division beside it.
+const MAX_ALONE_HOURS := 12
 ## Rounding in positions, in km.
 const SLACK_KM := 0.01
 
@@ -21,6 +23,7 @@ var _reported: Dictionary = {}
 var _legs: Dictionary = {}  # division -> its unit_leg after the last hour
 var _places: Dictionary = {}  # division -> [progress_km, province, other end of its leg] then: most stand still
 var _marches: Dictionary = {}  # division -> [destination, fewest hours left so far, hour of that]
+var _alone: Dictionary = {}  # artillery on taken ground without another division -> since which hour
 var _battles: Dictionary = {}  # province -> hour its battle was first seen
 
 
@@ -32,6 +35,7 @@ func check(state: GameState) -> void:
 	_check_divisions(state)
 	_check_battles(state)
 	_check_armies(state)
+	_check_guns(state)
 	for country: String in state.stockpiles:
 		for resource: String in state.stockpiles[country]:
 			if not state.stockpiles[country][resource] >= 0.0:
@@ -158,6 +162,22 @@ func _check_armies(state: GameState) -> void:
 		for list: String in ["stretch", "plan", "drawn"]:
 			if not data[list].all(state.has_province):
 				_break(state, "army", who, "has an unknown province in its %s: %s" % [list, data[list]])
+
+
+## The artillery of an army with a front goes back to another division if it can (ADR-036).
+func _check_guns(state: GameState) -> void:
+	var alone: Dictionary = {}
+	for army: Dictionary in state.armies.values().filter(func(a: Dictionary) -> bool: return not a["front"].is_empty()):
+		for id: int in army["units"]:
+			var here: int = state.units[id]["province"]
+			if not state.is_artillery(id) or not state.units[id]["route"].is_empty() or state.in_battle(id) or army["detached"].has(id) or not state.at_war(army["owner"], state.owner_of(here)):
+				continue
+			var posts: Array = Fronts.posts(state, army["owner"])
+			if not posts.has(here) and not Fronts.route_to_nearest(state, id, posts).is_empty():
+				alone[id] = _alone.get(id, state.hour)
+				if state.hour - alone[id] >= MAX_ALONE_HOURS:
+					_break(state, "alone", _who(state, id), "is alone on taken ground in %s for %d hours" % [_province(here), MAX_ALONE_HOURS])
+	_alone = alone
 
 
 func _break(state: GameState, rule: String, who: String, what: String) -> void:
