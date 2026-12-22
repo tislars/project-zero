@@ -755,10 +755,10 @@ func _group_text(ids: Array[int]) -> String:
 
 func _unit_text(unit: int) -> String:
 	var data: Dictionary = state.units[unit]
-	var text := "%s division (%s), %d%% strength\n" % [data["type"].capitalize(), data["owner"], ceili(data["strength"])]
+	var text := "%s (%s), %d%% strength\n" % [data["type"].capitalize(), data["owner"], ceili(data["strength"])]
 	if state.in_battle(unit):
 		return text + "in battle at %s" % _provinces.get_province(state.battle_of(unit))["name"]
 	if data["route"].is_empty():
 		return text + "in %s" % _provinces.get_province(data["province"])["name"]
 	var eta: String = _duration(state.eta_hours(unit))
-	return text + "marching to %s, %s" % [_provinces.get_province(data["route"].back())["name"], eta]
+	return text + "to %s in %s" % [_provinces.get_province(data["route"].back())["name"], eta]

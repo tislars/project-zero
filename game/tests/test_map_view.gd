@@ -211,7 +211,7 @@ func test_tapping_a_counter_selects_the_unit_over_the_province() -> void:
 	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_units, [1] as Array[int])
 	assert_eq(view._selected, 0, "the province under the counter stays unselected")
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD), 100% strength\nin Amsterdam")
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry (NLD), 100% strength\nin Amsterdam")
 	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_units, [] as Array[int], "a second tap deselects")
 
@@ -225,7 +225,7 @@ func test_with_a_unit_selected_a_tap_on_a_province_orders_the_move() -> void:
 	assert_eq(view.state.units[1]["route"].back(), paris)
 	assert_eq(units.selected_units, [1] as Array[int], "the unit stays selected")
 	var days: int = ceili(view.state.eta_hours(1) / 24.0)
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD), 100%% strength\nmarching to Paris, %d days" % days)
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry (NLD), 100%% strength\nto Paris in %d days" % days)
 
 
 func test_a_province_without_a_route_shows_no_route() -> void:
@@ -293,7 +293,7 @@ func test_a_foreign_unit_shows_its_owner_but_takes_no_orders() -> void:
 	var units: MapUnits = view.get_node("Ui/Units")
 	view._on_tapped(_counter_point(view))
 	assert_eq(units.selected_units, [] as Array[int])
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry division (NLD), 100% strength\nin Amsterdam")
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Infantry (NLD), 100% strength\nin Amsterdam")
 	view._on_tapped(_province_point(view, _city(view, "Paris")))
 	assert_eq(view.state.units[1]["route"], [], "no order")
 
@@ -339,7 +339,7 @@ func test_an_inspected_unit_stays_up_to_date() -> void:
 	view.state.player = "DEU"
 	view._on_tapped(_counter_point(view))
 	MoveUnitCommand.new(1, _city(view, "Paris")).apply(view.state)
-	assert_string_contains(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "marching to Paris")
+	assert_string_contains(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "to Paris in")
 
 
 func test_the_panel_shows_strength_and_the_battle() -> void:
@@ -355,7 +355,7 @@ func test_the_panel_shows_strength_and_the_battle() -> void:
 	view._units.selected_units = [1] as Array[int]
 	view._show_selected()
 	var text: String = view.get_node("Ui/ProvincePanel/Box/ProvinceName").text
-	assert_true(text.begins_with("Infantry division (NLD), "), text)
+	assert_true(text.begins_with("Infantry (NLD), "), text)
 	assert_string_ends_with(text, "in battle at Antwerp")
 	assert_false(text.contains("100%"), "it has taken losses")
 
@@ -629,7 +629,7 @@ func test_a_destroyed_division_drops_out_of_the_selection() -> void:
 	assert_eq(view._stack_buttons.keys(), [1, 3])
 	view.state._damage(1, 200.0)
 	assert_eq(view._units.selected_units, [3] as Array[int])
-	assert_string_starts_with(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Armour division (NLD)")
+	assert_string_starts_with(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "Armour (NLD)")
 
 
 func test_a_tap_on_the_sea_clears_the_selection() -> void:
@@ -870,7 +870,7 @@ func test_an_army_keeps_its_button_when_it_changes() -> void:
 	assert_same(bar._buttons[1], button)
 	assert_eq(button.text, "1st Army (2)")
 	view.state._damage(2, 200.0)
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "1st Army\nInfantry division (NLD), 100% strength\nin Amsterdam")
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "1st Army\nInfantry (NLD), 100% strength\nin Amsterdam")
 
 
 func test_tapping_an_army_ends_choosing_a_front() -> void:
