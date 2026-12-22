@@ -45,6 +45,82 @@ names:
   BEL-3474: Brussels
   GBR-4809: City of London
   CZE-10369: Plzeň               # name_en ends in a stray hyphen
+  BEL-3477: Belgian Luxembourg    # not the country Luxembourg
+
+# Names for split pieces without a Natural Earth city: a place inside the piece, usually its largest town, as
+# [longitude, latitude]. The first one listed wins. They only give names: no city dot, no effect on the split.
+places:
+  Judenburg: [14.66, 47.17]
+  Braunau am Inn: [13.035, 48.256]
+  St. Pölten: [15.633, 48.205]
+  Kladno: [14.10, 50.147]
+  Hagen: [7.47, 51.36]
+  Reutlingen: [9.21, 48.49]
+  Lüneburg: [10.41, 53.25]
+  Kempten: [10.32, 47.73]
+  Halberstadt: [11.05, 51.895]
+  Halle: [11.97, 51.48]
+  Neuruppin: [12.80, 52.92]
+  Eberswalde: [13.82, 52.83]
+  Neubrandenburg: [13.26, 53.555]
+  Herning: [8.97, 56.14]
+  Villarrobledo: [-2.60, 39.27]
+  Avilés: [-5.92, 43.556]
+  Don Benito: [-5.86, 38.955]
+  Zafra: [-6.417, 38.425]
+  Miranda de Ebro: [-2.946, 42.686]
+  Plasencia: [-6.09, 40.03]
+  Cáceres: [-6.37, 39.475]
+  Trujillo: [-5.88, 39.46]
+  Almadén: [-4.835, 38.775]
+  Tomelloso: [-3.02, 39.157]
+  Ciudad Real: [-3.927, 38.986]
+  Pozoblanco: [-4.848, 38.379]
+  Cuenca: [-2.137, 40.07]
+  Tarancón: [-3.007, 40.008]
+  Baza: [-2.773, 37.49]
+  Molina de Aragón: [-1.886, 40.844]
+  Huesca: [-0.409, 42.136]
+  Barbastro: [0.127, 42.036]
+  Úbeda: [-3.37, 38.013]
+  Ponferrada: [-6.59, 42.546]
+  La Seu d'Urgell: [1.456, 42.358]
+  Lleida: [0.623, 41.615]
+  Cieza: [-1.42, 38.239]
+  Ciudad Rodrigo: [-6.533, 40.60]
+  Écija: [-5.08, 37.54]
+  Alcañiz: [-0.133, 41.05]
+  Teruel: [-1.107, 40.344]
+  Talavera: [-4.83, 39.963]
+  Gandia: [-0.18, 38.967]
+  Puebla de Sanabria: [-6.633, 42.054]
+  Zamora: [-5.745, 41.503]
+  Ejea: [-1.137, 42.127]
+  Sutherland: [-4.90, 57.99]  # the county; it has no town of any size
+  Chojnice: [17.557, 53.696]
+  Legnica: [16.16, 51.21]
+  Wałbrzych: [16.284, 50.771]
+  Wałcz: [16.475, 53.277]
+  Gorzów: [15.23, 52.737]
+  Piła: [16.74, 53.151]
+  Gniezno: [17.595, 52.534]
+  Kalisz: [18.09, 51.762]
+  Włocławek: [19.07, 52.648]
+  Piotrków: [19.70, 51.405]
+  Sieradz: [18.73, 51.596]
+  Ostrołęka: [21.575, 53.085]
+  Płock: [19.706, 52.546]
+  Siedlce: [22.29, 52.167]
+  Radom: [21.147, 51.402]
+  Ostrowiec: [21.385, 50.929]
+  Suwałki: [22.93, 54.10]
+  Łomża: [22.06, 53.178]
+  Biała Podlaska: [23.116, 52.032]
+  Puławy: [21.969, 51.416]
+  Zamość: [23.252, 50.723]
+  Przemyśl: [22.768, 49.784]
+  Krosno: [21.77, 49.688]
+  Tarnów: [20.986, 50.012]
 
 # ADR-019. Natural Earth has no resource data: the heavy-industry and oil regions of
 # 1939 are hand-picked, by province name among the country's own 1939 provinces.
@@ -63,7 +139,7 @@ resources:
     ESP: [Biscay]
   oil:
     DEU: {Hanover: 1, Vienna: 1}
-    POL: {Podkarpackie 2: 1}
+    POL: {Przemyśl: 1}
   factories:
     add: {}
     remove: {}
@@ -72,25 +148,25 @@ resources:
 # Provinces with a city of a million people are city, unless listed here; anything else is plains.
 terrain:
   BEL:
-    forest: [Luxembourg]  # the Ardennes
+    forest: [Belgian Luxembourg]  # the Ardennes
     hills: [Liège]
   CHE:
     mountains: [Valais, St. Gallen, Grisons, Bern]
   DEU:
-    forest: [North Rhine-Westphalia 4, Freiburg im Breisgau, Kassel, Coburg, Hof, Regensburg, Passau, Berlin 1, Cottbus, Lubusz 1, Zielona Góra, West Pomeranian 2, Ełk, Olsztyn, South Bohemian, Lower Silesian 2]
-    hills: [Burgenland, Graz, Upper Austria 2, Linz, Vienna 2, Wiener Neustadt, Ústí nad Labem, Plzeň, Zlín, Vysočina, Hradec Králové, Moravian-Silesian, Baden-Württemberg 4, Göttingen, Erfurt, Jena, Koblenz, Saarbrücken, Würzburg, Nuremberg, Chemnitz, Dresden, Lower Silesian 3, Wiesbaden, Bavaria 9]
-    mountains: [Styria 1, Carinthia, Salzburg, Innsbruck, Bregenz, Rosenheim]
+    forest: [Hagen, Freiburg im Breisgau, Kassel, Coburg, Hof, Regensburg, Passau, Neuruppin, Cottbus, Gorzów, Zielona Góra, Wałcz, Ełk, Olsztyn, South Bohemian, Legnica]
+    hills: [Burgenland, Graz, Braunau am Inn, Linz, St. Pölten, Wiener Neustadt, Ústí nad Labem, Plzeň, Zlín, Vysočina, Hradec Králové, Moravian-Silesian, Reutlingen, Göttingen, Erfurt, Jena, Koblenz, Saarbrücken, Würzburg, Nuremberg, Chemnitz, Dresden, Wałbrzych, Wiesbaden, Kempten]
+    mountains: [Judenburg, Carinthia, Salzburg, Innsbruck, Bregenz, Rosenheim]
   ESP:
     forest: [A Coruña, Pontevedra, Lugo, Soria, Huelva]
-    hills: [Albacete 2, Alicante, Badajoz 3, Burgos 1, Cáceres 1, Cáceres 3, Castellón, Ciudad Real 1, Ciudad Real 3, Córdoba 1, Cuenca 1, Guadalajara 1, Jaén, La Rioja, Málaga, Murcia 1, Navarre, Ourense, Biscay, Salamanca 2, Segovia, Tarragona, Teruel 1, Valencia 2, Zamora 1, Girona]
-    mountains: [Almería, Gijón, Asturias 2, Ávila, Cantabria, Granada 1, Granada, Huesca 1, Jaén 1, León 2, Lleida 1, Teruel 2]
+    hills: [Villarrobledo, Alicante, Zafra, Miranda de Ebro, Plasencia, Trujillo, Castellón, Almadén, Ciudad Real, Pozoblanco, Cuenca, Molina de Aragón, Jaén, La Rioja, Málaga, Cieza, Navarre, Ourense, Biscay, Ciudad Rodrigo, Segovia, Tarragona, Alcañiz, Gandia, Puebla de Sanabria, Girona]
+    mountains: [Almería, Gijón, Avilés, Ávila, Cantabria, Baza, Granada, Huesca, Úbeda, Ponferrada, La Seu d'Urgell, Teruel]
   FRA:
     forest: [Ardennes, Landes, Vosges, Haute-Marne, Meuse, Nièvre, Dordogne, Haute-Saône]
     hills: [Ardèche, Aveyron, Aude, Cantal, Corrèze, Côte-d’Or, Creuse, Doubs, Gard, Haut-Rhin, Haute-Loire, Haute-Vienne, Jura, Lot, Lozère, Moselle, Meurthe-et-Moselle, Puy-de-Dôme, Pyrénées-Atlantiques, Tarn, Var, Drôme]
     mountains: [Alpes-de-Haute-Provence, Alpes-Maritimes, Ariège, Corse-du-Sud, Haute-Corse, Haute-Savoie, Hautes-Alpes, Hautes-Pyrénées, Isère, Pyrénées-Orientales, Savoie]
   GBR:
     hills: [Scottish Borders, Durham, Northumberland, Devon, Ceredigion, Powys, Bridgend, Fermanagh, Dumfries and Galloway, North Yorkshire, Shropshire, Perth and Kinross, Aberdeenshire, Argyll and Bute]
-    mountains: [Gwynedd, Cumbria, Highland 2, Inverness, Fort William]
+    mountains: [Gwynedd, Cumbria, Sutherland, Inverness, Fort William]
   IRL:
     hills: [Mayo, Kerry, Donegal, Cork]
   ITA:
@@ -100,9 +176,9 @@ terrain:
   LUX:
     forest: [Luxembourg]
   POL:
-    forest: [Pomeranian 3, Gdynia, Grudziądz, Podlaskie 1, Białystok, Podlaskie 2, Masovian 1, Lublin 1]
-    hills: [Kielce, Świętokrzyskie 2, Kraków, Lublin 4]
-    mountains: [Podkarpackie 3, Lesser Poland 2]
+    forest: [Chojnice, Gdynia, Grudziądz, Suwałki, Białystok, Łomża, Ostrołęka, Biała Podlaska]
+    hills: [Kielce, Ostrowiec, Kraków, Zamość]
+    mountains: [Krosno, Tarnów]
   PRT:
     forest: [Setúbal, Coimbra]
     hills: [Faro, Portalegre, Braga, Bragança, Castelo Branco, Viseu, Vila Real]

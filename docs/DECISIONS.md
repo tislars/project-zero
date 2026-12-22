@@ -89,7 +89,7 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 - About 230 provinces, with the middle 80% between 4,300 and 8,100 km².
 - Small countries get few provinces. Lars accepts that they are harder to play; starting resources can compensate later.
 - Split borders inside German states are generated: wavy and plausible, but not historical. They are made at build time, so they cost nothing at runtime.
-- Rural pieces without a Natural Earth city get placeholder names like "Bayern 9".
+- Rural pieces without a Natural Earth city are named after a place listed by hand in `overrides.yaml` (`places`), usually their largest town (#53). The build stops when a piece has no name of its own, so a new `province_area_km2` may need new places.
 
 ## ADR-011: 1939 owners and capitals
 **Decision:** a province's 1939 owner is its Natural Earth country (`adm0_a3`), unless `owners_1939` in `data/overrides.yaml` maps it to another. A key there is a country (Austria → Germany) or an adm1_code (Lower Silesia → Germany); an adm1_code wins over its country, split pieces follow their original code, and a key that matches nothing stops the build. Countries, names and colours live in `data/countries.yaml`. A country's capital is the province holding Natural Earth's capital city. The build fails if an owner is unknown, a country has no provinces, or a country does not own its capital.
