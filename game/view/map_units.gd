@@ -1,12 +1,14 @@
 class_name MapUnits
 extends Control
-## Unit counters, drawn in screen space like the labels: a box in the owner's colour with the NATO
-## infantry cross and a paper ring, standing on the province's city (or label point). Units standing in the same province
-## share one counter with a number. A marching unit slides along its leg, interpolated between ticks.
+## Unit counters, drawn in screen space like the labels: a plate in the owner's colour with a paper ring,
+## standing on the province's city (or label point). Zoomed in, a soldier or tank stands on the plate, turned to
+## where it goes or fights; zoomed out it fits inside. Units standing in the same
+## province share one counter with a number. A marching unit slides along its leg, interpolated between ticks.
 ## Labels give way to standing counters. A strength bar sits under each counter; units attacking a
-## province stand at the front line part way along their leg, and crossed swords mark the province.
-## A destroyed unit's counter fades out. Under the counters lie the attack plans of the player's armies: an
-## arrow in the army's colour to each target; the target's number sits on the corner of its counter.
+## province stand at the front line part way along their leg, and the province smokes and flashes, with crossed
+## swords when zoomed out. A destroyed unit's counter fades out. Under the counters lie the attack plans of the
+## player's armies: an arrow in the army's colour to each target; the target's number sits beside its counter.
+## All but the numbers, swords, routes and plans comes from one atlas, so the renderer can batch it.
 
 const COUNTER_SIZE := Vector2(34, 24)
 const INK := Color(0.09, 0.07, 0.05)
@@ -18,11 +20,34 @@ const BADGE_FONT_SIZE := 15
 ## How far from the attacked province's point an attacking counter stands, in counter diagonals.
 const FRONT_GAP := 1.3
 const FADE_SECONDS := 0.8
+## Sprites by tools/build_unit_art.py, which sets the cell size, the scale, the ground line and the order of the cells.
+const ART := preload("res://data/unit_art.png")
+const CELL := Vector2(64, 56)
+const ART_SCALE := 3.0
+const GROUND := 51.0
+const CELLS: Dictionary[String, Vector2] = {
+	"infantry": Vector2(0, 0), "infantry_fire": Vector2(1, 0), "armour": Vector2(2, 0), "infantry_small": Vector2(3, 0),
+	"infantry_paint": Vector2(0, 1), "infantry_fire_paint": Vector2(1, 1), "armour_paint": Vector2(2, 1), "smoke": Vector2(3, 1),
+	"burst": Vector2(0, 2), "badge": Vector2(1, 2), "white": Vector2(2, 2),
+}
+const FIGURE_SCALE := 0.9
+## How far a figure's cloth or hull takes on the owner's colour.
+const PAINT := 0.62
+## Where the shot leaves the gun, from the middle of the ground line, facing right, and the flash's size.
+const MUZZLES: Dictionary[String, Vector2] = {"infantry": Vector2(31, -31), "armour": Vector2(30, -23.5)}
+const FLASH_SIZES: Dictionary[String, float] = {"infantry": 22.0, "armour": 34.0}
+const SHOT_EVERY := 0.9  # seconds
+const SHOT_SECONDS := 0.18
+const SMOKE_PUFFS := 10
+const SMOKE_SECONDS := 2.6
+const SMOKE_DARK := Color(0.3, 0.27, 0.24)
+const SMOKE_LIGHT := Color(0.93, 0.89, 0.82)
+const BURSTS := 3
 const ARROW_WIDTH := 10.0
 const TARGET_FONT_SIZE := 18
 const TARGET_RADIUS := 13.0
-## Where a target's number stands from the province's point: the free corner of a counter there.
-const TARGET_OFFSET := Vector2(-24, -16)
+## Where a target's number stands from the province's point: left of a counter there, clear of its badge.
+const TARGET_OFFSET := Vector2(-38, 5)
 const UNSELECTED_PLAN_ALPHA := 0.6
 const BAR_LOW := Color(0.8, 0.15, 0.1)
 const BAR_HIGH := Color(0.25, 0.7, 0.2)
@@ -48,10 +73,16 @@ var _colours: Dictionary[String, Color] = {}
 var _points: Dictionary[int, Vector2] = {}
 var _last_view := Vector3.INF
 var _dirty := true
-## Where each drawn unit last stood and who owned it, so a destroyed unit can fade out where it was.
+## Seconds of battle shown so far; stands still while the game is paused.
+var _battle_time := 0.0
+## Where each drawn unit last stood, its counter's owner, type and side, so a destroyed unit can fade out where it was.
 var _last_seen: Dictionary[int, Dictionary] = {}
-## Destroyed units still fading: unit ID -> {map, owner, left (seconds)}.
+## Destroyed units still fading: unit ID -> {map, owner, type, left_facing, left (seconds)}.
 var _fading: Dictionary[int, Dictionary] = {}
+
+
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 func setup(provinces: ProvinceIndex, colours: Dictionary[String, Color]) -> void:
@@ -81,6 +112,8 @@ func _process(delta: float) -> void:
 		_fading[id]["left"] -= delta
 		if _fading[id]["left"] <= 0.0:
 			_fading.erase(id)
+	if clock.speed > 0:
+		_battle_time += delta
 	var view := Vector3(camera.position.x, camera.position.y, camera.zoom.x)
 	var marching: bool = clock.speed > 0 and state.units.values().any(func(u: Dictionary) -> bool: return not u["route"].is_empty() or u["progress_km"] < 0.0)
 	if view != _last_view or marching or _dirty or not _fading.is_empty():
@@ -167,13 +200,50 @@ func counter_at(screen_point: Vector2) -> Dictionary:
 	for i: int in range(counters.size() - 1, -1, -1):
 		if (counters[i]["rect"] as Rect2).grow(6.0 * ui_scale).has_point(screen_point):
 			return counters[i]
+	if shows_figures(camera.zoom.x):  # a figure rises above its plate
+		for i: int in range(counters.size() - 1, -1, -1):
+			var rect: Rect2 = counters[i]["rect"]
+			if Rect2(rect.position - Vector2(0, rect.size.y * 0.8), rect.size).has_point(screen_point):
+				return counters[i]
 	return {}
+
+
+## The type a counter shows: the one with the most attack power in the stack.
+func shown_type(ids: Array) -> String:
+	var power: Dictionary[String, float] = {}
+	var best := ""
+	for id: int in ids:
+		var type: String = state.units[id]["type"]
+		power[type] = power.get(type, 0.0) + state.unit_types[type]["attack"]
+		if best.is_empty() or power[type] > power[best]:
+			best = type
+	return best
+
+
+## Whether a counter looks left: to where it marches or attacks, or to the attackers of its province, given as
+## attacked province -> map point they come from.
+func faces_left(counter: Dictionary, attackers: Dictionary[int, Vector2]) -> bool:
+	var unit: Dictionary = state.units[counter["units"][0]]
+	var goal: Vector2 = counter["map"]
+	if unit["progress_km"] < 0.0:
+		goal = _points[unit["province"]]
+	elif not unit["route"].is_empty():
+		goal = _points[unit["route"][0]]
+	elif attackers.has(unit["province"]):
+		goal = attackers[unit["province"]]
+	return goal.x < counter["map"].x
+
+
+## Whether figures stand on the plates at this zoom: from where city names show, too.
+func shows_figures(cam_zoom: float) -> bool:
+	return cam_zoom >= minf(MapLabels.CITY_ZOOM * ui_scale, MapCamera.MAX_ZOOM / 2.0)
 
 
 func _draw() -> void:
 	if state == null:
 		return
 	var fraction: float = clock.tick_fraction()
+	var figures: bool = shows_figures(camera.zoom.x)
 	_draw_plans()
 	var drawn: Dictionary = {}
 	for id: int in selected_units:
@@ -183,28 +253,85 @@ func _draw() -> void:
 			if not drawn.has(march):
 				drawn[march] = true
 				_draw_route(id, fraction)
+	var battles: Array[int] = state.battle_provinces()
+	for province: int in battles:
+		var at: Vector2 = _on_screen(_points[province])
+		if Rect2(Vector2.ZERO, size).grow(80.0 * ui_scale).has_point(at):
+			_draw_smoke(province, at, ui_scale * (1.0 if figures else 0.6))
+			_draw_bursts(province, at, ui_scale * (1.0 if figures else 0.6))
 	var counters: Array[Dictionary] = layout(camera.position, camera.zoom.x, size, fraction)
 	for id: int in _fading:
-		var anchor: Vector2 = (_fading[id]["map"] - camera.position) * camera.zoom.x + size / 2.0
+		var anchor: Vector2 = _on_screen(_fading[id]["map"])
 		var rect := Rect2(anchor - COUNTER_SIZE * ui_scale / 2.0, COUNTER_SIZE * ui_scale)
-		_draw_counter({"units": [], "owner": _fading[id]["owner"], "rect": rect}, _fading[id]["left"] / FADE_SECONDS)
+		_draw_counter(_fading[id].merged({"units": [], "rect": rect}), figures, _fading[id]["left"] / FADE_SECONDS)
 	_last_seen.clear()
+	var attackers: Dictionary[int, Vector2] = {}
+	for id: int in state.units:
+		if state.attacking(id):
+			attackers[state.units[id]["route"][0]] = _points[state.units[id]["province"]]
 	var rects: Array[Rect2] = []
 	for counter: Dictionary in counters:
+		counter["type"] = shown_type(counter["units"])
+		counter["left_facing"] = faces_left(counter, attackers)
+		var seen := {"map": counter["map"], "owner": counter["owner"], "type": counter["type"], "left_facing": counter["left_facing"]}
 		for id: int in counter["units"]:
-			_last_seen[id] = {"map": counter["map"], "owner": counter["owner"]}
+			_last_seen[id] = seen
 		# Only standing counters push labels aside, so names don't pop in and out as a unit walks by.
 		if not counter["marching"]:
-			rects.append(counter["rect"])
-		_draw_counter(counter)
+			var rect: Rect2 = counter["rect"]
+			rects.append(rect)
+			if figures:
+				rects.append(Rect2(rect.position - Vector2(0, rect.size.y * 0.8), Vector2(rect.size.x, rect.size.y * 0.7)))
+		_draw_counter(counter, figures)
+	if not figures:
+		for province: int in battles:
+			_draw_swords(_on_screen(_points[province]) - Vector2(0, COUNTER_SIZE.y * 1.3 * ui_scale))
 	rects.append_array(_draw_targets())
-	for province: int in state.battle_provinces():
-		_draw_swords(_on_screen(province) - Vector2(0, COUNTER_SIZE.y * 1.3 * ui_scale))
 	labels.blocked = rects
 
 
-func _on_screen(province: int) -> Vector2:
-	return (_points[province] - camera.position) * camera.zoom.x + size / 2.0
+func _on_screen(map: Vector2) -> Vector2:
+	return (map - camera.position) * camera.zoom.x + size / 2.0
+
+
+func _draw_cell(cell: String, rect: Rect2, colour: Color = Color.WHITE, flipped: bool = false) -> void:
+	if flipped:
+		rect.size.x = -rect.size.x
+	draw_texture_rect_region(ART, rect, Rect2(CELLS[cell] * CELL * ART_SCALE, CELL * ART_SCALE), colour)
+
+
+func _draw_box(rect: Rect2, colour: Color) -> void:
+	draw_texture_rect_region(ART, rect, Rect2((CELLS["white"] + Vector2(0.5, 0.5)) * CELL * ART_SCALE, Vector2.ONE), colour)
+
+
+## A repeatable pseudo-random number from 0 to 1, so battle effects need no state of their own.
+static func _noise(a: int, b: int, c: int) -> float:
+	return fposmod(sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453, 1.0)
+
+
+## Puffs that rise, grow and thin out over a province under attack, each starting again somewhere else.
+func _draw_smoke(province: int, at: Vector2, s: float) -> void:
+	for i: int in SMOKE_PUFFS:
+		var life: float = _battle_time / SMOKE_SECONDS + float(i) / SMOKE_PUFFS + _noise(province, 0, 0)
+		var round_nr: int = floori(life)
+		var age: float = life - round_nr
+		var centre: Vector2 = at + Vector2(lerpf(-34.0, 34.0, _noise(province, i, round_nr)) + age * 10.0, -4.0 - age * 46.0) * s
+		var extent: Vector2 = CELL * lerpf(0.45, 1.0, age) * s
+		_draw_cell("smoke", Rect2(centre - extent / 2.0, extent), Color(SMOKE_DARK.lerp(SMOKE_LIGHT, age), minf(age * 8.0, 1.0) * minf((1.0 - age) * 1.6, 0.92)))
+
+
+## Shells that burst around the defenders.
+func _draw_bursts(province: int, at: Vector2, s: float) -> void:
+	for i: int in BURSTS:
+		var life: float = _battle_time / SHOT_EVERY + float(i) / BURSTS + _noise(province, i, 0)
+		var round_nr: int = floori(life)
+		var age: float = (life - round_nr) * SHOT_EVERY / (SHOT_SECONDS * 2.0)
+		if age > 1.0:
+			continue
+		var side: float = -1.0 if _noise(province, i, round_nr) < 0.5 else 1.0
+		var centre: Vector2 = at + Vector2(side * lerpf(24.0, 40.0, _noise(province, round_nr, i)), lerpf(-26.0, 12.0, _noise(round_nr, province, i))) * s
+		var extent: Vector2 = CELL * lerpf(0.3, 0.65, sin(age * PI)) * s
+		_draw_cell("burst", Rect2(centre - extent / 2.0, extent))
 
 
 ## Where the attack on each target of a plan comes from: the last earlier target next to it, else the
@@ -242,7 +369,7 @@ func _draw_plans() -> void:
 		var origins: Array[int] = plan_origins(army)
 		for i: int in plan.size():
 			if origins[i] != 0:
-				_draw_arrow(_on_screen(origins[i]), _on_screen(plan[i]), army)
+				_draw_arrow(_on_screen(_points[origins[i]]), _on_screen(_points[plan[i]]), army)
 
 
 ## Returns where the numbers stand.
@@ -252,7 +379,7 @@ func _draw_targets() -> Array[Rect2]:
 	for army: int in _planning():
 		var plan: Array = state.armies[army]["plan"]
 		for i: int in plan.size():
-			var at: Vector2 = _on_screen(plan[i]) + TARGET_OFFSET * ui_scale
+			var at: Vector2 = _on_screen(_points[plan[i]]) + TARGET_OFFSET * ui_scale
 			draw_circle(at, radius + 2.5 * ui_scale, _plan_outline(army))
 			draw_circle(at, radius, _plan_colour(army))
 			_draw_centred(str(i + 1), at, TARGET_FONT_SIZE, _plan_outline(army))
@@ -314,29 +441,69 @@ func _draw_route(unit: int, fraction: float) -> void:
 	draw_circle(points[points.size() - 1], 4.0 * ui_scale, colour)
 
 
-func _draw_counter(counter: Dictionary, alpha: float = 1.0) -> void:
+func _draw_counter(counter: Dictionary, figures: bool, alpha: float = 1.0) -> void:
 	var rect: Rect2 = counter["rect"]
 	var line: float = 2.0 * ui_scale
 	var ink := Color(INK, alpha)
-	if counter["units"].any(selected_units.has):
-		draw_rect(rect.grow(line * 4.0), HIGHLIGHT)
-	draw_rect(Rect2(rect.position + Vector2(line, line) * 1.5, rect.size).grow(line * 2.0), Color(SHADOW, SHADOW.a * alpha))
-	draw_rect(rect.grow(line * 2.0), ink)
-	draw_rect(rect.grow(line), Color(PAPER, alpha))  # keeps a counter visible on its own country's colour
-	draw_rect(rect, Color(_colours.get(counter["owner"], Color.GRAY), alpha))
-	draw_rect(rect, ink, false, line * 0.6)
-	draw_line(rect.position, rect.end, ink, line * 0.75, true)
-	draw_line(Vector2(rect.position.x, rect.end.y), Vector2(rect.end.x, rect.position.y), ink, line * 0.75, true)
-	if counter["units"].is_empty():
-		return
-	var strength: float = counter["units"].reduce(func(sum: float, id: int) -> float: return sum + state.units[id]["strength"], 0.0) / counter["units"].size() / 100.0
-	var bar := Rect2(rect.position.x - line, rect.end.y + line * 2.0, rect.size.x + line * 2.0, line * 2.5)
-	draw_rect(bar.grow(line * 0.5), INK)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * strength, bar.size.y)), BAR_LOW.lerp(BAR_HIGH, strength))
+	var strength := 0.0
+	var selected := false
+	for id: int in counter["units"]:
+		strength += state.units[id]["strength"]
+		selected = selected or selected_units.has(id)
+	if selected:
+		_draw_box(rect.grow(line * 4.0), HIGHLIGHT)
+	_draw_box(Rect2(rect.position + Vector2(line, line) * 1.5, rect.size).grow(line * 2.0), Color(SHADOW, SHADOW.a * alpha))
+	_draw_box(rect.grow(line * 2.0), ink)
+	_draw_box(rect.grow(line), Color(PAPER, alpha))  # keeps a counter visible on its own country's colour
+	_draw_box(rect.grow(line * 0.3), ink)
+	_draw_box(rect.grow(line * -0.3), Color(_colours.get(counter["owner"], Color.GRAY), alpha))
+	_draw_figure(counter, figures, alpha)
 	var count: int = counter["units"].size()
+	if count == 0:
+		return
+	strength /= count * 100.0
+	var bar := Rect2(rect.position.x - line, rect.end.y + line * 2.0, rect.size.x + line * 2.0, line * 2.5)
+	_draw_box(bar.grow(line * 0.5), INK)
+	_draw_box(Rect2(bar.position, Vector2(bar.size.x * strength, bar.size.y)), BAR_LOW.lerp(BAR_HIGH, strength))
 	if count > 1:
-		var badge := Vector2(rect.end.x, rect.position.y)
-		var radius: float = roundi(BADGE_FONT_SIZE * ui_scale) * 0.7
-		draw_circle(badge, radius + line * 0.5, INK)
-		draw_circle(badge, radius, PAPER)
-		_draw_centred(str(count), badge, BADGE_FONT_SIZE, INK)
+		var font: Font = get_theme_default_font()
+		var font_size: int = roundi(BADGE_FONT_SIZE * ui_scale)
+		var text := str(count)
+		# At the figure's back, clear of the gun.
+		var badge := Vector2(rect.position.x if figures and not counter["left_facing"] else rect.end.x, rect.position.y)
+		# The disc is 52 of the cell's 64 wide.
+		var extent: Vector2 = CELL * (font_size * 1.4 + line) / 52.0
+		_draw_cell("badge", Rect2(badge - extent / 2.0, extent))
+		var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		draw_string(font, badge + Vector2(-width / 2.0, (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
+
+
+## The soldier or tank of a counter; in battle it fires, with a flash at the muzzle.
+func _draw_figure(counter: Dictionary, figures: bool, alpha: float) -> void:
+	var rect: Rect2 = counter["rect"]
+	var type: String = counter["type"]
+	var left: bool = counter["left_facing"]
+	var tint := Color(1, 1, 1, alpha)
+	if not figures:
+		var fit: Vector2 = CELL * rect.size.y / CELL.y * 1.1
+		_draw_cell("infantry_small" if type == "infantry" else type, Rect2(rect.get_center() - fit / 2.0, fit), tint, left)
+		return
+	var s: float = FIGURE_SCALE * ui_scale
+	var ground := Vector2(rect.get_center().x, rect.end.y - 3.0 * ui_scale)
+	var box := Rect2(ground - Vector2(CELL.x / 2.0, GROUND) * s, CELL * s)
+	var cell: String = type
+	var side: float = -1.0 if left else 1.0
+	var firing := false
+	var units: Array = counter["units"]
+	if not units.is_empty() and state.in_battle(units[0]):
+		firing = fposmod(_battle_time / SHOT_EVERY + _noise(units[0], 1, 0), 1.0) * SHOT_EVERY < SHOT_SECONDS
+		if firing:
+			box.position.x -= side * 1.5 * s
+		if type == "infantry":
+			cell = "infantry_fire"
+	_draw_cell(cell, box, tint, left)
+	_draw_cell(cell + "_paint", box, Color(_colours.get(counter["owner"], Color.GRAY), PAINT * alpha), left)
+	if firing:
+		var flash: Vector2 = CELL / CELL.x * FLASH_SIZES[type] * s
+		var muzzle: Vector2 = ground + MUZZLES[type] * Vector2(side, 1) * s
+		_draw_cell("burst", Rect2(muzzle - flash / 2.0, flash), tint)

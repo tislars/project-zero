@@ -881,3 +881,17 @@ func test_tapping_an_army_ends_choosing_a_front() -> void:
 	view._on_army_tapped(1)
 	assert_eq(view._selected_army(), 1)
 	assert_false(view._choosing_front)
+
+
+func test_a_figure_can_be_tapped_on_its_head_too() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	var units: MapUnits = view.get_node("Ui/Units")
+	var head: Vector2 = Vector2(0, -MapUnits.COUNTER_SIZE.y * 1.1 * units.ui_scale)
+	var camera: MapCamera = view.get_node("Camera")
+	var middle: Vector2 = MapUnits.map_point(view._provinces.get_province(_city(view, "Amsterdam")))
+	camera.focus(middle, 2.0)
+	assert_true(units.shows_figures(camera.zoom.x))
+	assert_eq(units.counter_at(_screen_point(view, middle) + head).get("units", []), [1])
+	camera.focus(middle, 0.4)
+	assert_false(units.shows_figures(camera.zoom.x))
+	assert_true(units.counter_at(_screen_point(view, middle) + head).is_empty(), "nothing rises above the plate")
