@@ -17,7 +17,7 @@ from rasterio import features, transform
 import shapely
 import shapely.geometry
 from shapely.geometry import MultiPolygon, box
-from shapely.ops import polylabel
+from shapely.ops import nearest_points, polylabel
 
 import terrain_art
 
@@ -397,6 +397,18 @@ def add_links(neighbours: dict, gdf: gpd.GeoDataFrame, links: list) -> None:
         neighbours[second] = sorted(set(neighbours[second]) | {first})
 
 
+def sea_crossings(neighbours: dict, gdf: gpd.GeoDataFrame, links: list) -> dict:
+    """Province ID -> {linked ID: the point halfway over the water}, for links too far apart to be in `neighbours`."""
+    geometry = dict(zip(gdf["id"].astype(int), gdf.geometry))
+    crossings = {}
+    for first, second in link_ids(gdf, links):
+        if second not in neighbours[first]:
+            middle = shapely.geometry.LineString(nearest_points(geometry[first], geometry[second])).centroid
+            crossings.setdefault(first, {})[second] = middle
+            crossings.setdefault(second, {})[first] = middle
+    return crossings
+
+
 def remove_links(neighbours: dict, gdf: gpd.GeoDataFrame, unlinks: list) -> None:
     for (first, second), pair in zip(link_ids(gdf, unlinks), unlinks):
         if second not in neighbours[first]:
@@ -453,10 +465,11 @@ def province_cities(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, capital_ids
 
 
 def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, width: int, cities: dict | None = None,
-                     economy: dict | None = None, terrain: dict | None = None) -> list:
+                     economy: dict | None = None, terrain: dict | None = None, crossings: dict | None = None) -> list:
     """provinces.json entries, schema from PLAN §4."""
     cities = cities or {}
     economy = economy or {}
+    crossings = crossings or {}
     to_pixel = ~raster_grid(extent, width)[0]
     records = []
     for row in gdf.sort_values("id").itertuples():
@@ -473,6 +486,10 @@ def province_records(gdf: gpd.GeoDataFrame, neighbours: dict, extent: tuple, wid
             "centroid": [int(col), int(line)],
             "position_km": position_km(cities[int(row.id)]["point"] if int(row.id) in cities else point),
             "neighbours": neighbours[int(row.id)],
+            "crossings": [
+                {"to": other, "at": [int(v) for v in to_pixel @ (middle.x, middle.y)]}
+                for other, middle in crossings.get(int(row.id), {}).items()
+            ],
             "resources": economy.get(int(row.id), {}).get("resources", {}),
             "factory": economy.get(int(row.id), {}).get("factory", False),
         })
@@ -739,7 +756,9 @@ def main() -> None:
     capital_ids = capitals(provinces, cities)
     validate_owners(provinces, countries, capital_ids)
     neighbours = compute_neighbours(provinces, NEIGHBOUR_BUFFER_M)
-    add_links(neighbours, provinces, current_pairs(overrides["links"], provinces, aliases, pieces))
+    links = current_pairs(overrides["links"], provinces, aliases, pieces)
+    crossings = sea_crossings(neighbours, provinces, links)
+    add_links(neighbours, provinces, links)
     remove_links(neighbours, provinces, current_pairs(overrides["unlinks"], provinces, aliases, pieces))
     log.info("neighbour links %d", sum(map(len, neighbours.values())) // 2)
     name_by_id = dict(zip(provinces["id"].astype(int), provinces["name"]))
@@ -756,7 +775,7 @@ def main() -> None:
     main_cities = province_cities(provinces, cities, capital_ids)
     province_economy = economy(provinces, main_cities, capital_ids, overrides["resources"])
     province_terrain = terrain(provinces, main_cities, overrides["terrain"])
-    records = province_records(provinces, neighbours, extent, args.width, main_cities, province_economy, province_terrain)
+    records = province_records(provinces, neighbours, extent, args.width, main_cities, province_economy, province_terrain, crossings)
     write_json(records, PROVINCES_JSON)
     log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
     terrain_art.atlas().save(TERRAIN_ART_PNG, optimize=True)

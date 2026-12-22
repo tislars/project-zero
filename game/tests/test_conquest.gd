@@ -170,3 +170,176 @@ func test_no_game_over_without_a_player() -> void:
 	for province: int in [WEST, NORTH, SOUTH]:
 		state.set_controller(province, "BEL")
 	assert_false(seen.any(func(e: Dictionary) -> bool: return e["type"] == "game_over"))
+
+
+## France and Belgium are both at war with the Netherlands, which gives in when South falls to Belgium.
+func _before_capitulation() -> GameState:
+	var state: GameState = _state()
+	DeclareWarCommand.new("FRA", "NLD").apply(state)
+	state.set_controller(WEST, "BEL")
+	state.set_controller(NORTH, "FRA")
+	return state
+
+
+func test_a_march_turns_back_when_its_next_province_closes() -> void:
+	var state: GameState = _before_capitulation()
+	SpawnUnitCommand.new("FRA", NORTH).apply(state)
+	MoveUnitCommand.new(1, EAST).apply(state)
+	for i: int in 10:
+		state.tick()
+	state.set_controller(SOUTH, "BEL")
+	assert_eq(state.controller_of(EAST), "BEL", "closed: France is not at war with Belgium")
+	assert_eq(state.units[1]["route"], [])
+	assert_eq(state.unit_leg(1)["to"], EAST, "it walks back the way it came")
+	var at: float = state.unit_leg(1)["fraction"]
+	assert_between(at, 0.05, 0.95, "without a jump")
+	for i: int in 11:
+		state.tick()
+	assert_eq(state.units[1]["province"], NORTH)
+	assert_true(state.is_idle(1))
+	assert_true(MoveUnitCommand.new(1, NORTH).apply(state))
+
+
+func test_a_march_stops_before_ground_that_closes_further_on() -> void:
+	var state: GameState = _state()
+	state.set_controller(NORTH, "BEL")
+	SpawnUnitCommand.new("BEL", NORTH).apply(state)
+	state.set_route(1, PackedInt32Array([NORTH, EAST, SOUTH]))
+	for i: int in 10:
+		state.tick()
+	var km: float = state.units[1]["progress_km"]
+	state.set_controller(SOUTH, "FRA")
+	assert_eq(state.units[1]["route"], [EAST])
+	assert_eq(state.units[1]["progress_km"], km, "the leg it is on goes on")
+
+
+func test_an_attack_on_a_province_that_closes_breaks_off() -> void:
+	var state: GameState = _state()
+	state.set_controller(NORTH, "BEL")
+	SpawnUnitCommand.new("BEL", NORTH).apply(state)
+	SpawnUnitCommand.new("NLD", EAST).apply(state)
+	MoveUnitCommand.new(1, EAST).apply(state)
+	for i: int in 80:
+		state.tick()
+	assert_true(state.attacking(1))
+	state.set_controller(EAST, "FRA")
+	assert_false(state.battle_at(EAST))
+	assert_lt(state.units[1]["progress_km"], 0.0)
+	for i: int in 80:
+		state.tick()
+	assert_true(state.is_idle(1))
+	assert_eq(state.units[1]["province"], NORTH)
+
+
+## A Belgian division in South, which has become French like West; Belgium holds only North.
+func _left_behind(east: String = "FRA") -> GameState:
+	var state: GameState = _state()
+	state.set_controller(NORTH, "BEL")
+	state.set_controller(EAST, east)
+	state.set_controller(WEST, "FRA")
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	assert_true(state.is_idle(1), "at war with the Netherlands, so South is open")
+	state.set_controller(SOUTH, "FRA")
+	return state
+
+
+func test_a_unit_left_on_closed_ground_walks_home_across_it() -> void:
+	var state: GameState = _left_behind()
+	assert_eq(state.units[1]["route"].back(), NORTH)
+	assert_false(MoveUnitCommand.new(1, WEST).apply(state), "closed ground is no destination")
+	assert_false(MoveUnitCommand.new(1, SOUTH).apply(state), "nor a place to stop")
+	for i: int in 20:
+		state.tick()
+	state.set_controller(ISLAND, "BEL")
+	assert_eq(state.units[1]["route"].back(), NORTH, "another change doesn't stop it")
+	for i: int in 130:
+		state.tick()
+	assert_eq(state.units[1]["province"], NORTH)
+	assert_true(state.is_idle(1))
+	for province: int in [WEST, SOUTH, EAST]:
+		assert_eq(state.controller_of(province), "FRA", "it takes nothing on the way")
+
+
+func test_the_way_home_goes_around_enemies() -> void:
+	assert_eq(_left_behind("NLD").units[1]["route"], [WEST, NORTH])
+	var state: GameState = _state()
+	state.set_controller(NORTH, "BEL")
+	state.set_controller(EAST, "FRA")
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	state.set_controller(SOUTH, "FRA")
+	assert_eq(state.units[1]["route"], [EAST, NORTH])
+
+
+func test_the_way_home_ends_at_the_first_own_province() -> void:
+	var state: GameState = _state()
+	for province: int in [SOUTH, EAST]:
+		state.set_controller(province, "BEL")
+	SpawnUnitCommand.new("BEL", NORTH).apply(state)
+	state.set_controller(NORTH, "FRA")
+	assert_eq(state.units[1]["route"], [EAST], "South is nearer as the crow flies, but lies behind it")
+
+
+func test_the_way_home_leads_through_enemies_when_there_is_no_other() -> void:
+	var state: GameState = _state()
+	state.set_controller(NORTH, "BEL")
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	state.set_controller(SOUTH, "FRA")
+	assert_eq(state.units[1]["route"].back(), NORTH)
+
+
+func test_a_unit_whose_home_is_lost_on_the_way_picks_another() -> void:
+	var state: GameState = _left_behind()
+	for i: int in 20:
+		state.tick()
+	state.set_controller(WEST, "BEL")
+	state.set_controller(NORTH, "FRA")
+	assert_eq(state.units[1]["route"].back(), WEST)
+
+
+func test_a_walk_home_survives_save_and_load() -> void:
+	var state: GameState = _left_behind()
+	for i: int in 20:
+		state.tick()
+	var copy: GameState = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
+	for i: int in 150:
+		state.tick()
+		copy.tick()
+	assert_eq(copy.to_json(), state.to_json())
+	assert_eq(copy.units[1]["province"], NORTH)
+
+
+func test_nobody_is_left_on_closed_ground_after_poland_falls() -> void:
+	var provinces := ProvinceIndex.load_from("res://data/provinces.json")
+	var tags: Array[String] = []
+	for country: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json")):
+		tags.append(country["tag"])
+	var state := GameState.create(provinces, tags)
+	Scenario.apply(Scenario.load_from(Scenario.PATH_1939), state)
+	state.player = "ITA"
+	state.ai_enabled = true
+	DeclareWarCommand.new("ITA", "POL").apply(state)
+	var polish: Array[int] = state.provinces_owned_by("POL")
+	var italians: Array[int] = []
+	for i: int in 6:
+		italians.append(state.add_unit("ITA", polish[i * polish.size() / 6]))
+	AssignArmyCommand.new("ITA", italians.slice(0, 3), AssignArmyCommand.NEW_ARMY).apply(state)
+	MoveUnitCommand.new(italians[0], polish.back()).apply(state)
+	MoveUnitCommand.new(italians[4], state.capitals["POL"]).apply(state)
+	for i: int in 30:
+		state.tick()
+	for province: int in polish:
+		state.set_controller(province, "DEU")
+	assert_true(state.is_defeated("POL"))
+	var walking := 0
+	for i: int in 24 * 60:
+		state.tick()
+		for id: int in state.units:
+			if not state.can_enter(state.units[id]["owner"], state.units[id]["province"]):
+				walking += 1
+				if state.is_idle(id):
+					fail_test("division %d stands on closed ground" % id)
+					return
+	assert_gt(walking, 0)
+	for id: int in italians:
+		if state.units.has(id):
+			assert_eq(state.controller_of(state.units[id]["province"]), "ITA", "home")

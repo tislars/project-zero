@@ -208,6 +208,16 @@ def test_add_links_connects_both_ways():
     assert neighbours[4] == [1]
 
 
+def test_sea_crossings_lie_halfway_between_links_that_do_not_touch():
+    gdf = neighbour_squares()
+    neighbours = build_map.compute_neighbours(gdf, buffer=1)
+    crossings = build_map.sea_crossings(neighbours, gdf, [["A", "D"], ["A", "B"]])
+    assert crossings.keys() == {1, 4}, "A and B touch"
+    assert crossings[1].keys() == {4}
+    assert crossings[1][4] == crossings[4][1]
+    assert crossings[1][4].x == 55
+
+
 def test_add_links_rejects_unknown_code():
     gdf = neighbour_squares()
     with pytest.raises(ValueError, match="NOPE"):
@@ -252,6 +262,7 @@ def test_province_records_follow_schema():
         "centroid": [5, 10],
         "position_km": build_map.position_km(build_map.label_point(gdf.geometry.iloc[0])),
         "neighbours": [2],
+        "crossings": [],
         "resources": {},
         "factory": False,
     }
@@ -266,6 +277,12 @@ def test_label_point_lies_inside_concave_province():
     ids = build_map.rasterise(gdf, extent, width=30)
     x, y = build_map.province_records(gdf, {1: []}, extent, width=30)[0]["centroid"]
     assert ids[y, x] == 1
+
+
+def test_province_records_hold_the_crossings_in_pixels():
+    middle = shapely.Point(15, 5)
+    records = build_map.province_records(named_squares(), {1: [3], 2: [], 3: [1]}, (0, -5, 30, 15), 30, crossings={1: {3: middle}, 3: {1: middle}})
+    assert [r["crossings"] for r in records] == [[{"to": 3, "at": [15, 10]}], [], [{"to": 1, "at": [15, 10]}]]
 
 
 def test_write_json_is_deterministic(tmp_path):

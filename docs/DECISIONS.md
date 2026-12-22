@@ -265,6 +265,17 @@ Averages of 5 seeds; "lost" is the strength lost in battle, in full divisions. T
 - Income stays as it is. The Netherlands has 5 divisions after about a week, 7 after two and 12 after about 33 days; manpower is the limit there, not steel.
 - One army worked on one target at a time, which was slow against a large country; ADR-027 changes that.
 
+## ADR-026: Marches stop at ground that closes
+**Decision:** whenever a province changes hands, which is also when a capitulation ends wars, every division's march is checked against where it may go: ground its country controls or is at war with.
+- A march stops at the last province before the closed ground. A division already on the leg into it turns round and walks back the way it came, like an attack that breaks off. Its goal is dropped; it isn't re-planned.
+- A division left standing on closed ground walks home at once, towards the nearest province its country controls and no further than the first one on the way. Only this walk may cross neutral ground, and it goes around enemies when it can. It takes no neutral ground it crosses. The player can redirect it to any province it can reach over open ground, but can't stop it on closed ground.
+
+**Consequences:**
+- The rule is in `GameState` and holds for orders by hand, fronts, plans and the AI alike. A division that stopped is idle again, so its front or the AI gives it a new task within 6 hours.
+- No division gets stuck on neutral ground, except one with no way home at all, such as when its country controls nothing; it stands still until it has one or its orders open up. One that is ringed in and has to walk through enemy ground takes the first enemy province on its way and stays there.
+- Turning back in the middle of a leg is an exception to ADR-017, which finishes the leg first: that would end on neutral ground.
+- The save holds nothing extra: the walk home is an ordinary route. Divisions stranded in an older save set off at the next change of hands.
+
 ## ADR-027: A plan attacks several targets at once
 **Decision:** divisions the first target of a plan doesn't need attack the next targets beside them, wherever they are strong enough (1.5 to 1). Only the first target calls in divisions from elsewhere and makes do with even odds. Divisions no target needs join the first attack next to them. While a plan runs, the front only fills provinces that have no division, so that most stand ready for the next target. The plan pauses only when it can do nothing at any target.
 

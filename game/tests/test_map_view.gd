@@ -742,6 +742,29 @@ func test_the_front_is_drawn_on_the_players_border_provinces() -> void:
 	assert_eq(view.province_lut.get_pixel(brabant, MapView.FRONT_ROW).a, 0.0)
 
 
+func test_a_front_across_the_sea_is_a_line_over_the_crossing_until_the_far_side_changes_hands() -> void:
+	var view: MapView = _view()
+	view.state.player = "GBR"
+	var kent: int = _city(view, "Dover")
+	var calais: int = _city(view, "Calais")
+	AssignArmyCommand.new("GBR", [view.state.add_unit("GBR", kent)]).apply(view.state)
+	SetFrontCommand.new("GBR", 1, "BEL").apply(view.state)
+	assert_eq(view._units.sea_fronts, [] as Array[Dictionary])
+	assert_true(SetFrontCommand.new("GBR", 1, "FRA").apply(view.state))
+	assert_eq(view._units.sea_fronts.size(), 1)
+	var front: Dictionary = view._units.sea_fronts[0]
+	assert_eq(front["colour"].to_html(), ArmyBar.colour(1).to_html())
+	assert_eq([front["from"], front["to"]], [kent, calais])
+	assert_eq(ProvinceIndex.decode_id(view._ids.get_pixelv(front["at"])), 0, "over the water")
+	for zoom: float in [0.3, 3.0]:
+		view._camera.focus(front["at"], zoom)
+		var line: PackedVector2Array = view._units.sea_front_line(front)
+		assert_almost_eq((line[0] + line[1]) / 2.0, view._units._on_screen(front["at"]), Vector2.ONE * 0.1)
+		assert_gt(line[0].distance_to(line[1]), 2.0 * MapUnits.COUNTER_SIZE.x * view._units.ui_scale, "shows past a counter")
+	SetControllerCommand.new(calais, "BEL").apply(view.state)
+	assert_eq(view._units.sea_fronts, [] as Array[Dictionary])
+
+
 func test_a_country_without_a_border_is_refused_with_a_message() -> void:
 	var view: MapView = _view_with_front()
 	view._choosing_front = true
@@ -1091,3 +1114,19 @@ func test_a_march_to_an_enemy_in_an_own_province_has_no_odds() -> void:
 	view._show_selected()
 	assert_false(view._odds.marks.has(arnhem))
 	assert_false(view._battle.visible)
+
+
+func test_the_front_line_is_as_wide_on_a_dense_screen() -> void:
+	var view: MapView = _view()
+	assert_eq(view._map.material.get_shader_parameter("front_width"), MapView.FRONT_WIDTH * view._units.ui_scale)
+
+
+func test_a_repeated_message_stays_up_for_its_full_time() -> void:
+	var view: MapView = _view_with_battle()
+	view._show_toast("No route", 0.2)
+	await wait_seconds(0.12)
+	view._show_toast("No route", 0.4)
+	await wait_seconds(0.2)
+	assert_true(view._toast.visible, "the first timer is up, the second isn't")
+	await wait_seconds(0.4)
+	assert_false(view._toast.visible)

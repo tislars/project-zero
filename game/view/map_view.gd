@@ -4,6 +4,7 @@ extends Node2D
 ## control, with a camera to pan and zoom it. A tap selects a province; tapping it again or the sea
 ## deselects it. Debug builds get buttons that hand control of the selected province to a country, spawn a division there or declare war on its owner.
 
+const FRONT_WIDTH := 5.0
 const PROVINCES_PATH := "res://data/provinces.json"
 const COUNTRIES_PATH := "res://data/countries.json"
 
@@ -65,6 +66,7 @@ var _countries: Array = []
 @onready var _odds: MapOdds = $Ui/Odds
 @onready var _battle: BattlePanel = $Ui/BattlePanel
 @onready var _toast: Label = $Ui/Toast
+@onready var _toast_timer: Timer = $Ui/Toast/Timer
 @onready var _clock: GameClock = $Clock
 @onready var _hud: Hud = $Ui/Hud
 @onready var _resources: ResourceBar = $Ui/ResourceBar
@@ -96,6 +98,7 @@ func _ready() -> void:
 	_clock.state = state
 	_hud.clock = _clock
 	_resources.state = state
+	_toast_timer.timeout.connect(_toast.hide)
 	_army_bar.state = state
 	_army_bar.tapped.connect(_on_army_tapped)
 	_front.toggled.connect(_on_front_toggled)
@@ -218,10 +221,12 @@ func _build_province_lut() -> void:
 	_draw_fronts()
 	_lut_texture = ImageTexture.create_from_image(province_lut)
 	(_map.material as ShaderMaterial).set_shader_parameter("province_lut", _lut_texture)
+	(_map.material as ShaderMaterial).set_shader_parameter("front_width", FRONT_WIDTH * _units.ui_scale)
 
 
 ## Marks the player's provinces along each front: the army's colour, and the number of the country it faces.
 ## shortcut: a province shows one front, the newest army's; split the row when two armies often share one.
+## Where the enemy is across the sea no border shows, so the counters' layer draws a line over the crossing.
 func _draw_fronts() -> void:
 	for id: int in _provinces.ids():
 		province_lut.set_pixel(id, FRONT_ROW, Color.TRANSPARENT)
@@ -230,6 +235,14 @@ func _draw_fronts() -> void:
 		if not data["front"].is_empty() and data["owner"] == state.player:
 			for id: int in Fronts.border(state, data["owner"], data["front"]):
 				province_lut.set_pixel(id, FRONT_ROW, Color(ArmyBar.colour(army), _texel(data["front"]).a))
+	var sea_fronts: Array[Dictionary] = []
+	for id: int in _provinces.ids():
+		var front: Color = province_lut.get_pixel(id, FRONT_ROW)
+		for crossing: Dictionary in _provinces.get_province(id)["crossings"]:
+			if front.a > 0.0 and province_lut.get_pixel(int(crossing["to"]), CONTROLLER_ROW).a == front.a:
+				var at := Vector2(crossing["at"][0], crossing["at"][1]) + Vector2(0.5, 0.5)
+				sea_fronts.append({"from": id, "to": int(crossing["to"]), "at": at, "colour": Color(front, 1.0)})
+	_units.sea_fronts = sea_fronts
 
 
 func _texel(tag: String) -> Color:
@@ -582,7 +595,7 @@ func _on_declare_war_pressed() -> void:
 func _show_toast(text: String, seconds: float = 1.5) -> void:
 	_toast.text = text
 	_toast.visible = true
-	get_tree().create_timer(seconds).timeout.connect(func() -> void: _toast.visible = _toast.visible and _toast.text != text)
+	_toast_timer.start(seconds)
 
 
 func _country_name(tag: String) -> String:
