@@ -86,7 +86,7 @@ static func _hold(state: GameState, army: Dictionary, by_hand: bool) -> void:
 	for province: int in threat:
 		if state.owner_of(province) == army["front"]:
 			threat[province] *= TAKEN_THREAT
-	Ai.spread(state, country, idle, threat, _headings(state, country, false), 0, GameState.Ground.FRIENDLY)
+	Ai.spread(state, country, idle, threat, Ai.headings(state, country, state.units.keys().filter(func(id: int) -> bool: return not state.is_artillery(id))), 0, GameState.Ground.FRIENDLY)
 	_place_guns(state, army, threat)
 
 
@@ -104,22 +104,12 @@ static func _place_guns(state: GameState, army: Dictionary, threat: Dictionary) 
 	for province: int in threat:
 		if not held.has(province):
 			threat[province] = 0.0
-	Ai.spread(state, army["owner"], guns, threat, _headings(state, army["owner"], true), 0, GameState.Ground.FRIENDLY)
+	Ai.spread(state, army["owner"], guns, threat, Ai.headings(state, army["owner"], state.units.keys().filter(state.is_artillery)), 0, GameState.Ground.FRIENDLY)
 	for id: int in guns:
 		if state.units[id]["route"].is_empty() and not held.has(state.units[id]["province"]):
 			var back: PackedInt32Array = route_to_nearest(state, id, held)
 			if not back.is_empty():
 				state.set_route(id, back)
-
-
-## Ai.headings of a country's artillery, or of all its other divisions.
-static func _headings(state: GameState, country: String, guns: bool) -> Dictionary:
-	var result: Dictionary = Ai.headings(state, country)
-	for id: int in state.units:
-		var data: Dictionary = state.units[id]
-		if data["owner"] == country and state.is_artillery(id) != guns:
-			result[data["province"] if data["route"].is_empty() else data["route"].back()] -= 1
-	return result
 
 
 ## The provinces where a country has a division other than artillery: where it stands, attacks from or marches to.
@@ -322,7 +312,7 @@ static func _break_off(state: GameState, army: Dictionary) -> void:
 	for target: int in targets:
 		# attacking() also holds for a division leaving an attacked province for the next of its own.
 		if state.at_war(army["owner"], state.controller_of(target)) and Odds.is_hopeless(state, target, army["owner"]):
-			_pull_back(state, army, target)
+			_pull_back(state, army, target, Odds.at(state, target, army["owner"])["odds"] != "poor")
 
 
 static func _pull_back(state: GameState, army: Dictionary, target: int, without_guns: bool = false) -> void:

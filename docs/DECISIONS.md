@@ -446,7 +446,7 @@ To see armour at work, the same with every Dutch division beyond the first two a
 - **The province panel** gives the terrain effects only for types the player has. On plains the battle panel calls the loss "towed guns".
 
 **Consequences:**
-- The AI owns these types and uses them, but doesn't build them yet (#166).
+- The AI builds these types too, and sends anti-tank guns to where the armour is (ADR-038).
 - With one anti-tank division among the Dutch, a small army that charges Belgium now loses, while the plan over Antwerp still wins.
 - Saves keep version 14, as a new type is only a new value. A running game keeps its divisions and can build the new types.
 
@@ -515,7 +515,7 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 
 **Consequences:**
 - Plans use the guns of their army (ADR-036). Without a running plan they hold the front like other divisions.
-- The AI owns guns and fires back, but doesn't shell by itself or build them (#166).
+- The AI builds guns and shells by itself (ADR-038).
 - The odds use the strength of now, so they don't foresee what the guns do before the attackers arrive.
 - Saves keep version 14; older ones load with guns that have no target. A game without artillery plays exactly as before.
 
@@ -526,7 +526,7 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 - **Never alone:** on a front a gun doesn't count as holding a province, so the last other division isn't sent away because guns are there. Guns spread only over provinces that another division holds. One that is left alone goes back to the nearest division, also when it was shelling or the plan has stopped. Guns ordered by hand stay where they are.
 - **The odds** of a plan count the guns, for the player and for the plan alike: those that shell the target now, and those that can be there within a week. Guns the player orders by hand shell where they are told, and count when that is the target.
 - **Waiting:** a plan attacks at good odds without waiting for guns more than 48 hours away. When the odds aren't good yet, it waits only if they will be once the guns have shelled every defender down to 70%, the limit of shelling, with the allies that attack already. It never waits for a gun more than a week away (about 200 km): neither the plan nor the map counts it. If all that isn't enough, it stops as too weak: guns that shell already go on, others are not sent.
-- **Breaking off:** guns take no losses, so with them the forecast can promise a win until every division is worn out. When the odds of a battle under way are no longer good, and would be poor without the guns, the army pulls back, and the message says "too weak without its guns". The same goes for guns of an ally, and allied divisions that fight along count in both.
+- **Breaking off:** guns take no losses, so with them the forecast can promise a win until every division is worn out. When the odds of a battle under way are no longer good, and would be poor without the guns, the army pulls back, and the message says "too weak without its guns". An army whose plan was stopped and the AI (ADR-038) follow the same rule. The same goes for guns of an ally, and allied divisions that fight along count in both.
 
 Before and after, as days and strength lost in divisions, 10 games each on seeds not used before (801 to 810; 701 to 710 look the same). Every third Dutch division and every fourth new German one is artillery, with half guns every second. "Other order" starts the count elsewhere. An army without guns plays exactly as before.
 
@@ -597,3 +597,46 @@ Before and after, as days and strength lost in divisions, 10 games each on seeds
 - Wars alone make allies, so two countries that share an enemy by chance are allies too, such as the Netherlands and France once both fight Germany.
 - Saves keep version 14.
 - Not in this decision: landings, and allies that agree on plans with each other.
+
+## ADR-038: The AI builds and uses every unit type
+**Decision:** the computer's countries answer what they see at their front (#166). They still only defend, on their own ground (ADR-021).
+
+**What it builds**, once a day, up to the army size of ADR-021:
+- **First the line:** infantry, until there is one division for each front province and one for the capital.
+- **Then, of every four divisions,** the last is armour, motorised infantry or artillery, whichever it has least of. The rest is infantry.
+- **Against armour,** when at least a quarter of the enemy divisions at its front are armoured, the first of every four is anti-tank, also while the line is still being filled.
+- **Saving up:** it waits for a type only if it earns the price within 10 days. Otherwise it leaves that type out and builds infantry. So Denmark builds anti-tank guns (20 steel, at 2 a day) but no artillery.
+
+**Where they go**
+- **Anti-tank** divisions share the front provinces by the number of armoured divisions next door. Without armour they stand where infantry would. One division that stands in the capital stays there, also when another is on its way to it.
+- **Artillery** goes to the most threatened front province where another division stands, and one division always stays with it. Alone, it moves to such a province, or to the capital when there is none.
+- **Guns shell** the strongest enemy next door, and change target only when another is clearly stronger. When enemy guns shell them, they fire back at those guns first, until these are worn down to 70%. Guns in several provinces get return fire in one of them only. The AI's guns turn back to them only when these are above 75% again: a gun recovers 1% between two runs of the AI, so a narrower margin makes them turn every 6 hours.
+- **Counterattacks** count the guns that shell the target, like the odds on the map (ADR-034). The AI also pulls back when the odds are even only because of the guns. Guns take no losses, so such a battle would go on until every division is worn out.
+- **Shelled divisions stay.** Shelling is no reason to leave, and they go only where they would have gone anyway. Holding them where they are would let one gun pin down a whole stack.
+
+**What it sees:** `Ai.seen` gives the enemy divisions in and next to a country's own ground. What the AI builds, where its divisions go, what its guns shell and whom it counterattacks all follow from that. Once a battle has begun it uses the odds of that battle, as the player does. #167 can limit what a country knows in that one function. Fronts use it too, through `Ai.threat`.
+
+`make balance`, before and after, as days and strength lost in divisions, with unseen seeds (101 to 105) in brackets. All games were won unless noted.
+
+| Attack | Before | After |
+| --- | --- | --- |
+| Poland, one army | 65.3 days, 9.9 lost (70.7, 12.6) | 67.9 days, 11.9 lost (67.6, 12.1) |
+| Poland, four armies | 31.1 days, 6.3 lost (32.2, 7.4) | 34.6 days, 7.2 lost (34.8, 8.0) |
+| Poland, charge | 42.1 days, 17.8 lost (41.7, 18.0) | 38.8 days, 16.4 lost (44.5, 18.7) |
+| Antwerp, 5 divisions | 7.8 days, 1.7 lost (7.9, 1.8) | 7.3 days, 1.1 lost (7.3, 1.1) |
+| Antwerp, 7 divisions | 6.5 days, 1.6 lost (6.6, 1.6) | the same |
+| Liège, 5 divisions | 27.4 days, 3.9 lost (27.4, 4.0) | 25.6 days, 3.5 lost (25.6, 3.4) |
+| Liège, 7 divisions | 20.9 days, 1.6 lost (21.0, 1.7) | 20.4 days, 5.2 lost (25.3, 6.7) |
+| Belgium, 5 divisions charge from the border | never won | the same |
+| Belgium, 5 divisions charge from home | 8.9 days, 3.7 lost (8.9, 3.8) | never won |
+| Belgium, 7 divisions charge from the border | 6.6 days, 2.4 lost (6.7, 2.4) | 11.3 days, 2.7 lost (11.3, 2.7) |
+
+One army against Poland varies a lot from game to game. Over 16 more seeds (201 to 216) it takes 71.9 days and 14.9 divisions instead of 68.7 and 11.5, and wins every time.
+
+**Consequences:**
+- **Why the line comes first:** with the mix from the first division on, Poland and Belgium saved up for motorised divisions while the enemy was already marching. In a trial, a charge then took Poland in 18 days with 7.8 divisions lost, faster and cheaper than a plan.
+- When Germany attacks by plan with one in four divisions armoured, 18 to 24% of what Poland, France and Britain build is anti-tank. Against a charge it is 3 to 5%.
+- An army can draw anti-tank guns away by moving its armour, as they follow it.
+- Poland, the Netherlands and Belgium can build tanks, but only once 30 oil has piled up.
+- A run of the AI on the 1939 map takes about 6 ms instead of 5 on the server, once every 6 hours of game time.
+- Saves keep version 14, as nothing new is stored.

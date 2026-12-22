@@ -92,9 +92,13 @@ static func is_strong(expected: Dictionary) -> bool:
 	return is_good(expected) and expected["attackers_left"] >= STRONG_LEFT
 
 
-## Whether to give up: the odds of a country's attack on a province have become poor.
+## Whether to give up: the odds of a country's attack on a province have become poor, or are even only because of the guns.
+## Those take no losses, so with them a battle can seem worth it until every division is worn out.
 static func is_hopeless(state: GameState, province: int, country: String) -> bool:
-	return not defends(state, province, country) and at(state, province, country).get("odds", "") == "poor"
+	var expected: Dictionary = {} if defends(state, province, country) else at(state, province, country)
+	if expected.get("odds", "") == "even" and not expected["guns"].is_empty():
+		expected = forecast(state, province, expected["attackers"], expected["defenders"])
+	return expected.get("odds", "") == "poor"
 
 
 ## Whether a country's divisions that fight for a province or march to it have good odds together, or nobody is there.

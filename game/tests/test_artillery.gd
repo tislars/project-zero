@@ -464,7 +464,8 @@ func test_a_plan_does_not_wait_for_guns_that_cannot_help_or_come() -> void:
 
 ## Two divisions with guns fight at the border of South, which more Belgians have joined.
 func test_a_battle_that_only_the_guns_keep_going_is_broken_off() -> void:
-	for guns: Array in [["artillery", "artillery"], []]:
+	for case: Array in [[["artillery", "artillery"], true], [[], true], [["artillery", "artillery"], false]]:
+		var guns: Array = case[0]
 		var state: GameState = _state(["infantry", "infantry", "infantry"] + guns, ["infantry", "infantry", "infantry", "infantry"])
 		_plan(state, [SOUTH])
 		for id: int in range(4, 4 + guns.size()):
@@ -474,7 +475,7 @@ func test_a_battle_that_only_the_guns_keep_going_is_broken_off() -> void:
 			_to_border(state, id, WEST, SOUTH)
 		var odds: Dictionary = Odds.at(state, SOUTH, "NLD")
 		assert_eq([odds["odds"], odds["won"]], ["even", true] if not guns.is_empty() else ["poor", false])
-		state.armies[1]["attacking"] = true
+		state.armies[1]["attacking"] = case[1]  # or its plan was stopped
 		watch_signals(state)
 		Fronts.run(state)
 		for id: int in [1, 2, 3]:
