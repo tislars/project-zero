@@ -14,6 +14,7 @@ const OUTLINE_COLOUR := Color(1, 1, 1, 0.75)
 const OUTLINE_SIZE := 5
 const DOT_RADIUS := 4.0
 const GAP := 6.0  # screen pixels kept free around each label
+const STRIP := 64.0  # height of the screen strips that keep the overlap check to nearby rects
 
 var camera: MapCamera
 ## Android reports about 160 dpi per density step; larger screens get larger text and the same layout.
@@ -78,15 +79,16 @@ func place(center: Vector2, cam_zoom: float, view_size: Vector2) -> Array[Dictio
 	var name_zoom: float = minf(NAME_ZOOM * ui_scale, MapCamera.MAX_ZOOM / 2.0)
 	var dot: float = DOT_RADIUS * ui_scale
 	var placed: Array[Dictionary] = []
-	var taken: Array[Rect2] = blocked.duplicate()
+	var taken: Dictionary[int, Array] = {}
 	# Counters are centred on their province's point, which is also its city's anchor.
-	var on_point: Dictionary = {}
+	var on_point: Dictionary[Vector2i, Rect2] = {}
 	for counter: Rect2 in blocked:
+		_take(counter, taken)
 		on_point[Vector2i(counter.get_center().round())] = counter
 	for item: Dictionary in _items:
 		var kind: int = item["kind"]
 		if (kind == Kind.CITY and cam_zoom < city_zoom) or (kind == Kind.NAME and cam_zoom < name_zoom):
-			continue
+			break  # sorted by kind, and names need at least the zoom that cities do
 		var anchor: Vector2 = (item["world"] - center) * cam_zoom + view_size / 2.0
 		if not reach.has_point(anchor):
 			continue
@@ -96,21 +98,31 @@ func place(center: Vector2, cam_zoom: float, view_size: Vector2) -> Array[Dictio
 		if not screen.intersects(rect):
 			continue
 		# A counter standing on the city: the name sits to its right instead of disappearing.
-		var counter: Variant = on_point.get(Vector2i(anchor.round())) if kind != Kind.NAME else null
-		if counter != null:
-			rect = Rect2(Vector2((counter as Rect2).end.x + GAP * ui_scale + 1.0, anchor.y - size.y / 2.0), size)
-		var free: bool = _fits(rect, taken)
-		if free:
-			taken.append(rect)
+		if kind != Kind.NAME:
+			var point := Vector2i(anchor.round())
+			if on_point.has(point):
+				rect = Rect2(Vector2(on_point[point].end.x + GAP * ui_scale + 1.0, anchor.y - size.y / 2.0), size)
+		if _fits(rect, taken):
+			_take(rect, taken)
 			placed.append({"text": item["text"], "kind": kind, "anchor": anchor, "rect": rect, "size": size})
 	return placed
 
 
-func _fits(rect: Rect2, taken: Array[Rect2]) -> bool:
+## Files a rect under every strip it touches.
+func _take(rect: Rect2, taken: Dictionary[int, Array]) -> void:
+	for strip: int in range(floori(rect.position.y / STRIP), floori(rect.end.y / STRIP) + 1):
+		if not taken.has(strip):
+			taken[strip] = []
+		taken[strip].append(rect)
+
+
+func _fits(rect: Rect2, taken: Dictionary[int, Array]) -> bool:
 	var padded: Rect2 = rect.grow(GAP * ui_scale)
-	for other: Rect2 in taken:
-		if padded.intersects(other):
-			return false
+	for strip: int in range(floori(padded.position.y / STRIP), floori(padded.end.y / STRIP) + 1):
+		if taken.has(strip):
+			for other: Rect2 in taken[strip]:
+				if padded.intersects(other):
+					return false
 	return true
 
 
