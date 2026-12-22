@@ -114,9 +114,13 @@ static func _place_guns(state: GameState, army: Dictionary, threat: Dictionary) 
 	Ai.spread(state, army["owner"], guns, threat, Ai.headings(state, army["owner"], state.units.keys().filter(state.is_artillery)), 0, GameState.Ground.FRIENDLY)
 	for id: int in guns:
 		if state.units[id]["route"].is_empty() and not _meets(state, id, state.units[id]["province"], company):
-			var back: PackedInt32Array = route_to_nearest(state, id, held)
-			if not back.is_empty():
-				state.set_route(id, back)
+			_go_back(state, id, held)
+
+
+static func _go_back(state: GameState, gun: int, held: Array) -> void:
+	var back: PackedInt32Array = route_to_nearest(state, gun, held)
+	if not back.is_empty():
+		state.set_route(gun, back)
 
 
 ## The provinces where a country has a division that holds ground, or will have one within some hours: where it stands,
@@ -184,6 +188,12 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int], by_han
 				state.halt_plan(army["id"], "unreachable", target)
 			elif army["waits"].is_empty():
 				state.halt_plan(army["id"], "too_weak", target)
+	if army["attacking"] and step in [GATHERING, TOO_WEAK]:
+		for id: int in army["units"]:
+			var data: Dictionary = state.units[id]
+			if state.is_artillery(id) and data["shelling"] == target and data["route"].is_empty() and not army["detached"].has(id) and not state.in_battle(id) \
+					and not _meets(state, id, data["province"], company):
+				_go_back(state, id, posts(state, country, COMPANY_SOON))
 	return free
 
 

@@ -490,6 +490,23 @@ func test_guns_beside_the_target_stay_alone_only_for_an_attack_now_or_once_they_
 			assert_eq([state.units[gun]["shelling"], state.units[gun]["route"]], [EAST, []], "also at the next look")
 
 
+func test_guns_that_shell_the_target_go_back_while_the_plan_waits_for_divisions_far_away() -> void:
+	for way: Array in [[WEST, SOUTH], [WEST]]:
+		var state: GameState = _state(["infantry"], [])
+		state.set_controller(SOUTH, "NLD")
+		var gun: int = state.add_unit("NLD", SOUTH, "artillery")
+		for i: int in 5:
+			state.set_route(state.add_unit("NLD", NORTH), PackedInt32Array([NORTH] + way))
+		for i: int in 12:
+			state.add_unit("BEL", EAST)
+		_plan(state, [EAST])
+		state.armies[1]["attacking"] = true
+		state.units[gun]["shelling"] = EAST
+		Fronts.run(state)
+		assert_true(state.armies[1]["attacking"])
+		assert_eq(state.units[gun]["route"], [WEST], "the others march over %s" % [way])
+
+
 ## South is empty but not taken yet, and the next target lies behind it.
 func test_guns_stay_while_the_target_they_shelled_is_taken() -> void:
 	var state: GameState = _state(["infantry", "infantry", "artillery"], [])

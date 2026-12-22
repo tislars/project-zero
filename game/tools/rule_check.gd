@@ -15,7 +15,7 @@ const STALL_CHECK_HOURS := 6
 ## at the start.
 const MAX_ALONE_HOURS := 36
 ## Guns that shell the target of their running plan may stay for the attack.
-const MAX_ALONE_SHELLING_HOURS := 5 * 24
+const MAX_ALONE_SHELLING_HOURS := 3 * 24
 ## Rounding in positions, in km.
 const SLACK_KM := 0.01
 

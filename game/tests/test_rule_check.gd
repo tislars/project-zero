@@ -247,12 +247,15 @@ func test_catches_guns_left_alone_on_taken_ground() -> void:
 	_state.hour += 80 - RuleCheck.MAX_ALONE_HOURS + 1  # as long as the way to West takes
 	_rules.check(_state)
 	assert_false("".join(_rules.broken).contains("alone"))
+	_state._km_per_hour["artillery"] *= 3.0  # now West is near, and only the attack gives more than MAX_ALONE_HOURS
 	_state.units[gun]["shelling"] = EAST
 	_state.armies[2]["plan"] = [EAST]
 	_state.armies[2]["attacking"] = true
-	_state.hour += 20
+	_rules = RuleCheck.new(_provinces)
+	_rules.check(_state)
+	_state.hour += RuleCheck.MAX_ALONE_SHELLING_HOURS - 1
 	_rules.check(_state)
 	assert_false("".join(_rules.broken).contains("alone"), "they may stay for the attack")
-	_state.hour += 20
+	_state.hour += 1
 	_rules.check(_state)
 	assert_string_contains("".join(_rules.broken), "division %d (NLD) is alone on taken ground in South (3)" % gun)
