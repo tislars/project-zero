@@ -322,3 +322,77 @@ func test_the_computer_stays_at_home() -> void:
 	for id: int in [1, 2, 3]:
 		assert_eq(state.units[id]["province"], SOUTH)
 	assert_eq(state.battle_provinces(), [] as Array[int])
+
+
+func test_a_forecast_keeps_equal_divisions_of_several_countries_apart() -> void:
+	# Italy fights only France: the forecast has to follow the hourly rule for each division on its own.
+	var state: GameState = _state()
+	DeclareWarCommand.new("FRA", "ITA").apply(state)
+	var attackers: Dictionary = {}
+	for country: String in ["GBR", "GBR", "GBR", "FRA"]:
+		attackers[_attacker(state, country, SOUTH, EAST)] = 0
+	var defenders: Dictionary = {}
+	for country: String in ["DEU", "ITA"]:
+		defenders[state.add_unit(country, EAST)] = 0
+	var expected: Dictionary = Odds.forecast(state, EAST, attackers, defenders)
+	var strengths: Dictionary = {}
+	for id: int in state.units:
+		strengths[id] = 100.0
+	var hours := 0
+	while hours < expected["hours"]:
+		var alive: Callable = func(id: int) -> bool: return strengths[id] > 0.0
+		var damage: Dictionary = state.battle_damage(EAST, attackers.keys().filter(alive), defenders.keys().filter(alive), strengths)
+		for id: int in damage:
+			strengths[id] = maxf(0.0, strengths[id] - damage[id])
+		hours += 1
+	var left: float = attackers.keys().reduce(func(sum: float, id: int) -> float: return sum + strengths[id], 0.0) / 400.0
+	assert_almost_eq(expected["attackers_left"], left, 0.0001)
+	assert_ne(strengths[attackers.keys()[0]], strengths[attackers.keys()[3]], "a British division fares otherwise than the French one")
+
+
+## A second British army of this many divisions in North, which is British, with the whole own border as its front.
+func _second_army(state: GameState, count: int) -> void:
+	_give(state, NORTH, "GBR")
+	var ids: Array = range(count).map(func(_i: int) -> int: return state.add_unit("GBR", NORTH))
+	AssignArmyCommand.new("GBR", ids).apply(state)
+	assert_true(SetFrontCommand.new("GBR", 2, "DEU").apply(state))
+
+
+func test_armies_on_allied_and_own_ground_attack_together() -> void:
+	for armies: int in [1, 2]:
+		var state: GameState = _state()
+		_army(state, 2)
+		_run(state, 100)
+		_second_army(state, 2)
+		for i: int in 2:
+			state.add_unit("DEU", EAST)
+		for army: int in [1, 2]:
+			assert_true(SetPlanCommand.new("GBR", army, [EAST]).apply(state))
+		for army: int in range(1, armies + 1):
+			RunPlanCommand.new("GBR", army, true).apply(state)
+		assert_eq(Odds.of_plan(state, 1)[EAST]["attackers"].size(), 2 * armies)
+		_run(state, 24 * 8)
+		assert_eq(state.controller_of(EAST), "GBR" if armies == 2 else "DEU", "%d armies" % armies)
+
+
+func test_divisions_are_called_in_over_allied_ground_only() -> void:
+	var state: GameState = _state()
+	var unit: int = state.add_unit("GBR", WEST)
+	assert_eq(Fronts.reachable(state, [unit], [SOUTH]), [unit])
+	_give(state, SOUTH, "ITA")
+	_give(state, NORTH, "ITA")
+	assert_eq(Fronts.reachable(state, [unit], [SOUTH]), [])
+
+
+func test_the_map_and_the_plan_both_count_an_ally_that_fights_at_the_target() -> void:
+	var state: GameState = _state()
+	_army(state, 1)
+	_run(state, 100)
+	SetPlanCommand.new("GBR", 1, [EAST]).apply(state)
+	state.add_unit("DEU", EAST)
+	assert_ne(Odds.of_plan(state, 1)[EAST]["odds"], "good", "alone")
+	var allies: Array = range(2).map(func(_i: int) -> int: return _attacker(state, "FRA", SOUTH, EAST))
+	assert_eq(Odds.of_plan(state, 1)[EAST]["attackers"].keys(), [1] + allies)
+	assert_eq(Odds.of_plan(state, 1)[EAST]["odds"], "good")
+	RunPlanCommand.new("GBR", 1, true).apply(state)
+	assert_eq(state.units[1]["route"], [EAST], "the plan goes by the same odds")
