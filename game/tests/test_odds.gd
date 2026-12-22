@@ -224,3 +224,20 @@ func test_the_odds_of_a_plan_count_the_whole_army_even_in_peace() -> void:
 	assert_eq(Odds.of_plan(state, 1)[SOUTH]["defenders"].size(), 1)
 	state.armies[1]["detached"] = [1, 2]
 	assert_eq(Odds.of_plan(state, 1)[SOUTH]["attackers"].size(), 1, "not the ones ordered away")
+
+
+func test_divisions_that_are_alike_fare_as_when_each_is_followed_alone() -> void:
+	var state: GameState = _state(["infantry", "infantry", "infantry", "infantry", "armour", "infantry", "armour"], ["infantry", "infantry", "infantry", "infantry"])
+	var forecasts: Array = []
+	for difference: float in [0.0, 1e-9]:
+		for id: int in state.units:
+			state.units[id]["strength"] = (100.0 if id % 2 == 0 else 80.0) - difference * id
+		var arrivals: Dictionary = {}
+		for id: int in range(1, 8):
+			arrivals[id] = 0 if id < 5 else 6
+		forecasts.append(Odds.forecast(state, SOUTH, arrivals, Odds.standing(state, SOUTH, "NLD"), [1, 2, 3]))
+	for key: String in ["odds", "won", "hours", "attackers_in_time"]:
+		assert_eq(forecasts[0][key], forecasts[1][key], key)
+	for key: String in ["attackers_left", "defenders_left"]:
+		assert_almost_eq(forecasts[0][key], forecasts[1][key], 1e-6, key)
+	assert_between(forecasts[0]["attackers_left"], 0.1, 0.95)

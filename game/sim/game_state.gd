@@ -850,27 +850,30 @@ func _shelling_is_over(unit: int, fires_at: int) -> bool:
 ## What one hour of battle costs each unit, defenders first (ADR-018): each side's damage, times its luck, is
 ## spread evenly over the other side, and a unit takes it at the attack against its own kind of target (ADR-032).
 ## strengths: unit -> its strength; planned: those a plan would send; guns: artillery next
-## door that shells the defenders, out of their reach (ADR-035).
-func battle_damage(province: int, attacking_units: Array, defending: Array, strengths: Dictionary, attack_luck: float = 1.0, defence_luck: float = 1.0, planned: Array = [], guns: Array = []) -> Dictionary:
+## door that shells the defenders, out of their reach (ADR-035); counts: how many alike a unit stands for, if not one.
+func battle_damage(province: int, attacking_units: Array, defending: Array, strengths: Dictionary, attack_luck: float = 1.0, defence_luck: float = 1.0, planned: Array = [], guns: Array = [], counts: Dictionary = {}) -> Dictionary:
 	var attack: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
 	for id: int in attacking_units + guns:
 		var numbers: Dictionary = _stats(id)["attack"]
 		var terrain: float = terrain_effect(units[id]["type"], province, "attack")
 		var plan: float = plan_effect(id, province, planned.has(id))
 		for kind: String in attack:
-			attack[kind] += numbers[kind] * strengths[id] / 100.0 * terrain * plan
+			attack[kind] += numbers[kind] * strengths[id] / 100.0 * terrain * plan * counts.get(id, 1)
 	var defence: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
 	for id: int in defending:
 		var numbers: Dictionary = _stats(id)["attack"]
 		for kind: String in defence:
-			defence[kind] += numbers[kind] * strengths[id] / 100.0
+			defence[kind] += numbers[kind] * strengths[id] / 100.0 * counts.get(id, 1)
+	var number: Callable = func(sum: int, id: int) -> int: return sum + counts.get(id, 1)
+	var attackers: int = attacking_units.reduce(number, 0)
+	var defenders: int = defending.reduce(number, 0)
 	var result: Dictionary = {}
 	for id: int in defending:
 		var stats: Dictionary = _stats(id)
-		result[id] = attack[stats["target"]] * attack_luck * DAMAGE_SCALE / defending.size() / (stats["defence"] * DEFENDER_BONUS)
+		result[id] = attack[stats["target"]] * attack_luck * DAMAGE_SCALE / defenders / (stats["defence"] * DEFENDER_BONUS)
 	for id: int in attacking_units:
 		var stats: Dictionary = _stats(id)
-		result[id] = defence[stats["target"]] * defence_luck * DAMAGE_SCALE / attacking_units.size() / stats["defence"]
+		result[id] = defence[stats["target"]] * defence_luck * DAMAGE_SCALE / attackers / stats["defence"]
 	return result
 
 
@@ -930,7 +933,7 @@ func set_front(army: int, enemy: String, stretch: Array = []) -> void:
 				if path.size() > 1 and path.all(func(p: int) -> bool: return _controller[p] == armies[army]["owner"]):
 					set_route(id, PackedInt32Array([route_start(id)]))
 		_report({"type": "armies_changed"})
-		Fronts.run(self))
+		Fronts.run(self, true))
 
 
 ## The border is gone: the army stays where it is.
@@ -1001,7 +1004,7 @@ func run_plan(army: int, start: bool) -> void:
 	together(func() -> void:
 		armies[army]["attacking"] = start
 		_report({"type": "armies_changed"})
-		Fronts.run(self))
+		Fronts.run(self, true))
 
 
 ## Taken targets leave an army's plan, and those the enemy took back return to their place in it (ADR-031). A plan
