@@ -1,13 +1,12 @@
 shader_type canvas_item;
 
-uniform vec2 province_sizes; // set by MapLabels, as are the next three
+uniform vec2 province_sizes; // set by MapLabels, as are the next four
+uniform vec2 country_sizes;
 uniform float max_size;
 uniform float ui_scale = 1.0;
 uniform float field_range; // font texture pixels between the farthest distances the field holds
 // Zoom, over the screen's density, where country names start to fade and where they are gone.
 uniform vec2 country_zooms = vec2(0.5, 0.68);
-// Font size on the screen, in density-independent pixels, where a country name starts to show and where it is fully drawn.
-uniform vec2 country_sizes = vec2(8.0, 11.0);
 uniform vec4 ink : source_color = vec4(0.09, 0.07, 0.05, 1.0);
 uniform vec4 halo : source_color = vec4(0.95, 0.92, 0.84, 0.7);
 // Country names are paler, so the counters and borders on top stand out.
