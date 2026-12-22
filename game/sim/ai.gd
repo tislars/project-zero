@@ -3,7 +3,7 @@ extends RefCounted
 ## The computer's countries (ADR-021): they defend. Every few hours each idle division goes where it is
 ## needed most: a front province's need is its threat (enemy ground and enemy strength next door)
 ## shared by the divisions already there. The capital always keeps one division. Before that, divisions
-## next to their own soil held or entered by the enemy counterattack it when the odds are good; they never
+## next to their own soil held or entered by the enemy counterattack it when the odds are strong; they never
 ## invade enemy soil. Once a day, after income, each country orders new divisions from its factories,
 ## nearest the front first, up to an army size set by the length of its front or the enemy divisions at it.
 

@@ -192,7 +192,7 @@ Factory provinces, where divisions are built, are those with a city of at least 
 **Consequences:**
 - Enemies hit back but never start a new front, so the player controls how big the war gets. Wars along historical lines (Italy in 1940 and so on) can come later as scenario events.
 - An army can't slip past a defended province without a fight (#106), without a zone-of-control rule the player has to learn.
-- Counterattacks stay on the country's own soil: the AI attacks enemies standing in or holding its provinces at good odds and pulls back when they turn poor (ADR-034); it never invades.
+- Counterattacks stay on the country's own soil: the AI attacks enemies standing in or holding its provinces at strong odds and pulls back when they turn poor (ADR-034); it never invades.
 - Without upkeep, the AI caps its army: it builds up to 1.5 divisions per front province, or half the enemy divisions on and next to its front if that is more, plus one for the capital. A country with a long front grows (Poland from 6 to about 22), France keeps pace when Germany masses on its short border, and Britain builds up only once Germans stand across the Channel.
 - One autosave and no slots keeps the UI small; a pause menu with Save and Load can come later.
 - Victory has no objectives or score yet; objectives per country are an idea for later (#111).
@@ -458,10 +458,34 @@ To see armour at work, the same with every Dutch division beyond the first two a
 - **The AI** counterattacks at strong odds, with as few divisions as that takes, and pulls back at poor ones.
 - `GameState.attack_power` only orders divisions by how well they suit the enemy (ADR-032).
 
-@@TABLE@@
+`make balance`, as days and strength lost in divisions, with unseen seeds (101 and up) in brackets. Belgium over Antwerp and by charge stay the same. Over Liège:
+
+| Divisions | Before | After |
+| --- | --- | --- |
+| 5 | not won in 60 days | 27.4 days, 3.9 lost (27.4, 4.0) |
+| 6 | 20.5 days, 1.3 lost | 19.3 days, 2.6 lost (19.5, 2.8) |
+| 7 | 32.1 days, 1.9 lost | 20.9 days, 1.6 lost (21.0, 1.7) |
+| 8 | 15.0 days, 3.6 lost | 14.9 days, 3.5 lost (15.2, 3.7) |
+| 9 | 18.9 days, 1.1 lost | 17.4 days, 2.0 lost (17.6, 2.1) |
+| 12 | 16.9 days, 1.5 lost | 14.8 days, 1.7 lost (14.8, 1.7) |
+| 6, 4 of them armour | not won in 60 days | 16.7 days, 3.0 lost (16.3, 2.6) |
+| 7, 5 of them armour | 14.3 days, 3.1 lost | 11.8 days, 2.3 lost (12.4, 2.4) |
+| 9, 7 of them armour | 16.4 days, 1.8 lost | 12.6 days, 2.4 lost (12.7, 2.4) |
+
+Poland, with the old plans against the new AI in the middle:
+
+| Attack | Before | Old plans, new AI | After |
+| --- | --- | --- | --- |
+| One army | 63.6 days, 11.7 lost | 76.1 days, 17.4 lost | 70.6 days, 16.7 lost (70.2, 14.7) |
+| Four armies | 28.4 days, 6.0 lost | 30.2 days, 6.9 lost | 29.9 days, 7.5 lost (29.9, 7.5) |
+| Charge | 50.5 days, 26.2 lost, 9 of 10 won | 42.2 days, 18.8 lost | 42.2 days, 18.8 lost (41.9, 18.2) |
 
 **Consequences:**
-@@CONS@@
+- **Why attack at good odds instead of waiting for more:** over Liège, 7 divisions that waited a day for a fifth met two new Belgian divisions in Brussels. The odds can't foresee those (ADR-024). Waiting pays only when help is near.
+- The Polish AI counterattacks better. That makes planned attacks on Poland cost more; the new plans do about as well as the old ones there.
+- Small armies win where they got stuck, but lose more doing so.
+- A plan doesn't count artillery (#180). While the player's guns shell a target, the map can call an attack good that the plan still finds too weak.
+- A run of all armies takes about 9 ms instead of 7.5 on the server, once every 6 hours of game time.
 
 ## ADR-035: Artillery shells the next province
 **Decision:** artillery is a unit type that shells an enemy province next to its own and never marches in (#165, #161).
