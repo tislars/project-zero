@@ -44,13 +44,13 @@ static func covered(state: GameState, army: Dictionary) -> Array[int]:
 
 
 ## The divisions that attack the first target of an army's plan: its own, and those of the country's other armies whose
-## running plan is at the same target now. Without those ordered away by hand, and without artillery (ADR-035).
-static func assault(state: GameState, army: Dictionary) -> Array[int]:
+## running plan is at the same target now. Without those ordered away by hand. Artillery apart, with guns (ADR-036).
+static func assault(state: GameState, army: Dictionary, guns: bool = false) -> Array[int]:
 	var result: Array[int] = []
 	for other: Dictionary in state.armies.values():
 		if other["id"] == army["id"] or other["attacking"] and _shares_target(other, army):
 			for id: int in other["units"]:
-				if not other["detached"].has(id) and not state.is_artillery(id):
+				if not other["detached"].has(id) and state.is_artillery(id) == guns:
 					result.append(id)
 	return result
 
@@ -95,7 +95,8 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int], by_han
 	var step: int = _work_on(state, army, free, target, bases, batteries)
 	if step != TOO_WEAK:
 		for id: int in batteries:
-			state.shell(id, target, batteries[id])
+			if army["units"].has(id):
+				state.shell(id, target, batteries[id])
 	match step:
 		ATTACKING:
 			_join(state, army, free, target)
@@ -108,12 +109,7 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int], by_han
 	return free
 
 
-## The guns of an army, without those ordered away by hand.
-static func guns_of(state: GameState, army: Dictionary) -> Array:
-	return army["units"].filter(func(id: int) -> bool: return state.is_artillery(id) and not army["detached"].has(id))
-
-
-## The army's guns that are to shell a target and don't yet -> their route to the nearest province next to it where a
+## The guns of an assault that are to shell a target and don't yet -> their route to the nearest province next to it where a
 ## division stands (ADR-036).
 static func _batteries(state: GameState, army: Dictionary, target: int, bases: Array) -> Dictionary:
 	var result: Dictionary = {}
@@ -121,7 +117,7 @@ static func _batteries(state: GameState, army: Dictionary, target: int, bases: A
 		return result
 	var manned: Array = bases.filter(func(p: int) -> bool: return state.units.values().any(func(u: Dictionary) -> bool:
 		return u["owner"] == army["owner"] and u["province"] == p and not state.is_artillery(u["id"]) and (u["route"].is_empty() or u["route"].back() == target)))
-	for id: int in guns_of(state, army):
+	for id: int in assault(state, army, true):
 		if state.units[id]["shelling"] != target and not state.in_battle(id):
 			var route: PackedInt32Array = route_to_nearest(state, id, manned)
 			if not route.is_empty():
@@ -159,8 +155,7 @@ static func _work_on(state: GameState, army: Dictionary, free: Array[int], targe
 	var guns: Dictionary = {}
 	for id: int in batteries:
 		guns[id] = ceili(state.route_hours(state.units[id]["type"], batteries[id]))
-	if not army["units"].is_empty():
-		guns.merge(Odds.artillery_on(state, target, army["units"][0], army["owner"]))
+	guns.merge(Odds.artillery_on(state, target, army["units"][0], army["owner"]))
 	# The forecast for these divisions: they wait for each other, unless the attack is under way.
 	var odds: Callable = func(ids: Array) -> Dictionary:
 		var arrivals: Dictionary = {}
@@ -251,7 +246,7 @@ static func _guard_guns(state: GameState, army: Dictionary, target: int) -> void
 	var entering: Array = army["units"].filter(func(id: int) -> bool: return state.units[id]["route"] == [target] and not army["detached"].has(id))
 	if state.enemies_in(army["owner"], target):
 		return
-	for gun: int in guns_of(state, army):
+	for gun: int in assault(state, army, true):
 		var here: int = state.units[gun]["province"]
 		var guards: Array = entering.filter(func(id: int) -> bool: return state.units[id]["province"] == here)
 		if state.owner_of(here) == army["front"] and not guards.is_empty() and entering.size() > 1 and not state.units.values().any(func(u: Dictionary) -> bool:

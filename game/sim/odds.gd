@@ -158,19 +158,20 @@ static func choices(state: GameState, units: Array) -> Dictionary:
 ## those of that battle.
 static func of_plan(state: GameState, army: int) -> Dictionary:
 	var data: Dictionary = state.armies[army]
-	var own: Dictionary = {}
-	for id: int in Fronts.guns_of(state, data):
-		own[id] = 0
 	var result: Dictionary = {}
 	for province: int in data["plan"]:
 		var attackers: Dictionary = {}
 		for id: int in Fronts.assault(state, data):
 			if province == data["plan"][0] or data["units"].has(id):
 				attackers[id] = 0
+		var guns: Dictionary = {}
+		for id: int in Fronts.assault(state, data, true):
+			if province == data["plan"][0] or data["units"].has(id):
+				guns[id] = 0
 		if state.battle_at(province):
 			result[province] = at(state, province, data["owner"])
 		elif not attackers.is_empty() and state.controller_of(province) != data["owner"]:
-			result[province] = forecast(state, province, attackers, standing(state, province, data["owner"]), attackers.keys(), own.merged(artillery_on(state, province, attackers.keys()[0], data["owner"])))
+			result[province] = forecast(state, province, attackers, standing(state, province, data["owner"]), attackers.keys(), guns.merged(artillery_on(state, province, attackers.keys()[0], data["owner"])))
 	return result
 
 

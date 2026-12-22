@@ -487,7 +487,6 @@ Ten other seeds (201 to 210) are harder on one army: 60.6 days and 9.4 lost befo
 - **Why attack at good odds instead of waiting for more:** over Liège, 7 divisions that waited a day for a fifth met two new Belgian divisions in Brussels. The odds can't foresee those (ADR-024). Waiting pays only when help is near.
 - The Polish AI counterattacks better. That makes planned attacks on Poland cost more, most of all with one army; the new plans do about as well as the old ones there.
 - Small armies win where they got stuck, but lose more doing so.
-- A plan doesn't count artillery (#180). While the player's guns shell a target, the map can call an attack good that the plan still finds too weak.
 - A run of all armies takes about 9 ms instead of 7.5 on the server, once every 6 hours of game time. The forecast follows divisions of the same type, strength and arrival as one, so 100 divisions against 50 take about as long as a normal run (#192).
 
 ## ADR-035: Artillery shells the next province
@@ -514,7 +513,34 @@ It keeps 80% of its attack into hills, 70% into forest, 60% into cities and 30% 
 With average luck: one gun brings one infantry division on plains down to 70% in about 9 hours, two in 19. Two infantry divisions and a gun beat two dug-in ones with 48% left; without the gun they lose. One infantry division that reaches a gun beats it and keeps 60%.
 
 **Consequences:**
-- Plans don't use artillery yet (#180). The guns of an army hold its front like other divisions, and a plan neither counts them nor waits for them.
+- Plans use the guns of their army (ADR-036). Without a running plan they hold the front like other divisions.
 - The AI owns guns and fires back, but doesn't shell by itself or build them (#166).
 - The odds use the strength of now, so they don't foresee what the guns do before the attackers arrive.
 - Saves keep version 14; older ones load with guns that have no target. A game without artillery plays exactly as before.
+
+## ADR-036: Attack plans use artillery
+**Decision:** the guns of an army with a running plan shell the target of the current step (#180), by the same order as by hand (ADR-035).
+
+- **Moving up:** guns go to the nearest own province next to the target where a division stands, over own ground, and shell from there before and during the attack. When a target falls they follow to the next one. They never march in.
+- **Never alone:** when a target has no defenders left, one division turns back for guns that would stay alone in a province taken from the enemy.
+- **The odds** of a plan count the guns, for the player and for the plan alike: those that shell the target now, and those on their way when they arrive. Guns the player orders by hand shell where they are told, and count when that is the target.
+- **Waiting:** a plan attacks at good odds without waiting for guns more than 48 hours away. When the odds aren't good yet, it waits only if they will be once the guns have shelled every defender down to 70%, the limit of shelling. If that isn't enough either, it stops as too weak: guns that shell already go on, others are not sent.
+
+`make balance`, before and after, as days and strength lost in divisions, with unseen seeds (401 to 410) in brackets. Belgium is the same, as that army has no guns. With "guns", every fourth new German division is artillery, and every third one the Dutch add.
+
+| Attack | Before | After |
+| --- | --- | --- |
+| Poland, four armies | 29.9 days, 7.5 lost (30.8, 7.3) | 26.1 days, 5.3 lost (25.6, 5.3) |
+| Poland, four armies, guns | 31.3 days, 7.5 lost (29.7, 6.7) | 28.2 days, 5.3 lost (28.4, 5.4) |
+| Poland, one army | 70.6 days, 16.5 lost (71.4, 16.2) | 80.3 days, 20.7 lost (71.8, 16.8) |
+| Poland, one army, guns | 73.8 days, 18.7 lost (91.0, 28.7; 9 of 10 won) | 94.0 days, 26.6 lost, 9 of 10 won (85.8, 23.0) |
+| Antwerp, 5 / 9 divisions, guns | 10.9 / 6.3 days, 1.8 / 1.4 lost | 8.8 / 6.3 days, 0.6 / 1.3 lost |
+| Liège, 5 divisions, guns | not won in 60 days | 2 of 5 won |
+| Liège, 7 divisions, guns | 34.6 days, 3.2 lost | 50.7 days, 6.5 lost, 4 of 5 won |
+| Liège, 9 / 12 divisions, guns | 17.6 / 14.8 days, 2.1 / 1.7 lost | 17.1 / 17.4 days, 1.1 / 2.2 lost |
+
+**Consequences:**
+- Several armies gain clearly. One army alone against Poland varies a lot from game to game, and does no better.
+- A small army with guns attacks sooner, as its odds are good sooner. Over Liège, new Belgian divisions then arrive during the battle, which the odds can't foresee (ADR-024). Leaving out the waits or the guard changed little there.
+- Guns march 30 km a day, so in a fast advance they arrive after the attack.
+- Guns get no bonus for a planned attack.

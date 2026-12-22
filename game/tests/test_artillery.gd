@@ -406,6 +406,22 @@ func test_a_plan_does_not_wait_for_guns_that_cannot_help_or_come() -> void:
 		assert_eq(state.units[guns]["shelling"], 0)
 
 
+func test_an_army_counts_on_the_guns_of_another_with_the_same_target() -> void:
+	var state: GameState = _state(["infantry", "infantry", "artillery"], ["infantry", "infantry"], "hills")
+	_plan(state, [SOUTH])
+	AssignArmyCommand.new("NLD", [3]).apply(state)
+	state.armies[2]["front"] = "BEL"
+	assert_true(SetPlanCommand.new("NLD", 2, [SOUTH]).apply(state))
+	state.armies[1]["attacking"] = true
+	state.armies[2]["attacking"] = true
+	assert_eq(Odds.of_plan(state, 1)[SOUTH]["guns"], {3: 0})
+	Fronts.run(state)
+	assert_true(state.armies[1]["attacking"], "it waits for the shelling")
+	assert_eq(state.shells(3), SOUTH)
+	_tick(state, 24 * 10)
+	assert_eq(state.controller_of(SOUTH), "NLD")
+
+
 func test_a_plan_leaves_guns_ordered_by_hand_alone() -> void:
 	var state: GameState = _state(["infantry", "infantry", "infantry", "artillery"], ["infantry"])
 	state.add_unit("BEL", EAST)
