@@ -1,0 +1,167 @@
+class_name Odds
+extends RefCounted
+## What to expect of an attack: GameState.battle_damage, the combat rule itself, run forward hour by hour with
+## average luck, on divisions that are there or join when they arrive.
+##
+## A forecast holds: odds for the attacker ("good", "even", "poor", or "open" for a province without defenders),
+## won, hours (from the first one to fight), attackers and defenders (unit -> hours until it arrives),
+## attackers_in_time (how many arrive before the end), the share of their strength that those in time have left at the
+## end (attackers_left, defenders_left), and terrain, the share the attack keeps there.
+
+## An attack has good odds when it wins with at least this share of its strength left…
+const GOOD_LEFT := 0.6
+## …and poor ones when it leaves the defenders more than this share of theirs. Between the two they are even.
+const EVEN_LEFT := 0.3
+const MAX_HOURS := 24 * 60
+
+
+static func forecast(state: GameState, province: int, attackers: Dictionary, defenders: Dictionary) -> Dictionary:
+	var strengths: Dictionary = {}
+	for id: int in attackers.keys() + defenders.keys():
+		strengths[id] = state.units[id]["strength"]
+	var before: Dictionary = strengths.duplicate()
+	var attacking: Array = attackers.keys()
+	var defending: Array = defenders.keys()
+	var start: int = maxi(1, ceili(attackers.values().min()))
+	var hour: int = start
+	while not attacking.is_empty() and hour < start + MAX_HOURS:
+		var there: Array = defending.filter(func(id: int) -> bool: return defenders[id] <= hour)
+		if there.is_empty():
+			break
+		var at_border: Array = attacking.filter(func(id: int) -> bool: return attackers[id] <= hour)
+		if at_border.is_empty():
+			for id: int in there:
+				strengths[id] = minf(100.0, strengths[id] + GameState.RECOVERY_PER_HOUR)
+		else:
+			var damage: Dictionary = state.battle_damage(province, at_border, there, strengths)
+			for id: int in damage:
+				strengths[id] = maxf(0.0, strengths[id] - damage[id])
+			attacking = attacking.filter(func(id: int) -> bool: return strengths[id] > 0.0)
+			defending = defending.filter(func(id: int) -> bool: return strengths[id] > 0.0)
+		hour += 1
+	var won: bool = not attacking.is_empty() and hour < start + MAX_HOURS
+	var last: int = maxi(start, hour - 1)
+	var in_time: Array = attackers.keys().filter(func(id: int) -> bool: return attackers[id] <= last)
+	var held: Array = defenders.keys().filter(func(id: int) -> bool: return defenders[id] <= last)
+	var attackers_left: float = _sum(strengths, in_time) / _sum(before, in_time)
+	var defenders_left: float = 0.0 if held.is_empty() else _sum(strengths, held) / _sum(before, held)
+	var odds := "even"
+	if hour == start:
+		odds = "open"
+	elif won and attackers_left >= GOOD_LEFT:
+		odds = "good"
+	elif not won and defenders_left > EVEN_LEFT:
+		odds = "poor"
+	return {
+		"odds": odds, "won": won, "hours": hour - start, "attackers": attackers, "defenders": defenders,
+		"attackers_in_time": in_time.size(), "attackers_left": attackers_left, "defenders_left": defenders_left, "terrain": _terrain(state, province, in_time),
+	}
+
+
+## The battle for a province, under way or still to come: everyone fighting there, and this country's divisions on
+## their way to it. Empty when nobody attacks it.
+static func at(state: GameState, province: int, country: String) -> Dictionary:
+	var battle: Dictionary = state.battle(province)
+	var attackers: Dictionary = {}
+	var defenders: Dictionary = {}
+	for id: int in battle.get("attackers", []):
+		attackers[id] = 0
+	for id: int in battle.get("defenders", garrison(state, province, country)):
+		defenders[id] = 0
+	if defends(state, province, country):
+		for id: int in state.units:
+			var data: Dictionary = state.units[id]
+			if data["owner"] == country and not defenders.has(id) and not data["route"].is_empty() and data["route"].back() == province:
+				defenders[id] = state.eta_hours(id)
+	else:
+		attackers.merge(_coming(state, province, country))
+	return {} if attackers.is_empty() else forecast(state, province, attackers, defenders)
+
+
+## Which side a country is on in a battle for a province, or would be: it may defend one that another country controls.
+static func defends(state: GameState, province: int, country: String) -> bool:
+	var battle: Dictionary = state.battle(province)
+	if battle.get("losses", {}).has(country):
+		return battle["defenders"].any(func(id: int) -> bool: return state.units.has(id) and state.units[id]["owner"] == country)
+	return state.controller_of(province) == country
+
+
+## The first province on a unit's route where enemies stand; 0 if there is none.
+static func battle_ahead(state: GameState, unit: int) -> int:
+	for province: int in state.units[unit]["route"]:
+		if state.enemies_in(state.units[unit]["owner"], province):
+			return province
+	return 0
+
+
+## The odds in each enemy province next to these divisions if those standing still next to it attack, together
+## with the ones on their way there already.
+static func choices(state: GameState, units: Array) -> Dictionary:
+	var groups: Dictionary = {}
+	for id: int in units:
+		if state.is_idle(id):
+			for province: int in state.neighbours(state.units[id]["province"]):
+				if state.at_war(state.units[id]["owner"], state.controller_of(province)):
+					if not groups.has(province):
+						groups[province] = {}
+					groups[province][id] = state.hours_to(id, province)
+	var result: Dictionary = {}
+	for province: int in groups:
+		var country: String = state.units[groups[province].keys()[0]]["owner"]
+		result[province] = forecast(state, province, groups[province].merged(_coming(state, province, country)), _standing(state, province, country))
+	return result
+
+
+## The odds at each target of an army's plan if all its divisions but the detached ones attack it together, as
+## Fronts lets them gather first; for a target already under attack, those of that battle.
+static func of_plan(state: GameState, army: int) -> Dictionary:
+	var data: Dictionary = state.armies[army]
+	var attackers: Dictionary = {}
+	for id: int in data["units"]:
+		if not data["detached"].has(id):
+			attackers[id] = 0
+	var result: Dictionary = {}
+	for province: int in data["plan"]:
+		if state.battle_at(province):
+			result[province] = at(state, province, data["owner"])
+		elif not attackers.is_empty() and state.controller_of(province) != data["owner"]:
+			result[province] = forecast(state, province, attackers, _standing(state, province, data["owner"]))
+	return result
+
+
+## The divisions an attack by this country meets in a province, at war already or not.
+static func garrison(state: GameState, province: int, country: String) -> Array:
+	return state.units.keys().filter(func(id: int) -> bool:
+		var data: Dictionary = state.units[id]
+		return data["province"] == province and data["owner"] != country \
+			and (data["owner"] == state.controller_of(province) or state.at_war(country, data["owner"])))
+
+
+static func _standing(state: GameState, province: int, country: String) -> Dictionary:
+	var result: Dictionary = {}
+	for id: int in garrison(state, province, country):
+		result[id] = 0
+	return result
+
+
+## A country's divisions fighting for a province it doesn't hold, or marching to it with no other fight before it.
+static func _coming(state: GameState, province: int, country: String) -> Dictionary:
+	var result: Dictionary = {}
+	for id: int in state.units:
+		if state.units[id]["owner"] == country and state.units[id]["route"].has(province) and battle_ahead(state, id) == province:
+			result[id] = 0 if state.battle_of(id) == province else state.eta_hours(id, province)
+	return result
+
+
+static func _terrain(state: GameState, province: int, units: Array) -> float:
+	var flat := 0.0
+	var there := 0.0
+	for id: int in units:
+		var power: float = state.unit_types[state.units[id]["type"]]["attack"] * state.units[id]["strength"]
+		flat += power
+		there += power * state.terrain_effect(state.units[id]["type"], province, "attack")
+	return there / flat
+
+
+static func _sum(strengths: Dictionary, ids: Array) -> float:
+	return ids.reduce(func(sum: float, id: int) -> float: return sum + strengths[id], 0.0)

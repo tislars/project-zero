@@ -229,3 +229,17 @@ Armies, fronts and plans live in GameState, and are saved. The player changes th
 - Symbols carry their own colours, partly see-through, and leave most of a province bare, so the country colour stays what you see first.
 - They fade out by their size on the screen: plains and trees first, mountains last. Far out the map is only country colours.
 - Changing a province's terrain means running `make map` again; terrain can't change during a game.
+
+## ADR-024: Odds from the combat rules, and orders in a battle
+**Decision:** the odds of an attack come from running the combat rule of ADR-018 forward with average luck (`Odds`), each division joining when it arrives and those too late left out, not from comparing strengths. An attack has good odds when it is won with at least 60% of its strength left, poor odds when it is lost and the defenders keep more than 30%, and even odds in between.
+- The odds show without an extra tap: on the map next to the selected divisions and on a plan's targets, and with the reasons in a panel while an attack is on its way. A tap still gives the order at once.
+- **Retreat** takes all your divisions out of a battle. Attackers walk back to where they came from. Defenders leave the fight at once and count as in the neighbouring own province they walk to; without one they can't retreat.
+- **Reinforce** sends the idle divisions outside armies with the shortest march, until the odds are good, at least one and at most three at a time.
+- A battle keeps what each country lost in it, for the message at its end. It is saved (save version 13).
+
+**Consequences:**
+- A change to the combat rules changes the odds with it. Against simulated battles, staggered arrivals and mixed types included, the forecast is at most 17% off in duration and 10 points in strength left; good and poor odds always named the winner.
+- The odds don't know what the enemy will do: reinforcements it sends change them on the way.
+- Known limit: the odds use the strength of now. A weakened defender that recovers while the attack marches is stronger than they say.
+- `GameState.together` sends the events of several orders out as one list, so ordering a large group refreshes the odds once.
+- A plan still decides by its own ratios (ADR-022), so it may wait although the odds are called good.

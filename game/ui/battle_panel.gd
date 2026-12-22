@@ -1,0 +1,117 @@
+class_name BattlePanel
+extends PanelContainer
+## A battle or the attack that leads to one: both sides' divisions, why the odds are what they are and how it will
+## end. In a battle of the player's own there are buttons to retreat and reinforce.
+
+signal retreat
+signal reinforce
+
+## Odds as the player sees them -> text and colour; also for the marks on the map.
+const VERDICTS: Dictionary = {
+	"good": ["Good odds", Color("#7ddc6a")],
+	"even": ["Even odds", Color("#ffc53d")],
+	"poor": ["Poor odds", Color("#ff7a66")],
+	"open": ["Undefended", Color("#7ddc6a")],
+}
+
+var state: GameState
+## The province shown.
+var province: int = 0
+## Names for a province ID and a country tag, and text for a number of hours.
+var place: Callable
+var country_name: Callable
+var duration: Callable
+
+@onready var _title: Label = $Box/Head/Title
+@onready var _odds: Label = $Box/Head/Odds
+@onready var _attackers: Label = $Box/Sides/Attackers
+@onready var _defenders: Label = $Box/Sides/Defenders
+@onready var _why: Label = $Box/Why
+@onready var _outcome: Label = $Box/Outcome
+@onready var _buttons: Control = $Box/Buttons
+@onready var _retreat: Button = $Box/Buttons/Retreat
+@onready var _reinforce: Button = $Box/Buttons/Reinforce
+
+
+func _ready() -> void:
+	_retreat.pressed.connect(retreat.emit)
+	_reinforce.pressed.connect(reinforce.emit)
+
+
+## Shows an Odds forecast for a province, seen by this country.
+func open(p_province: int, forecast: Dictionary, country: String) -> void:
+	province = p_province
+	var attacker: String = _owner_of(forecast["attackers"])
+	var defender: String = _owner_of(forecast["defenders"])
+	var defending: bool = country == defender
+	var verdict: String = forecast["odds"]
+	if defending:
+		verdict = {"good": "poor", "poor": "good"}.get(verdict, verdict)
+	_title.text = ("Battle for %s" if state.battle_at(province) else "Attack on %s") % place.call(province)
+	_odds.text = VERDICTS[verdict][0]
+	_odds.add_theme_color_override("font_color", VERDICTS[verdict][1])
+	_attackers.text = "%s attacks\n%s" % [country_name.call(attacker), _divisions(forecast["attackers"], state.battle_at(province))]
+	_defenders.text = "%s defends\n%s" % [country_name.call(defender), _divisions(forecast["defenders"], true)]
+	var why: Array[String] = []
+	if forecast["terrain"] < 1.0:
+		why.append("%s: attack -%d%%" % [state.terrain_of(province).capitalize(), roundi((1.0 - forecast["terrain"]) * 100)])
+	why.append("Dug in: defence +%d%%" % roundi((GameState.DEFENDER_BONUS - 1.0) * 100))
+	_why.text = "    ".join(why)
+	_outcome.text = _outcome_text(forecast, attacker, defender, country)
+	_buttons.visible = state.battle(province).get("losses", {}).has(country)
+	if _buttons.visible:
+		_show_orders(country)
+	reset_size()
+
+
+## What the buttons would do; greyed out with the reason when they can't.
+func _show_orders(country: String) -> void:
+	var refuges: Array = RetreatCommand.refuges(state, country, province).values()
+	_retreat.disabled = refuges.is_empty()
+	_retreat.text = "Retreat\n"
+	if refuges.is_empty():
+		_retreat.text += "no own land next to it"
+	else:
+		_retreat.text += "to %s" % place.call(refuges[0]) if refuges.count(refuges[0]) == refuges.size() else "to where they came from"
+	var sent: Dictionary = ReinforceCommand.choose(state, country, province)
+	_reinforce.disabled = sent.is_empty()
+	_reinforce.text = "Reinforce\n"
+	if sent.is_empty():
+		_reinforce.text += "no idle divisions"
+	else:
+		var hours: Array = sent.keys().map(func(id: int) -> float: return state.route_hours(state.units[id]["type"], Array(sent[id])))
+		_reinforce.text += "%s, %s" % [count(sent.size()), duration.call(ceili(hours.min()))]
+
+
+## Per unit type how many there are and their average strength, then those still on their way.
+func _divisions(arrivals: Dictionary, count_the_way: bool) -> String:
+	var here: Array = arrivals.keys().filter(func(id: int) -> bool: return arrivals[id] == 0 or not count_the_way)
+	var lines: Array[String] = []
+	for unit_type: String in state.unit_types:
+		var strengths: Array = here.filter(func(id: int) -> bool: return state.units[id]["type"] == unit_type).map(func(id: int) -> float: return state.units[id]["strength"])
+		if not strengths.is_empty():
+			lines.append("%d %s, %d%%" % [strengths.size(), unit_type, ceili(strengths.reduce(func(a: float, b: float) -> float: return a + b) / strengths.size())])
+	var coming: Array = arrivals.values().filter(func(hours: int) -> bool: return hours > 0 and count_the_way)
+	if not coming.is_empty():
+		lines.append("+%d in %s" % [coming.size(), duration.call(coming.min())])
+	return "\n".join(lines)
+
+
+func _outcome_text(forecast: Dictionary, attacker: String, defender: String, country: String) -> String:
+	var now: String = "At this rate" if state.battle_at(province) else "Expected:"
+	var time: String = duration.call(forecast["hours"])
+	var winner: String = attacker if forecast["won"] else defender
+	var left: int = roundi((forecast["attackers_left"] if forecast["won"] else forecast["defenders_left"]) * 100)
+	if winner == country:
+		return "%s you win in %s\nand keep %d%% of your strength" % [now, time, left]
+	if country in [attacker, defender]:
+		return "%s you lose in %s\nand they keep %d%% of their strength" % [now, time, left]
+	return "%s %s wins in %s\nand keeps %d%% of its strength" % [now, country_name.call(winner), time, left]
+
+
+func _owner_of(ids: Dictionary) -> String:
+	return state.units[ids.keys()[0]]["owner"]
+
+
+static func count(divisions: int) -> String:
+	return "1 division" if divisions == 1 else "%d divisions" % divisions

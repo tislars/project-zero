@@ -62,6 +62,8 @@ var _countries: Array = []
 @onready var _army_bar: ArmyBar = $Ui/ArmyBar
 @onready var _labels: MapLabels = $Ui/Labels
 @onready var _units: MapUnits = $Ui/Units
+@onready var _odds: MapOdds = $Ui/Odds
+@onready var _battle: BattlePanel = $Ui/BattlePanel
 @onready var _toast: Label = $Ui/Toast
 @onready var _clock: GameClock = $Clock
 @onready var _hud: Hud = $Ui/Hud
@@ -123,6 +125,15 @@ func _ready() -> void:
 	for tag: String in _tags:
 		colours[tag] = Color(_country_texels[tag], 1.0)
 	_units.setup(_provinces, colours)
+	_odds.state = state
+	_odds.camera = _camera
+	_odds.setup(_provinces)
+	_battle.state = state
+	_battle.place = func(id: int) -> String: return _provinces.get_province(id)["name"]
+	_battle.country_name = _country_name
+	_battle.duration = _duration
+	_battle.retreat.connect(_on_retreat_pressed)
+	_battle.reinforce.connect(_on_reinforce_pressed)
 	_camera.tapped.connect(_on_tapped)
 	_declare_war.pressed.connect(_on_declare_war_pressed)
 	_stack_all.toggled.connect(_on_all_toggled)
@@ -228,6 +239,7 @@ func _texel(tag: String) -> Color:
 func _on_events(list: Array[Dictionary]) -> void:
 	var lut_changed := false
 	var fronts_changed := false
+	var messages: Array[String] = []
 	for event: Dictionary in list:
 		match event["type"]:
 			"owner_changed":
@@ -241,17 +253,22 @@ func _on_events(list: Array[Dictionary]) -> void:
 				fronts_changed = true
 			"front_ended":
 				if state.armies.has(event["army"]) and state.armies[event["army"]]["owner"] == state.player:
-					_show_toast("%s: no border with %s, front ended" % [state.armies[event["army"]]["name"], _country_name(event["enemy"])], 4.0)
+					messages.append("%s: no border with %s, front ended" % [state.armies[event["army"]]["name"], _country_name(event["enemy"])])
 			"plan_halted":
 				if state.armies.has(event["army"]) and state.armies[event["army"]]["owner"] == state.player:
-					_show_toast(_halted_text(event), 5.0)
+					messages.append(_halted_text(event))
+			"battle_ended":
+				if event["losses"].has(state.player):
+					messages.append(_battle_text(event))
 			"time_changed":
 				if event["hour"] % 24 == 0 and not state.player.is_empty():
 					SaveFile.write(state)
 			"game_over":
 				_on_game_over(event["outcome"])
 			"country_defeated":
-				_show_toast("%s capitulates" % _country_name(event["country"]), 3.0)
+				messages.append("%s capitulates" % _country_name(event["country"]))
+	if not messages.is_empty():
+		_show_toast("\n".join(messages), 5.0)
 	if fronts_changed:
 		_draw_fronts()
 		lut_changed = true
@@ -288,11 +305,18 @@ func province_at(screen_point: Vector2) -> int:
 
 ## With nothing selected, a tap on your counter selects all its divisions and lists them, and any other tap
 ## selects the province (or inspects a foreign unit). With divisions selected, a tap sends them to that
-## province, whoever stands there; a tap on their own counter or the sea clears the selection.
+## province, whoever stands there; a tap on their own counter or the sea clears the selection. A tap on crossed
+## swords or on odds counts as one on their province.
 func _on_tapped(screen_point: Vector2) -> void:
 	var counter: Dictionary = _units.counter_at(screen_point)
 	var id: int = province_at(screen_point)
 	var unit: int = 0 if counter.is_empty() else counter["units"][0]
+	if _odds.mark_under(screen_point) != 0:
+		counter = {}
+		unit = 0
+		id = _odds.mark_under(screen_point)
+	elif unit == 0 and _odds.battle_under(screen_point) != 0:
+		id = _odds.battle_under(screen_point)
 	var inspected: int = 0
 	if _choosing_front:
 		_choose_front(id)
@@ -324,6 +348,60 @@ func _on_tapped(screen_point: Vector2) -> void:
 	_inspected = inspected
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", _selected)
 	_show_selected()
+
+
+## Marks the odds on the map for the selected divisions and the selected army's plan, and opens the battle panel for
+## the battle they are in or marching to, else the plan's next target, else the battle of the inspected unit or in
+## the selected province.
+func _show_battle() -> void:
+	var picked: Array[int] = _units.selected_units
+	var country: String = state.player if state.player != "" or picked.is_empty() else state.units[picked[0]]["owner"]
+	var marks: Dictionary = Odds.choices(state, picked)
+	var plan: Dictionary = {} if _selected_army() == 0 else Odds.of_plan(state, _selected_army())
+	marks.merge(plan, true)
+	var province := 0
+	for id: int in picked:
+		province = state.battle_of(id) if province == 0 else province
+	for id: int in picked:
+		province = Odds.battle_ahead(state, id) if province == 0 else province
+	if province == 0 and picked.is_empty():
+		province = state.battle_of(_inspected) if _inspected != 0 else _selected if state.battle_at(_selected) else 0
+	var forecast: Dictionary = {}
+	if province != 0:
+		forecast = Odds.at(state, province, country)
+		if not forecast.is_empty() and not state.battle_at(province):
+			marks[province] = forecast
+	elif not plan.is_empty():
+		province = plan.keys()[0]
+		forecast = plan[province]
+	_odds.marks = marks
+	_battle.visible = not forecast.is_empty() and forecast["odds"] != "open"
+	if _battle.visible:
+		_battle.open(province, forecast, country)
+	_army_bar.bottom_margin = ArmyBar.BOTTOM_MARGIN if not _battle.visible else _battle.size.y - _battle.offset_bottom + 8.0
+
+
+func _on_retreat_pressed() -> void:
+	RetreatCommand.new(state.player, _battle.province).apply(state)
+	_show_selected()
+
+
+func _on_reinforce_pressed() -> void:
+	var sent: Dictionary = ReinforceCommand.choose(state, state.player, _battle.province)
+	if ReinforceCommand.new(state.player, _battle.province).apply(state):
+		_show_toast("%s on the way to %s" % [BattlePanel.count(sent.size()), _provinces.get_province(_battle.province)["name"]], 3.0)
+	_show_selected()
+
+
+## "Battle of Antwerp won. Lost 0.8 divisions, the enemy 2.0", in whole divisions' worth of strength.
+func _battle_text(event: Dictionary) -> String:
+	var hostile: Callable = func(tag: String) -> bool: return tag != state.player and (state.at_war(state.player, tag) or state.is_defeated(tag))
+	var enemy := 0.0
+	for tag: String in event["losses"]:
+		if hostile.call(tag):
+			enemy += event["losses"][tag]
+	var won: bool = event["won"] != hostile.call(event["attacker"])
+	return "Battle of %s %s. Lost %.1f divisions, the enemy %.1f" % [_provinces.get_province(event["province"])["name"], "won" if won else "lost", event["losses"][state.player] / 100.0, enemy / 100.0]
 
 
 ## The army whose divisions are exactly the selected ones; 0 if there is none.
@@ -474,7 +552,8 @@ func _pick(units: Array) -> void:
 
 func _order_selected(province: int) -> void:
 	var total: int = _units.selected_units.size()
-	var stuck: int = _units.selected_units.filter(func(id: int) -> bool: return not MoveUnitCommand.new(id, province).apply(state)).size()
+	var stuck: int = state.together(func() -> int:
+		return _units.selected_units.filter(func(id: int) -> bool: return not MoveUnitCommand.new(id, province).apply(state)).size())
 	if stuck == total:
 		_show_toast("No route")
 	elif stuck > 0:
@@ -522,6 +601,7 @@ func _show_selected() -> void:
 	if not state.units.has(_inspected):
 		_inspected = 0
 	_show_stack()
+	_show_battle()
 	var unit: int = picked[0] if picked.size() == 1 else _inspected
 	_panel.visible = _selected != 0 or unit != 0 or picked.size() > 1 or _stack_box.visible
 	_debug.visible = _selected != 0 and OS.is_debug_build()
@@ -680,11 +760,10 @@ func _group_text(ids: Array[int]) -> String:
 
 func _unit_text(unit: int) -> String:
 	var data: Dictionary = state.units[unit]
-	var text := "%s division (%s), %d%% strength\n" % [data["type"].capitalize(), data["owner"], ceili(data["strength"])]
+	var text := "%s (%s), %d%% strength\n" % [data["type"].capitalize(), data["owner"], ceili(data["strength"])]
 	if state.in_battle(unit):
-		var front: int = data["route"][0] if state.attacking(unit) else data["province"]
-		return text + "in battle at %s" % _provinces.get_province(front)["name"]
+		return text + "in battle at %s" % _provinces.get_province(state.battle_of(unit))["name"]
 	if data["route"].is_empty():
 		return text + "in %s" % _provinces.get_province(data["province"])["name"]
 	var eta: String = _duration(state.eta_hours(unit))
-	return text + "marching to %s, %s" % [_provinces.get_province(data["route"].back())["name"], eta]
+	return text + "to %s in %s" % [_provinces.get_province(data["route"].back())["name"], eta]

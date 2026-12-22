@@ -69,7 +69,11 @@ func test_one_infantry_division_cannot_take_a_dug_in_one() -> void:
 		assert_true(state.units.has(2), "seed %d: the defender holds" % p_seed)
 		assert_between(state.hour - start, 24, 72, "seed %d: 1–3 days" % p_seed)
 		assert_eq(_types(seen, "unit_destroyed"), [{"type": "unit_destroyed", "unit": 1}])
-		assert_eq(_types(seen, "battle_ended"), [{"type": "battle_ended", "province": SOUTH}])
+		var ended: Array = _types(seen, "battle_ended")
+		assert_eq(ended.size(), 1)
+		assert_false(ended[0]["won"], "seed %d: the attack failed" % p_seed)
+		assert_almost_eq(ended[0]["losses"]["NLD"], 100.0, 0.001, "seed %d: a whole division" % p_seed)
+		assert_almost_eq(ended[0]["losses"]["BEL"], 100.0 - state.units[2]["strength"], 0.2, "seed %d: it has recovered for an hour" % p_seed)
 
 
 func test_two_armour_divisions_break_through_and_move_in() -> void:
