@@ -12,6 +12,8 @@ extends RefCounted
 
 ## An attack has good odds when it wins with at least this share of its strength left…
 const GOOD_LEFT := 0.6
+## …and strong ones, which the player sees as good too, with this share.
+const STRONG_LEFT := 0.75
 ## …and poor ones when it leaves the defenders more than this share of theirs. Between the two they are even.
 const EVEN_LEFT := 0.3
 const MAX_HOURS := 24 * 60
@@ -63,6 +65,22 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 		"terrain": _on_average(state, firing_in_time, targets, func(id: int) -> float: return state.terrain_effect(state.units[id]["type"], province, "attack")),
 		"plan": _on_average(state, firing_in_time, targets, func(id: int) -> float: return state.plan_effect(id, province, planned.has(id))),
 	}
+
+
+## Whether a plan may attack: it goes by the odds the player sees (ADR-034).
+static func is_good(expected: Dictionary) -> bool:
+	return expected.get("odds", "") in ["good", "open"]
+
+
+## Good odds with some to spare for what the forecast can't know, such as new enemy divisions. The computer attacks
+## at these, and a plan calls in divisions until it has them.
+static func is_strong(expected: Dictionary) -> bool:
+	return is_good(expected) and expected["attackers_left"] >= STRONG_LEFT
+
+
+## Whether to give up: the odds of a country's attack on a province have become poor.
+static func is_hopeless(state: GameState, province: int, country: String) -> bool:
+	return not defends(state, province, country) and at(state, province, country).get("odds", "") == "poor"
 
 
 ## The battle for a province, under way or still to come: everyone fighting there, and this country's divisions on
@@ -123,7 +141,7 @@ static func choices(state: GameState, units: Array) -> Dictionary:
 		var first: int = (groups[province]["attackers"].keys() + guns.keys())[0]
 		var country: String = state.units[first]["owner"]
 		var attackers: Dictionary = groups[province]["attackers"].merged(_coming(state, province, country))
-		var defenders: Dictionary = _standing(state, province, country)
+		var defenders: Dictionary = standing(state, province, country)
 		guns.merge(_guns(state, province, first, country))
 		if not attackers.is_empty():
 			result[province] = forecast(state, province, attackers, defenders, [], guns)
@@ -145,7 +163,7 @@ static func of_plan(state: GameState, army: int) -> Dictionary:
 		if state.battle_at(province):
 			result[province] = at(state, province, data["owner"])
 		elif not attackers.is_empty() and state.controller_of(province) != data["owner"]:
-			result[province] = forecast(state, province, attackers, _standing(state, province, data["owner"]), attackers.keys(), _guns(state, province, attackers.keys()[0], data["owner"]))
+			result[province] = forecast(state, province, attackers, standing(state, province, data["owner"]), attackers.keys(), _guns(state, province, attackers.keys()[0], data["owner"]))
 	return result
 
 
@@ -157,7 +175,7 @@ static func garrison(state: GameState, province: int, country: String) -> Array:
 			and (data["owner"] == state.controller_of(province) or state.at_war(country, data["owner"])))
 
 
-static func _standing(state: GameState, province: int, country: String) -> Dictionary:
+static func standing(state: GameState, province: int, country: String) -> Dictionary:
 	var result: Dictionary = {}
 	for id: int in garrison(state, province, country):
 		result[id] = 0
