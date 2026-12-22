@@ -975,6 +975,31 @@ func test_taps_while_planning_add_targets_and_remove_the_last() -> void:
 	assert_eq(view._selected_army(), 1, "and keeps the army")
 
 
+func test_a_waiting_plan_says_what_it_waits_for() -> void:
+	var view: MapView = _view_with_planning()
+	var state: GameState = view.state
+	_tap_city(view, "Antwerp")
+	var ids: Array = state.armies[1]["units"]
+	var here: int = state.units[ids[0]]["province"]
+	var text: Callable = func(attacking: bool, waits: Array) -> String:
+		state.armies[1]["attacking"] = attacking
+		state.armies[1]["waits"] = waits
+		view._show_selected()
+		return view._front_hint.text.get_slice("\n", 1)
+	assert_eq(text.call(false, [ids[0]]), "Attacks only with a plan")
+	state.units[ids[0]]["route"] = [state.neighbours(here)[0]]
+	assert_eq(text.call(false, [ids[0]]), "Attacks only with a plan", "stopped")
+	assert_eq(text.call(true, []), "Attacks only with a plan", "it doesn't wait")
+	assert_eq(text.call(true, [ids[0]]), "Waits for 1 division, %s" % view._duration(state.eta_hours(ids[0])))
+	assert_eq(text.call(true, [ids[0], 999]), "Waits for 1 division, %s" % view._duration(state.eta_hours(ids[0])), "the other is gone")
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	state.add_unit("BEL", state.armies[1]["plan"][0])
+	var guns: int = state.add_unit("NLD", view._units.plan_origins(1)[0], "artillery")
+	assert_eq(text.call(true, [guns]), "Attacks only with a plan")
+	state.units[guns]["shelling"] = state.armies[1]["plan"][0]
+	assert_eq(text.call(true, [guns]), "Waits while artillery shells Antwerp")
+
+
 func test_a_target_lost_again_is_number_one_on_the_map() -> void:
 	var view: MapView = _view_with_planning()
 	var antwerp: int = _city(view, "Antwerp")
