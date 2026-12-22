@@ -1,6 +1,7 @@
 extends "res://tools/campaign.gd"
 ## Plays full games without a screen, checks the rules after every hour (RuleCheck) and prints a table (`make
-## simulate`). A script plays the player, who attacks; Poland and France are attacked as well (ADR-043). The seed also picks how it plays: of every
+## simulate`). A script plays the player, who attacks; Poland and France may be attacked as well (ADR-043). The seed also
+## picks how it plays: of every
 ## four seeds, two use plans, one charges at the capital and one gives random orders.
 ## Afterwards the first month is played again with the same seed, and the second half from a save. Both have to go the
 ## same way; the days in between are not played twice, to keep the run short.

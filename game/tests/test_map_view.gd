@@ -1658,6 +1658,11 @@ func test_an_attack_on_your_own_province_is_in_the_news() -> void:
 	assert_eq(view._toast.text, "", "not your own attacks")
 	view._on_events([{"type": "battle_started", "province": home}] as Array[Dictionary])
 	assert_eq(view._toast.text, "Under attack: %s" % names.call(home))
+	view.state.set_controller(home, "BEL")
+	assert_eq(view._toast.text, "Lost to the enemy: %s" % names.call(home))
+	view._show_toast("")
+	view.state.set_controller(home, "NLD")
+	assert_eq(view._toast.text, "", "taken back")
 
 
 func test_caught_scouts_are_in_the_news() -> void:

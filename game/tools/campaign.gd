@@ -6,7 +6,8 @@ extends SceneTree
 ## - brute, from the front: the same start, spread along the border, then every division at the capital by hand.
 ## - brute, with a plan: from the front as well, by an army with a plan that is drawn but never started.
 ## - brute, from home: the same, but straight from the factories, without a front first.
-## Then Poland against a Germany played by the computer (ADR-043), and Germany against Poland by plan, with one army and with four that each hold a part of the border, and by brute force.
+## Then Poland against a Germany played by the computer (ADR-043). Then Germany against Poland by plan, with one army and
+## with four that each hold a part of the border, and by brute force.
 ## Options: --seeds=N --first=N (the first seed) --sizes=5,7,9,12 --only=campaign|world|defence --trace (the events of the first seed).
 
 const ME := "NLD"

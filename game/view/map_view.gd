@@ -283,6 +283,7 @@ func _on_events(list: Array[Dictionary]) -> void:
 	var fronts_changed := false
 	var messages: Array[String] = []
 	var attacked: Array[String] = []
+	var lost: Array[String] = []
 	for event: Dictionary in list:
 		match event["type"]:
 			"owner_changed":
@@ -292,6 +293,8 @@ func _on_events(list: Array[Dictionary]) -> void:
 				province_lut.set_pixel(event["province"], CONTROLLER_ROW, _texel(state.controller_of(event["province"])))
 				lut_changed = true
 				fronts_changed = true
+				if state.owner_of(event["province"]) == state.player and state.at_war(state.player, state.controller_of(event["province"])):
+					lost.append(_provinces.get_province(event["province"])["name"])
 			"armies_changed":
 				fronts_changed = true
 			"front_ended":
@@ -322,6 +325,8 @@ func _on_events(list: Array[Dictionary]) -> void:
 				_on_game_over(event["outcome"])
 			"country_defeated":
 				messages.append("%s capitulates" % _country_name(event["country"]))
+	if not lost.is_empty():
+		messages.push_front("Lost to the enemy: %s" % ", ".join(lost))
 	if not attacked.is_empty():
 		messages.push_front("Under attack: %s" % ", ".join(attacked))
 	if not messages.is_empty():
