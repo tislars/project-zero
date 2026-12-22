@@ -471,3 +471,35 @@ func test_a_forecast_leaves_out_who_has_no_enemy_left() -> void:
 	assert_gt(expected["defenders_left"], 0.5, "one French division alone doesn't beat two Italian ones")
 	_run(state, expected["hours"] + 1)
 	assert_true(state.units.has(defenders.keys()[1]) and state.units.has(defenders.keys()[2]), "as in the battle itself")
+
+
+func test_the_british_stop_when_germany_takes_the_french_province_they_were_to_hold() -> void:
+	var state: GameState = _state()
+	_army(state, 3)
+	_run(state, 5)
+	for i: int in 4:
+		state.add_unit("DEU", SOUTH)
+	state.set_controller(SOUTH, "DEU")
+	for id: int in [1, 2, 3]:
+		assert_eq(state.units[id]["route"], [])
+	_run(state, 24 * 10)
+	assert_eq(state.controller_of(SOUTH), "DEU", "nobody attacks without an order")
+	assert_eq(state.units.size(), 7)
+
+
+func test_the_british_stop_when_their_ally_capitulates_or_becomes_the_enemy() -> void:
+	for falls: bool in [true, false]:
+		var state: GameState = _state()
+		state.capitals["FRA"] = NORTH
+		_army(state, 1)
+		var by_hand: int = state.add_unit("GBR", WEST)
+		MoveUnitCommand.new(by_hand, SOUTH).apply(state)
+		for i: int in 4:
+			state.add_unit("DEU" if falls else "FRA", SOUTH)
+		if falls:
+			state.set_controller(NORTH, "DEU")
+		else:
+			DeclareWarCommand.new("GBR", "FRA").apply(state)
+		assert_true(state.at_war("GBR", state.controller_of(SOUTH)))
+		assert_eq(state.units[1]["route"], [])
+		assert_eq(state.units[by_hand]["route"], [SOUTH])

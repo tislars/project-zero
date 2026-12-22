@@ -96,6 +96,11 @@ static func is_hopeless(state: GameState, province: int, country: String) -> boo
 	return not defends(state, province, country) and at(state, province, country).get("odds", "") == "poor"
 
 
+## Whether a country's divisions that fight for a province or march to it have good odds together, or nobody is there.
+static func can_take(state: GameState, province: int, country: String) -> bool:
+	return garrison(state, province, country).is_empty() or is_good(at(state, province, country))
+
+
 ## The battle for a province, under way or still to come: everyone fighting there, and this country's divisions on
 ## their way to it. Empty when nobody attacks it.
 static func at(state: GameState, province: int, country: String) -> Dictionary:
