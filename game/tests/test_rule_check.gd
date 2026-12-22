@@ -252,6 +252,7 @@ func test_catches_guns_left_alone_on_taken_ground() -> void:
 	_rules.check(_state)
 	assert_false("".join(_rules.broken).contains("alone"), "they may stay for an attack on the target they shell")
 	_state.units.erase(attacker)
+	_rules = RuleCheck.new(_provinces)
 	_rules.check(_state)
 	_state.hour += RuleCheck.MAX_ALONE_HOURS
 	_rules.check(_state)

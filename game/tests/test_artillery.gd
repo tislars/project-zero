@@ -468,8 +468,8 @@ func test_guns_set_out_for_a_target_when_a_division_is_there_before_them() -> vo
 
 
 ## The guns are in South, next to East; the infantry stands in North, next to it too, and nobody is on the way to South.
-func test_guns_beside_the_target_stay_alone_only_while_it_is_attacked() -> void:
-	for defenders: int in [1, 6]:
+func test_guns_beside_the_target_stay_alone_only_for_an_attack_now_or_once_they_have_shelled() -> void:
+	for defenders: int in [1, 4, 9]:
 		var state: GameState = _state([], [])
 		state.set_controller(SOUTH, "NLD")
 		var gun: int = state.add_unit("NLD", SOUTH, "artillery")
@@ -480,9 +480,9 @@ func test_guns_beside_the_target_stay_alone_only_while_it_is_attacked() -> void:
 		_plan(state, [EAST])
 		state.armies[1]["attacking"] = true
 		Fronts.run(state)
-		var attacks: bool = defenders == 1
-		assert_eq([state.units[gun]["shelling"], state.units[gun]["route"].is_empty()], [EAST if attacks else 0, attacks], "%d defenders" % defenders)
-		if attacks:
+		assert_eq(state.attacking(2) or state.units[2]["route"].slice(-1) == [EAST], defenders == 1)
+		assert_eq([state.units[gun]["shelling"], state.units[gun]["route"].is_empty()], [EAST if defenders < 9 else 0, defenders < 9], "%d defenders" % defenders)
+		if defenders < 9:
 			Fronts.run(state)
 			assert_eq([state.units[gun]["shelling"], state.units[gun]["route"]], [EAST, []], "also at the next look")
 

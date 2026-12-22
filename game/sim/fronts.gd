@@ -14,7 +14,7 @@ const GUNS_WAIT := 24.0 * 7
 const COMPANY_SOON := 12.0
 ## Ground taken from the enemy needs more divisions than one's own: that is where it counterattacks (ADR-021).
 const TAKEN_THREAT := 2.0
-enum {ATTACKING, GATHERING, TOO_WEAK}
+enum {ATTACKING, SHELLING, GATHERING, TOO_WEAK}
 
 
 ## by_hand: right after an order, when the player may still be giving the next one.
@@ -98,13 +98,11 @@ static func _hold(state: GameState, army: Dictionary, by_hand: bool) -> void:
 ## road can't turn around.
 static func _place_guns(state: GameState, army: Dictionary, threat: Dictionary) -> void:
 	var held: Array = posts(state, army["owner"], COMPANY_SOON)
-	var attacked: int = army["plan"][0] if army["attacking"] else 0
-	if attacked != 0 and not assault(state, army).any(func(id: int) -> bool: return not state.units[id]["route"].is_empty() and state.units[id]["route"].back() == attacked):
-		attacked = 0
+	var target: int = army["plan"][0] if army["attacking"] else -1  # _attack decides about those that shell it
 	var guns: Array[int] = []
 	for id: int in army["units"]:
 		var data: Dictionary = state.units[id]
-		if state.is_artillery(id) and not army["detached"].has(id) and data["route"].is_empty() and not state.in_battle(id) and (attacked == 0 or data["shelling"] != attacked) \
+		if state.is_artillery(id) and not army["detached"].has(id) and data["route"].is_empty() and not state.in_battle(id) and data["shelling"] != target \
 				and (not held.has(data["province"]) or not army["attacking"] and state.is_idle(id)):
 			guns.append(id)
 	if guns.is_empty():
@@ -163,7 +161,7 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int], by_han
 		batteries = routes_of_guns(state, army, target, bases, false)
 	if step != TOO_WEAK:
 		for id: int in batteries:
-			if army["units"].has(id) and (step == ATTACKING and batteries[id].size() == 1 or _meets(state, id, batteries[id][-1], company)):
+			if army["units"].has(id) and (step != GATHERING and batteries[id].size() == 1 or _meets(state, id, batteries[id][-1], company)):
 				state.shell(id, target, batteries[id])
 	match step:
 		ATTACKING:
@@ -177,8 +175,8 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int], by_han
 
 
 ## The guns of an assault that are to shell a target and don't yet -> their route to the nearest province next to it where
-## they meet another division, or to any next to it when there is none yet (ADR-036). For an attack that can start now
-## those next to the target stay, even alone: the attack keeps the enemy busy.
+## they meet another division, or to any next to it when there is none yet (ADR-036). For an attack that can start
+## now, or once they have shelled, those next to the target stay, even alone.
 static func routes_of_guns(state: GameState, army: Dictionary, target: int, bases: Array, now: bool = true) -> Dictionary:
 	var result: Dictionary = {}
 	if Odds.garrison(state, target, army["owner"]).is_empty():
@@ -283,7 +281,7 @@ static func _work_on(state: GameState, army: Dictionary, free: Array[int], targe
 		return TOO_WEAK
 	for id: int in ready:
 		free.erase(id)
-	return GATHERING
+	return SHELLING if Odds.is_good(expected) or good_after_shelling.call(ready) else GATHERING
 
 
 ## The first of these divisions that are enough together; all of them when they aren't.
