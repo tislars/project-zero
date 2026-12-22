@@ -695,7 +695,7 @@ A division on the march counts as a defender of the province it is going to. Tha
 
 - **Spare divisions go first.** The only division that stands in a province next to the enemy is considered after all others.
 - **With relief on the way,** it leaves only when the relief arrives before it has crossed into the next province itself.
-- **Without relief,** it leaves only for a province that needs it more, where no division stands or is on its way.
+- **Without relief,** it leaves only for a province that needs it more, where no division stands or is on its way. With relief that comes late it may not do that either.
 
 It is the same for every type, except that guns hold nothing. It has no number to tune, and needs nothing new in a save (version 14).
 
@@ -728,7 +728,10 @@ When the tanks stand still for 90 days, front provinces next to them are empty f
 | Belgium, charges | 5 divisions never win, 7 or more always | the same |
 
 **Consequences:**
-- Charging at Poland is a gamble now. In a lost game that was followed day by day, Poland had all 34 provinces back by day 70 and Germany had 2 or 3 divisions left. A plan still always wins.
+- Charging at Poland can fail now. With 10 more seeds it won 13 of 20 games, against 20 of 20 before. In a lost game that was followed day by day, Poland had all 34 provinces back by day 70 and Germany had 2 or 3 divisions left. A plan still always wins.
 - In a trial without "spare divisions go first" the charge won 6 of 6, but the Netherlands still fell in 4 days: the last division on the border left for Amsterdam while a spare one stood in The Hague.
+- **Exception to ADR-038:** anti-tank guns don't always follow the armour. When one is the last division in its front province, it may not go to a province that infantry already holds, and the infantry doesn't swap with it. With six tanks at Bas-Rhin, the only French anti-tank division waited next door in Moselle until day 23. Before, it was there on day 4, but Moselle stood empty for 6 days.
+- Relief that arrived can leave again at once, for an empty province in more danger. In two charges Gdynia stood empty for 349 and 411 hours that way.
 - A counterattack may still empty a province: taking ground back goes first.
-- Divisions don't turn back and forth: in 60 days with tanks next door, Poland, the Netherlands and France gave 31 marching orders instead of 37, none of them back to where the division came from. A run of the AI takes about as long as before.
+- Divisions don't turn back and forth: in 60 days with tanks next door, Poland, the Netherlands and France gave 31 marching orders instead of 37, none of them back to where the division came from.
+- A run of the AI takes 5 to 8% longer on the 1939 map, and about 14% longer on day 40 of a war against five countries.
