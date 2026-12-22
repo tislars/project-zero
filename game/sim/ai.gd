@@ -78,7 +78,7 @@ static func _defend(state: GameState, country: String) -> void:
 	var enemies: Array = _enemies(state, country)
 	var ground: Array[int] = state.provinces_controlled_by(country)
 	var standing: Dictionary = seen(state, country, enemies, ground)
-	var threats: Dictionary = threat(state, country, enemies, mine, ground)
+	var threats: Dictionary = threat(state, country, enemies, mine, ground, standing)
 	var capital: int = state.capitals.get(country, 0)
 	var idle: Array[int] = others.filter(state.is_idle)
 	for province: int in headings(state, country, guns):
@@ -98,12 +98,16 @@ static func _defend(state: GameState, country: String) -> void:
 ## Sends the idle anti-tank divisions to the front provinces with the most enemy armour next door, and returns the
 ## divisions still to be placed: all of them if there is no armour.
 static func _stop_armour(state: GameState, country: String, idle: Array[int], others: Array[int], threats: Dictionary, defenders: Dictionary, standing: Dictionary) -> Array[int]:
+	var tanks: Dictionary = {}
+	for province: int in standing:
+		tanks[province] = standing[province].filter(_is_armoured.bind(state)).size()
+	if tanks.values().max() in [null, 0]:
+		return idle
 	var armour: Dictionary = {}
 	for province: int in threats:
 		for other: int in state.neighbours(province):
-			var tanks: int = standing.get(other, []).filter(_is_armoured.bind(state)).size()
-			if tanks > 0:
-				armour[province] = armour.get(province, 0.0) + tanks
+			if tanks.get(other, 0) > 0:
+				armour[province] = armour.get(province, 0.0) + tanks[other]
 	var is_anti_tank: Callable = func(id: int) -> bool: return state.units[id]["type"] == "anti_tank"
 	var sent: Array[int] = []
 	if not armour.is_empty():
@@ -161,10 +165,9 @@ static func _shell(state: GameState, country: String, guns: Array[int], standing
 
 ## How threatened each of these provinces, or all a country controls, is by these countries, at war or not: 0 away from their
 ## ground, else FRONT_THREAT plus the strength they have next door, against the divisions that hold the front.
-static func threat(state: GameState, country: String, enemies: Array, holding: Array, provinces: Array = state.provinces_controlled_by(country)) -> Dictionary:
+static func threat(state: GameState, country: String, enemies: Array, holding: Array, provinces: Array = state.provinces_controlled_by(country), standing: Dictionary = seen(state, country, enemies, provinces)) -> Dictionary:
 	var targets: Dictionary = state.opposition(holding)["targets"]
 	var power: Dictionary = {}
-	var standing: Dictionary = seen(state, country, enemies, provinces)
 	for province: int in standing:
 		power[province] = _power(state, standing[province], targets) / ATTACK_PER_THREAT
 	var result: Dictionary = {}

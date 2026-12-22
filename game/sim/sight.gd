@@ -55,8 +55,10 @@ func _look(state: GameState) -> void:
 			ground[data["province"]] = true
 	for province: int in ground:
 		_levels[province] = FULL
+	for province: int in ground:
 		for other: int in state.neighbours(province):
-			_levels[other] = maxi(level(other), ROUGH)
+			if not _levels.has(other):
+				_levels[other] = ROUGH
 
 
 func level(province: int) -> int:
