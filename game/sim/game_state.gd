@@ -921,7 +921,7 @@ func attack_against(unit_type: String, targets: Dictionary) -> float:
 func attack_power(unit: int, province: int, against: Dictionary, planned: bool = false) -> float:
 	var stats: Dictionary = _stats(unit)
 	var worth: float = sqrt(attack_against(units[unit]["type"], against["targets"]) * stats["defence"] * against["staying"][stats["target"]])
-	return worth * units[unit]["strength"] / 100.0 * terrain_effect(units[unit]["type"], province, "attack") * plan_effect(unit, province, planned)
+	return worth * units[unit]["strength"] / 100.0 * sqrt(terrain_effect(units[unit]["type"], province, "attack") * plan_effect(unit, province, planned))
 
 
 ## The units a unit is in battle with; none when it isn't.

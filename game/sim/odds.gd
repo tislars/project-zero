@@ -112,7 +112,7 @@ static func choices(state: GameState, units: Array) -> Dictionary:
 	var result: Dictionary = {}
 	for province: int in groups:
 		var country: String = state.units[groups[province].keys()[0]]["owner"]
-		result[province] = forecast(state, province, groups[province].merged(_coming(state, province, country)), _standing(state, province, country))
+		result[province] = forecast(state, province, groups[province].merged(_coming(state, province, country)), standing(state, province, country))
 	return result
 
 
@@ -129,7 +129,7 @@ static func of_plan(state: GameState, army: int) -> Dictionary:
 		if state.battle_at(province):
 			result[province] = at(state, province, data["owner"])
 		elif not attackers.is_empty() and state.controller_of(province) != data["owner"]:
-			result[province] = forecast(state, province, attackers, _standing(state, province, data["owner"]), attackers.keys())
+			result[province] = forecast(state, province, attackers, standing(state, province, data["owner"]), attackers.keys())
 	return result
 
 
@@ -141,7 +141,7 @@ static func garrison(state: GameState, province: int, country: String) -> Array:
 			and (data["owner"] == state.controller_of(province) or state.at_war(country, data["owner"])))
 
 
-static func _standing(state: GameState, province: int, country: String) -> Dictionary:
+static func standing(state: GameState, province: int, country: String) -> Dictionary:
 	var result: Dictionary = {}
 	for id: int in garrison(state, province, country):
 		result[id] = 0
