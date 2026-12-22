@@ -468,7 +468,9 @@ func _choose_front(province: int) -> void:
 	var place: String = _provinces.get_province(province)["name"]
 	var enemy: String = state.controller_of(province)
 	if enemy != data["owner"]:
-		if not SetFrontCommand.new(data["owner"], army, enemy).apply(state):
+		if enemy != data["front"] and not data["plan"].is_empty():
+			_show_toast("End this front first, its attack plan goes with it", 3.0)
+		elif not SetFrontCommand.new(data["owner"], army, enemy).apply(state):
 			_show_toast("No border with %s" % _country_name(enemy))
 		return
 	enemy = data["front"]

@@ -239,6 +239,13 @@ func test_a_stretch_moves_along_with_the_border_and_back() -> void:
 	assert_eq(_covered(state), [WEST] as Array[int])
 
 
+func test_a_stretch_falls_back_when_it_loses_ground() -> void:
+	var state: GameState = _state(1)
+	_stretch(state, [NORTH])
+	state.set_controller(NORTH, "BEL")
+	assert_eq(_covered(state), [WEST] as Array[int], "the province behind it, not South, which was on the border already")
+
+
 func test_taken_ground_joins_one_stretch() -> void:
 	for taker: int in [0, 1, 2]:
 		var state: GameState = _state(1)
@@ -264,13 +271,14 @@ func test_ground_an_army_takes_away_from_its_stretch_joins_it_too() -> void:
 
 func test_an_army_whose_stretch_is_gone_covers_the_whole_border() -> void:
 	var state: GameState = _state(2)
+	state.set_controller(SOUTH, "BEL")
 	_stretch(state, [NORTH])
-	state.set_controller(NORTH, "BEL")
+	state.set_controller(NORTH, "BEL")  # West behind it is on the border already
 	var seen: Array[Dictionary] = _run(state, 1)
 	assert_has(seen, {"type": "stretch_ended", "army": 1, "enemy": "BEL"})
 	assert_eq(state.armies[1]["stretch"], [])
 	assert_eq(state.armies[1]["front"], "BEL")
-	assert_eq(_covered(state), [WEST, SOUTH] as Array[int])
+	assert_eq(_covered(state), [WEST] as Array[int])
 
 
 func test_a_front_that_ends_forgets_its_stretch() -> void:

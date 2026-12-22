@@ -131,6 +131,7 @@ func set_controller(province: int, tag: String) -> void:
 		_controller[province] = tag
 		_report({"type": "controller_changed", "province": province})
 		_extend_stretch(province, before)
+		_pull_back_stretches(province, before)
 		if _queues.erase(province):
 			_report({"type": "build_queued", "province": province})
 		_check_capitulation(_owner[province])
@@ -722,6 +723,18 @@ func _extend_stretch(province: int, enemy: String) -> void:
 		return neighbours(province).any(func(n: int) -> bool: return armies[a]["stretch"].has(n) and _controller[n] == country))
 	for army: int in (takers + beside).slice(0, 1):
 		armies[army]["stretch"].append(province)
+
+
+## A stretch that loses a province to the country it faces falls back to the own provinces behind it: those that
+## weren't on that border yet.
+func _pull_back_stretches(province: int, country: String) -> void:
+	var enemy: String = controller_of(province)
+	var behind: Array = Array(neighbours(province)).filter(func(n: int) -> bool:
+		return controller_of(n) == country and not neighbours(n).any(func(o: int) -> bool: return o != province and controller_of(o) == enemy))
+	for army: int in armies:
+		var data: Dictionary = armies[army]
+		if data["owner"] == country and data["front"] == enemy and data["stretch"].has(province):
+			data["stretch"].append_array(behind.filter(func(n: int) -> bool: return not data["stretch"].has(n)))
 
 
 ## The provinces an army is to attack, in order; the caller checks them. Without any, it stops attacking.

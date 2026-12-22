@@ -813,6 +813,15 @@ func test_touches_choose_a_stretch_until_done_and_end_the_front() -> void:
 	get_window().size = window_size
 
 
+func test_a_tap_on_another_country_does_not_drop_an_attack_plan() -> void:
+	var view: MapView = _view_with_front()
+	var antwerp: int = _city(view, "Antwerp")
+	SetPlanCommand.new(view.state.player, 1, [antwerp]).apply(view.state)
+	view._front.button_pressed = true
+	view._choose_front(_city(view, "Düsseldorf"))
+	assert_eq([view.state.armies[1]["front"], view.state.armies[1]["plan"]], ["BEL", [antwerp]])
+
+
 func test_an_own_province_picks_the_only_neighbour_there() -> void:
 	var view: MapView = _view_with_front()
 	view._end_front.pressed.emit()

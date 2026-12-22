@@ -302,11 +302,11 @@ The rows over Liège with one target at a time, and that for Poland, are average
 ## ADR-028: An army can hold a stretch of the border
 **Decision:** a front (ADR-022) covers the whole border with a country, or a stretch of it: the own provinces the player taps. An army spreads, fills gaps and weighs threats only within its stretch; divisions of other armies that stand there count too, as they do on a whole border. Its plan may still attack any target it can reach.
 - **Moving along:** ground taken from the enemy joins one stretch: the one it was in before, else that of the army whose division took it, else of the lowest-numbered army with a stretch next to it. Provinces of a stretch that are lost or behind the line don't count, but come back when the border does.
+- **Falling back:** when a stretch loses a province, the own provinces behind it that come on the border join it.
 - **Gone:** when nothing of a stretch is on the border, the army covers the whole border again and a message says so.
 - **Changing it** stops divisions that march over own ground at the next province, so that they are placed anew while the player is still tapping.
 
 **Consequences:**
 - Without a stretch nothing changes: `make balance` gives the same numbers, and the AI doesn't use it.
 - The save version stays 14. An army in a save without a stretch covers the whole border, so games from the M6 preview go on.
-- A stretch doesn't grow when it loses ground: the own provinces behind a lost one are covered only by an army on the whole border, or once the whole stretch is gone.
 - Stretches may overlap. The map then shows the selected army's colour, else the newest army's; an army on the whole border shows only where no stretch is.
