@@ -21,7 +21,8 @@ const DIVISIONS_PER_FRONT := 1.5
 const ENEMY_SHARE := 0.5
 ## Stock the AI never spends.
 const RESERVE: Dictionary = {"manpower": 10.0, "steel": 5.0, "oil": 0.0}
-## One division in this many is anti-tank, if at least one enemy in this many at the front is armoured, and one of SPECIAL.
+## One division in this many is anti-tank, if at least one in this many of the enemies it sees at the front is armoured, and one
+## of SPECIAL.
 const MIX := 4
 const SPECIAL: Array[String] = ["armour", "motorised", "artillery"]
 ## The AI saves up for a type only if it earns the price within this many days.
@@ -352,7 +353,9 @@ static func _produce(state: GameState, country: String) -> void:
 		counts[division["type"]] = counts.get(division["type"], 0) + 1
 	var enemies: Array = seen(state, country, _enemies(state, country), front).values().reduce(func(all: Array, ids: Array) -> Array: return all + ids, [])
 	var target: int = maxi(floori(DIVISIONS_PER_FRONT * front.size()), ceili(ENEMY_SHARE * enemies.size())) + 1
-	var against_armour: bool = not enemies.is_empty() and enemies.filter(_is_armoured.bind(state)).size() * MIX >= enemies.size()
+	# Goes by those it can make out: the rest count as infantry, which would hide the armour that its scouts or a battle show.
+	var made_out: Array = enemies.filter(func(id: int) -> bool: return id > 0)
+	var against_armour: bool = not made_out.is_empty() and made_out.filter(_is_armoured.bind(state)).size() * MIX >= made_out.size()
 	var income: Dictionary = state.daily_income(country)
 	for i: int in range(army.size(), target):
 		var unit_type: String = next_type(state, country, counts, income, against_armour, front.size() + 1)

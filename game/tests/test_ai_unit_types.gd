@@ -415,3 +415,18 @@ func test_the_ai_builds_one_armoured_car_division_once_the_line_is_held() -> voi
 
 func test_armoured_cars_count_as_no_armour() -> void:
 	assert_eq(_orders(_many("armoured_car", 10), PLENTY).count("anti_tank"), 0)
+
+
+func test_the_armour_its_scouts_find_counts_among_those_it_sees() -> void:
+	for found: String in ["armour", "infantry"]:
+		var state: GameState = _state({EAST: ["armoured_car"], WEST: ["infantry"]}, {EAST: [found]})
+		state.set_controller(NORTH, "BEL")
+		state.set_owner(NORTH, "BEL")
+		for i: int in 6:
+			state.add_unit("BEL", NORTH)
+		state.fog = true
+		state._sights.clear()
+		state.stockpiles["NLD"] = PLENTY.duplicate()
+		assert_eq(state.sight("NLD").size(NORTH), 8, "many it can't make out")
+		Ai._produce(state, "NLD")
+		assert_eq(state.queue(WEST)[0]["type"], "anti_tank" if found == "armour" else "infantry")
