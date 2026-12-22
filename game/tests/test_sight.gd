@@ -203,13 +203,15 @@ func test_a_battle_of_others_is_not_given_away() -> void:
 ## Both games must give the same orders for the Dutch divisions, until a battle shows the difference.
 func test_hidden_divisions_change_nothing_in_a_plan() -> void:
 	var orders: Array = []
-	for state: GameState in _twins({WEST: _infantry(6)}, {SOUTH: _infantry(3), EAST: _infantry(1)}, {SOUTH: ["armour", "anti_tank", "artillery", "armour"], EAST: _infantry(9)}):
-		state.assign_army("NLD", range(1, 7), AssignArmyCommand.NEW_ARMY)
-		state.set_front(1, "BEL")
-		state.set_plan(1, [SOUTH])
-		state.run_plan(1, true)
-		orders.append([state.armies, range(1, 7).map(func(id: int) -> Dictionary: return state.units[id])])
-	assert_eq(orders[0], orders[1])
+	for men: int in [3, 4, 6]:  # too weak, waiting for the guns, strong enough
+		orders.clear()
+		for state: GameState in _twins({WEST: _infantry(men) + ["artillery", "artillery"]}, {SOUTH: _infantry(3), EAST: _infantry(1)}, {SOUTH: ["armour", "anti_tank", "artillery", "armour"], EAST: _infantry(9)}):
+			state.assign_army("NLD", range(1, men + 3), AssignArmyCommand.NEW_ARMY)
+			state.set_front(1, "BEL")
+			state.set_plan(1, [SOUTH])
+			state.run_plan(1, true)
+			orders.append([Odds.of_plan(state, 1), state.armies, range(1, men + 3).map(func(id: int) -> Dictionary: return state.units[id])])
+		assert_eq(orders[0], orders[1])
 
 
 func test_hidden_divisions_change_nothing_in_what_the_ai_does() -> void:
