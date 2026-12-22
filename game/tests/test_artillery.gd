@@ -357,6 +357,7 @@ func test_a_plan_shells_first_when_that_makes_the_odds_good() -> void:
 	_start(state)
 	assert_true(state.armies[1]["attacking"])
 	assert_eq([state.shells(3), state.units[1]["route"]], [SOUTH, []], "the attack waits")
+	assert_eq(state.armies[1]["waits"], [3], "for its guns")
 	var hours := 0
 	while state.units[1]["route"].is_empty() and hours < 24 * 5:
 		state.tick()
