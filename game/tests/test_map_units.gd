@@ -346,3 +346,31 @@ func test_a_shell_flies_from_the_gun_to_its_target_in_an_arc() -> void:
 	var arc: PackedVector2Array = MapUnits.fire_arc(Vector2(10, 50), Vector2(210, 50))
 	assert_eq([arc[0], arc[-1]], [Vector2(10, 50), Vector2(210, 50)])
 	assert_lt(arc[arc.size() / 2].y, 20.0)
+
+
+func test_scouts_stand_beside_the_enemy_whose_province_they_are_in() -> void:
+	var state: GameState = _state()
+	var units: MapUnits = _units(state)
+	state.set_owner(3, "BEL")
+	state.set_controller(3, "BEL")
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	state.add_unit("NLD", 3, "armoured_car")
+	state.add_unit("BEL", 3)
+	var counters: Array[Dictionary] = units.layout(_point(3), 1.0, Vector2(800, 600), 0.0)
+	assert_eq(counters.map(func(c: Dictionary) -> Array: return c["units"]), [[2], [1]])
+	assert_eq(counters[0]["rect"].get_center(), Vector2(400, 300), "those that hold it stay in the middle")
+	assert_false(counters[0]["rect"].intersects(counters[1]["rect"]))
+
+
+func test_scouts_do_not_stop_at_the_border_like_attackers() -> void:
+	var state: GameState = _state()
+	var units: MapUnits = _units(state)
+	state.set_owner(3, "BEL")
+	state.set_controller(3, "BEL")
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	state.add_unit("NLD", 1, "armoured_car")
+	state.add_unit("BEL", 3)
+	MoveUnitCommand.new(1, 3).apply(state)
+	state.units[1]["progress_km"] = 95.0
+	var counters: Array[Dictionary] = units.layout(_point(3), 1.0, Vector2(800, 600), 0.0)
+	assert_lt((counters[0]["map"] as Vector2).distance_to(_point(3)), MapUnits.COUNTER_SIZE.x)

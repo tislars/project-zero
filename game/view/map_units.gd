@@ -37,7 +37,8 @@ const CELLS: Dictionary[String, Vector2] = {
 	"burst": Vector2(0, 2), "badge": Vector2(1, 2), "white": Vector2(2, 2), "motorised_small": Vector2(3, 2),
 	"motorised": Vector2(0, 3), "motorised_fire": Vector2(1, 3), "anti_tank": Vector2(2, 3), "anti_tank_small": Vector2(3, 3),
 	"motorised_paint": Vector2(0, 4), "motorised_fire_paint": Vector2(1, 4), "anti_tank_paint": Vector2(2, 4), "artillery_small": Vector2(3, 4),
-	"artillery": Vector2(0, 5), "artillery_paint": Vector2(1, 5),
+	"artillery": Vector2(0, 5), "artillery_paint": Vector2(1, 5), "eye": Vector2(2, 5), "armoured_car_small": Vector2(3, 5),
+	"armoured_car": Vector2(0, 6), "armoured_car_paint": Vector2(1, 6),
 }
 const FIGURE_SCALE := 0.9
 ## How far a figure's cloth or hull takes on the owner's colour.
@@ -45,9 +46,9 @@ const PAINT := 0.62
 ## Where the shot leaves the gun, from the middle of the ground line, facing right, and the flash's size.
 const MUZZLES: Dictionary[String, Vector2] = {
 	"infantry": Vector2(31, -31), "motorised": Vector2(27, -36), "anti_tank": Vector2(30, -21.5), "armour": Vector2(30, -23.5),
-	"artillery": Vector2(27, -42.5),
+	"artillery": Vector2(27, -42.5), "armoured_car": Vector2(23, -28.5),
 }
-const FLASH_SIZES: Dictionary[String, float] = {"infantry": 22.0, "motorised": 22.0, "anti_tank": 28.0, "armour": 34.0, "artillery": 38.0}
+const FLASH_SIZES: Dictionary[String, float] = {"infantry": 22.0, "motorised": 22.0, "anti_tank": 28.0, "armour": 34.0, "artillery": 38.0, "armoured_car": 18.0}
 const SHOT_EVERY := 0.9  # seconds
 const SHOT_SECONDS := 0.18
 ## Artillery fires more slowly, and its shells are this long in the air.
@@ -196,6 +197,9 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 	var counters: Array[Dictionary] = []
 	var ids: Array = state.units.keys()
 	ids.sort()
+	for id: int in ids.filter(state.scouting):  # last, so that they stand beside those that hold the province
+		ids.erase(id)
+		ids.append(id)
 	var gap: float = size.length() * FRONT_GAP / cam_zoom
 	var fronts: Dictionary = {}
 	var abreast: Dictionary = {}  # point on the map -> the countries' counters on the road there
@@ -218,7 +222,7 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 			var origin: Vector2 = _points[unit["province"]]
 			at = _clear_of_border(at, id, beyond, gap / 2.0)
 			var stop: float = minf(gap, origin.distance_to(target))
-			if at.distance_to(target) < stop and state.enemies_in(unit["owner"], beyond):
+			if at.distance_to(target) < stop and state.is_stopped(id, beyond):
 				at = target + (origin - target).normalized() * stop
 				front = "%d>%d>%s%s" % [unit["province"], beyond, unit["owner"], "" if unit["progress_km"] > 0.0 else " back"]
 		var anchor: Vector2 = (at - center) * cam_zoom + view_size / 2.0
@@ -246,7 +250,7 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 		if here.has(unit["owner"]):
 			here[unit["owner"]]["units"].append(id)
 			continue
-		var shift: float = here.size() * (size.x + 8.0 * ui_scale)
+		var shift: float = here.size() * (size.x + (22.0 if state.scouting(id) else 8.0) * ui_scale)  # clear of the figure that holds the province
 		var counter := {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor + Vector2(shift - size.x / 2.0, -size.y / 2.0), size), "marching": false}
 		here[unit["owner"]] = counter
 		stacks[unit["province"]] = here
@@ -451,15 +455,22 @@ func _draw_smoke(province: int, at: Vector2, s: float) -> void:
 		_draw_cell("smoke", Rect2(centre - extent / 2.0, extent), Color(SMOKE_DARK.lerp(SMOKE_LIGHT, age), minf(age * 8.0, 1.0) * minf((1.0 - age) * 1.6, 0.92)))
 
 
+## Whether scouts are drawn to the right of the counter that holds a province, where no shells should seem to land.
+func _scouts_beside(province: int) -> bool:
+	return state.units.keys().any(func(id: int) -> bool:
+		return state.units[id]["province"] == province and state.scouting(id) and state.sight(state.player).sees(id))
+
+
 ## Shells that burst around the defenders.
 func _draw_bursts(province: int, at: Vector2, s: float) -> void:
+	var left_only: bool = _scouts_beside(province)
 	for i: int in BURSTS:
 		var life: float = _battle_time / SHOT_EVERY + float(i) / BURSTS + _noise(province, i, 0)
 		var round_nr: int = floori(life)
 		var age: float = (life - round_nr) * SHOT_EVERY / (SHOT_SECONDS * 2.0)
 		if age > 1.0:
 			continue
-		var side: float = -1.0 if _noise(province, i, round_nr) < 0.5 else 1.0
+		var side: float = -1.0 if left_only or _noise(province, i, round_nr) < 0.5 else 1.0
 		var centre: Vector2 = at + Vector2(side * lerpf(24.0, 40.0, _noise(province, round_nr, i)), lerpf(-26.0, 12.0, _noise(round_nr, province, i))) * s
 		var extent: Vector2 = CELL * lerpf(0.3, 0.65, sin(age * PI)) * s
 		_draw_cell("burst", Rect2(centre - extent / 2.0, extent))
@@ -500,8 +511,9 @@ func _draw_shells(arcs: Dictionary, s: float) -> void:
 			draw_circle(shell, 3.2 * ui_scale, INK)
 		elif time < FLIGHT_SECONDS + BURST_SECONDS:
 			var age: float = (time - FLIGHT_SECONDS) / BURST_SECONDS
+			var right: float = 8.0 if _scouts_beside(province) else 34.0
 			for i: int in BURSTS:
-				var spread := Vector2(lerpf(-34.0, 34.0, _noise(province, floori(salvo), i)), lerpf(-22.0, 14.0, _noise(i, province, floori(salvo))))
+				var spread := Vector2(lerpf(-34.0, right, _noise(province, floori(salvo), i)), lerpf(-22.0, 14.0, _noise(i, province, floori(salvo))))
 				var extent: Vector2 = CELL * lerpf(0.4, 0.8, sin(age * PI)) * s
 				_draw_cell("burst", Rect2(arc[-1] + spread * s - extent / 2.0, extent))
 
@@ -677,6 +689,9 @@ func _draw_counter(counter: Dictionary, figures: bool, alpha: float = 1.0) -> vo
 	var bar := Rect2(rect.position.x - line, rect.end.y + line * 2.0, rect.size.x + line * 2.0, line * 2.5)
 	_draw_box(bar.grow(line * 0.5), ink)
 	_draw_box(Rect2(bar.position, Vector2(bar.size.x * strength, bar.size.y)), Color(BAR_LOW.lerp(BAR_HIGH, strength), alpha))
+	if state.scouting(counter["units"][0]):
+		var sign_size: Vector2 = CELL * 22.0 * ui_scale / 52.0
+		_draw_cell("eye", Rect2(Vector2(rect.position.x if counter["left_facing"] else rect.end.x, rect.position.y) - sign_size / 2.0, sign_size), Color(1, 1, 1, alpha))
 	if count > 1:
 		var font: Font = get_theme_default_font()
 		var font_size: int = roundi(BADGE_FONT_SIZE * ui_scale)

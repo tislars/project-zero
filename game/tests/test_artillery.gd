@@ -53,7 +53,7 @@ func test_an_attack_order_makes_the_guns_shell_from_where_they_stand() -> void:
 	assert_false(state.is_idle(1), "it has a task")
 	assert_false(state.in_battle(1))
 	state.tick()
-	assert_between(100.0 - state.units[2]["strength"], 3.2 * 0.8, 3.2 * 1.2, "4 × 4 ÷ (4 × 1.25), random 0.8–1.2")
+	assert_between(100.0 - state.units[2]["strength"], 1.6 * 0.8, 1.6 * 1.2, "4 × 4 ÷ (4 × 1.25), random 0.8–1.2, half without scouts")
 	assert_eq(state.units[1]["strength"], 100.0, "nothing shoots back")
 	assert_false(state.battle_at(SOUTH), "shelling is no battle")
 	_tick(state, 24 * 5)
@@ -62,14 +62,14 @@ func test_an_attack_order_makes_the_guns_shell_from_where_they_stand() -> void:
 
 
 func test_shelling_alone_wears_down_to_the_limit_and_no_further() -> void:
-	for case: Array in [[["infantry"], 9], [["infantry", "infantry"], 19]]:
+	for case: Array in [[["infantry"], 19], [["infantry", "infantry"], 38]]:
 		var state: GameState = _state(["artillery"], case[0])
 		_order(state, 1, SOUTH)
 		var hours := 0
 		while state.units[2]["strength"] > LIMIT and hours < 100:
 			state.tick()
 			hours += 1
-		assert_between(hours, case[1] - 2, case[1] + 2, "%s" % [case[0]])
+		assert_between(hours, case[1] - 3, case[1] + 3, "%s" % [case[0]])
 		_tick(state, 48)
 		assert_eq(state.units[2]["strength"], LIMIT, "it doesn't recover either")
 		assert_true(_is_shelling(state, 1), "the guns go on")
@@ -280,7 +280,7 @@ func test_the_target_is_saved_and_older_saves_load() -> void:
 	var state: GameState = _state(["artillery"], ["infantry", "artillery"])
 	_order(state, 1, SOUTH)
 	_tick(state, 3)
-	var loaded: GameState = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
+	var loaded: GameState = GameState.from_dict(state.to_dict(), ProvinceIndex.load_from(FIXTURE))  # exact, unlike JSON
 	assert_eq(loaded.shells(1), SOUTH)
 	_tick(state, 30)
 	_tick(loaded, 30)
