@@ -445,7 +445,7 @@ To see armour at work, the same with every Dutch division beyond the first two a
 - **The province panel** gives the terrain effects only for types the player has. On plains the battle panel calls the loss "towed guns".
 
 **Consequences:**
-- The AI owns these types and uses them, but doesn't build them yet (#166).
+- The AI builds these types too, and sends anti-tank guns to where the armour is (ADR-038).
 - With one anti-tank division among the Dutch, a small army that charges Belgium now loses, while the plan over Antwerp still wins.
 - Saves keep version 14, as a new type is only a new value. A running game keeps its divisions and can build the new types.
 
@@ -515,7 +515,7 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 
 **Consequences:**
 - Plans don't use artillery yet (#180). The guns of an army hold its front like other divisions, and a plan neither counts them nor waits for them.
-- The AI owns guns and fires back, but doesn't shell by itself or build them (#166).
+- The AI builds guns and shells by itself (ADR-038).
 - The odds use the strength of now, so they don't foresee what the guns do before the attackers arrive.
 - Saves keep version 14; older ones load with guns that have no target. A game without artillery plays exactly as before.
 
@@ -558,3 +558,22 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 - Wars alone make allies, so two countries that share an enemy by chance are allies too, such as the Netherlands and France once both fight Germany.
 - Saves keep version 14.
 - Not in this decision: landings, and allies that agree on plans with each other.
+
+## ADR-038: The AI builds and uses every unit type
+**Decision:** the computer's countries answer what they see at their front (#166). They still only defend, on their own ground (ADR-021).
+
+**What it builds**, once a day, up to the army size of ADR-021:
+- **First the line:** infantry, until there is one division for each front province and one for the capital.
+- **Then, of every four divisions,** the last is armour, motorised infantry or artillery, whichever it has least of. The rest is infantry.
+- **Against armour,** when at least a quarter of the enemy divisions at its front are armoured, the first of every four is anti-tank, also while the line is still being filled.
+- **Saving up:** it waits for a type only if it earns the price within 10 days. Otherwise it leaves that type out and builds infantry. So Denmark builds anti-tank guns (20 steel, at 2 a day) but no artillery.
+
+**Where they go**
+- **Anti-tank** divisions share the front provinces by the number of armoured divisions next door. Without armour they stand where infantry would.
+- **Artillery** goes to the most threatened front province where another division stands, and one division always stays with it. Alone, it moves to such a province, or to the capital when there is none.
+- **Guns shell** the strongest enemy next door, and change target only when another is clearly stronger. When enemy guns shell them, they fire back at those guns first, until these are worn down to 70%.
+- **Counterattacks** count the guns that shell the target, like the odds on the map (ADR-034). The AI also pulls back when the odds are even only because of the guns. Guns take no losses, so such a battle would go on until every division is worn out.
+- **Shelled divisions stay.** Shelling is no reason to leave, and they go only where they would have gone anyway. Holding them where they are would let one gun pin down a whole stack.
+
+**What it sees:** `Ai.seen` gives the enemy divisions in and next to a country's own ground. What the AI builds, where its divisions go, what its guns shell and whom it counterattacks all follow from that. Once a battle has begun it uses the odds of that battle, as the player does. #167 can limit what a country knows in that one function. Fronts use it too, through `Ai.threat`.
+

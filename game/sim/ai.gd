@@ -87,7 +87,7 @@ static func _defend(state: GameState, country: String) -> void:
 	idle = _stop_armour(state, country, idle, others, threats, defenders, capital, standing)
 	spread(state, country, idle, threats, defenders, capital)
 	_place_guns(state, country, guns, others, threats, capital)
-	_shell(state, guns, standing, state.opposition(mine)["targets"])
+	_shell(state, country, guns, standing, state.opposition(mine)["targets"])
 
 
 ## Sends the idle anti-tank divisions to the front provinces with the most enemy armour next door, and returns the
@@ -130,7 +130,7 @@ static func _place_guns(state: GameState, country: String, guns: Array[int], oth
 
 ## Artillery shells the strongest enemy next door, and changes its target only for one that is clearly stronger. When enemy
 ## guns shell it, it fires back at those (GameState.gunfire) until they are worn down.
-static func _shell(state: GameState, guns: Array[int], standing: Dictionary, targets: Dictionary) -> void:
+static func _shell(state: GameState, country: String, guns: Array[int], standing: Dictionary, targets: Dictionary) -> void:
 	for id: int in guns:
 		var now: int = state.shells(id)
 		if now == 0 and not state.is_idle(id):
@@ -139,7 +139,7 @@ static func _shell(state: GameState, guns: Array[int], standing: Dictionary, tar
 		var power: Dictionary = {}
 		var duel := false
 		for province: int in state.neighbours(here):
-			if standing.has(province):
+			if standing.has(province) and state.can_enter(country, province):
 				power[province] = _power(state, standing[province], targets)
 				duel = duel or standing[province].any(func(gun: int) -> bool: return state.shells(gun) == here and state.units[gun]["strength"] >= GameState.SHELLING_LIMIT + 1.0)
 		if duel:
@@ -319,9 +319,9 @@ static func _produce(state: GameState, country: String) -> void:
 		counts[unit_type] = counts.get(unit_type, 0) + 1
 
 
-## The division a country orders next, given how many it has of each type and what it earns a day. Of every MIX, the first is anti-tank against
-## armour, and the last the one of SPECIAL it has least of, once there are divisions enough to hold the line; infantry for
-## the rest, and for what it would have to save too long for.
+## The division a country orders next, given how many it has of each type and what it earns a day. Of every MIX, the first
+## is anti-tank against armour, and the last the one of SPECIAL it has least of, once there are divisions enough to hold
+## the line; infantry for the rest, and for what it would have to save too long for.
 static func next_type(state: GameState, country: String, counts: Dictionary, income: Dictionary, against_armour: bool, line: int) -> String:
 	var stock: Dictionary = state.stockpile(country)
 	var in_reach: Callable = func(unit_type: String) -> bool:
