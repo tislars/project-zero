@@ -80,7 +80,8 @@ func _show_orders(country: String) -> void:
 	if sent.is_empty():
 		_reinforce.text += "no idle divisions"
 	else:
-		var hours: Array = sent.keys().map(func(id: int) -> float: return state.route_hours(state.units[id]["type"], Array(sent[id])))
+		var defending: bool = Odds.defends(state, province, country)
+		var hours: Array = sent.keys().map(func(id: int) -> float: return ReinforceCommand.hours(state, id, sent[id], defending))
 		_reinforce.text += "%s, %s" % [count(sent.size()), duration.call(ceili(hours.min()))]
 
 

@@ -966,6 +966,12 @@ func test_a_halted_plan_says_why() -> void:
 	assert_eq(said, ["1st Army: all targets taken", "1st Army: can't reach Antwerp, attack stopped", "1st Army: too weak to take Antwerp, attack stopped"])
 
 
+func test_an_army_that_breaks_off_says_so() -> void:
+	var view: MapView = _view_with_planning()
+	view.state.report_broken_off(1, _city(view, "Antwerp"))
+	assert_eq(view._toast.text, "1st Army breaks off at Antwerp, too weak to go on")
+
+
 func test_the_panel_of_a_big_army_fits_the_screen() -> void:
 	var view: MapView = _view_with_front()
 	var ids: Array = range(12).map(func(_i: int) -> int: return view.state.add_unit("NLD", _city(view, "Amsterdam")))

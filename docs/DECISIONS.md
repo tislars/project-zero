@@ -156,6 +156,7 @@ Damage one unit deals per hour = attack × strength/100 × random factor × 4 ÷
 - Battles take hours to days, so the player can react, reinforce or break off, which is the core of Call of War.
 - The random factor uses GameState's seed, so a battle is the same on every replay.
 - Terrain modifiers are in ADR-022. Retreat and air support come later.
+- Since ADR-030 the attackers that win first march from the border to the city, and take control when they arrive.
 
 ## ADR-019: Three resources and factory provinces
 **Decision:** countries collect manpower, steel and oil, credited once per game day.
@@ -262,6 +263,7 @@ Averages of 5 seeds; "lost" is the strength lost in battle, in full divisions. T
 **Consequences:**
 - The gain is in losses, not in days: marching takes most of the time, and a charge through Antwerp marches the same way. A charge by 7 or more divisions is at most 0.2 days faster than a plan.
 - Germany charging at Poland wins on day 24 instead of 16, closer to 1939.
+- Since ADR-030 battles are fought at the border, which changes these numbers; the ones of now are there.
 - Income stays as it is. The Netherlands has 5 divisions after about a week, 7 after two and 12 after about 33 days; manpower is the limit there, not steel.
 - One army worked on one target at a time, which was slow against a large country; ADR-027 changes that.
 
@@ -318,3 +320,33 @@ The rows over Liège with one target at a time, and that for Poland, are average
 - Between two realistic options, the one that gives the player a clearer decision wins.
 - A rule holds for the player and the AI alike.
 - New units and mechanics (#161) are judged by this rule before they are built.
+
+## ADR-030: Battles are fought at the border
+**Decision:** an attacker stops at the border and fights there, instead of at the far end of its leg, on top of the defenders' city. The defenders stay in their province.
+- After a win the attackers march the rest of the leg, and take the province when they arrive. New defenders stop them where they are, and the fight goes on there.
+- An attacker that breaks off walks back only what it walked.
+- The border is a share of each leg, computed by `tools/build_map.py` (`borders` in `provinces.json`, in the order of `neighbours`): where the straight line between the two cities leaves the one province and enters the other, halfway over water or over a third province in between. It is kept between 10% and 90% of the leg, so that both sides stand clear of the cities. Halfway along every leg would need no data, but on a third of the legs the border is outside 35–65%, and the fight would show inside one of the provinces.
+- Odds, plans and reinforcements count an attacker as there when it reaches the border.
+- An army that pulls out of a battle by itself says so.
+
+Averages of `make balance`, 5 seeds for the Netherlands against Belgium and 10 (101 to 110) for Germany against Poland; "lost" is in full divisions:
+
+| Attack | Before | After |
+| --- | --- | --- |
+| 5 divisions, planned | 5.7 days, 1.4 lost | 5.8 days, 1.3 lost |
+| 5 divisions, planned over Liège | 21.2 days, 5.0 lost, 3 of 5 won | 12.7 days, 2.8 lost |
+| 5 divisions, charge | 11.9 days, 4.3 lost, 4 of 5 won | 11.7 days, 4.5 lost, 4 of 5 won |
+| 7 divisions, planned | 5.3 days, 1.4 lost | 5.2 days, 1.4 lost |
+| 7 divisions, charge | 6.4 days, 1.7 lost | 6.4 days, 1.6 lost |
+| 12 divisions, planned | 4.7 days, 0.9 lost | 4.5 days, 0.7 lost |
+| 12 divisions, charge | 5.8 days, 1.0 lost | 5.6 days, 0.8 lost |
+| Germany–Poland, planned | 25.0 days, 4.8 lost | 22.9 days, 6.8 lost |
+| Germany–Poland, charge | 21.4 days, 9.9 lost | 37.4 days, 15.5 lost |
+
+**Consequences:**
+- Taking a province takes longer, often a day after the battle, and the enemy can use that day. This fits 1939–1945 (ADR-029): a beaten enemy gave way first, and occupying the ground took marching.
+- Germany charging at Poland without a plan needs 16 days more. Its losses per day stay the same (0.4 divisions); the war lasts longer, because Poland takes back more ground (17 provinces a game instead of 11). A plan is 2 days faster and loses more. Battles that start again before the winner has arrived explain 0.3 of the 2.0 extra divisions lost by plan and 1.1 of the 5.6 by charge.
+- The save keeps version 14. Attackers in an older save stand at the far end of their leg; their battle goes on there, and they enter as soon as they win.
+- A defender that is on the road when it retreats walks back over that road first (`back_over`), also when it has to retreat again on the way; before, it jumped to its city.
+- At the border a counter is drawn a little back on its own side, so that two divisions attacking each other both show. The shift grows and fades along the march, so nothing jumps.
+- Zoomed out, the counters are larger than the distance to the border. Attackers are then drawn further back, so that they don't cover the defenders, and can shift a little when a battle starts or is won.
