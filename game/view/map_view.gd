@@ -899,7 +899,12 @@ func _caught_text(event: Dictionary) -> String:
 	if event["lost"]:
 		return "Armoured cars caught in %s and lost" % place
 	var unit: Dictionary = state.units[event["unit"]]
-	return "Armoured cars caught in %s, going back to %s with %d%% strength" % [place, _provinces.get_province(unit["province"])["name"], ceili(unit["strength"])]
+	var then: String = "staying there"
+	if unit["province"] != event["province"]:
+		then = "going back to %s" % _provinces.get_province(unit["province"])["name"]
+	elif not unit["route"].is_empty():
+		then = "driving on to %s" % _provinces.get_province(unit["route"][-1])["name"]
+	return "Armoured cars caught in %s, %s with %d%% strength" % [place, then, ceili(unit["strength"])]
 
 
 ## "shelling Antwerp", with ", defenders at 82%" on average when the player sees them all, and whether scouts are missed.

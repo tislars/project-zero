@@ -1621,6 +1621,19 @@ func test_caught_scouts_are_in_the_news() -> void:
 	assert_eq(view._toast.text, "", "not those of others")
 
 
+func test_caught_scouts_without_a_way_back_stay_or_drive_on() -> void:
+	var view: MapView = _view_with_scouts()
+	var antwerp: int = _city(view, "Antwerp")
+	var home: int = view.state.units[3]["province"]
+	view.state.units[3].merge({"strength": 60.0, "province": antwerp}, true)
+	var event: Dictionary = {"type": "scouts_caught", "unit": 3, "country": "NLD", "province": antwerp, "lost": false}
+	view._on_events([event] as Array[Dictionary])
+	assert_eq(view._toast.text, "Armoured cars caught in Antwerp, staying there with 60% strength")
+	view.state.units[3]["route"] = [_city(view, "Brussels"), home]
+	view._on_events([event] as Array[Dictionary])
+	assert_eq(view._toast.text, "Armoured cars caught in Antwerp, driving on to %s with 60%% strength" % view._provinces.get_province(home)["name"])
+
+
 func test_the_shells_are_at_full_strength_with_scouts_there() -> void:
 	var view: MapView = _view_with_guns()
 	var antwerp: int = _city(view, "Antwerp")

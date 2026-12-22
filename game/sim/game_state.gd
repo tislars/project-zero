@@ -241,7 +241,8 @@ func _hold_allied_ground(provinces: Array[int]) -> void:
 		for id: int in standing.get(province, []):
 			var country: String = units[id]["owner"]
 			var enemy: String = _controller[province]
-			if holds_ground(id) and at_war(country, enemy) and not enemies_in(country, province):
+			var held: bool = _hostile(standing[province], country).any(func(o: int) -> bool: return not is_scout(o))
+			if holds_ground(id) and at_war(country, enemy) and not held:
 				_controller[province] = country
 				_report({"type": "controller_changed", "province": province})
 				_extend_stretch(province, enemy)
@@ -1233,7 +1234,7 @@ func _extend_stretch(province: int, enemy: String) -> void:
 		return
 	ids.sort()
 	var takers: Array = ids.filter(func(a: int) -> bool:
-		return armies[a]["units"].any(func(u: int) -> bool: return units[u]["province"] == province and not armies[a]["detached"].has(u)))
+		return armies[a]["units"].any(func(u: int) -> bool: return units[u]["province"] == province and holds_ground(u) and not armies[a]["detached"].has(u)))
 	var beside: Array = ids.filter(func(a: int) -> bool:
 		return neighbours(province).any(func(n: int) -> bool: return armies[a]["stretch"].has(n) and _controller[n] == country))
 	for army: int in (takers + beside).slice(0, 1):

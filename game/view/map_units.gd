@@ -455,15 +455,22 @@ func _draw_smoke(province: int, at: Vector2, s: float) -> void:
 		_draw_cell("smoke", Rect2(centre - extent / 2.0, extent), Color(SMOKE_DARK.lerp(SMOKE_LIGHT, age), minf(age * 8.0, 1.0) * minf((1.0 - age) * 1.6, 0.92)))
 
 
+## Whether scouts are drawn to the right of the counter that holds a province, where no shells should seem to land.
+func _scouts_beside(province: int) -> bool:
+	return state.units.keys().any(func(id: int) -> bool:
+		return state.units[id]["province"] == province and state.scouting(id) and state.sight(state.player).sees(id))
+
+
 ## Shells that burst around the defenders.
 func _draw_bursts(province: int, at: Vector2, s: float) -> void:
+	var left_only: bool = _scouts_beside(province)
 	for i: int in BURSTS:
 		var life: float = _battle_time / SHOT_EVERY + float(i) / BURSTS + _noise(province, i, 0)
 		var round_nr: int = floori(life)
 		var age: float = (life - round_nr) * SHOT_EVERY / (SHOT_SECONDS * 2.0)
 		if age > 1.0:
 			continue
-		var side: float = -1.0 if _noise(province, i, round_nr) < 0.5 else 1.0
+		var side: float = -1.0 if left_only or _noise(province, i, round_nr) < 0.5 else 1.0
 		var centre: Vector2 = at + Vector2(side * lerpf(24.0, 40.0, _noise(province, round_nr, i)), lerpf(-26.0, 12.0, _noise(round_nr, province, i))) * s
 		var extent: Vector2 = CELL * lerpf(0.3, 0.65, sin(age * PI)) * s
 		_draw_cell("burst", Rect2(centre - extent / 2.0, extent))
@@ -504,8 +511,9 @@ func _draw_shells(arcs: Dictionary, s: float) -> void:
 			draw_circle(shell, 3.2 * ui_scale, INK)
 		elif time < FLIGHT_SECONDS + BURST_SECONDS:
 			var age: float = (time - FLIGHT_SECONDS) / BURST_SECONDS
+			var right: float = 8.0 if _scouts_beside(province) else 34.0
 			for i: int in BURSTS:
-				var spread := Vector2(lerpf(-34.0, 34.0, _noise(province, floori(salvo), i)), lerpf(-22.0, 14.0, _noise(i, province, floori(salvo))))
+				var spread := Vector2(lerpf(-34.0, right, _noise(province, floori(salvo), i)), lerpf(-22.0, 14.0, _noise(i, province, floori(salvo))))
 				var extent: Vector2 = CELL * lerpf(0.4, 0.8, sin(age * PI)) * s
 				_draw_cell("burst", Rect2(arc[-1] + spread * s - extent / 2.0, extent))
 
