@@ -4,6 +4,10 @@ extends RefCounted
 ## sees what orders given between two ticks did.
 
 const MAX_BATTLE_HOURS := 60 * 24
+## A game is stuck when no province has changed hands for this long.
+const STUCK_HOURS := 60 * 24
+## Far longer than a normal battle takes, about 4 days at most.
+const LONG_BATTLE_HOURS := 10 * 24
 const MAX_STALL_HOURS := 3 * 24
 const STALL_CHECK_HOURS := 6
 ## Rounding in positions, in km.
@@ -32,6 +36,12 @@ func check(state: GameState) -> void:
 		for resource: String in state.stockpiles[country]:
 			if not state.stockpiles[country][resource] >= 0.0:
 				_break(state, "stock", country, "has %s %s" % [state.stockpiles[country][resource], resource])
+
+
+## Whether a game can stop, as nothing has happened since the last conquest. Not while a battle takes suspiciously long:
+## that goes on until it ends or breaks the rule.
+func is_stuck(hour: int, conquest: int) -> bool:
+	return hour >= conquest + STUCK_HOURS and not _battles.values().any(func(began: int) -> bool: return hour - began >= LONG_BATTLE_HOURS)
 
 
 ## What differs between the divisions of two games that should be the same; empty when nothing does.

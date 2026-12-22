@@ -23,8 +23,6 @@ const ARMOUR_SHARE := 4
 const MAX_DIVISIONS := 60
 ## The random player declares war on another country about once in this many orders.
 const WAR_ODDS := 1000
-## A game with a plan or a charge is stuck, and over, when no province has changed hands for this long.
-const STUCK_HOURS := 60 * 24
 ## The random player conquers nothing on purpose, so it gives more orders for fewer days.
 const RANDOM_DAYS := 120
 const RANDOM_ORDERS := 3
@@ -85,7 +83,7 @@ func _game(number: int, me: String, p_seed: int, days: int) -> int:
 	if style == "random":
 		days = mini(days, RANDOM_DAYS)
 		conquest = days * 24  # it is never stuck
-	while state.hour < days * 24 and state.outcome(me) == "playing" and state.hour < conquest + STUCK_HOURS:
+	while state.hour < days * 24 and state.outcome(me) == "playing" and not rules.is_stuck(state.hour, conquest):
 		if state.hour % 24 == 0:
 			daily.append(state.units.duplicate(true))
 			luck.append(rng.state)
@@ -120,7 +118,7 @@ func _game(number: int, me: String, p_seed: int, days: int) -> int:
 		if not difference.is_empty():
 			problems.append("%s, %s" % [again[0], difference])
 	var stock: Dictionary = state.stockpile(me)
-	var row: Array = ["%02d" % number, "%s–%s" % [me, "/".join(SETUPS[me])], p_seed, style, "stuck" if state.hour == conquest + STUCK_HOURS else {"playing": "not won"}.get(state.outcome(me), state.outcome(me)), "%.1f" % (state.hour / 24.0)]
+	var row: Array = ["%02d" % number, "%s–%s" % [me, "/".join(SETUPS[me])], p_seed, style, "stuck" if rules.is_stuck(state.hour, conquest) else {"playing": "not won"}.get(state.outcome(me), state.outcome(me)), "%.1f" % (state.hour / 24.0)]
 	for side: Array in [[me], SETUPS[me]]:
 		for what: String in ["built", "lost"]:
 			row.append("/".join(state.unit_types.keys().map(func(unit_type: String) -> String:

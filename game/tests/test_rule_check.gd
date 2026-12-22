@@ -151,6 +151,28 @@ func test_catches_a_battle_that_never_ends() -> void:
 	_assert_caught(["battle for South (3) lasts more than 1440 hours"])
 
 
+func test_a_game_is_stuck_after_two_months_but_not_while_a_battle_drags_on() -> void:
+	assert_false(_rules.is_stuck(RuleCheck.STUCK_HOURS - 1, 0))
+	assert_true(_rules.is_stuck(RuleCheck.STUCK_HOURS, 0))
+	assert_false(_rules.is_stuck(RuleCheck.STUCK_HOURS, 1), "a province changed hands since")
+	while not _rules.is_stuck(_state.hour, 0) and _state.hour < 24 * 100:
+		_play(1)
+		for id: int in _state.units:
+			_state.units[id]["strength"] = 100.0
+		if not _rules.broken.is_empty():
+			break
+	_assert_caught(["battle for South (3) lasts more than 1440 hours"])
+
+
+func test_catches_artillery_among_the_attackers() -> void:
+	SpawnUnitCommand.new("NLD", WEST, "artillery").apply(_state)
+	_play(40)
+	assert_true(_state.attacking(1))
+	_state._battles[SOUTH]["attackers"] = [1, 3]
+	_rules.check(_state)
+	_assert_caught(["battle for South (3) has artillery among the attackers: division 3 (NLD)"])
+
+
 func test_catches_an_army_with_a_dead_division_or_an_unknown_target() -> void:
 	_state.armies[1]["units"] = [1, 9]
 	_rules.check(_state)
