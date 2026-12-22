@@ -667,6 +667,7 @@ It is the same at war and at peace, and for the computer's countries.
 - **Shelling shows** who is there, but only once the shells have fallen. An order alone shows nothing, or you could order, look and cancel. Guns that only fire back at enemy guns see nothing more. A plan that waits for its guns needs this: an estimate stays at full strength, so the odds would never get better.
 - **Enemy guns** that shell you are seen, and so is a division that has crossed onto your ground.
 - **On the map** counters fade in and out of sight, so nothing seems to jump.
+- **A light veil** lies over ground you see nothing of (#215), under the borders and names. Ground where you see roughly how many stays bright: the grey counters tell those apart.
 - **Saves** keep version 14. What a country sees follows from where divisions stand and from what its guns shelled in the last hour, which is saved with them. Older saves load without it.
 
 `make balance`, before and after, as days and strength lost in divisions, with other seeds (101 to 105) in brackets. All games were won unless noted.
