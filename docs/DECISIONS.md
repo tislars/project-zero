@@ -537,7 +537,7 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 **Fronts and plans:** the stretch of ADR-028 may hold allied provinces next to the enemy. The player taps Alsace instead of Germany.
 - Without a stretch a front is still only the own border. An army never spreads over an ally's border by itself, so it doesn't take over the defence of France, and it holds only what the player tapped.
 - It counts only its own country's divisions there. The French stay where they are, so the province holds both.
-- The player can only tap a province for a stretch if a division of the army can get there: Britain can't tap Poland. When a province is cut off later, the army's divisions spread over the ones they can reach. The computer's divisions stay where they are then, as before.
+- The player can only tap a province for a stretch if a division of the army can get there: Britain can't tap Poland. When a province is cut off later, the divisions of a country with allies spread over the ones they can reach. For a country without allies, and for the computer, they stay where they are, as before: a needy East Prussia then keeps the German border from moving about, which costs fewer divisions.
 - A plan attacks from friendly ground that the country across the front doesn't hold: with a front against an ally, its own provinces are no base. A target an ally took counts as taken.
 - Ground the army takes or frees joins its stretch. When France loses a province of the stretch, the French provinces behind it join, as in ADR-028. With nothing left the army goes to its own border, or the front ends.
 
@@ -553,7 +553,7 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 
 **On the map** allied counters stand side by side, also when they attack over the same leg. Smoke, swords and firing figures show only in battle.
 
-**Which games change:** in 1939 France, Britain and Poland are allies, so a game as one of them has more ways to go. A game in which only the player's own country fights its enemies plays as before, except that an army whose front is partly cut off (East Prussia) now holds the rest of it with all its divisions.
+**Which games change:** in 1939 France, Britain and Poland are allies, so a game as one of them has more ways to go. A game in which only the player's own country fights its enemies plays as before, and `make balance` gives the same numbers.
 
 **Consequences:**
 - Germany gets stronger where the British stand: the AI builds by the enemies next to its border.

@@ -89,7 +89,8 @@ static func headings(state: GameState, country: String) -> Dictionary:
 
 
 ## Sends each idle division to the threatened province that needs it most, the nearest one if several do.
-## On friendly ground it skips the provinces it can't reach; on its own ground only, for the computer, it then stays.
+## A division that can't reach that province stays, which also keeps the border from moving about. Only the fronts of a
+## country with allies skip it instead, as much of their stretch may be out of reach (ADR-037).
 ## With a capital, that province always keeps a division. Updates defenders, as from headings().
 static func spread(state: GameState, country: String, idle: Array[int], threats: Dictionary, defenders: Dictionary, capital: int = 0, ground: GameState.Ground = GameState.Ground.OWN) -> void:
 	var provinces: Array = threats.keys().filter(func(p: int) -> bool: return threats[p] > 0.0 or p == capital)
@@ -106,7 +107,7 @@ static func spread(state: GameState, country: String, idle: Array[int], threats:
 			if not route.is_empty():
 				state.set_route(id, route)  # what MoveUnitCommand does, but an order by hand leaves the front
 				break
-			if ground == GameState.Ground.OWN:
+			if ground == GameState.Ground.OWN or not state.has_allies(country):
 				best = here
 			else:
 				unreachable.append(best)
