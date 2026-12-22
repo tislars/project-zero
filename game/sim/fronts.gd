@@ -84,10 +84,16 @@ static func _hold(state: GameState, army: Dictionary, by_hand: bool) -> void:
 		idle = _attack(state, army, idle, by_hand)
 	_break_off(state, army)
 	var threat: Dictionary = Ai.threat(state, country, [army["front"]], army["units"], covered(state, army))
+	var taken: Dictionary = {}
 	for province: int in threat:
 		if state.owner_of(province) == army["front"]:
 			threat[province] *= TAKEN_THREAT
-	Ai.spread(state, country, idle, threat, Ai.headings(state, country, state.units.keys().filter(state.holds_ground)), 0, GameState.Ground.FRIENDLY)
+			taken[province] = threat[province]
+	# Divisions on taken ground hold that and don't go back to own ground, so that the next attack finds them ready.
+	var ahead: Array[int] = idle.filter(func(id: int) -> bool: return not taken.is_empty() and state.owner_of(state.units[id]["province"]) == army["front"])
+	var headings: Dictionary = Ai.headings(state, country, state.units.keys().filter(state.holds_ground))
+	Ai.spread(state, country, ahead, taken, headings, 0, GameState.Ground.FRIENDLY)
+	Ai.spread(state, country, idle.filter(func(id: int) -> bool: return not ahead.has(id)), threat, headings, 0, GameState.Ground.FRIENDLY)
 	_place_guns(state, army, threat)
 
 
