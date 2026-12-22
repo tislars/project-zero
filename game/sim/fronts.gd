@@ -155,7 +155,7 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int], by_han
 			var all: Array[int] = assault(state, army)
 			var mine: Array[int] = all.filter(army["units"].has)
 			army["waits"] = all.filter(func(id: int) -> bool: return not state.is_idle(id))
-			if not mine.is_empty() and reachable(state, mine, bases).is_empty():
+			if not mine.is_empty() and not mine.any(state.attacking) and reachable(state, mine, bases).is_empty():
 				state.halt_plan(army["id"], "unreachable", target)
 			elif army["waits"].is_empty():
 				state.halt_plan(army["id"], "too_weak", target)

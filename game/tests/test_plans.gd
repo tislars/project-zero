@@ -641,6 +641,29 @@ func test_an_army_that_is_cut_off_says_it_cannot_reach_its_target() -> void:
 	assert_eq(_halts(_run(state, 1)), [["unreachable", SOUTH]], "South has no defenders, but there is no way to it")
 
 
+func test_an_army_fighting_its_way_out_does_not_say_it_cannot_reach_its_target() -> void:
+	var state: GameState = _state(3)
+	for ends: Array in [[EAST, SOUTH], [SOUTH, EAST]]:  # East is a dead end behind North
+		var record: Dictionary = state._provinces.get_province(ends[0])
+		record["borders"].remove_at(record["neighbours"].find(ends[1]))
+		record["neighbours"].erase(ends[1])
+	state.set_owner(EAST, "NLD")
+	state.set_controller(EAST, "NLD")
+	SpawnUnitCommand.new("BEL", NORTH).apply(state)
+	for id: int in [1, 2, 3]:
+		state.units[id]["province"] = EAST
+		state.set_route(id, PackedInt32Array([EAST, NORTH]))
+	while not state.attacking(1):
+		state.tick()
+	for i: int in 6:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_true(state.armies[1]["attacking"], "North opens the way when it falls")
+	state.tick()
+	assert_true(state.battle_at(NORTH), "the plan leaves the battle alone")
+
+
 func test_a_waiting_plan_knows_which_divisions_it_waits_for() -> void:
 	assert_eq(_good_odds_with_a_third(10.0).armies[1]["waits"], [3], "nearly there")
 	assert_eq(_good_odds_with_a_third(50.0).armies[1]["waits"], [], "it attacks without the third")
