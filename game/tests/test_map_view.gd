@@ -811,6 +811,19 @@ func _touch(at: Vector2) -> void:
 		await wait_process_frames(2)
 
 
+func test_taking_out_the_last_province_says_the_army_holds_the_whole_border() -> void:
+	var view: MapView = _view_with_front()
+	var brabant: int = _city(view, "Eindhoven")
+	var holland: int = _city(view, "The Hague")
+	for province: int in [brabant, holland, brabant]:
+		view._choose_front(province)
+		assert_false(view._toast.visible, "a part of the border is left")
+	view._choose_front(holland)
+	assert_eq(view.state.armies[1]["stretch"], [])
+	assert_true(view._toast.visible)
+	assert_eq(view._toast.text, "1st Army now holds the whole border")
+
+
 func test_touches_choose_a_stretch_until_done_and_end_the_front() -> void:
 	# A headless window is 100 pixels wide, which leaves the buttons outside.
 	var window_size: Vector2i = get_window().size

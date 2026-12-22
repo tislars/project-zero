@@ -496,6 +496,8 @@ func _choose_front(province: int) -> void:
 		stretch.append(province)
 	if not SetFrontCommand.new(data["owner"], army, enemy, stretch).apply(state):
 		_show_toast("%s isn't on the border with %s" % [place, _country_name(enemy)], 3.0)
+	elif stretch.is_empty():
+		_show_toast("%s now holds the whole border" % data["name"], 3.0)
 
 
 ## What the selected army's front does, or while choosing one, what to tap.
