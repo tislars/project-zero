@@ -15,9 +15,12 @@ const TAKEN_THREAT := 2.0
 enum {ATTACKING, GATHERING, TOO_WEAK}
 
 
+## Runs these armies, or without any named all but those of the computer's attackers, which have their own hours (Offensive).
 ## by_hand: right after an order, when the player may still be giving the next one.
-static func run(state: GameState, by_hand: bool = false) -> void:
-	for army: int in state.armies:
+static func run(state: GameState, by_hand: bool = false, armies: Array = []) -> void:
+	if armies.is_empty():
+		armies = state.armies.keys().filter(func(a: int) -> bool: return not state.is_attacker(state.armies[a]["owner"]))
+	for army: int in armies:
 		var data: Dictionary = state.armies[army]
 		if data["front"].is_empty():
 			continue
@@ -28,7 +31,7 @@ static func run(state: GameState, by_hand: bool = false) -> void:
 			if gone:
 				state.end_stretch(army)
 			state.update_plan(army)
-	for army: int in state.armies:
+	for army: int in armies:
 		if not state.armies[army]["front"].is_empty():
 			_hold(state, state.armies[army], by_hand)
 

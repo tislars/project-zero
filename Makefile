@@ -39,7 +39,7 @@ balance: image ## Play NLD against BEL headless: planned attack against brute fo
 	$(GODOT) --import
 	$(GODOT) -s res://tools/campaign.gd -- $(ARGS)
 
-simulate: image ## Play 20 full games headless and check the rules every hour (ARGS="--player=NLD --seed=3 --days=60")
+simulate: image ## Play 24 full games headless and check the rules every hour (ARGS="--player=NLD --seed=3 --days=60")
 	$(GODOT) --import
 	@mkdir -p out && rm -f out/simulate-*.log
 	@$(RUN) sh -c 'seq 20 | xargs -P 2 -I {} sh -c "godot --headless --path game -s res://tools/simulate.gd -- $(ARGS) --part={} > out/simulate-{}.log 2>&1"; status=$$?; \

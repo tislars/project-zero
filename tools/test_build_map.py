@@ -629,11 +629,13 @@ def scenario_provinces():
 def test_scenario_records_turn_names_into_ids():
     scenario = {
         "wars": [["DEU", "POL"]],
+        "aims": {"DEU": [{"against": ["POL"]}, {"against": ["BEL", "LUX"]}]},
         "divisions": {"DEU": {"Berlin": 2}, "LUX": {"Luxembourg": 1}},
     }
     countries = {"DEU": {}, "POL": {}, "BEL": {}, "LUX": {}}
     assert build_map.scenario_records(scenario, scenario_provinces(), countries) == {
         "wars": [["DEU", "POL"]],
+        "aims": {"DEU": [{"against": ["POL"]}, {"against": ["BEL", "LUX"]}]},
         "divisions": [
             {"owner": "DEU", "province": 1, "type": "infantry"},
             {"owner": "DEU", "province": 1, "type": "infantry"},
@@ -661,6 +663,8 @@ def test_scenario_records_fill_in_imports_and_keep_stockpiles():
 @pytest.mark.parametrize("scenario, error", [
     ({"wars": [["DEU", "XXX"]], "divisions": {}}, "unknown country"),
     ({"wars": [["DEU", "DEU"]], "divisions": {}}, "with itself"),
+    ({"wars": [], "divisions": {}, "aims": {"DEU": [{"against": ["XXX"]}]}}, "unknown country"),
+    ({"wars": [], "divisions": {}, "aims": {"DEU": [{"against": ["DEU"]}]}}, "itself"),
     ({"wars": [], "divisions": {"XXX": {"Berlin": 1}}}, "unknown country"),
     ({"wars": [], "divisions": {"DEU": {"Warsaw": 1}}}, "not a DEU province"),
     ({"wars": [], "divisions": {"DEU": {"Atlantis": 1}}}, "not a DEU province"),

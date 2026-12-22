@@ -687,7 +687,7 @@ def unit_records(units: dict) -> dict:
 
 
 def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict, unit_types=frozenset({"infantry"})) -> dict:
-    """scenario_1939.json: wars as tag pairs, one entry per starting division with its province ID, daily
+    """scenario_1939.json: wars as tag pairs, war aims per country, one entry per starting division with its province ID, daily
     imports per country (its own amounts over the defaults) and starting stockpiles (ADR-019).
     Divisions name their provinces, looked up among the country's own 1939 provinces; a count means
     infantry, a mapping gives counts per unit type."""
@@ -699,6 +699,12 @@ def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict, uni
     for a, b in scenario["wars"]:
         if known(a) == known(b):
             raise ValueError(f"scenario: {a} at war with itself")
+    aims = scenario.get("aims", {})
+    for tag, steps in aims.items():
+        for step in steps:
+            for target in step["against"]:
+                if known(target) == known(tag):
+                    raise ValueError(f"scenario: {tag} has itself as a war aim")
     divisions = []
     for tag, placed in scenario["divisions"].items():
         own = dict(zip(gdf.loc[gdf["owner"] == known(tag), "name"], gdf.loc[gdf["owner"] == tag, "id"].astype(int)))
@@ -727,7 +733,7 @@ def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict, uni
                 raise ValueError(f"scenario: unknown resource {resource} in {tag}'s stockpile")
             if amount < 0:
                 raise ValueError(f"scenario: negative stockpile of {resource} for {tag}")
-    return {"wars": [list(pair) for pair in scenario["wars"]], "divisions": divisions, "imports": imports, "stockpiles": stockpiles}
+    return {"wars": [list(pair) for pair in scenario["wars"]], "aims": aims, "divisions": divisions, "imports": imports, "stockpiles": stockpiles}
 
 
 def write_json(records: list | dict, path: Path) -> None:

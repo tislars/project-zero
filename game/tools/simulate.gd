@@ -1,6 +1,6 @@
 extends "res://tools/campaign.gd"
 ## Plays full games without a screen, checks the rules after every hour (RuleCheck) and prints a table (`make
-## simulate`). A script plays the attacker, as the AI only defends (ADR-021). The seed also picks how it plays: of every
+## simulate`). A script plays the player, who attacks; Poland and France are attacked as well (ADR-043). The seed also picks how it plays: of every
 ## four seeds, two use plans, one charges at the capital and one gives random orders.
 ## Afterwards the first month is played again with the same seed, and the second half from a save. Both have to go the
 ## same way; the days in between are not played twice, to keep the run short.
@@ -11,6 +11,7 @@ const SETUPS: Dictionary[String, Array] = {
 	"NLD": ["BEL"],
 	"DEU": ["POL", "FRA", "GBR"],
 	"FRA": ["DEU"],
+	"POL": ["DEU"],
 	"ITA": ["CHE"],
 	"GBR": ["DEU"],
 }
@@ -180,9 +181,9 @@ func _order(state: GameState, me: String, style: String, rng: RandomNumberGenera
 		if state.hour % Ai.EVERY_HOURS == 0:
 			_charge(state, me, enemies[0])
 	elif state.hour % 24 == 0:
-		for army: int in state.armies:
+		for army: int in Offensive.armies_of(state, me):
 			if state.armies[army]["front"].is_empty():
-				SetFrontCommand.new(me, army, enemies[0], _allied_ground(state, me, enemies[0])).apply(state)
+				SetFrontCommand.new(me, army, enemies[0], Offensive.allied_ground(state, me, enemies[0])).apply(state)
 		_command(state, STYLES.find(style) + 1, me, enemies[0])
 
 
@@ -214,7 +215,7 @@ func _random_order(state: GameState, me: String, rng: RandomNumberGenerator) -> 
 		DeclareWarCommand.new(me, pick.call(countries)).apply(state)
 	var mine: Array = _units(state, me)
 	mine.sort()
-	var armies: Array = state.armies.keys()
+	var armies: Array = Offensive.armies_of(state, me)
 	armies.sort()
 	var army: int = pick.call(armies) if not armies.is_empty() else 0
 	var chance: int = rng.randi_range(1, 100)
@@ -240,7 +241,7 @@ func _random_order(state: GameState, me: String, rng: RandomNumberGenerator) -> 
 			SetFrontCommand.new(me, army, enemy, Fronts.border(state, me, enemy).filter(func(_p: int) -> bool: return chance <= 75 and rng.randi() % 2 == 0)).apply(state)
 	elif chance <= 90:
 		var plan: Array = []
-		for i: int in rng.randi_range(0, PLAN_SIZE):
+		for i: int in rng.randi_range(0, Offensive.PLAN_SIZE):
 			var next: Array = state.provinces_controlled_by(state.armies[army]["front"]).filter(func(p: int) -> bool:
 				return not plan.has(p) and state.neighbours(p).any(func(n: int) -> bool: return plan.has(n) or state.controller_of(n) == me))
 			if not next.is_empty():

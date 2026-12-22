@@ -4,7 +4,7 @@ extends RefCounted
 ## needed most: a front province's need is its threat (enemy ground and enemy strength next door)
 ## shared by the divisions already there. The capital always keeps one division. Before that, divisions
 ## next to their own soil held or entered by the enemy counterattack it when the odds are strong; they never
-## invade enemy soil. Once a day, after income, each country orders new divisions from its factories,
+## invade enemy soil, which is for the armies of a country with a war aim (Offensive). Once a day, after income, each country orders new divisions from its factories,
 ## nearest the front first, up to an army size set by the length of its front or the enemy divisions at it.
 ## Anti-tank guns go where the enemy's armour is, and artillery shells the enemy from a front province that another
 ## division holds (ADR-038). Its armoured cars hunt enemy ones and look for armour (ADR-041).
@@ -17,6 +17,8 @@ const FRONT_THREAT := 1.0
 const ATTACK_PER_THREAT := 4.0
 ## Army size each country builds up to: this many divisions per front province, plus one for the capital.
 const DIVISIONS_PER_FRONT := 1.5
+## …or this many while it attacks (Offensive),
+const ATTACKING_PER_FRONT := 1.5
 ## …or half the enemy divisions on or next to its front, if that is more, so a short front isn't outbuilt.
 const ENEMY_SHARE := 0.5
 ## Stock the AI never spends.
@@ -71,18 +73,24 @@ static func _defend(state: GameState, country: String) -> void:
 	var guns: Array[int] = []
 	var others: Array[int] = []
 	var scouts: Array[int] = []
+	var in_army: Dictionary = {}  # those attack (Offensive), but hold the province where they are
+	for army: int in Offensive.armies_of(state, country):
+		for id: int in state.armies[army]["units"]:
+			in_army[id] = true
 	var ids: Array = state.units.keys()
 	ids.sort()
 	for id: int in ids:
 		if state.units[id]["owner"] == country:
 			mine.append(id)
+			if in_army.has(id) and not state.holds_ground(id):
+				continue
 			(guns if state.is_artillery(id) else others if state.holds_ground(id) else scouts).append(id)
 	var enemies: Array = _enemies(state, country)
 	var ground: Array[int] = state.provinces_controlled_by(country)
 	var standing: Dictionary = seen(state, country, enemies, ground)
 	var threats: Dictionary = threat(state, country, enemies, mine, ground, standing)
 	var capital: int = state.capitals.get(country, 0)
-	var idle: Array[int] = others.filter(state.is_idle)
+	var idle: Array[int] = others.filter(func(id: int) -> bool: return state.is_idle(id) and not in_army.has(id))
 	for province: int in headings(state, country, guns):
 		var with_guns: Array = idle.filter(func(id: int) -> bool: return state.units[id]["province"] == province)
 		if threats.get(province, 0.0) > 0.0 and not with_guns.is_empty():
@@ -352,7 +360,7 @@ static func _produce(state: GameState, country: String) -> void:
 	for division: Dictionary in army:
 		counts[division["type"]] = counts.get(division["type"], 0) + 1
 	var enemies: Array = seen(state, country, _enemies(state, country), front).values().reduce(func(all: Array, ids: Array) -> Array: return all + ids, [])
-	var target: int = maxi(floori(DIVISIONS_PER_FRONT * front.size()), ceili(ENEMY_SHARE * enemies.size())) + 1
+	var target: int = maxi(floori((DIVISIONS_PER_FRONT if Offensive.goal(state, country).is_empty() else ATTACKING_PER_FRONT) * front.size()), ceili(ENEMY_SHARE * enemies.size())) + 1
 	# Goes by those it can make out: the rest count as infantry, which would hide the armour that its scouts or a battle show.
 	var made_out: Array = enemies.filter(func(id: int) -> bool: return id > 0)
 	var against_armour: bool = not made_out.is_empty() and made_out.filter(_is_armoured.bind(state)).size() * MIX >= made_out.size()

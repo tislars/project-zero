@@ -760,3 +760,14 @@ In five simulated wars of Germany against Poland, France and Britain:
 - Scouts pay off most for a plan: they replace estimates by real numbers, so it attacks sooner.
 - The AI builds as many anti-tank guns against a plan as before enemies were hidden: 16 to 19% of its divisions, against 18 to 24% then. Without the change in how it counts, scouts alone gave 0 to 6%.
 - An AI run on the 1939 map takes about 1 ms longer, mostly for the route of a scout that sets out. Its budget in the tests is 9 ms instead of 8.
+
+## ADR-043: The computer attacks for its war aims
+**Decision:** a computer country with a war aim attacks with the armies, plans, odds and sight of the player (#197). It gets no extra divisions. Lars chose that a good player can save Poland, but that it should be hard.
+
+- **War aims** are steps per country in `scenario_1939.yaml`, each with the countries it is against. A step starts when all countries of the one before have capitulated. A date can be added to a step later (#198). Now there is one: Germany against Poland. A country without an aim left, or without a war against it, defends (ADR-021).
+- **Home first:** one division stays in the capital, and as many at the borders with other enemies as they have provinces, or half the enemy divisions seen there if that is more. The rest joins the attack, nearest first. New divisions fill up the guard before they join.
+- **Armies:** one for every three spare divisions at the start, four at most, each with a part of the border. Once a day new divisions join the smallest, and every plan is filled up to four targets towards the enemy's capital. That is how the scripted player of `make balance` already played, so both now use `Offensive.command`.
+- **Defence stays with `Ai`:** divisions in an army count as defenders of the province where they are, but only `Fronts` moves them. When the goal has fallen, the armies are disbanded and their divisions defend.
+- **An hour of its own:** orders come in the first hour of the day, and each army moves in another hour, never in that of the defence or the player's armies. An order by the player now runs only the armies of the player, or every tap would give the computer an extra turn.
+- **News:** "Under attack: Poznań" when a battle starts in a province the player holds.
+- **Saves** keep version 14. The war aims are a new field. A game saved before has none, so there the computer keeps defending.

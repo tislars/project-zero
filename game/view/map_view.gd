@@ -264,6 +264,7 @@ func _on_events(list: Array[Dictionary]) -> void:
 	var lut_changed := false
 	var fronts_changed := false
 	var messages: Array[String] = []
+	var attacked: Array[String] = []
 	for event: Dictionary in list:
 		match event["type"]:
 			"owner_changed":
@@ -290,6 +291,9 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"scouts_caught":
 				if event["country"] == state.player:
 					messages.append(_caught_text(event))
+			"battle_started":
+				if state.controller_of(event["province"]) == state.player:
+					attacked.append(_provinces.get_province(event["province"])["name"])
 			"battle_ended":
 				if event["losses"].has(state.player):
 					messages.append(_battle_text(event))
@@ -300,6 +304,8 @@ func _on_events(list: Array[Dictionary]) -> void:
 				_on_game_over(event["outcome"])
 			"country_defeated":
 				messages.append("%s capitulates" % _country_name(event["country"]))
+	if not attacked.is_empty():
+		messages.push_front("Under attack: %s" % ", ".join(attacked))
 	if not messages.is_empty():
 		_show_toast("\n".join(messages), 5.0)
 	if fronts_changed:

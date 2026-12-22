@@ -64,6 +64,8 @@ var units: Dictionary[int, Dictionary] = {}
 ## are off the border now stay in, ADR-028), its units ordered away from that front by hand, the provinces to
 ## attack in order, those with the ones it has taken since the plan was drawn (ADR-031), and whether it is attacking (ADR-022). A unit is in one army at most.
 var armies: Dictionary[int, Dictionary] = {}
+## Country -> its war aims, in order: each {against: countries}. The computer attacks for them (Offensive).
+var aims: Dictionary = {}
 var next_army_id: int = 1
 ## Unit type -> its fastest routes over the terrain (ADR-022).
 var _routers: Dictionary[String, Router] = {}
@@ -151,6 +153,16 @@ func unit(id: int) -> Dictionary:
 
 func has_province(province: int) -> bool:
 	return _owner.has(province)
+
+
+func province_ids() -> Array[int]:
+	return _provinces.ids()
+
+
+## The middle of a province on the map.
+func centre(province: int) -> Vector2:
+	var at: Array = _provinces.get_province(province)["centroid"]
+	return Vector2(at[0], at[1])
 
 
 func has_country(tag: String) -> bool:
@@ -261,6 +273,11 @@ func outcome(country: String) -> String:
 	return "playing"
 
 
+## Whether the computer plays this country and has war aims for it.
+func is_attacker(country: String) -> bool:
+	return ai_enabled and country != player and aims.has(country) and not is_defeated(country)
+
+
 func is_defeated(country: String) -> bool:
 	return capitals.has(country) and _owner[capitals[country]] != country
 
@@ -284,6 +301,7 @@ func tick() -> Array[Dictionary]:
 		Fronts.run(self)
 	if ai_enabled and hour % Ai.EVERY_HOURS == 0:
 		Ai.run(self)
+	Offensive.run(self)
 	return _emit_collected()
 
 
@@ -1201,7 +1219,8 @@ func set_front(army: int, enemy: String, stretch: Array = []) -> void:
 				if path.size() > 1 and path.all(func(p: int) -> bool: return friendly(armies[army]["owner"], p)):
 					set_route(id, PackedInt32Array([route_start(id)]))
 		_report({"type": "armies_changed"})
-		Fronts.run(self, true))
+		if not is_attacker(armies[army]["owner"]):  # those run by themselves
+			Fronts.run(self, true, Offensive.armies_of(self, armies[army]["owner"])))
 
 
 ## The border is gone: the army stays where it is.
@@ -1272,7 +1291,8 @@ func run_plan(army: int, start: bool) -> void:
 	together(func() -> void:
 		armies[army]["attacking"] = start
 		_report({"type": "armies_changed"})
-		Fronts.run(self, true))
+		if not is_attacker(armies[army]["owner"]):  # those run by themselves
+			Fronts.run(self, true, Offensive.armies_of(self, armies[army]["owner"])))
 
 
 ## Whether a province is on an army's side of its front: its country or an ally holds it, and that is not the one it faces.
@@ -1556,6 +1576,7 @@ func to_dict() -> Dictionary:
 		"wars": _wars.keys(),
 		"armies": armies.duplicate(true),
 		"next_army_id": next_army_id,
+		"aims": aims.duplicate(true),
 		"player": player,
 		"ai_enabled": ai_enabled,
 		"stockpiles": stockpiles.duplicate(true),
@@ -1611,6 +1632,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		for list: String in ["units", "stretch", "detached", "plan", "drawn", "waits"]:
 			army[list] = army[list].map(func(u: float) -> int: return int(u))
 		state.armies[int(key)] = army
+	state.aims = data.get("aims", {})  # nor these: such a game goes on without attacks
 	state.player = data["player"]
 	state.ai_enabled = data["ai_enabled"]
 	for tag: String in data["stockpiles"]:

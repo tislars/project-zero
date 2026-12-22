@@ -1632,6 +1632,17 @@ func test_scouts_sent_too_far_say_why_they_stay() -> void:
 	assert_eq(view._toast.text, "Armoured cars scout one province beyond your land, no further")
 
 
+func test_an_attack_on_your_own_province_is_in_the_news() -> void:
+	var view: MapView = _view_with_scouts()
+	var home: int = view.state.units[3]["province"]
+	var names: Callable = func(p: int) -> String: return view._provinces.get_province(p)["name"]
+	view._show_toast("")
+	view._on_events([{"type": "battle_started", "province": _city(view, "Antwerp")}] as Array[Dictionary])
+	assert_eq(view._toast.text, "", "not your own attacks")
+	view._on_events([{"type": "battle_started", "province": home}] as Array[Dictionary])
+	assert_eq(view._toast.text, "Under attack: %s" % names.call(home))
+
+
 func test_caught_scouts_are_in_the_news() -> void:
 	var view: MapView = _view_with_scouts()
 	view.state.units[3]["strength"] = 60.0
