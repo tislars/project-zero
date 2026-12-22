@@ -310,3 +310,11 @@ The rows over Liège with one target at a time, and that for Poland, are average
 - Without a stretch nothing changes: `make balance` gives the same numbers, and the AI doesn't use it.
 - The save version stays 14. An army in a save without a stretch covers the whole border, so games from the M6 preview go on.
 - Stretches may overlap. The map then shows the selected army's colour, else the newest army's; an army on the whole border shows only where no stretch is.
+
+## ADR-029: Realism first, then time and fun
+**Decision:** a mechanic starts from how it worked in 1939–1945: who had it, what it was for, how far and how fast it went, and what stopped it. It changes only where game time (one tick is one hour, neighbouring province centres are about 100 km apart) or fun requires it, and by as little as possible. The ADR of the mechanic says what differs and why.
+
+**Consequences:**
+- Between two realistic options, the one that gives the player a clearer decision wins.
+- A rule holds for the player and the AI alike.
+- New units and mechanics (#161) are judged by this rule before they are built.
