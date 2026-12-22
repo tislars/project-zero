@@ -334,10 +334,11 @@ func _check_marches() -> void:
 
 
 ## Whether the enemy just got a province on the route of a unit that its front sent to hold ground, and those on their way
-## can't take it back. Not for an attack by a plan or an order by hand.
+## can't take it back. Not for an attack by a plan, an order by hand, or one that fights there already: its front pulls it
+## out when that turns hopeless.
 func _lost_on_march(unit: int, province: int, can_take: Dictionary[Array, bool]) -> bool:
 	var country: String = units[unit]["owner"]
-	if not _changed_hands.has(province) or not at_war(country, _controller[province]) or units[unit]["by_plan"]:
+	if not _changed_hands.has(province) or not at_war(country, _controller[province]) or units[unit]["by_plan"] or attacking(unit):
 		return false
 	var army: int = army_of(unit)
 	if army == 0 or armies[army]["front"].is_empty() or armies[army]["detached"].has(unit):
