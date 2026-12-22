@@ -155,3 +155,142 @@ func test_an_army_goes_around_enemy_ground() -> void:
 	DeclareWarCommand.new("NLD", "BEL").apply(state)
 	_front(state)
 	assert_eq(state.units[1]["route"], [NORTH, EAST])
+
+
+## The Dutch army 1 holds this part of the border with Belgium.
+func _stretch(state: GameState, provinces: Array, army: int = 1) -> bool:
+	return SetFrontCommand.new("NLD", army, "BEL", provinces).apply(state)
+
+
+func _covered(state: GameState, army: int = 1) -> Array[int]:
+	return Fronts.covered(state, state.armies[army])
+
+
+## A second Dutch army of this many divisions, in West.
+func _second_army(state: GameState, divisions: int) -> void:
+	var ids: Array = range(divisions).map(func(_i: int) -> int: return state.add_unit("NLD", WEST))
+	AssignArmyCommand.new("NLD", ids).apply(state)
+
+
+func test_an_army_spreads_only_over_its_stretch() -> void:
+	var state: GameState = _state(4)
+	assert_true(_stretch(state, [SOUTH]))
+	_run(state, 5)
+	assert_eq([_count(state, NORTH), _count(state, SOUTH)], [0, 4])
+	assert_true(_front(state), "the whole border again")
+	_run(state, 8)
+	assert_eq([_count(state, NORTH), _count(state, SOUTH)], [2, 2])
+
+
+func test_two_armies_each_hold_their_own_stretch() -> void:
+	var state: GameState = _state(3)
+	_second_army(state, 1)
+	_stretch(state, [NORTH])
+	_stretch(state, [SOUTH], 2)
+	_run(state, 8)
+	assert_eq([_count(state, NORTH), _count(state, SOUTH)], [3, 1])
+
+
+func test_an_army_on_the_whole_border_fills_in_beside_a_stretch() -> void:
+	var state: GameState = _state(2)
+	_second_army(state, 2)
+	_stretch(state, [NORTH])
+	assert_true(SetFrontCommand.new("NLD", 2, "BEL").apply(state))
+	_run(state, 8)
+	assert_eq([_count(state, NORTH), _count(state, SOUTH)], [2, 2])
+
+
+func test_a_changed_stretch_turns_marching_divisions_to_it_at_once() -> void:
+	var state: GameState = _state(4)
+	_stretch(state, [NORTH])
+	assert_eq(state.units[1]["route"], [NORTH])
+	_stretch(state, [NORTH, SOUTH])
+	var south: Array = state.units.values().filter(func(u: Dictionary) -> bool: return u["route"] == [SOUTH])
+	assert_eq(south.size(), 2)
+
+
+func test_bad_stretches_are_refused() -> void:
+	var state: GameState = _state(1)
+	_stretch(state, [NORTH])
+	for bad: Array in [[WEST], [EAST], [NORTH, 99]]:
+		assert_false(_stretch(state, bad), str(bad))
+	assert_false(SetFrontCommand.new("NLD", 1, "", [NORTH]).apply(state), "without an enemy")
+	assert_eq(state.armies[1]["stretch"], [NORTH])
+
+
+## Only West is Dutch, and the army holds it.
+func _west_only(divisions: int) -> GameState:
+	var state: GameState = _state(divisions)
+	for province: int in [NORTH, SOUTH]:
+		state.set_owner(province, "BEL")
+		state.set_controller(province, "BEL")
+	assert_true(_stretch(state, [WEST]))
+	return state
+
+
+func test_a_stretch_moves_along_with_the_border_and_back() -> void:
+	var state: GameState = _west_only(2)
+	state.set_controller(NORTH, "NLD")
+	assert_eq(_covered(state), [WEST, NORTH] as Array[int])
+	state.set_controller(SOUTH, "NLD")
+	assert_eq(_covered(state), [NORTH, SOUTH] as Array[int], "West is behind the line now")
+	state.set_controller(NORTH, "BEL")
+	state.set_controller(SOUTH, "BEL")
+	assert_eq(_covered(state), [WEST] as Array[int])
+
+
+func test_taken_ground_joins_one_stretch() -> void:
+	for taker: int in [0, 1, 2]:
+		var state: GameState = _state(1)
+		_second_army(state, 1)
+		_stretch(state, [NORTH])
+		_stretch(state, [SOUTH], 2)
+		if taker != 0:
+			state.units[taker]["province"] = EAST
+		state.set_controller(EAST, "NLD")
+		var joined: Array = [1, 2].filter(func(a: int) -> bool: return state.armies[a]["stretch"].has(EAST))
+		assert_eq(joined, [maxi(taker, 1)], "the army that took it, else the first")
+
+
+func test_ground_an_army_takes_away_from_its_stretch_joins_it_too() -> void:
+	var state: GameState = _state(1)
+	state.set_owner(NORTH, "BEL")
+	state.set_controller(NORTH, "BEL")
+	_stretch(state, [SOUTH])
+	state.units[1]["province"] = NORTH
+	state.set_controller(NORTH, "NLD")
+	assert_eq(_covered(state), [NORTH, SOUTH] as Array[int])
+
+
+func test_an_army_whose_stretch_is_gone_covers_the_whole_border() -> void:
+	var state: GameState = _state(2)
+	_stretch(state, [NORTH])
+	state.set_controller(NORTH, "BEL")
+	var seen: Array[Dictionary] = _run(state, 1)
+	assert_has(seen, {"type": "stretch_ended", "army": 1, "enemy": "BEL"})
+	assert_eq(state.armies[1]["stretch"], [])
+	assert_eq(state.armies[1]["front"], "BEL")
+	assert_eq(_covered(state), [WEST, SOUTH] as Array[int])
+
+
+func test_a_front_that_ends_forgets_its_stretch() -> void:
+	var state: GameState = _state(1)
+	_stretch(state, [NORTH])
+	_front(state, "")
+	assert_eq(state.armies[1]["stretch"], [])
+	_stretch(state, [NORTH])
+	state.set_controller(EAST, "NLD")
+	_run(state, 1)
+	assert_eq(state.armies[1]["front"], "")
+	assert_eq(state.armies[1]["stretch"], [])
+
+
+func test_a_stretch_survives_a_save() -> void:
+	var state: GameState = _state(4)
+	_stretch(state, [NORTH])
+	_run(state, 1)
+	var loaded: GameState = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
+	assert_eq(loaded.armies, state.armies)
+	_run(state, 4)
+	_run(loaded, 4)
+	assert_eq(loaded.to_json(), state.to_json())

@@ -710,22 +710,22 @@ func test_the_bar_shows_only_your_armies() -> void:
 func _view_with_front() -> MapView:
 	var view: MapView = _view_with_stack()
 	_choose_army(view, "New army")
-	var button: Button = view.get_node("Ui/ProvincePanel/Box/Front")
+	var button: Button = view.get_node("Ui/ProvincePanel/Box/FrontRow/Front")
 	assert_true(button.visible)
 	assert_eq(button.text, "Front line")
 	button.button_pressed = true
 	var camera: MapCamera = view.get_node("Camera")
 	camera.focus(MapUnits.map_point(view._provinces.get_province(_city(view, "Antwerp"))), 0.8)
 	view._on_tapped(_province_point(view, _city(view, "Antwerp")))
+	button.button_pressed = false
 	return view
 
 
 func test_a_front_is_given_with_a_button_and_a_tap_on_the_neighbour() -> void:
 	var view: MapView = _view_with_front()
-	var button: Button = view.get_node("Ui/ProvincePanel/Box/Front")
+	var button: Button = view.get_node("Ui/ProvincePanel/Box/FrontRow/Front")
 	assert_eq(view.state.armies[1]["front"], "BEL")
 	assert_eq(button.text, "Front: Belgium")
-	assert_false(button.button_pressed, "the next tap is an order again")
 	assert_eq(view._selected_army(), 1, "still selected")
 
 
@@ -736,9 +736,9 @@ func test_the_front_is_drawn_on_the_players_border_provinces() -> void:
 	assert_eq(texel.to_html(false), ArmyBar.colour(1).to_html(false))
 	assert_almost_eq(texel.a, view._texel("BEL").a, 0.001)
 	assert_eq(view.province_lut.get_pixel(_city(view, "Amsterdam"), MapView.FRONT_ROW).a, 0.0, "not on the border")
-	view.get_node("Ui/ProvincePanel/Box/Front").button_pressed = true
-	view._on_tapped(_province_point(view, brabant))
-	assert_eq(view.state.armies[1]["front"], "", "a tap on your own country ends it")
+	view._end_front.pressed.emit()
+	assert_eq(view.state.armies[1]["front"], "")
+	assert_false(view._end_front.visible, "nothing left to end")
 	assert_eq(view.province_lut.get_pixel(brabant, MapView.FRONT_ROW).a, 0.0)
 
 
@@ -763,6 +763,92 @@ func test_a_front_across_the_sea_is_a_line_over_the_crossing_until_the_far_side_
 		assert_gt(line[0].distance_to(line[1]), 2.0 * MapUnits.COUNTER_SIZE.x * view._units.ui_scale, "shows past a counter")
 	SetControllerCommand.new(calais, "BEL").apply(view.state)
 	assert_eq(view._units.sea_fronts, [] as Array[Dictionary])
+
+
+## A tap with a finger, through the whole input chain.
+func _touch(at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventScreenTouch.new()
+		event.position = at
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		await wait_process_frames(2)
+
+
+func test_touches_choose_a_stretch_until_done_and_end_the_front() -> void:
+	# A headless window is 100 pixels wide, which leaves the buttons outside.
+	var window_size: Vector2i = get_window().size
+	get_window().size = Vector2i(1280, 800)
+	var view: MapView = _view_with_front()
+	var brabant: int = _city(view, "Eindhoven")
+	var holland: int = _city(view, "The Hague")
+	var army: Dictionary = view.state.armies[1]
+	watch_signals(view._camera)
+	var press: Callable = func(button: Button) -> void: await _touch(button.get_global_rect().get_center())
+	await wait_process_frames(2)
+	await press.call(view._front)
+	assert_true(view._choosing_front)
+	assert_eq(view._front.text, "Done")
+	assert_string_contains(view._front_hint.text, "Tap a country")
+	await _touch(_province_point(view, brabant))
+	assert_eq(army["stretch"], [brabant])
+	await _touch(_province_point(view, holland))
+	assert_eq(army["stretch"], [brabant, holland])
+	await _touch(_province_point(view, brabant))
+	assert_eq(army["stretch"], [holland], "a second tap takes it out")
+	await _touch(_province_point(view, _city(view, "Antwerp")))
+	assert_eq(army["stretch"], [], "the whole border")
+	await _touch(_province_point(view, holland))
+	await press.call(view._front)
+	assert_false(view._choosing_front)
+	assert_eq(view._front.text, "Front: Belgium")
+	assert_eq(view._front_hint.text, "Holds 1 province of the border\nAttacks only with a plan")
+	assert_eq(army["stretch"], [holland])
+	assert_gte(view._end_front.size.y, 64.0)
+	await press.call(view._end_front)
+	assert_eq(army["front"], "")
+	assert_eq(view._selected_army(), 1, "still selected")
+	assert_signal_emit_count(view._camera, "tapped", 5, "the buttons' taps stay off the map")
+	get_window().size = window_size
+
+
+func test_an_own_province_picks_the_only_neighbour_there() -> void:
+	var view: MapView = _view_with_front()
+	view._end_front.pressed.emit()
+	view._front.button_pressed = true
+	_tap_city(view, "Amsterdam")
+	assert_eq(view._toast.text, "%s isn't on a border" % view._provinces.get_province(_city(view, "Amsterdam"))["name"])
+	_tap_city(view, "Arnhem")
+	assert_string_ends_with(view._toast.text, "borders several countries, tap one of those first")
+	assert_eq(view.state.armies[1]["front"], "")
+	_tap_city(view, "Eindhoven")
+	assert_eq(view.state.armies[1]["front"], "BEL")
+	assert_eq(view.state.armies[1]["stretch"], [_city(view, "Eindhoven")])
+	_tap_city(view, "Amsterdam")
+	assert_string_ends_with(view._toast.text, "isn't on the border with Belgium")
+	assert_true(view._choosing_front)
+
+
+func test_each_stretch_shows_in_its_armys_colour_over_a_whole_front() -> void:
+	var view: MapView = _view_with_front()
+	var brabant: int = _city(view, "Eindhoven")
+	var holland: int = _city(view, "The Hague")
+	AssignArmyCommand.new("NLD", [view.state.add_unit("NLD", brabant)]).apply(view.state)
+	SetFrontCommand.new("NLD", 1, "BEL", [brabant]).apply(view.state)
+	SetFrontCommand.new("NLD", 2, "BEL").apply(view.state)
+	var shown: Callable = func(p: int) -> String: return view.province_lut.get_pixel(p, MapView.FRONT_ROW).to_html(false)
+	assert_eq([shown.call(brabant), shown.call(holland)], [1, 2].map(func(a: int) -> String: return ArmyBar.colour(a).to_html(false)))
+	SetFrontCommand.new("NLD", 2, "BEL", [brabant]).apply(view.state)
+	assert_eq(shown.call(brabant), ArmyBar.colour(1).to_html(false), "the selected army's shows")
+	view._on_army_tapped(2)
+	assert_eq(shown.call(brabant), ArmyBar.colour(2).to_html(false))
+
+
+func test_a_message_says_when_a_stretch_is_gone() -> void:
+	var view: MapView = _view_with_front()
+	view.state.end_stretch(1)
+	assert_eq(view._toast.text, "1st Army: its part of the border is gone, it now holds the whole border")
 
 
 func test_a_country_without_a_border_is_refused_with_a_message() -> void:
@@ -882,6 +968,9 @@ func test_the_panel_of_a_big_army_fits_the_screen() -> void:
 	await wait_process_frames(2)
 	assert_true(view._attack.is_visible_in_tree())
 	assert_lte(view._panel.get_rect().end.y, 800.0)
+	view._front.button_pressed = true
+	await wait_process_frames(2)
+	assert_lte(view._panel.get_rect().end.y, 800.0, "with the text for choosing a front")
 
 
 func test_an_army_keeps_its_button_when_it_changes() -> void:

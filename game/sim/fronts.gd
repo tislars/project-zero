@@ -19,6 +19,8 @@ static func run(state: GameState) -> void:
 		if state.is_defeated(data["front"]) or border(state, data["owner"], data["front"]).is_empty():
 			state.end_front(army)
 		else:
+			if covered(state, data).is_empty():
+				state.end_stretch(army)
 			_hold(state, data)
 
 
@@ -26,6 +28,13 @@ static func run(state: GameState) -> void:
 static func border(state: GameState, country: String, enemy: String) -> Array[int]:
 	return state.provinces_controlled_by(country).filter(func(p: int) -> bool:
 		return state.neighbours(p).any(func(n: int) -> bool: return state.controller_of(n) == enemy))
+
+
+## The provinces an army's front covers: those of its stretch that are on the border now, or without a stretch the
+## whole border (ADR-028).
+static func covered(state: GameState, army: Dictionary) -> Array[int]:
+	var whole: Array[int] = border(state, army["owner"], army["front"])
+	return whole if army["stretch"].is_empty() else whole.filter(army["stretch"].has)
 
 
 ## Attacks when a plan is running, and spreads the divisions that aren't needed for it over the front.
@@ -40,8 +49,11 @@ static func _hold(state: GameState, army: Dictionary) -> void:
 	_break_off(state, army)
 	var threat: Dictionary = Ai.threat(state, country, [army["front"]])
 	var defenders: Dictionary = Ai.headings(state, country)
+	var ground: Array[int] = covered(state, army)
 	for province: int in threat:
-		if state.owner_of(province) == army["front"]:
+		if not ground.has(province):
+			threat[province] = 0.0
+		elif state.owner_of(province) == army["front"]:
 			threat[province] *= TAKEN_THREAT
 	if army["attacking"]:
 		# It only fills gaps, so that most stand ready for the next target, and makes no new ones.
@@ -167,7 +179,7 @@ static func _join(state: GameState, army: Dictionary, free: Array[int], attacked
 				break
 	extra.sort()
 	var going: Array = extra.map(func(e: Array) -> int: return e[3])
-	var empty: int = border(state, army["owner"], army["front"]).filter(func(p: int) -> bool:
+	var empty: int = covered(state, army).filter(func(p: int) -> bool:
 		return state.owner_of(p) == army["front"] and not state.units.values().any(func(u: Dictionary) -> bool:
 			return u["owner"] == army["owner"] and (u["route"].back() if not u["route"].is_empty() else u["province"]) == p and not going.has(u["id"]))).size()
 	for entry: Array in extra.slice(0, maxi(0, extra.size() - empty)):

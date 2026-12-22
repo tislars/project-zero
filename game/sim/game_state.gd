@@ -37,8 +37,9 @@ var _queues: Dictionary[int, Array] = {}
 ## progress_km along the leg to route[0], back_from, by_plan (its route is an attack a plan ordered)}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack.
 var units: Dictionary[int, Dictionary] = {}
-## Army ID -> {id, owner, name, units, front, detached, plan, attacking}: the unit IDs in order, the
-## country its front faces ("" for none), its units ordered away from that front by hand, the provinces to
+## Army ID -> {id, owner, name, units, front, stretch, detached, plan, attacking}: the unit IDs in order, the
+## country its front faces ("" for none), the own provinces it covers there (none for the whole border; those that
+## are off the border now stay in, ADR-028), its units ordered away from that front by hand, the provinces to
 ## attack in order, and whether it is doing so (ADR-022). A unit is in one army at most.
 var armies: Dictionary[int, Dictionary] = {}
 var next_army_id: int = 1
@@ -126,8 +127,10 @@ func set_owner(province: int, tag: String) -> void:
 
 func set_controller(province: int, tag: String) -> void:
 	if _controller.get(province) != tag:
+		var before: String = controller_of(province)
 		_controller[province] = tag
 		_report({"type": "controller_changed", "province": province})
+		_extend_stretch(province, before)
 		if _queues.erase(province):
 			_report({"type": "build_queued", "province": province})
 		_check_capitulation(_owner[province])
@@ -642,7 +645,7 @@ func assign_army(country: String, ids: Array, army: int) -> void:
 	if army == AssignArmyCommand.NEW_ARMY:
 		army = next_army_id
 		next_army_id += 1
-		armies[army] = {"id": army, "owner": country, "name": _free_army_name(country), "units": [], "front": "", "detached": [], "plan": [], "attacking": false}
+		armies[army] = {"id": army, "owner": country, "name": _free_army_name(country), "units": [], "front": "", "stretch": [], "detached": [], "plan": [], "attacking": false}
 	if army != AssignArmyCommand.NO_ARMY:
 		for id: int in ids:
 			if not armies[army]["units"].has(id):
@@ -666,14 +669,21 @@ static func army_name(number: int) -> String:
 	return "%d%s Army" % [number, suffix]
 
 
-## Gives an army a front, or none with ""; all its units belong to it again and take their places at once.
-func set_front(army: int, enemy: String) -> void:
+## Gives an army a front, or none with ""; all its units belong to it again and take their places at once. With another
+## stretch than before, those marching over own ground stop at the next province to be placed anew.
+func set_front(army: int, enemy: String, stretch: Array = []) -> void:
 	together(func() -> void:
 		if armies[army]["front"] != enemy:
 			armies[army]["plan"] = []
 			armies[army]["attacking"] = false
 		armies[army]["front"] = enemy
 		armies[army]["detached"] = []
+		if armies[army]["stretch"] != stretch:
+			armies[army]["stretch"] = stretch.duplicate()
+			for id: int in armies[army]["units"]:
+				var path: Array = [units[id]["province"]] + units[id]["route"]
+				if path.size() > 1 and path.all(func(p: int) -> bool: return _controller[p] == armies[army]["owner"]):
+					set_route(id, PackedInt32Array([route_start(id)]))
 		_report({"type": "armies_changed"})
 		Fronts.run(self))
 
@@ -682,11 +692,36 @@ func set_front(army: int, enemy: String) -> void:
 func end_front(army: int) -> void:
 	var enemy: String = armies[army]["front"]
 	armies[army]["front"] = ""
+	armies[army]["stretch"] = []
 	armies[army]["detached"] = []
 	armies[army]["plan"] = []
 	armies[army]["attacking"] = false
 	_report({"type": "armies_changed"})
 	_report({"type": "front_ended", "army": army, "enemy": enemy})
+
+
+## Nothing of an army's stretch is left on the border: it covers the whole border again.
+func end_stretch(army: int) -> void:
+	armies[army]["stretch"] = []
+	_report({"type": "armies_changed"})
+	_report({"type": "stretch_ended", "army": army, "enemy": armies[army]["front"]})
+
+
+## Ground taken from the enemy joins one stretch facing it (ADR-028): the one it was in before, else that of the army
+## whose division took it, else of the first army with a stretch next to it.
+func _extend_stretch(province: int, enemy: String) -> void:
+	var country: String = controller_of(province)
+	var ids: Array = armies.keys().filter(func(a: int) -> bool:
+		return armies[a]["owner"] == country and armies[a]["front"] == enemy and not armies[a]["stretch"].is_empty())
+	if ids.any(func(a: int) -> bool: return armies[a]["stretch"].has(province)):
+		return
+	ids.sort()
+	var takers: Array = ids.filter(func(a: int) -> bool:
+		return armies[a]["units"].any(func(u: int) -> bool: return units[u]["province"] == province and not armies[a]["detached"].has(u)))
+	var beside: Array = ids.filter(func(a: int) -> bool:
+		return neighbours(province).any(func(n: int) -> bool: return armies[a]["stretch"].has(n) and _controller[n] == country))
+	for army: int in (takers + beside).slice(0, 1):
+		armies[army]["stretch"].append(province)
 
 
 ## The provinces an army is to attack, in order; the caller checks them. Without any, it stops attacking.
@@ -963,7 +998,8 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 	for key: Variant in data["armies"]:
 		var army: Dictionary = data["armies"][key]
 		army["id"] = int(army["id"])
-		for list: String in ["units", "detached", "plan"]:
+		army["stretch"] = army.get("stretch", [])  # the M6 preview saved none
+		for list: String in ["units", "stretch", "detached", "plan"]:
 			army[list] = army[list].map(func(u: float) -> int: return int(u))
 		state.armies[int(key)] = army
 	state.player = data["player"]
