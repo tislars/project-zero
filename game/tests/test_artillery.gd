@@ -438,19 +438,20 @@ func test_a_scout_is_no_company_for_guns() -> void:
 	assert_eq(state.units[gun]["route"], [WEST])
 
 
-func test_guns_wait_for_a_division_that_is_nearly_there_and_not_for_one_far_away() -> void:
-	for days: float in [0.4, 2.0]:
-		var state: GameState = _state(["infantry", "infantry"], [])
+func test_guns_wait_for_a_division_that_is_there_before_they_could_be_with_another() -> void:
+	for days: float in [0.4, 2.0, 5.0]:  # the guns need 3.3 days to West
+		var state: GameState = _state(["infantry"], [])
 		state.set_controller(SOUTH, "NLD")
 		var gun: int = state.add_unit("NLD", SOUTH, "artillery")
 		for i: int in 3:
 			state.add_unit("BEL", EAST)
 		_plan(state, [])
 		state.add_unit("NLD", WEST)  # not in the army, so it stays
-		state.set_route(1, PackedInt32Array([WEST, SOUTH]))
-		state.units[1]["progress_km"] = state.distance_km(WEST, SOUTH) - 40.0 * days
+		state.units[1]["province"] = NORTH
+		state.set_route(1, PackedInt32Array([NORTH, WEST, SOUTH]))
+		state.units[1]["progress_km"] = state.distance_km(NORTH, WEST) + state.distance_km(WEST, SOUTH) - 40.0 * days
 		Fronts.run(state)
-		assert_eq(state.units[gun]["route"], [] if days < 1.0 else [WEST], "%.1f days" % days)
+		assert_eq(state.units[gun]["route"], [] if days < 3.0 else [WEST], "%.1f days" % days)
 
 
 func test_guns_set_out_for_a_target_when_a_division_is_there_before_them() -> void:

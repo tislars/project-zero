@@ -11,7 +11,7 @@ const LONG_BATTLE_HOURS := 10 * 24
 const MAX_STALL_HOURS := 3 * 24
 const STALL_CHECK_HOURS := 6
 ## A front looks every 6 hours whether its artillery has another division beside it, or will have one within 12.
-## That one may move on when the next is near.
+## That one may move on when the next is near. It may wait longer when the way to another division takes longer.
 const MAX_ALONE_HOURS := 36
 ## Rounding in positions, in km.
 const SLACK_KM := 0.01
@@ -181,10 +181,11 @@ func _check_guns(state: GameState) -> void:
 			if target != 0 and state.units.values().any(func(u: Dictionary) -> bool: return u["owner"] == army["owner"] and state.holds_ground(u["id"]) and u["route"].slice(-1) == [target]):
 				continue
 			var posts: Array = Fronts.posts(state, army["owner"])
-			if not posts.has(here) and not Fronts.route_to_nearest(state, id, posts).is_empty():
+			var way: PackedInt32Array = Fronts.route_to_nearest(state, id, posts)
+			if not posts.has(here) and not way.is_empty():
 				alone[id] = _alone.get(id, state.hour)
-				if state.hour - alone[id] >= MAX_ALONE_HOURS:
-					_break(state, "alone", _who(state, id), "is alone on taken ground in %s for %d hours" % [_province(here), MAX_ALONE_HOURS])
+				if state.hour - alone[id] >= maxf(MAX_ALONE_HOURS, state.route_hours(state.units[id]["type"], way) + STALL_CHECK_HOURS):
+					_break(state, "alone", _who(state, id), "is alone on taken ground in %s for %d hours" % [_province(here), state.hour - alone[id]])
 	_alone = alone
 
 

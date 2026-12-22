@@ -10,7 +10,7 @@ const SOON := 48.0
 const SAFE_LEFT := 0.9
 ## A plan waits for guns that will be next to the target within this many hours, about 200 km. The map counts them too.
 const GUNS_WAIT := 24.0 * 7
-## Guns count on a division that will be with them within this many hours, or before they are there themselves.
+## Guns count on a division that will be with them within this many hours, or before they could reach it or another.
 const COMPANY_SOON := 12.0
 ## Ground taken from the enemy needs more divisions than one's own: that is where it counterattacks (ADR-021).
 const TAKEN_THREAT := 2.0
@@ -98,12 +98,13 @@ static func _hold(state: GameState, army: Dictionary, by_hand: bool) -> void:
 ## road can't turn around.
 static func _place_guns(state: GameState, army: Dictionary, threat: Dictionary) -> void:
 	var held: Array = posts(state, army["owner"], COMPANY_SOON)
+	var company: Dictionary = _company(state, army["owner"])
 	var target: int = army["plan"][0] if army["attacking"] else -1  # _attack decides about those that shell it
 	var guns: Array[int] = []
 	for id: int in army["units"]:
 		var data: Dictionary = state.units[id]
 		if state.is_artillery(id) and not army["detached"].has(id) and data["route"].is_empty() and not state.in_battle(id) and data["shelling"] != target \
-				and (not held.has(data["province"]) or not army["attacking"] and state.is_idle(id)):
+				and (not _meets(state, id, data["province"], company) or not army["attacking"] and state.is_idle(id)):
 			guns.append(id)
 	if guns.is_empty():
 		return
@@ -112,7 +113,7 @@ static func _place_guns(state: GameState, army: Dictionary, threat: Dictionary) 
 			threat[province] = 0.0
 	Ai.spread(state, army["owner"], guns, threat, Ai.headings(state, army["owner"], state.units.keys().filter(state.is_artillery)), 0, GameState.Ground.FRIENDLY)
 	for id: int in guns:
-		if state.units[id]["route"].is_empty() and not held.has(state.units[id]["province"]):
+		if state.units[id]["route"].is_empty() and not _meets(state, id, state.units[id]["province"], company):
 			var back: PackedInt32Array = route_to_nearest(state, id, held)
 			if not back.is_empty():
 				state.set_route(id, back)
@@ -137,9 +138,15 @@ static func _company(state: GameState, country: String) -> Dictionary:
 	return result
 
 
-## Whether a gun that goes to a province finds a division there, or soon after.
+## Whether a gun that goes to a province finds a division there, or soon after. Where it stands, whether one comes before it
+## could be with another: on the road it is as alone as here.
 static func _meets(state: GameState, gun: int, province: int, company: Dictionary) -> bool:
-	return company.has(province) and company[province] <= maxf(COMPANY_SOON, state.distance_km(state.units[gun]["province"], province) / state.km_per_hour(gun))
+	if not company.has(province):
+		return false
+	var here: int = state.units[gun]["province"]
+	var walks: Array = [province] if province != here else company.keys().filter(func(p: int) -> bool: return company[p] <= COMPANY_SOON)
+	var km: float = walks.map(func(p: int) -> float: return state.distance_km(here, p)).min() if not walks.is_empty() else INF
+	return company[province] <= maxf(COMPANY_SOON, km / state.km_per_hour(gun))
 
 
 ## Works on the first target not taken yet, never on a later one. Returns the divisions it doesn't need.
