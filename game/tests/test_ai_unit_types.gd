@@ -338,3 +338,29 @@ func test_two_anti_tank_divisions_in_the_capital_dont_both_leave() -> void:
 	for i: int in 24 * 10:
 		state.tick()
 		assert_true(_has_guard(state, WEST), "hour %d" % state.hour)
+
+
+func test_the_capital_is_held_until_anti_tank_from_far_away_is_there() -> void:
+	var state: GameState = _state({SOUTH: ["infantry"], WEST: ["anti_tank"]}, {EAST: _many("armour", 3)})
+	state.capitals["NLD"] = SOUTH
+	var empty := 0
+	for i: int in 24 * 10:
+		state.tick()
+		empty += int(not _has_guard(state, SOUTH))
+	assert_eq(empty, 0)
+
+
+## They fire back only at the province of the first of those guns.
+func test_guns_shelled_from_two_provinces_dont_fire_back_for_ever() -> void:
+	var state: GameState = _state({NORTH: ["infantry", "artillery"], WEST: ["infantry"]}, {EAST: ["infantry", "artillery"]})
+	_occupy_west(state, 4)
+	state.add_unit("BEL", WEST, "artillery")
+	for gun: int in _of_type(state, "artillery", "BEL"):
+		MoveUnitCommand.new(gun, NORTH).apply(state)
+	var orders: Array = []
+	for i: int in 4 * 20:
+		_tick(state, Ai.EVERY_HOURS)
+		orders.append(state.units[2]["shelling"])
+	gut.p("%d of 80 runs firing back" % orders.count(0))
+	assert_true(orders.has(0), "it fires back")
+	assert_gt(orders.count(WEST), 40, "but mostly shells the strongest enemy")
