@@ -19,6 +19,8 @@ import shapely.geometry
 from shapely.geometry import MultiPolygon, box
 from shapely.ops import polylabel
 
+import terrain_art
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
 REGIONS_FILE = ROOT / "data" / "regions.yaml"
@@ -52,6 +54,8 @@ UNITS_JSON = ROOT / "game" / "data" / "units.json"
 RESOURCES = ("manpower", "steel", "oil")
 SCENARIO_JSON = ROOT / "game" / "data" / "scenario_1939.json"
 PREVIEW_PNG = ROOT / "out" / "preview.png"
+TERRAIN_ART_PNG = ROOT / "game" / "data" / "terrain_art.png"
+TERRAIN_ART_JSON = ROOT / "game" / "data" / "terrain_art.json"
 TERRAIN_PREVIEW_PNG = ROOT / "out" / "terrain.png"
 SEA_COLOUR = (46, 66, 82)
 DEFAULT_WIDTH = 4096
@@ -736,6 +740,10 @@ def main() -> None:
     records = province_records(provinces, neighbours, extent, args.width, main_cities, province_economy, province_terrain)
     write_json(records, PROVINCES_JSON)
     log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
+    terrain_art.atlas().save(TERRAIN_ART_PNG, optimize=True)
+    symbols = terrain_art.place(ids, records)
+    TERRAIN_ART_JSON.write_text(json.dumps(symbols, separators=(",", ":")) + "\n")
+    log.info("wrote %s (%d symbols)", TERRAIN_ART_JSON.relative_to(ROOT), len(symbols))
     write_json(country_records(countries, capital_ids), COUNTRIES_JSON)
     log.info("wrote %s", COUNTRIES_JSON.relative_to(ROOT))
     units = unit_records(yaml.safe_load(UNITS_FILE.read_text())["units"])
