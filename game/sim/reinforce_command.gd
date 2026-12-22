@@ -1,7 +1,7 @@
 class_name ReinforceCommand
 extends RefCounted
 ## Sends the nearest idle divisions that aren't in an army to a battle: as many as it takes for good odds, at
-## least one and at most MAX_SENT at a time. Artillery only helps to defend.
+## least one and at most MAX_SENT at a time. Artillery only helps to defend, and scouts don't come.
 
 const MAX_SENT := 3
 
@@ -34,7 +34,7 @@ static func choose(state: GameState, p_country: String, p_province: int) -> Dict
 	# No route is shorter than the straight line at full speed, so those further off than the best routes need none.
 	var at_least: Dictionary = {}
 	for id: int in state.units:
-		if state.units[id]["owner"] == p_country and state.is_idle(id) and state.army_of(id) == 0 and (ours or not state.is_artillery(id)):
+		if state.units[id]["owner"] == p_country and state.is_idle(id) and state.army_of(id) == 0 and (state.holds_ground(id) or ours and state.is_artillery(id)):
 			at_least[id] = state.distance_km(state.units[id]["province"], p_province) * 24.0 / state.unit_types[state.units[id]["type"]]["speed_km_day"]
 	var nearest: Array = []  # [hours, division, route]
 	for id: int in _by_value(at_least):

@@ -260,6 +260,19 @@ func test_taken_ground_joins_one_stretch() -> void:
 		assert_eq(joined, [maxi(taker, 1)], "the army that took it, else the first")
 
 
+func test_ground_does_not_join_the_stretch_of_an_army_that_only_scouts_there() -> void:
+	var state: GameState = _state(1)
+	_second_army(state, 1)
+	_stretch(state, [NORTH])
+	_stretch(state, [SOUTH], 2)
+	state.units[1]["type"] = "armoured_car"
+	for unit: int in [1, 2]:
+		state.units[unit]["province"] = EAST
+	state.set_controller(EAST, "NLD")
+	assert_false(state.armies[1]["stretch"].has(EAST))
+	assert_true(state.armies[2]["stretch"].has(EAST))
+
+
 func test_ground_an_army_takes_away_from_its_stretch_joins_it_too() -> void:
 	var state: GameState = _state(1)
 	state.set_owner(NORTH, "BEL")

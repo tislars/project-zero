@@ -131,6 +131,20 @@ func test_divisions_hold_the_ground_of_an_ally_that_capitulates() -> void:
 	assert_true(state.is_idle(gun))
 
 
+func test_enemy_scouts_do_not_stop_an_ally_from_holding_the_ground() -> void:
+	var state: GameState = _state()
+	state.capitals["FRA"] = NORTH
+	var guest: int = state.add_unit("GBR", SOUTH)
+	var car: int = state.add_unit("DEU", SOUTH, "armoured_car")
+	state.units[car]["back_from"] = EAST
+	assert_true(state.scouting(car))
+	state.set_controller(NORTH, "DEU")
+	assert_true(state.is_defeated("FRA"))
+	assert_eq(state.controller_of(SOUTH), "GBR")
+	assert_true(state.scouting(car))
+	assert_true(state.is_idle(guest))
+
+
 func test_artillery_alone_goes_home_when_the_ally_capitulates() -> void:
 	var state: GameState = _state()
 	state.capitals["FRA"] = NORTH
