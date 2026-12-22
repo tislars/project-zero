@@ -56,7 +56,7 @@ func _look(state: GameState) -> void:
 		var data: Dictionary = state.units[id]
 		if friends.has(data["owner"]):
 			ground[data["province"]] = true
-			if data["shelling"] != 0 and state.was_shelled(state.shells(id)):
+			if data["fired_at"] != 0 and data["fired_at"] == state.shells(id):
 				_levels[state.shells(id)] = FULL
 	for province: int in ground:
 		_levels[province] = FULL

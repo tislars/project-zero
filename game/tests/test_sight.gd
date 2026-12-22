@@ -140,6 +140,29 @@ func test_guns_see_what_they_shell_once_they_have_fired() -> void:
 	assert_false(state.sight("NLD").sees(2))
 
 
+func test_guns_that_fired_back_show_nothing_when_ordered_to_shell() -> void:
+	var state: GameState = _state({WEST: ["artillery"]}, {SOUTH: ["infantry", "artillery"]})
+	MoveUnitCommand.new(3, WEST).apply(state)
+	state.tick()
+	assert_lt(state.units[3]["strength"], 100.0, "the idle guns fired back")
+	MoveUnitCommand.new(1, SOUTH).apply(state)
+	assert_eq(state.shells(1), SOUTH)
+	assert_false(state.sight("NLD").sees(2))
+	state.tick()
+	assert_true(state.sight("NLD").sees(2))
+
+
+func test_guns_that_shelled_one_province_show_nothing_of_the_next_yet() -> void:
+	var state: GameState = _state({WEST: ["artillery", "artillery"]}, {SOUTH: _infantry(1), NORTH: _infantry(1)})
+	MoveUnitCommand.new(1, SOUTH).apply(state)
+	MoveUnitCommand.new(2, NORTH).apply(state)
+	state.tick()
+	MoveUnitCommand.new(1, NORTH).apply(state)
+	assert_eq([SOUTH, NORTH].map(state.sight("NLD").level), [Sight.ROUGH, Sight.FULL])
+	MoveUnitCommand.new(2, WEST).apply(state)
+	assert_eq(state.sight("NLD").level(NORTH), Sight.ROUGH)
+
+
 func test_allies_share_what_they_see() -> void:
 	var state: GameState = _state({WEST: ["infantry"]}, {EAST: _infantry(3)})
 	state.set_controller(NORTH, "FRA")
@@ -255,6 +278,26 @@ func test_a_save_sees_the_same() -> void:
 	for country: String in ["NLD", "BEL"]:
 		for province: int in [WEST, NORTH, SOUTH, EAST]:
 			assert_eq(loaded.sight(country).divisions(province), state.sight(country).divisions(province))
+
+
+func test_an_order_right_after_loading_does_the_same() -> void:
+	var state: GameState = _state({WEST: _infantry(4) + ["artillery"]}, {SOUTH: _infantry(2)})
+	MoveUnitCommand.new(5, SOUTH).apply(state)
+	for i: int in 24:
+		state.tick()
+	var loaded: GameState = GameState.from_json(state.to_json(), state._provinces)
+	for game: GameState in [state, loaded]:
+		assert_true(game.sight("NLD").sees(6))
+		game.assign_army("NLD", range(1, 6), AssignArmyCommand.NEW_ARMY)
+		game.set_front(1, "BEL")
+		game.set_plan(1, [SOUTH])
+		game.run_plan(1, true)
+	assert_eq(loaded.to_json(), state.to_json())
+	assert_false(state.units[1]["route"].is_empty(), "it attacks at once")
+	var old: Dictionary = JSON.parse_string(state.to_json())
+	for unit: Dictionary in old["units"].values():
+		unit.erase("fired_at")
+	assert_eq(GameState.from_dict(old, state._provinces).units[5]["fired_at"], 0)
 
 
 ## Whatever happens in a game, what was worked out once must equal what would be worked out now.

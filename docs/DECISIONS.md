@@ -657,10 +657,10 @@ It is the same at war and at peace, and for the computer's countries.
 - **Odds** on divisions you can't make out count the most the size allows (many counts as 8), as full-strength infantry, and say "estimate". From the first shot they are exact.
 - **Plans** work with the same estimate. A target out of sight shows "Not visible" instead of odds.
 - **Allies share** what they see. Otherwise an ally's battle next to you would be hidden while your divisions may join it.
-- **Shelling shows** who is there, but only once the shells have fallen. An order alone shows nothing, or you could order, look and cancel. A plan that waits for its guns needs this: an estimate stays at full strength, so the odds would never get better.
+- **Shelling shows** who is there, but only once the shells have fallen. An order alone shows nothing, or you could order, look and cancel. Guns that only fire back at enemy guns see nothing more. A plan that waits for its guns needs this: an estimate stays at full strength, so the odds would never get better.
 - **Enemy guns** that shell you are seen, and so is a division that has crossed onto your ground.
 - **On the map** counters fade in and out of sight, so nothing seems to jump.
-- **Nothing is saved:** it all follows from where divisions stand. Saves keep version 14. Right after loading, a shelled province shows an estimate until the next hour.
+- **Saves** keep version 14. What a country sees follows from where divisions stand and from what its guns shelled in the last hour, which is saved with them. Older saves load without it.
 
 `make balance`, before and after, as days and strength lost in divisions, with other seeds (101 to 105) in brackets. All games were won unless noted.
 

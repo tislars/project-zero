@@ -46,7 +46,8 @@ var _queues: Dictionary[int, Array] = {}
 ## Unit ID -> {id, owner, type, strength (0–100), province, route (provinces still to enter),
 ## progress_km along the leg to route[0], back_from, back_over, by_plan (its route is an attack a plan ordered),
 ## retaking (its front sent it to hold a province the enemy has taken since, and it goes on to take it back),
-## shelling (the province artillery is to shell, once it stands next to it; 0 for none, ADR-035)}. Negative progress means the unit is walking back
+## shelling (the province artillery is to shell, once it stands next to it; 0 for none, ADR-035),
+## fired_at (the province it shelled by order in the last hour, 0 for none)}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack; before that over the road from back_from through back_over, as far as it is
 ## further away than back_from.
 var units: Dictionary[int, Dictionary] = {}
@@ -459,7 +460,7 @@ static func _war_key(a: String, b: String) -> String:
 func add_unit(owner_tag: String, province: int, unit_type: String = "infantry") -> int:
 	var id: int = next_unit_id
 	next_unit_id += 1
-	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0, "back_from": 0, "back_over": [], "by_plan": false, "retaking": false, "shelling": 0}
+	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0, "back_from": 0, "back_over": [], "by_plan": false, "retaking": false, "shelling": 0, "fired_at": 0}
 	_report({"type": "unit_spawned", "unit": id})
 	return id
 
@@ -540,11 +541,6 @@ func shell(unit: int, target: int, route: PackedInt32Array) -> void:
 func shells(unit: int) -> int:
 	var target: int = units[unit]["shelling"]
 	return target if target != 0 and _stands(unit) and neighbours(units[unit]["province"]).has(target) and enemies_in(units[unit]["owner"], target) else 0
-
-
-## Whether shells fell on a province this hour.
-func was_shelled(province: int) -> bool:
-	return _shelled.keys().any(func(id: int) -> bool: return units.has(id) and units[id]["province"] == province)
 
 
 ## The artillery shelling a province now, in ID order.
@@ -967,8 +963,6 @@ func _fight() -> void:
 
 ## One hour of artillery fire outside battles (ADR-035), with one random draw per gun, in ID order. All fire at once.
 func _shell() -> void:
-	if not _shelled.is_empty():
-		_sights.clear()
 	_shelled.clear()
 	var ids: Array = units.keys().filter(is_artillery)
 	if ids.is_empty():
@@ -980,6 +974,10 @@ func _shell() -> void:
 			units[id]["shelling"] = 0
 			_sights.clear()
 			_report({"type": "unit_ordered", "unit": id})
+		var target: int = units[id]["shelling"] if fire.has(id) else 0
+		if units[id]["fired_at"] != target:
+			units[id]["fired_at"] = target
+			_sights.clear()
 	var standing: Dictionary[int, Array] = _by_province()
 	var strengths: Dictionary = {}
 	for id: int in units:
@@ -996,7 +994,6 @@ func _shell() -> void:
 		var damage: Dictionary = battle_damage(target, [], hit, strengths, _rng.randf_range(0.8, 1.2), 1.0, [], [id])
 		for unit: int in hit:
 			_shelled[unit] = true
-			_sights.clear()
 			var spare: float = units[unit]["strength"] - SHELLING_LIMIT
 			if spare > 0.0:
 				_damage(unit, minf(damage[unit], spare))
@@ -1515,6 +1512,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["back_from"] = int(unit["back_from"])
 		unit["back_over"] = unit.get("back_over", []).map(func(p: float) -> int: return int(p))  # not in saves from before ADR-030
 		unit["shelling"] = int(unit.get("shelling", 0))  # nor from before ADR-035
+		unit["fired_at"] = int(unit.get("fired_at", 0))  # nor from before ADR-039
 		unit["retaking"] = unit.get("retaking", false)
 		state.units[int(key)] = unit
 	state.next_army_id = int(data["next_army_id"])
