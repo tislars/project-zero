@@ -157,19 +157,19 @@ static func _work_on(state: GameState, army: Dictionary, free: Array[int], targe
 		guns[id] = ceili(state.route_hours(state.units[id]["type"], batteries[id]))
 	guns.merge(Odds.artillery_on(state, target, army["units"][0], army["owner"]))
 	# The forecast for these divisions: they wait for each other, unless the attack is under way.
-	var odds: Callable = func(ids: Array) -> Dictionary:
+	var odds: Callable = func(ids: Array, shelling: Dictionary) -> Dictionary:
 		var arrivals: Dictionary = {}
 		for id: int in ids:
 			arrivals[id] = 0 if sent.is_empty() else _hours(state, id, target)
-		return Odds.forecast(state, target, arrivals, defenders, ids.filter(func(id: int) -> bool: return not sent.has(id)), guns)
-	var enough: Callable = func(ids: Array) -> bool: return Odds.is_good(odds.call(ids))
-	var strong: Callable = func(ids: Array) -> bool: return Odds.is_strong(odds.call(ids))
+		return Odds.forecast(state, target, arrivals, defenders, ids.filter(func(id: int) -> bool: return not sent.has(id)), shelling)
+	var enough: Callable = func(ids: Array) -> bool: return Odds.is_good(odds.call(ids, guns))
+	var strong: Callable = func(ids: Array) -> bool: return Odds.is_strong(odds.call(ids, guns))
 	var good_after_shelling: Callable = func(ids: Array) -> bool:
 		if guns.is_empty() or ids.is_empty():
 			return false
 		var at_once: Callable = func(all: Array) -> Dictionary: return all.reduce(func(sum: Dictionary, id: int) -> Dictionary: return sum.merged({id: 0}), {})
 		return Odds.is_good(Odds.forecast(state, target, at_once.call(ids), defenders, ids, at_once.call(guns.keys()), GameState.SHELLING_LIMIT))
-	var expected: Dictionary = {} if ready.is_empty() else odds.call(ready)
+	var expected: Dictionary = {} if ready.is_empty() else odds.call(ready, guns)
 	var good: bool = Odds.is_good(expected)
 	var needed: Array = _fewest(ready, enough) if good else ready
 	if not Odds.is_strong(expected) and (not good or sent.is_empty()):
@@ -183,6 +183,10 @@ static func _work_on(state: GameState, army: Dictionary, free: Array[int], targe
 					state.set_route(id, route_to_nearest(state, id, bases))
 	if good and sent.is_empty() and expected["attackers_left"] < SAFE_LEFT and (gathering.any(func(id: int) -> bool: return state.eta_hours(id) <= SOON) or guns.values().any(func(hours: int) -> bool: return hours > 0 and hours <= SOON)):
 		good = false
+	# Guns take no losses, so with them a battle can seem worth it until every division is worn out.
+	if not good and not sent.is_empty() and not guns.is_empty() and odds.call(ready, {})["odds"] == "poor":
+		_pull_back(state, army, target)
+		return GATHERING
 	# A battle under way gets help as long as it will be won.
 	if good or not sent.is_empty() and expected["won"]:
 		var longest: float = needed.map(func(id: int) -> float: return state.hours_to(id, target)).max()
