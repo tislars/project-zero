@@ -4,8 +4,9 @@ extends RefCounted
 ## average luck, on divisions that are there or join when they arrive.
 ##
 ## A forecast holds: odds for the attacker ("good", "even", "poor", or "open" for a province without defenders),
-## won, hours (from the first one to fight), attackers and defenders (unit -> hours until it arrives), the share of
-## their strength left at the end (attackers_left, defenders_left), and terrain, the share the attack keeps there.
+## won, hours (from the first one to fight), attackers and defenders (unit -> hours until it arrives),
+## attackers_in_time (how many arrive before the end), the share of their strength that those in time have left at the
+## end (attackers_left, defenders_left), and terrain, the share the attack keeps there.
 
 ## An attack has good odds when it wins with at least this share of its strength left…
 const GOOD_LEFT := 0.6
@@ -18,8 +19,7 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 	var strengths: Dictionary = {}
 	for id: int in attackers.keys() + defenders.keys():
 		strengths[id] = state.units[id]["strength"]
-	var attack_total: float = _sum(strengths, attackers)
-	var defence_total: float = _sum(strengths, defenders)
+	var before: Dictionary = strengths.duplicate()
 	var attacking: Array = attackers.keys()
 	var defending: Array = defenders.keys()
 	var start: int = maxi(1, ceili(attackers.values().min()))
@@ -40,8 +40,11 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 			defending = defending.filter(func(id: int) -> bool: return strengths[id] > 0.0)
 		hour += 1
 	var won: bool = not attacking.is_empty() and hour < start + MAX_HOURS
-	var attackers_left: float = _sum(strengths, attackers) / attack_total
-	var defenders_left: float = _sum(strengths, defenders) / defence_total if defence_total > 0.0 else 0.0
+	var last: int = maxi(start, hour - 1)
+	var in_time: Array = attackers.keys().filter(func(id: int) -> bool: return attackers[id] <= last)
+	var held: Array = defenders.keys().filter(func(id: int) -> bool: return defenders[id] <= last)
+	var attackers_left: float = _sum(strengths, in_time) / _sum(before, in_time)
+	var defenders_left: float = 0.0 if held.is_empty() else _sum(strengths, held) / _sum(before, held)
 	var odds := "even"
 	if hour == start:
 		odds = "open"
@@ -51,7 +54,7 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 		odds = "poor"
 	return {
 		"odds": odds, "won": won, "hours": hour - start, "attackers": attackers, "defenders": defenders,
-		"attackers_left": attackers_left, "defenders_left": defenders_left, "terrain": _terrain(state, province, attackers.keys()),
+		"attackers_in_time": in_time.size(), "attackers_left": attackers_left, "defenders_left": defenders_left, "terrain": _terrain(state, province, in_time),
 	}
 
 
@@ -65,7 +68,7 @@ static func at(state: GameState, province: int, country: String) -> Dictionary:
 		attackers[id] = 0
 	for id: int in battle.get("defenders", garrison(state, province, country)):
 		defenders[id] = 0
-	if state.controller_of(province) == country:
+	if defends(state, province, country):
 		for id: int in state.units:
 			var data: Dictionary = state.units[id]
 			if data["owner"] == country and not defenders.has(id) and not data["route"].is_empty() and data["route"].back() == province:
@@ -73,6 +76,14 @@ static func at(state: GameState, province: int, country: String) -> Dictionary:
 	else:
 		attackers.merge(_coming(state, province, country))
 	return {} if attackers.is_empty() else forecast(state, province, attackers, defenders)
+
+
+## Which side a country is on in a battle for a province, or would be: it may defend one that another country controls.
+static func defends(state: GameState, province: int, country: String) -> bool:
+	var battle: Dictionary = state.battle(province)
+	if battle.get("losses", {}).has(country):
+		return battle["defenders"].any(func(id: int) -> bool: return state.units.has(id) and state.units[id]["owner"] == country)
+	return state.controller_of(province) == country
 
 
 ## The first province on a unit's route where enemies stand; 0 if there is none.
@@ -138,7 +149,7 @@ static func _coming(state: GameState, province: int, country: String) -> Diction
 	var result: Dictionary = {}
 	for id: int in state.units:
 		if state.units[id]["owner"] == country and state.units[id]["route"].has(province) and battle_ahead(state, id) == province:
-			result[id] = 0 if state.attacking(id) else state.eta_hours(id, province)
+			result[id] = 0 if state.battle_of(id) == province else state.eta_hours(id, province)
 	return result
 
 
@@ -152,5 +163,5 @@ static func _terrain(state: GameState, province: int, units: Array) -> float:
 	return there / flat
 
 
-static func _sum(strengths: Dictionary, ids: Dictionary) -> float:
-	return ids.keys().reduce(func(sum: float, id: int) -> float: return sum + strengths[id], 0.0)
+static func _sum(strengths: Dictionary, ids: Array) -> float:
+	return ids.reduce(func(sum: float, id: int) -> float: return sum + strengths[id], 0.0)

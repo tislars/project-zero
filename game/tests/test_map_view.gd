@@ -986,7 +986,7 @@ func test_selected_divisions_see_the_odds_next_door_and_on_the_march() -> void:
 	view._show_selected()
 	assert_eq(view._odds.marks[antwerp]["odds"], "poor")
 	assert_false(view._battle.visible, "nothing is under way")
-	assert_eq(view._odds.lines(antwerp), ["Poor odds", "1 against 1, %s" % view.state.terrain_of(antwerp)] as Array[String])
+	assert_eq(view._odds.place(antwerp)["text"], ["Poor odds", "1 against 1, %s" % view.state.terrain_of(antwerp)] as Array[String])
 	_tap_city(view, "Antwerp")
 	assert_eq(view._battle._title.text, "Attack on Antwerp")
 	assert_eq(view._battle._odds.text, "Poor odds")
@@ -1010,6 +1010,7 @@ func test_the_battle_panel_fits_and_keeps_taps_off_the_map() -> void:
 	view._show_selected()
 	view._battle.reinforce.emit()
 	await wait_process_frames(2)
+	assert_gte(-view._battle.offset_bottom, 100.0, "clear of a message of two lines and the debug buttons")
 	# The panel hangs from the bottom right corner, which is not at 1280x800 in a headless run.
 	var corner: Vector2 = Vector2(1280, 800) - view.get_viewport_rect().size
 	var rect := Rect2(view._battle.get_global_rect().position + corner, view._battle.size)
@@ -1034,3 +1035,48 @@ func test_a_figure_can_be_tapped_on_its_head_too() -> void:
 	camera.focus(middle, 0.4)
 	assert_false(units.shows_figures(camera.zoom.x))
 	assert_true(units.counter_at(_screen_point(view, middle) + head).is_empty(), "nothing rises above the plate")
+
+
+func test_a_tap_on_an_odds_mark_is_one_on_its_province() -> void:
+	var view: MapView = _view_with_battle(1)
+	var antwerp: int = _city(view, "Antwerp")
+	RetreatCommand.new("NLD", antwerp).apply(view.state)
+	SpawnUnitCommand.new("NLD", view.state.units[1]["province"]).apply(view.state)
+	view._pick([3])
+	view._show_selected()
+	view._camera.focus(view._camera.position, 0.5)
+	var mark: Vector2 = view._odds.place(antwerp)["box"].get_center()
+	assert_ne(view.province_at(mark), antwerp, "it lies over another province")
+	view._on_tapped(mark)
+	assert_eq(view.state.units[3]["route"].back(), antwerp)
+
+
+func test_an_order_to_many_divisions_refreshes_once() -> void:
+	var view: MapView = _view_with_stack()
+	watch_signals(view.state)
+	view._order_selected(_city(view, "Paris"))
+	assert_signal_emit_count(view.state, "events", 1)
+
+
+func test_a_battle_opens_with_a_tap_zoomed_in_and_out() -> void:
+	var view: MapView = _view_with_battle()
+	var antwerp: int = _city(view, "Antwerp")
+	for zoom: float in [0.5, 2.0]:
+		view._camera.focus(view._camera.position, zoom)
+		for up: float in [0.0, 1.0, 2.0]:  # the counter, the figure's head or the swords, the smoke
+			view._pick([])
+			view._selected = 0
+			view._inspected = 0
+			view._on_tapped(_province_point(view, antwerp) - Vector2(0, up * MapUnits.COUNTER_SIZE.y * view._units.ui_scale))
+			assert_true(view._battle.visible, "zoom %s, %s up" % [zoom, up])
+
+
+func test_a_march_to_an_enemy_in_an_own_province_has_no_odds() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	var arnhem: int = _city(view, "Arnhem")
+	SpawnUnitCommand.new("BEL", arnhem).apply(view.state)
+	view._pick([1])
+	view._order_selected(arnhem)
+	view._show_selected()
+	assert_false(view._odds.marks.has(arnhem))
+	assert_false(view._battle.visible)
