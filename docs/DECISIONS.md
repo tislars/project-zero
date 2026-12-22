@@ -681,9 +681,9 @@ One army against Poland, 16 more seeds (201 to 216): 68.8 days and 13.5 division
 
 **Consequences:**
 - Estimates are careful: 2 of your divisions against a single one count as 2 against 2. An attack that would win can say "poor odds".
-- One army against Poland takes about three weeks longer. In full games the plan of a single army stands idle a quarter to half more hours. Four armies take as long as before.
+- One army against Poland takes about three weeks longer. Four armies take as long as before. In two simulated wars against Poland, France and Britain, plans stood idle half to nearly twice as long, and Germany won 34 and 79 days later.
 - Good odds on an estimate can still turn out poor, when the few or many divisions are armour or more than 8.
 - The AI reacts to armour only where it sees it: on its own ground, in a battle, or under its guns.
 - News still says which provinces fall and who capitulates, also out of sight.
-- With hidden types, the computer builds fewer anti-tank guns: 1 instead of 15 in one simulated war.
+- With hidden types, the computer builds fewer anti-tank guns: 3 instead of 22 in one simulated war, 4 instead of 24 in another.
 - Speed on the server: laying out 200 divisions takes 0.1 ms per frame instead of 0.2, as fewer are drawn. An hour of game time costs the same, one in which the AI runs 1 to 2 ms more.
