@@ -13,8 +13,9 @@ const INK := Color(0.09, 0.07, 0.05)
 
 func _ready() -> void:
 	$Paper/Box/Head/Close.pressed.connect(close)
+	# On the release: after a press the map would get the rest of the touch.
 	$Shade.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed:
+		if event is InputEventMouseButton and not event.pressed:
 			close())
 
 

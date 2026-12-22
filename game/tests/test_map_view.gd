@@ -1715,3 +1715,22 @@ func test_the_diary_lists_the_news_by_day_and_goes_to_the_place() -> void:
 	assert_false(diary.visible)
 	assert_eq(view._clock.speed, 3)
 	assert_almost_eq(view._camera.position, MapUnits.map_point(view._provinces.get_province(_city(view, "Warsaw"))), Vector2.ONE)
+
+
+func test_a_tap_beside_the_diary_closes_it_and_stays_off_the_map() -> void:
+	var window_size: Vector2i = get_window().size
+	get_window().size = Vector2i(1280, 800)
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	await wait_process_frames(2)
+	view._on_date_pressed()
+	await _touch(Vector2(30, 300))
+	assert_false(view._news_log.visible)
+	assert_eq(view._selected, 0)
+	get_window().size = window_size
+
+
+func test_the_names_on_the_map_survive_the_letters_of_the_diary() -> void:
+	MapLabels.FONT.render_range(0, Vector2i(MapLabels.FONT.msdf_size, 0), 0x20, 0x17f)
+	assert_gt(MapLabels.FONT.get_texture_count(0, Vector2i(MapLabels.FONT.msdf_size, 0)), 1)
+	assert_not_null(_view()._labels.texture)
