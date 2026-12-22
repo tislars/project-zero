@@ -213,6 +213,8 @@ func test_names_the_division_that_differs_between_two_games() -> void:
 func test_catches_guns_left_alone_on_taken_ground() -> void:
 	_state.set_controller(SOUTH, "NLD")
 	_state.units.erase(2)
+	SpawnUnitCommand.new("NLD", WEST).apply(_state)
+	_state.set_route(3, PackedInt32Array([WEST, SOUTH]))  # a division on its way is no company yet
 	_state.units[1]["route"] = []
 	var gun: int = _state.add_unit("NLD", SOUTH, "artillery")
 	AssignArmyCommand.new("NLD", [gun]).apply(_state)

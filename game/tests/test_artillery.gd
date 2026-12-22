@@ -424,6 +424,39 @@ func test_guns_without_another_division_go_back_to_one() -> void:
 			assert_eq(state.units[gun]["route"], [], "not when ordered by hand")
 
 
+func test_guns_wait_for_a_division_that_is_nearly_there_and_not_for_one_far_away() -> void:
+	for days: float in [0.4, 2.0]:
+		var state: GameState = _state(["infantry", "infantry"], [])
+		state.set_controller(SOUTH, "NLD")
+		var gun: int = state.add_unit("NLD", SOUTH, "artillery")
+		for i: int in 3:
+			state.add_unit("BEL", EAST)
+		_plan(state, [])
+		state.add_unit("NLD", WEST)  # not in the army, so it stays
+		state.set_route(1, PackedInt32Array([WEST, SOUTH]))
+		state.units[1]["progress_km"] = state.distance_km(WEST, SOUTH) - 40.0 * days
+		Fronts.run(state)
+		assert_eq(state.units[gun]["route"], [] if days < 1.0 else [WEST], "%.1f days" % days)
+
+
+## South is empty but not taken yet, and the next target lies behind it.
+func test_guns_stay_while_the_target_they_shelled_is_taken() -> void:
+	var state: GameState = _state(["infantry", "infantry", "artillery"], [])
+	state.add_unit("NLD", NORTH)
+	for i: int in 3:
+		state.add_unit("BEL", EAST)
+	_plan(state, [SOUTH, EAST])
+	for id: int in [1, 2]:
+		_to_border(state, id, WEST, SOUTH)
+	state.armies[1]["attacking"] = true
+	Fronts.run(state)
+	assert_eq(state.units[3]["route"], [], "not to North, where the enemy is stronger")
+	while state.controller_of(SOUTH) == "BEL":
+		state.tick()
+	Fronts.run(state)
+	assert_eq([state.units[3]["route"], state.units[3]["shelling"]], [[SOUTH], EAST])
+
+
 func test_a_plan_does_not_wait_for_guns_a_week_away_and_the_map_does_not_count_them() -> void:
 	for guns_in: int in [WEST, NORTH]:  # 100 and 228 km from South
 		var state: GameState = _state([], [])

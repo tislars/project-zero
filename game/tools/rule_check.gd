@@ -10,8 +10,8 @@ const STUCK_HOURS := 60 * 24
 const LONG_BATTLE_HOURS := 10 * 24
 const MAX_STALL_HOURS := 3 * 24
 const STALL_CHECK_HOURS := 6
-## A front looks every 6 hours whether its artillery has another division beside it.
-const MAX_ALONE_HOURS := 12
+## A front looks every 6 hours whether its artillery has another division beside it, or will have one within 12.
+const MAX_ALONE_HOURS := 24
 ## Rounding in positions, in km.
 const SLACK_KM := 0.01
 
