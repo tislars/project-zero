@@ -51,7 +51,7 @@ func test_wars_and_capitulations_are_noted_without_the_ground_that_goes_with_the
 	state.set_controller(WEST, "BEL")
 	state.set_controller(NORTH, "BEL")
 	assert_true(state.is_defeated("NLD"))
-	assert_eq(_types(state), ["war", "lost", "lost", "defeated"])
+	assert_eq(_types(state), ["war", "capital", "lost", "defeated"])
 	assert_eq(state.news[-1], {"hour": 0, "type": "defeated", "country": "NLD", "by": "BEL"})
 
 
@@ -110,3 +110,23 @@ func test_the_news_survives_a_save_and_older_saves_load_without_it() -> void:
 	var old: Dictionary = state.to_dict()
 	old.erase("news")
 	assert_eq(GameState.from_dict(old, ProvinceIndex.load_from(FIXTURE)).news, [] as Array[Dictionary])
+
+
+func test_a_fallen_capital_is_noted_also_between_others_but_only_when_it_falls() -> void:
+	var state: GameState = _state()
+	state.player = "FRA"
+	state.set_controller(WEST, "BEL")
+	assert_eq(state.news, [{"hour": 0, "type": "capital", "province": WEST, "country": "NLD", "by": "BEL"}] as Array[Dictionary])
+	state.set_controller(WEST, "NLD")
+	assert_eq(state.news.size(), 1, "not when it is freed")
+
+
+func test_headlines_go_out_as_events() -> void:
+	var state: GameState = _state()
+	var seen: Array = []
+	state.events.connect(func(list: Array[Dictionary]) -> void:
+		seen.append_array(list.filter(func(e: Dictionary) -> bool: return e["type"] == "headline").map(func(e: Dictionary) -> String: return e["note"]["type"])))
+	state.set_controller(SOUTH, "BEL")
+	assert_eq(seen, [], "an ordinary province")
+	state.set_controller(WEST, "BEL")
+	assert_eq(seen, ["capital", "defeated"])

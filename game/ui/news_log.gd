@@ -17,6 +17,9 @@ func _ready() -> void:
 	$Shade.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and not event.pressed:
 			close())
+	$Paper/Box/Head/FrontPages.pressed.connect(func() -> void:
+		FrontPage.set_wanted(not FrontPage.wanted())
+		_show_switch())
 
 
 ## lines: {date, text, province}, oldest first.
@@ -24,6 +27,7 @@ func open(lines: Array[Dictionary]) -> void:
 	for row: Node in _list.get_children():
 		_list.remove_child(row)
 		row.queue_free()
+	_show_switch()
 	$Paper/Box/Empty.visible = lines.is_empty()
 	var by_date: Dictionary[String, Array] = {}
 	for line: Dictionary in lines:
@@ -41,6 +45,10 @@ func open(lines: Array[Dictionary]) -> void:
 			_list.add_child(_row(line))
 	$Paper/Box/Scroll.scroll_vertical = 0
 	visible = true
+
+
+func _show_switch() -> void:
+	$Paper/Box/Head/FrontPages.text = "Front pages: %s" % ("on" if FrontPage.wanted() else "off")
 
 
 func close() -> void:

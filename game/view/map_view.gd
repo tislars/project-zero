@@ -51,8 +51,11 @@ var _planning := false
 var _stack_buttons: Dictionary[int, Button] = {}
 var _capitals: Dictionary[String, int] = {}
 var _countries: Array = []
-## The clock's speed when the diary was opened; it stands still while you read.
+## The clock's speed when the diary or a front page came up; it stands still while you read.
 var _speed_before: int = 0
+## Notes from the news that wait for a front page.
+var _headlines: Array[Dictionary] = []
+var _press: Press
 
 @onready var _map: Sprite2D = $Map
 @onready var _camera: MapCamera = $Camera
@@ -90,6 +93,7 @@ var _speed_before: int = 0
 var _build_buttons: Dictionary[String, Button] = {}
 @onready var _start_screen: StartScreen = $Ui/StartScreen
 @onready var _news_log: NewsLog = $Ui/NewsLog
+@onready var _front_page: FrontPage = $Ui/FrontPage
 @onready var _end_screen: EndScreen = $Ui/EndScreen
 @onready var _confirm: ConfirmScreen = $Ui/ConfirmScreen
 @onready var _debug_country: OptionButton = $Ui/DebugPanel/Country
@@ -146,6 +150,8 @@ func _ready() -> void:
 	_hud.date_pressed.connect(_on_date_pressed)
 	_news_log.picked.connect(_go_to)
 	_news_log.closed.connect(func() -> void: _clock.speed = _speed_before)
+	_front_page.closed.connect(func() -> void: _clock.speed = _speed_before)
+	_press = Press.new(state, _provinces, _countries)
 	_battle.state = state
 	_battle.place = func(id: int) -> String: return _provinces.get_province(id)["name"]
 	_battle.country_name = _country_name
@@ -266,6 +272,7 @@ func _draw_fronts() -> void:
 
 ## Veils the ground the player doesn't see (#215). GameState makes a new Sight only when something moved.
 func _process(_delta: float) -> void:
+	_print_front_page()
 	var now: Sight = state.sight(state.player)
 	if now == _sight:
 		return
@@ -322,6 +329,9 @@ func _on_events(list: Array[Dictionary]) -> void:
 					SaveFile.write(state)
 			"game_over":
 				_on_game_over(event["outcome"])
+			"headline":
+				if FrontPage.wanted():
+					_headlines.append(event["note"])
 			"country_defeated":
 				messages.append("%s capitulates" % _country_name(event["country"]))
 	if not messages.is_empty():
@@ -481,6 +491,20 @@ func _on_date_pressed() -> void:
 	_news_log.open(lines)
 
 
+## Puts the oldest hour with headlines on a front page, once no finger, menu or other sheet is in the way. What the
+## player was doing on the map stays as it is under the page.
+func _print_front_page() -> void:
+	if _headlines.is_empty() or _front_page.visible or _news_log.visible or _confirm.visible or _start_screen.visible \
+			or _army_menu.get_popup().visible or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return
+	var hour: int = _headlines[0]["hour"]
+	var same_hour: Callable = func(note: Dictionary) -> bool: return note["hour"] == hour
+	_speed_before = _clock.speed
+	_clock.speed = 0
+	_front_page.open("%s, %s" % [_provinces.get_province(_capitals[state.player])["name"], Hud.format_day(hour)], _press.stories(_headlines.filter(same_hour)))
+	_headlines = _headlines.filter(func(note: Dictionary) -> bool: return note["hour"] != hour)
+
+
 func _news_text(note: Dictionary) -> String:
 	match note["type"]:
 		"battle":
@@ -489,6 +513,8 @@ func _news_text(note: Dictionary) -> String:
 			return "%s taken from %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"])]
 		"lost":
 			return "%s lost to %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"])]
+		"capital":
+			return "%s, the capital of %s, falls to %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"]), _country_name(note["by"])]
 		"scouts_lost":
 			return _caught_text({"province": note["province"], "lost": true})
 		"war":
