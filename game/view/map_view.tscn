@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://view/map_view.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://data/provinces.png" id="2_ids"]
+[ext_resource type="Script" path="res://view/map_terrain.gd" id="terrain"]
+[ext_resource type="Texture2D" path="res://data/terrain_art.png" id="terrain_art"]
+[ext_resource type="Shader" path="res://view/map_terrain.gdshader" id="terrain_shader"]
 [ext_resource type="Shader" path="res://view/map.gdshader" id="3_shader"]
 [ext_resource type="Script" path="res://view/map_camera.gd" id="4_camera"]
 [ext_resource type="Script" path="res://view/map_labels.gd" id="5_labels"]
@@ -11,9 +14,6 @@
 [ext_resource type="PackedScene" path="res://ui/start_screen.tscn" id="9_start"]
 [ext_resource type="PackedScene" path="res://ui/resource_bar.tscn" id="10_resources"]
 [ext_resource type="PackedScene" path="res://ui/end_screen.tscn" id="11_end"]
-[ext_resource type="Script" path="res://view/map_terrain.gd" id="terrain"]
-[ext_resource type="Texture2D" path="res://data/terrain_art.png" id="terrain_art"]
-[ext_resource type="Shader" path="res://view/map_terrain.gdshader" id="terrain_shader"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_map"]
 shader = ExtResource("3_shader")
