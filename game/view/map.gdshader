@@ -15,7 +15,8 @@ uniform vec4 selected_outline_colour : source_color = vec4(1.0, 0.93, 0.55, 1.0)
 uniform float selected_brighten = 0.3;
 uniform float border_width = 1.0; // in screen pixels, at every zoom level
 uniform float country_border_width = 1.5; // reach to each side, so the line is about twice this wide
-uniform float front_width = 5.0; // in screen pixels, on the army's side of the border
+uniform float front_width = 5.0; // in screen pixels, on the army's side of the border; MapView scales it with the density
+const float FRONT_SAMPLES = 5.0;
 uniform vec4 border_colour : source_color = vec4(0.11, 0.08, 0.05, 0.4);
 uniform vec4 country_border_colour : source_color = vec4(0.09, 0.07, 0.05, 0.9);
 uniform vec4 coast_colour : source_color = vec4(0.09, 0.07, 0.05, 0.75);
@@ -115,8 +116,8 @@ void fragment() {
 		int enemy = int(round(front_texel.a * 255.0));
 		for (int i = 0; i < 4; i++) {
 			vec2 step = steps[i / 2] * (i % 2 == 0 ? 1.0 : -1.0);
-			for (float reach = 1.0; reach <= front_width; reach += 1.0) {
-				int other = decode_id(texture(TEXTURE, UV + step * (reach + TIE_NUDGE)));
+			for (float i_reach = 1.0; i_reach <= FRONT_SAMPLES; i_reach += 1.0) {
+				int other = decode_id(texture(TEXTURE, UV + step * (front_width * i_reach / FRONT_SAMPLES + TIE_NUDGE)));
 				front = front || (other != 0 && int(round(controller_texel(other).a * 255.0)) == enemy);
 			}
 		}

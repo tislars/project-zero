@@ -1103,3 +1103,8 @@ func test_a_march_to_an_enemy_in_an_own_province_has_no_odds() -> void:
 	view._show_selected()
 	assert_false(view._odds.marks.has(arnhem))
 	assert_false(view._battle.visible)
+
+
+func test_the_front_line_is_as_wide_on_a_dense_screen() -> void:
+	var view: MapView = _view()
+	assert_eq(view._map.material.get_shader_parameter("front_width"), MapView.FRONT_WIDTH * view._units.ui_scale)

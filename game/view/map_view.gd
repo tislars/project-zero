@@ -4,6 +4,7 @@ extends Node2D
 ## control, with a camera to pan and zoom it. A tap selects a province; tapping it again or the sea
 ## deselects it. Debug builds get buttons that hand control of the selected province to a country, spawn a division there or declare war on its owner.
 
+const FRONT_WIDTH := 5.0
 const PROVINCES_PATH := "res://data/provinces.json"
 const COUNTRIES_PATH := "res://data/countries.json"
 
@@ -218,6 +219,7 @@ func _build_province_lut() -> void:
 	_draw_fronts()
 	_lut_texture = ImageTexture.create_from_image(province_lut)
 	(_map.material as ShaderMaterial).set_shader_parameter("province_lut", _lut_texture)
+	(_map.material as ShaderMaterial).set_shader_parameter("front_width", FRONT_WIDTH * _units.ui_scale)
 
 
 ## Marks the player's provinces along each front: the army's colour, and the number of the country it faces.
