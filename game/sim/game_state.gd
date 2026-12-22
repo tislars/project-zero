@@ -372,9 +372,11 @@ func _give_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> v
 	data["shelling"] = 0
 	var legs: Array = Array(route)
 	var is_attacking: bool = attacking(unit)
-	if data["progress_km"] <= 0.0 or is_attacking:
+	# Only a plan turns a unit around on the road without a battle.
+	var turns: bool = is_attacking or data["progress_km"] > 0.0 and legs == [data["province"]]
+	if data["progress_km"] <= 0.0 or turns:
 		legs = legs.slice(1)
-	if is_attacking and (legs.is_empty() or legs[0] != data["route"][0]):
+	if turns and (legs.is_empty() or legs[0] != data["route"][0]):
 		data["back_from"] = data["route"][0]
 		data["progress_km"] = -data["progress_km"]
 	data["route"] = legs

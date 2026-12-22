@@ -385,6 +385,23 @@ func test_the_guns_of_a_plan_follow_to_the_next_target_and_never_march_in() -> v
 	assert_true(shelled.has(SOUTH) and shelled.has(EAST), "%s" % shelled)
 
 
+func test_a_division_that_stays_with_the_guns_walks_back_over_the_road() -> void:
+	var state: GameState = _state(["infantry", "infantry", "artillery"], [])
+	state.set_owner(WEST, "BEL")
+	state.add_unit("BEL", EAST)
+	_plan(state, [SOUTH, EAST])
+	for id: int in [1, 2]:
+		_to_border(state, id, WEST, SOUTH)
+	var before: Dictionary = state.unit_leg(2)
+	state.armies[1]["attacking"] = true
+	Fronts.run(state)
+	assert_eq(state.units[1]["route"], [SOUTH])
+	assert_eq(state.units[2]["route"], [])
+	assert_eq(state.unit_leg(2), before, "it turns around where it is")
+	_tick(state, 1)
+	assert_between(state.unit_leg(2)["fraction"], 0.01, before["fraction"] - 0.001)
+
+
 func test_the_odds_of_a_plan_count_the_guns_of_the_army() -> void:
 	var state: GameState = _state(["infantry", "infantry", "artillery"], ["infantry"])
 	_plan(state, [SOUTH, EAST])

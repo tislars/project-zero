@@ -525,22 +525,24 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 - **Never alone:** when a target has no defenders left, one division turns back for guns that would stay alone in a province taken from the enemy.
 - **The odds** of a plan count the guns, for the player and for the plan alike: those that shell the target now, and those on their way when they arrive. Guns the player orders by hand shell where they are told, and count when that is the target.
 - **Waiting:** a plan attacks at good odds without waiting for guns more than 48 hours away. When the odds aren't good yet, it waits only if they will be once the guns have shelled every defender down to 70%, the limit of shelling. If that isn't enough either, it stops as too weak: guns that shell already go on, others are not sent.
+- **Breaking off:** guns take no losses, so with them the forecast can promise a win until every division is worn out. When the odds of a battle under way are no longer good, and would be poor without the guns, the army pulls back.
 
-`make balance`, before and after, as days and strength lost in divisions, with unseen seeds (401 to 410) in brackets. Belgium is the same, as that army has no guns. With "guns", every fourth new German division is artillery, and every third one the Dutch add.
+Before and after, as days and strength lost in divisions, 10 games each. `make balance` for Belgium is the same, as that army has no guns. With "guns", a third of the divisions the Dutch add is artillery, and every fourth new German one.
 
 | Attack | Before | After |
 | --- | --- | --- |
-| Poland, four armies | 29.9 days, 7.5 lost (30.8, 7.3) | 26.1 days, 5.3 lost (25.6, 5.3) |
-| Poland, four armies, guns | 31.3 days, 7.5 lost (29.7, 6.7) | 28.2 days, 5.3 lost (28.4, 5.4) |
-| Poland, one army | 70.6 days, 16.5 lost (71.4, 16.2) | 80.3 days, 20.7 lost (71.8, 16.8) |
-| Poland, one army, guns | 73.8 days, 18.7 lost (91.0, 28.7; 9 of 10 won) | 94.0 days, 26.6 lost, 9 of 10 won (85.8, 23.0) |
-| Antwerp, 5 / 9 divisions, guns | 10.9 / 6.3 days, 1.8 / 1.4 lost | 8.8 / 6.3 days, 0.6 / 1.3 lost |
-| Liège, 5 divisions, guns | not won in 60 days | 2 of 5 won |
-| Liège, 7 divisions, guns | 34.6 days, 3.2 lost | 50.7 days, 6.5 lost, 4 of 5 won |
-| Liège, 9 / 12 divisions, guns | 17.6 / 14.8 days, 2.1 / 1.7 lost | 17.1 / 17.4 days, 1.1 / 2.2 lost |
+| Poland, four armies, seeds 11 to 20 (501 to 510) | 29.9 days, 7.5 lost (31.5, 7.6) | 26.1 days, 5.3 lost (25.9, 5.3) |
+| Poland, four armies, guns | 31.3 days, 7.5 lost (29.7, 6.9) | 27.8 days, 5.2 lost (27.9, 5.5) |
+| Poland, one army | 70.6 days, 16.5 lost (68.2, 12.6) | 68.8 days, 13.6 lost (71.6, 15.5) |
+| Poland, one army, guns | 73.8 days, 18.7 lost (104.4, 32.9; 8 won) | 84.7 days, 18.3 lost (91.0, 23.1; 9 won) |
+| Antwerp, 5 / 7 / 9 / 12 divisions, guns | 10.9 / 7.6 / 6.3 / 6.4 days, 1.8 / 1.7 / 1.4 / 1.5 lost | 8.9 / 7.9 / 6.4 / 6.3 days, 0.6 / 1.9 / 1.4 / 1.4 lost |
+| Liège, 5 divisions, guns | not won in 60 days | 28.5 days, 2.8 lost, 9 won |
+| Liège, 7 / 9 / 12 divisions, guns | 34.7 / 17.7 / 14.8 days, 3.2 / 2.1 / 1.6 lost | 30.0 / 17.3 / 17.2 days, 4.2 / 1.2 / 2.1 lost |
 
 **Consequences:**
-- Several armies gain clearly. One army alone against Poland varies a lot from game to game, and does no better.
-- A small army with guns attacks sooner, as its odds are good sooner. Over Liège, new Belgian divisions then arrive during the battle, which the odds can't foresee (ADR-024). Leaving out the waits or the guard changed little there.
+- Several armies gain clearly, and so does a small army that got stuck. One army alone against Poland varies a lot from game to game and does no better on the whole.
+- **Why break off:** without that rule, 7 divisions with guns over Liège won 6 of 10 games instead of 10. Belgium brings new divisions into Brussels during the attack, which the odds can't foresee (ADR-024). Without guns the odds then turn poor and the army leaves unharmed; with them it won the battle and had nothing left for the next one.
+- The map can show even odds for a battle that a plan breaks off.
+- Guns that held the front leave it, and other divisions take their place.
 - Guns march 30 km a day, so in a fast advance they arrive after the attack.
 - Guns get no bonus for a planned attack.
