@@ -184,6 +184,17 @@ func test_a_third_catch_is_the_end() -> void:
 	assert_true(events[2]["lost"])
 
 
+func test_scouts_caught_in_the_same_hour_as_others() -> void:
+	for p_seed: int in 20:
+		var state: GameState = _state(["infantry", "infantry", "infantry", "infantry", "infantry"], ["armoured_car", "armoured_car"], p_seed)
+		for id: int in [1, 2, 3]:
+			_put(state, SOUTH, WEST, id)
+			state.units[id]["strength"] = 30.0
+		_tick(state, 6)
+		for id: int in state.units.keys().filter(state.is_scout):
+			assert_true(state.scouting(id), "caught at 30 strength they are gone")
+
+
 func test_scouts_at_no_risk_leave_the_luck_of_the_game_alone() -> void:
 	var with_scouts: GameState = _state()
 	var without: GameState = _state()

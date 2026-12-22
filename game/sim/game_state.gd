@@ -589,6 +589,8 @@ func _catch_scouts() -> void:
 	scouts.sort()
 	var standing: Dictionary[int, Array] = _by_province()
 	for id: int in scouts:
+		standing[units[id]["province"]].erase(id)
+	for id: int in scouts:
 		var province: int = units[id]["province"]
 		var country: String = units[id]["owner"]
 		var enemies: Array = _hostile(standing[province], country)
