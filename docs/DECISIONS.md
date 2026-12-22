@@ -681,7 +681,7 @@ One army against Poland, 16 more seeds (201 to 216): 68.8 days and 13.5 division
 
 **Consequences:**
 - Estimates are careful: 2 of your divisions against a single one count as 2 against 2. An attack that would win can say "poor odds".
-- One army against Poland takes about three weeks longer. Four armies take as long as before. In two simulated wars against Poland, France and Britain, plans stood idle half to nearly twice as long, and Germany won 34 and 79 days later.
+- One army against Poland takes about three weeks longer. Four armies take as long as before. In three simulated wars against Poland, France and Britain, Germany won 34 and 79 days later and once 55 days earlier.
 - Good odds on an estimate can still turn out poor, when the few or many divisions are armour or more than 8.
 - The AI reacts to armour only where it sees it: on its own ground, in a battle, or under its guns.
 - News still says which provinces fall and who capitulates, also out of sight.
