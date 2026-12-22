@@ -269,3 +269,31 @@ func test_hopeless_attacks_are_broken_off_after_the_plan_stops_too() -> void:
 		_run(state, 5)
 		assert_eq([1, 2].filter(func(id: int) -> bool: return state.units.has(id)), [1, 2], how)
 		assert_eq(state.controller_of(SOUTH), "BEL")
+
+
+func test_a_division_moving_along_the_front_is_not_pulled_back() -> void:
+	var state: GameState = _state(4)
+	_give_north(state, [2, 3, 4])
+	MoveUnitCommand.new(1, NORTH).apply(state)
+	state.armies[1]["detached"] = []
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	MoveUnitCommand.new(5, WEST).apply(state)
+	while not state.attacking(1):
+		state.tick()
+	Fronts.run(state)
+	assert_eq(state.units[1]["route"], [NORTH])
+
+
+func test_armies_attacking_together_count_each_other() -> void:
+	var state: GameState = _state(4)
+	AssignArmyCommand.new("NLD", [3, 4]).apply(state)
+	SetFrontCommand.new("NLD", 2, "BEL").apply(state)
+	for i: int in 3:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	for id: int in [1, 2, 3, 4]:
+		state.set_route(id, PackedInt32Array([WEST, SOUTH]))
+	while not state.attacking(1):
+		state.tick()
+	Fronts.run(state)
+	for id: int in [1, 2, 3, 4]:
+		assert_eq(state.units[id]["route"], [SOUTH])
