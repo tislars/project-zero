@@ -593,6 +593,8 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 | Belgium, 5 divisions charge from home | 8.9 days, 3.7 lost (8.9, 3.8) | never won |
 | Belgium, 7 divisions charge from the border | 6.6 days, 2.4 lost (6.7, 2.4) | 11.3 days, 2.7 lost (11.3, 2.7) |
 
+One army against Poland varies a lot from game to game. Over 16 more seeds (201 to 216) it takes 82.0 days and 22.0 divisions instead of 75.9 and 17.9, and wins every time.
+
 **Consequences:**
 - **Why the line comes first:** with the mix from the first division on, Poland and Belgium saved up for motorised divisions while the enemy was already marching. In a trial, a charge then took Poland in 18 days with 7.8 divisions lost, faster and cheaper than a plan.
 - When Germany attacks by plan with one in four divisions armoured, 18 to 24% of what Poland, France and Britain build is anti-tank. Against a charge it is 3 to 5%.
