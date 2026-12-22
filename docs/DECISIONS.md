@@ -614,7 +614,7 @@ Before and after, as days and strength lost in divisions, 10 games each on seeds
 - **Counterattacks** count the guns that shell the target, like the odds on the map (ADR-034). The AI also pulls back when the odds are even only because of the guns. Guns take no losses, so such a battle would go on until every division is worn out.
 - **Shelled divisions stay.** Shelling is no reason to leave, and they go only where they would have gone anyway. Holding them where they are would let one gun pin down a whole stack.
 
-**What it sees:** `Ai.seen` gives the enemy divisions in and next to a country's own ground. What the AI builds, where its divisions go, what its guns shell and whom it counterattacks all follow from that. Once a battle has begun it uses the odds of that battle, as the player does. #167 can limit what a country knows in that one function. Fronts use it too, through `Ai.threat`.
+**What it sees:** `Ai.seen` gives the enemy divisions in and next to a country's own ground. What the AI builds, where its divisions go, what its guns shell and whom it counterattacks all follow from that. Once a battle has begun it uses the odds of that battle, as the player does. Hidden divisions limit it (ADR-039). Fronts use it too, through `Ai.threat`.
 
 `make balance`, before and after, as days and strength lost in divisions, with unseen seeds (101 to 105) in brackets. All games were won unless noted.
 
@@ -640,3 +640,50 @@ One army against Poland varies a lot from game to game. Over 16 more seeds (201 
 - Poland, the Netherlands and Belgium can build tanks, but only once 30 oil has piled up.
 - A run of the AI on the 1939 map takes about 6 ms instead of 5 on the server, once every 6 hours of game time.
 - Saves keep version 14, as nothing new is stored.
+
+## ADR-039: You don't see every enemy
+**Decision:** what a country knows of the divisions of others depends on where it and its allies stand (#167).
+
+| Province | What you see |
+| --- | --- |
+| Held by you or an ally, or with your divisions in it | everything |
+| Where you or an ally fight, or shell | everything |
+| Next to your ground or divisions | roughly how many: a few (1–2), several (3–5) or many (6 or more) |
+| Further away | nothing |
+
+It is the same at war and at peace, and for the computer's countries.
+
+- **One place:** `Sight` answers what a country sees. The counters, panels, odds, plans, fronts and the AI all ask it. Tests change a hidden division and find no difference in the odds, a plan or the AI's orders.
+- **Odds** on divisions you can't make out count the most the size allows (many counts as 8), as full-strength infantry, and say "estimate". From the first shot they are exact.
+- **Plans** work with the same estimate. A target out of sight shows "Not visible" instead of odds.
+- **Allies share** what they see. Otherwise an ally's battle next to you would be hidden while your divisions may join it.
+- **Shelling shows** who is there, but only once the shells have fallen. An order alone shows nothing, or you could order, look and cancel. Guns that only fire back at enemy guns see nothing more. A plan that waits for its guns needs this: an estimate stays at full strength, so the odds would never get better.
+- **Enemy guns** that shell you are seen, and so is a division that has crossed onto your ground.
+- **On the map** counters fade in and out of sight, so nothing seems to jump.
+- **Saves** keep version 14. What a country sees follows from where divisions stand and from what its guns shelled in the last hour, which is saved with them. Older saves load without it.
+
+`make balance`, before and after, as days and strength lost in divisions, with other seeds (101 to 105) in brackets. All games were won unless noted.
+
+| Attack | Before | After |
+| --- | --- | --- |
+| Poland, one army | 66.3 days, 12.6 lost (64.4, 10.3) | 93.1 days, 14.0 lost (81.3, 10.6) |
+| Poland, four armies | 35.2 days, 7.3 lost (35.6, 7.7) | 36.8 days, 7.6 lost (36.2, 8.8) |
+| Poland, charge | 38.8 days, 16.4 lost (44.5, 18.7) | 39.2 days, 17.9 lost (39.6, 18.2) |
+| Antwerp, 5 divisions | 7.3 days, 1.1 lost (7.3, 1.1) | 9.1 days, 2.2 lost (9.1, 2.1) |
+| Antwerp, 7 divisions | 6.5 days, 1.6 lost (6.5, 1.6) | 7.0 days, 1.1 lost (7.0, 1.1) |
+| Liège, 5 divisions | 25.6 days, 3.5 lost (25.6, 3.4) | 23.5 days, 2.4 lost (23.5, 2.4) |
+| Liège, 7 divisions | 20.4 days, 5.2 lost (25.2, 6.6) | 28.4 days, 3.5 lost (28.5, 3.8) |
+| Belgium, 5 divisions charge from the border | never won | never won |
+| Belgium, 7 divisions charge from the border | 11.7 days, 2.8 lost (11.7, 2.8) | 11.3 days, 1.9 lost (11.3, 1.8) |
+| Belgium, 9 divisions charge from the border | 5.9 days, 1.3 lost (5.9, 1.4) | 10.9 days, 1.6 lost (10.9, 1.6) |
+
+One army against Poland, 16 more seeds (201 to 216): 68.8 days and 13.5 divisions before, 90.0 and 15.0 after, all won.
+
+**Consequences:**
+- Estimates are careful: 2 of your divisions against a single one count as 2 against 2. An attack that would win can say "poor odds".
+- One army against Poland takes about three weeks longer. Four armies take as long as before. In three simulated wars against Poland, France and Britain, Germany won 34 and 79 days later and once 55 days earlier.
+- Good odds on an estimate can still turn out poor, when the few or many divisions are armour or more than 8.
+- The AI reacts to armour only where it sees it: on its own ground, in a battle, or under its guns.
+- News still says which provinces fall and who capitulates, also out of sight.
+- With hidden types, the computer builds fewer anti-tank guns: 3 instead of 22 in one simulated war, 4 instead of 24 in another.
+- Speed on the server: laying out 200 divisions takes 0.1 ms per frame instead of 0.2, as fewer are drawn. An hour of game time costs the same, one in which the AI runs 1 to 2 ms more.

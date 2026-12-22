@@ -10,6 +10,7 @@ const EAST := 4
 ## Dutch West, North and South; Belgian East borders North and South. At peace, with one Dutch army in West.
 func _state(divisions: int) -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
+	state.fog = false
 	state.set_owner(EAST, "BEL")
 	state.set_controller(EAST, "BEL")
 	for i: int in divisions:
