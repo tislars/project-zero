@@ -64,7 +64,7 @@ var _countries: Array = []
 @onready var _plan: Button = $Ui/ProvincePanel/Box/Plan/Targets
 @onready var _attack: Button = $Ui/ProvincePanel/Box/Plan/Attack
 @onready var _army_bar: ArmyBar = $Ui/ArmyBar
-@onready var _labels: MapLabels = $Ui/Labels
+@onready var _labels: MapLabels = $Labels
 @onready var _units: MapUnits = $Ui/Units
 @onready var _odds: MapOdds = $Ui/Odds
 @onready var _battle: BattlePanel = $Ui/BattlePanel
@@ -123,12 +123,10 @@ func _ready() -> void:
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", 0)
 	_camera.map_size = _map.texture.get_size()
 	_camera.reset_view()
-	_labels.camera = _camera
-	_labels.setup(_provinces)
+	_labels.setup(_provinces, _countries)
 	_units.state = state
 	_units.clock = _clock
 	_units.camera = _camera
-	_units.labels = _labels
 	var colours: Dictionary[String, Color] = {}
 	for tag: String in _tags:
 		colours[tag] = Color(_country_texels[tag], 1.0)
