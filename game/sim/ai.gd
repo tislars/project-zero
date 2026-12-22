@@ -3,7 +3,7 @@ extends RefCounted
 ## The computer's countries (ADR-021): they defend. Every few hours each idle division goes where it is
 ## needed most: a front province's need is its threat (enemy ground and enemy strength next door)
 ## shared by the divisions already there. The capital always keeps one division. Before that, divisions
-## next to their own soil held or entered by the enemy counterattack it when the odds are good; they never
+## next to their own soil held or entered by the enemy counterattack it when the odds are strong; they never
 ## invade enemy soil. Once a day, after income, each country orders new divisions from its factories,
 ## nearest the front first, up to an army size set by the length of its front or the enemy divisions at it.
 
@@ -13,8 +13,6 @@ const STAY_RATIO := 0.8
 const FRONT_THREAT := 1.0
 ## One full-strength infantry division of attack 4 adds 1 to a neighbour's threat.
 const ATTACK_PER_THREAT := 4.0
-## Attack only with this many times the enemy's defence × strength, dug in, in attack_power (ADR-018, ADR-032).
-const ATTACK_ODDS := 1.5
 ## Army size each country builds up to: this many divisions per front province, plus one for the capital.
 const DIVISIONS_PER_FRONT := 1.5
 ## …or half the enemy divisions on or next to its front, if that is more, so a short front isn't outbuilt.
@@ -23,8 +21,6 @@ const ENEMY_SHARE := 0.5
 const RESERVE: Dictionary = {"manpower": 10.0, "steel": 5.0, "oil": 0.0}
 ## About one division in this many is armour, when there is oil for it.
 const ARMOUR_SHARE := 4
-## Attackers already fighting pull back when their odds drop below this.
-const BREAK_OFF_ODDS := 1.0
 
 
 static func run(state: GameState) -> void:
@@ -82,12 +78,6 @@ static func threat(state: GameState, country: String, enemies: Array, holding: A
 	return result
 
 
-## What an attack on a province meets: these countries' divisions there, as GameState.opposition.
-static func facing(state: GameState, province: int, enemies: Array) -> Dictionary:
-	return state.opposition(state.units.keys().filter(func(id: int) -> bool:
-		return state.units[id]["province"] == province and enemies.has(state.units[id]["owner"])))
-
-
 ## How many of a country's divisions stand in, or are on their way to, each province.
 static func headings(state: GameState, country: String) -> Dictionary:
 	var result: Dictionary = {}
@@ -140,27 +130,31 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 	# Only divisions standing in the capital guard it; one on its way does not.
 	var in_capital: int = state.units.values().filter(func(u: Dictionary) -> bool: return u["owner"] == country and u["province"] == capital and u["route"].is_empty()).size()
 	for target: int in targets:
-		var against: Dictionary = state.opposition(standing.get(target, []))
-		var enemy: float = against["guard"]
-		_break_off_if_outmatched(state, country, target, against)
+		_break_off_if_outmatched(state, country, target)
 		var nearby: Array = free.filter(func(id: int) -> bool: return not state.is_artillery(id) and state.neighbours(state.units[id]["province"]).has(target))
+		if nearby.is_empty():
+			continue
+		var against: Dictionary = state.opposition(standing.get(target, []))
 		var powers: Dictionary = {}
 		for id: int in nearby:
 			powers[id] = state.attack_power(id, target, against)
 		nearby.sort_custom(func(a: int, b: int) -> bool: return powers[a] > powers[b] or (powers[a] == powers[b] and a < b))
+		var defending: Dictionary = Odds.standing(state, target, country)
+		var attacking: Dictionary = {}
 		var group: Array[int] = []
-		var power := 0.0
 		var from_capital := 0
+		var strong := false
 		for id: int in nearby:
-			if power >= ATTACK_ODDS * enemy and not group.is_empty():
-				break
 			if state.units[id]["province"] == capital:
 				if in_capital - from_capital <= 1:
 					continue
 				from_capital += 1
 			group.append(id)
-			power += powers[id]
-		if group.is_empty() or power < ATTACK_ODDS * enemy:
+			attacking[id] = state.hours_to(id, target)
+			strong = Odds.is_strong(Odds.forecast(state, target, attacking, defending))
+			if strong:
+				break
+		if not strong:
 			continue
 		in_capital -= from_capital
 		for id: int in group:
@@ -170,15 +164,12 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 	return free
 
 
-## Divisions fighting at the border of a target pull back when the enemy has grown stronger than them.
-static func _break_off_if_outmatched(state: GameState, country: String, target: int, against: Dictionary) -> void:
+## Divisions fighting at the border of a target pull back when their odds have become poor.
+static func _break_off_if_outmatched(state: GameState, country: String, target: int) -> void:
 	var attackers: Array = state.units.keys().filter(func(id: int) -> bool:
 		var u: Dictionary = state.units[id]
 		return u["owner"] == country and state.attacking(id) and u["route"][0] == target)
-	if attackers.is_empty():
-		return
-	var power: float = attackers.reduce(func(sum: float, id: int) -> float: return sum + state.attack_power(id, target, against), 0.0)
-	if power >= BREAK_OFF_ODDS * against["guard"]:
+	if attackers.is_empty() or not Odds.is_hopeless(state, target, country):
 		return
 	attackers.sort()
 	for id: int in attackers:

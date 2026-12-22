@@ -265,18 +265,53 @@ func test_the_weakest_stays_to_hold_taken_ground() -> void:
 	assert_eq(_sent_to(state, EAST), [1, 3, 4])
 
 
-func test_an_attack_does_not_wait_for_a_division_moving_along_the_front() -> void:
+## Two divisions in West against two weaker ones in South: good odds, but not ample. The third is this many hours from
+## West, or passes it by.
+func _good_odds_with_a_third(hours: float, joins: bool = true) -> GameState:
 	var state: GameState = _state(3)
 	_give_north(state, [3])
-	state.units[3]["route"] = [WEST, NORTH]  # passes through, not to join the attack
-	state.units[1]["strength"] = 80.0
+	state.units[3]["route"] = [WEST] if joins else [WEST, NORTH]
+	state.units[3]["progress_km"] = state.distance_km(NORTH, WEST) - hours * state.km_per_hour(3)
 	for i: int in 2:
-		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+		state.units[state.add_unit("BEL", SOUTH)]["strength"] = 85.0
 	_plan(state, [SOUTH])
-	var against: Dictionary = Ai.facing(state, SOUTH, ["BEL"])
-	assert_between((state.attack_power(1, SOUTH, against, true) + state.attack_power(2, SOUTH, against, true)) / against["guard"], Ai.BREAK_OFF_ODDS, Ai.ATTACK_ODDS - 0.01)
+	var expected: Dictionary = Odds.forecast(state, SOUTH, {1: 0, 2: 0}, Odds.standing(state, SOUTH, "NLD"), [1, 2])
+	assert_eq(expected["odds"], "good")
+	assert_lt(expected["attackers_left"], Fronts.SAFE_LEFT)
 	_start(state)
-	assert_eq(_sent_to(state, SOUTH), [1, 2])
+	return state
+
+
+func test_an_attack_does_not_wait_for_a_division_moving_along_the_front() -> void:
+	assert_eq(_sent_to(_good_odds_with_a_third(10.0, false), SOUTH), [1, 2])
+
+
+func test_an_attack_waits_for_a_division_that_is_nearly_there() -> void:
+	var state: GameState = _good_odds_with_a_third(10.0)
+	assert_eq(_sent_to(state, SOUTH), [])
+	assert_true(state.armies[1]["attacking"])
+	_run(state, 1)
+	assert_eq(_sent_to(state, SOUTH), [1, 2, 3], "all together")
+
+
+func test_everyone_next_to_the_target_stays_while_the_attack_waits() -> void:
+	var state: GameState = _state(4)
+	_give_north(state, [4])
+	state.units[4]["route"] = [WEST]
+	state.units[4]["progress_km"] = state.distance_km(NORTH, WEST) - 10.0 * state.km_per_hour(4)
+	for i: int in 2:
+		state.units[state.add_unit("BEL", SOUTH)]["strength"] = 85.0
+	var defenders: Dictionary = Odds.standing(state, SOUTH, "NLD")
+	assert_true(Odds.is_good(Odds.forecast(state, SOUTH, {1: 0, 2: 0}, defenders, [1, 2])), "two would be enough")
+	assert_lt(Odds.forecast(state, SOUTH, {1: 0, 2: 0, 3: 0}, defenders, [1, 2, 3])["attackers_left"], Fronts.SAFE_LEFT)
+	_plan(state, [SOUTH])
+	_start(state)
+	for id: int in [1, 2, 3]:
+		assert_eq(state.units[id]["route"], [], "division %d waits" % id)
+
+
+func test_an_attack_with_good_odds_does_not_wait_for_a_division_far_away() -> void:
+	assert_eq(_sent_to(_good_odds_with_a_third(50.0), SOUTH), [1, 2])
 
 
 func test_divisions_gather_before_they_attack() -> void:

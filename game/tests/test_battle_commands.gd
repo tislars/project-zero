@@ -138,6 +138,7 @@ func test_a_retreat_leaves_the_front_and_the_plan_pauses_without_anyone_left() -
 
 func test_a_plan_goes_on_with_the_divisions_it_has_left() -> void:
 	var state: GameState = _battle(1, 1)
+	state.units[2]["strength"] = 70.0  # not hopeless for the one attacker
 	for i: int in 3:
 		state.add_unit("NLD", WEST)
 	AssignArmyCommand.new("NLD", [1, 3, 4, 5]).apply(state)

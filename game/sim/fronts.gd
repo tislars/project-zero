@@ -4,8 +4,10 @@ extends RefCounted
 ## enemy strength stands. They use the AI's rating and spreading. With a plan running, they also attack
 ## its provinces one after another, in the order drawn (ADR-031).
 
-## Attackers already fighting pull back below these odds. Lower than Ai.BREAK_OFF_ODDS, as an attack may start at even odds.
-const RETREAT_ODDS := 0.75
+## A plan attacks at good odds (ADR-034), but waits for divisions that will be next to the target within this many hours…
+const SOON := 48.0
+## …unless it is expected to keep this share of its strength without them.
+const SAFE_LEFT := 0.9
 ## Ground taken from the enemy needs more divisions than one's own: that is where it counterattacks (ADR-021).
 const TAKEN_THREAT := 2.0
 enum {ATTACKING, GATHERING, TOO_WEAK}
@@ -75,87 +77,109 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int]) -> Arr
 		state.halt_plan(army["id"], "unreachable", target)
 		return idle
 	var free: Array[int] = idle.duplicate()
-	var against: Dictionary = Ai.facing(state, target, [state.controller_of(target)])
-	match _work_on(state, army, free, target, bases, against):
+	match _work_on(state, army, free, target, bases):
 		ATTACKING:
-			_join(state, army, free, target, against)
+			_join(state, army, free, target)
 		TOO_WEAK:
 			if not army["units"].any(func(id: int) -> bool: return not idle.has(id) and not army["detached"].has(id)):
 				state.halt_plan(army["id"], "too_weak", target)
 	return free
 
 
-## Sends in as many divisions next to a target as good odds take, so that they arrive together. Calls in
-## divisions from elsewhere when it needs them, and makes do with even odds when nobody else can come. Takes the
+## Attacks a target when the odds of those next to it are good (Odds), the first that are enough arriving together.
+## Calls in divisions from elsewhere until the odds are strong, and doesn't wait for those that need long. Takes the
 ## divisions it uses, or keeps ready, out of free.
-static func _work_on(state: GameState, army: Dictionary, free: Array[int], target: int, bases: Array, against: Dictionary) -> int:
-	var guard: float = against["guard"]
-	var enough: float = Ai.ATTACK_ODDS * guard
-	var power := 0.0  # of those attacking, on their way in, or ready next to the target
-	var gathering := 0.0  # of those on their way to a province next to it
-	var committed := false
-	var arrivals: Array[Array] = []  # [hours, -power, id] of those attacking, on their way in, or ready
+static func _work_on(state: GameState, army: Dictionary, free: Array[int], target: int, bases: Array) -> int:
+	var defenders: Dictionary = Odds.standing(state, target, army["owner"])
+	var against: Dictionary = state.opposition(defenders.keys())
+	var there: Array[Array] = []  # [hours, weakness, id] of those attacking, on their way in, or ready next to the target
+	var gathering: Array[int] = []  # on their way to a province next to it
 	var away: Array[Array] = []  # [km, id] of those elsewhere that can be called in
+	var sent: Array[int] = []
 	for id: int in army["units"]:
 		if army["detached"].has(id):
 			continue
 		var route: Array = state.units[id]["route"]
-		var underway: bool = not route.is_empty() and route.back() == target
-		var strength: float = state.attack_power(id, target, against, not underway)
-		if underway:
-			committed = true
-			arrivals.append([state.hours_to(id, target), -strength, id])
-			power += strength
+		if not route.is_empty() and route.back() == target:
+			sent.append(id)
+			there.append([state.hours_to(id, target), -state.attack_power(id, target, against), id])
 		elif free.has(id):
 			if bases.has(state.units[id]["province"]):
-				arrivals.append([state.hours_to(id, target), -strength, id])
-				power += strength
+				there.append([state.hours_to(id, target), -state.attack_power(id, target, against), id])
 			else:
 				away.append([state.distance_km(state.units[id]["province"], target), id])
 		elif not route.is_empty() and bases.has(route.back()):
-			gathering += strength
-	arrivals.sort()
+			gathering.append(id)
+	there.sort()
 	away.sort()
-	var needed: Array[int] = []
-	var together := 0.0
-	var longest := 0.0
-	for arrival: Array in arrivals:
-		if together == 0.0 or together < enough:
-			together -= arrival[1]
-			longest = arrival[0]
-			if free.has(arrival[2]):
-				needed.append(arrival[2])
-	var everyone: float = away.reduce(func(sum: float, entry: Array) -> float: return sum + state.attack_power(entry[1], target, against, true), power + gathering)
-	if everyone < Ai.BREAK_OFF_ODDS * guard:
-		away.clear()
-	var coming: bool = gathering > 0.0
-	for entry: Array in away:
-		var id: int = entry[1]
-		if (power + gathering == 0.0 or power + gathering < enough) and _gather(state, id, bases):
-			free.erase(id)
-			gathering += state.attack_power(id, target, against, true)
-			coming = true
-	if power > 0.0 and power >= (Ai.BREAK_OFF_ODDS * guard if committed or not coming else enough):
+	var ready: Array = there.map(func(entry: Array) -> int: return entry[2])
+	# The forecast for these divisions: they wait for each other, unless the attack is under way.
+	var odds: Callable = func(ids: Array) -> Dictionary:
+		var arrivals: Dictionary = {}
+		for id: int in ids:
+			arrivals[id] = 0 if sent.is_empty() else _hours(state, id, target)
+		return Odds.forecast(state, target, arrivals, defenders, ids.filter(func(id: int) -> bool: return not sent.has(id)))
+	var enough: Callable = func(ids: Array) -> bool: return Odds.is_good(odds.call(ids))
+	var strong: Callable = func(ids: Array) -> bool: return Odds.is_strong(odds.call(ids))
+	var expected: Dictionary = {} if ready.is_empty() else odds.call(ready)
+	var good: bool = Odds.is_good(expected)
+	var needed: Array = _fewest(ready, enough) if good else ready
+	if not Odds.is_strong(expected) and (not good or sent.is_empty()):
+		var called: Array = away.map(func(entry: Array) -> int: return entry[1])
+		var before: Array = ready + gathering
+		if not called.is_empty() and (gathering.is_empty() or not strong.call(before)) and enough.call(before + called):
+			for id: int in _fewest(called, func(ids: Array) -> bool: return strong.call(before + ids)):
+				if _gather(state, id, bases):
+					free.erase(id)
+					gathering.append(id)
+	if good and sent.is_empty() and expected["attackers_left"] < SAFE_LEFT and gathering.any(func(id: int) -> bool: return state.eta_hours(id) <= SOON):
+		good = false
+	# A battle under way gets help as long as it will be won.
+	if good or not sent.is_empty() and expected["won"]:
+		var longest: float = needed.map(func(id: int) -> float: return state.hours_to(id, target)).max()
 		for id: int in needed:
-			free.erase(id)
-			if state.hours_to(id, target) > longest - Ai.EVERY_HOURS:
-				state.set_route(id, PackedInt32Array([state.units[id]["province"], target]), true)
+			if free.has(id):
+				free.erase(id)
+				if state.hours_to(id, target) > longest - Ai.EVERY_HOURS:
+					state.set_route(id, PackedInt32Array([state.units[id]["province"], target]), true)
 		return ATTACKING
-	if committed and power < RETREAT_ODDS * guard and _hopeless(state, army["owner"], target):
+	if not sent.is_empty() and Odds.is_hopeless(state, target, army["owner"]):
 		_pull_back(state, army, target)
-	elif committed or coming:
-		for id: int in needed:
+	elif not sent.is_empty() or not gathering.is_empty():
+		for id: int in ready:
 			free.erase(id)
-	return GATHERING if committed or coming else TOO_WEAK
+	return GATHERING if not sent.is_empty() or not gathering.is_empty() else TOO_WEAK
+
+
+## The first of these divisions that are enough together; all of them when they aren't.
+static func _fewest(ids: Array, enough: Callable) -> Array:
+	var low := 1
+	var high: int = ids.size()
+	while low < high:
+		var middle: int = (low + high) / 2
+		if enough.call(ids.slice(0, middle)):
+			high = middle
+		else:
+			low = middle + 1
+	return ids.slice(0, low)
+
+
+## Hours until a division can join an attack under way: over its route, or in a straight line when it still needs one.
+static func _hours(state: GameState, unit: int, target: int) -> float:
+	var data: Dictionary = state.units[unit]
+	if data["route"].has(target) or state.neighbours(target).has(data["province"]):
+		return state.hours_to(unit, target)
+	return state.distance_km(data["province"], target) / state.km_per_hour(unit)
 
 
 ## Sends the divisions next to the target that the attack doesn't need along too, so that it is over sooner. As many as
 ## there are taken provinces without a division stay behind.
-static func _join(state: GameState, army: Dictionary, free: Array[int], target: int, against: Dictionary) -> void:
+static func _join(state: GameState, army: Dictionary, free: Array[int], target: int) -> void:
+	var against: Dictionary = state.opposition(Odds.garrison(state, target, army["owner"]))
 	var extra: Array[Array] = []  # [hours, weakness, id]
 	for id: int in free:
 		if state.neighbours(target).has(state.units[id]["province"]):
-			extra.append([state.hours_to(id, target), -state.attack_power(id, target, against, true), id])
+			extra.append([state.hours_to(id, target), -state.attack_power(id, target, against), id])
 	extra.sort()
 	var going: Array = extra.map(func(e: Array) -> int: return e[2])
 	var empty: int = covered(state, army).filter(func(p: int) -> bool:
@@ -177,19 +201,8 @@ static func _break_off(state: GameState, army: Dictionary) -> void:
 		targets.erase(army["plan"][0])
 	for target: int in targets:
 		# attacking() also holds for a division leaving an attacked province for the next of its own.
-		if state.at_war(army["owner"], state.controller_of(target)) and _hopeless(state, army["owner"], target):
+		if state.at_war(army["owner"], state.controller_of(target)) and Odds.is_hopeless(state, target, army["owner"]):
 			_pull_back(state, army, target)
-
-
-## Whether all of a country's divisions attacking a province, or about to enter it, are too few to go on.
-static func _hopeless(state: GameState, country: String, target: int) -> bool:
-	var against: Dictionary = Ai.facing(state, target, [state.controller_of(target)])
-	var power := 0.0
-	for id: int in state.units:
-		var unit: Dictionary = state.units[id]
-		if unit["owner"] == country and not unit["route"].is_empty() and unit["route"][0] == target:
-			power += state.attack_power(id, target, against)
-	return power < RETREAT_ODDS * against["guard"]
 
 
 static func _pull_back(state: GameState, army: Dictionary, target: int) -> void:

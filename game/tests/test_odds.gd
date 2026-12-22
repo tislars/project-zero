@@ -141,13 +141,13 @@ func test_an_attack_by_the_plan_is_stronger_and_the_odds_know() -> void:
 	assert_lt(planned["hours"], by_hand["hours"])
 	RunPlanCommand.new("NLD", 1, true).apply(state)
 	assert_eq(state.units[1]["route"], [SOUTH])
-	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0 * GameState.PLAN_BONUS)
-	assert_eq(state.attack_power(1, EAST, state.opposition([])), 4.0, "only where the plan sent it")
+	assert_eq(state.plan_effect(1, SOUTH), GameState.PLAN_BONUS)
+	assert_eq(state.plan_effect(1, EAST), 1.0, "only where the plan sent it")
 	assert_eq(Odds.at(state, SOUTH, "NLD")["plan"], GameState.PLAN_BONUS)
 	var loaded: GameState = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
-	assert_eq(loaded.attack_power(1, SOUTH, loaded.opposition([])), 4.0 * GameState.PLAN_BONUS)
+	assert_eq(loaded.plan_effect(1, SOUTH), GameState.PLAN_BONUS)
 	MoveUnitCommand.new(1, SOUTH).apply(state)
-	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0, "by hand from now on")
+	assert_eq(state.plan_effect(1, SOUTH), 1.0, "by hand from now on")
 
 
 func test_a_charge_by_hand_gets_nothing_from_a_plan() -> void:
@@ -155,17 +155,17 @@ func test_a_charge_by_hand_gets_nothing_from_a_plan() -> void:
 	_with_plan(state)
 	for id: int in [1, 2]:
 		MoveUnitCommand.new(id, SOUTH).apply(state)
-	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0)
+	assert_eq(state.plan_effect(1, SOUTH), 1.0)
 	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
-	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0, "giving the front again")
+	assert_eq(state.plan_effect(1, SOUTH), 1.0, "giving the front again")
 	RunPlanCommand.new("NLD", 1, true).apply(state)
-	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0, "starting the plan on the way")
+	assert_eq(state.plan_effect(1, SOUTH), 1.0, "starting the plan on the way")
 	AssignArmyCommand.new("NLD", [1, 2], AssignArmyCommand.NO_ARMY).apply(state)
 	AssignArmyCommand.new("NLD", [1, 2]).apply(state)
 	SetFrontCommand.new("NLD", 2, "BEL").apply(state)
 	SetPlanCommand.new("NLD", 2, [SOUTH]).apply(state)
 	RunPlanCommand.new("NLD", 2, true).apply(state)
-	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0, "a new army and plan")
+	assert_eq(state.plan_effect(1, SOUTH), 1.0, "a new army and plan")
 
 
 func test_divisions_that_arrive_after_the_end_do_not_count() -> void:
