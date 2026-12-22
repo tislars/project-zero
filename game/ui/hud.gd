@@ -19,6 +19,7 @@ var clock: GameClock:
 
 
 func _ready() -> void:
+	_date.icon = get_theme_icon("arrow", "OptionButton")
 	_date.pressed.connect(func() -> void: date_pressed.emit())
 	for i: int in _speeds.size():
 		_speeds[i].pressed.connect(func() -> void: clock.speed = i)

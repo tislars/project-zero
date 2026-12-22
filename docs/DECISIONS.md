@@ -837,7 +837,7 @@ When the tanks stand still for 90 days, front provinces next to them are empty f
 The notes on Moselle, Gdynia, marching orders, speed and the lost game were measured before the armoured cars came in.
 
 ## ADR-044: The war diary and the front page
-**Decision:** a tap on the date opens a diary of the war (#199). A tap on a line closes it and goes to the place on the map. The clock stands still while it is open.
+**Decision:** a tap on the date, marked with a small arrow, opens a diary of the war (#199). A tap on a line closes it and goes to the place on the map. The clock stands still while it is open.
 
 - **What is in it:** your own battles, provinces you took or lost, and scouts you lost. Also every declaration of war and capitulation, as those are public. What others take from each other isn't in it, and nothing about divisions you can't see.
 - **Capitulations** are one line. The provinces that change hands with them are left out.

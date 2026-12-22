@@ -1836,3 +1836,26 @@ func test_your_own_capitulation_is_on_the_front_page_over_the_end_screen() -> vo
 	assert_eq(_page_text(view, "Headline"), "The Netherlands capitulates")
 	assert_eq(_page_text(view, "Others"), "Amsterdam falls to Germany\nGermany declares war on the Netherlands")
 	assert_eq(view._speed_before, 0)
+
+
+
+func test_the_top_bar_keeps_its_width_whatever_the_date() -> void:
+	var view: MapView = _view()
+	var date: Button = view.get_node("Ui/Hud/Bar/Date")
+	var widest := 0.0
+	for month: int in 12:
+		for day: int in 28:
+			date.text = "%d %s 1940, 20:00" % [day + 1, Hud.MONTHS[month]]
+			widest = maxf(widest, date.get_minimum_size().x)
+	assert_between(widest, 200.0, date.custom_minimum_size.x)
+
+
+func test_an_ally_that_gave_up_is_not_counted_with_the_enemy_in_the_battle_message() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("GBR")
+	for id: int in view._provinces.ids():
+		if view.state.owner_of(id) == "FRA":
+			view.state.set_controller(id, "DEU")
+	assert_true(view.state.is_defeated("FRA"))
+	view._on_events([{"type": "battle_ended", "province": _city(view, "Karlsruhe"), "attackers": ["GBR"], "won": true, "losses": {"FRA": 40.0, "GBR": 80.0, "DEU": 200.0}}] as Array[Dictionary])
+	assert_string_ends_with(view._toast.text, "won. Lost 0.8 divisions, the enemy 2.0, France 0.4")
