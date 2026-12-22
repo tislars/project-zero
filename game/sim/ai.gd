@@ -44,21 +44,19 @@ static func _enemies(state: GameState, country: String) -> Array:
 	return state.country_tags().filter(func(other: String) -> bool: return state.at_war(country, other))
 
 
-## Province -> the divisions of these enemies that a country sees in and next to its ground, in ID order. All the AI knows
+## Province -> the divisions of these enemies that a country knows of (Sight) in and next to some ground. All the AI knows
 ## of the enemy outside a battle comes from here.
-static func seen(state: GameState, enemies: Array, ground: Array) -> Dictionary:
+static func seen(state: GameState, country: String, enemies: Array, ground: Array) -> Dictionary:
 	var near: Dictionary = {}
 	for province: int in ground:
 		near[province] = true
 		for other: int in state.neighbours(province):
 			near[other] = true
 	var result: Dictionary = {}
-	var ids: Array = state.units.keys()
-	ids.sort()
-	for id: int in ids:
-		var data: Dictionary = state.units[id]
-		if near.has(data["province"]) and enemies.has(data["owner"]):
-			result.get_or_add(data["province"], []).append(id)
+	for province: int in near:
+		var there: Array = state.sight(country).divisions(province).filter(func(id: int) -> bool: return enemies.has(state.unit(id)["owner"]))
+		if not there.is_empty():
+			result[province] = there
 	return result
 
 
@@ -74,7 +72,7 @@ static func _defend(state: GameState, country: String) -> void:
 			(guns if state.is_artillery(id) else others).append(id)
 	var enemies: Array = _enemies(state, country)
 	var ground: Array[int] = state.provinces_controlled_by(country)
-	var standing: Dictionary = seen(state, enemies, ground)
+	var standing: Dictionary = seen(state, country, enemies, ground)
 	var threats: Dictionary = threat(state, country, enemies, mine, ground)
 	var capital: int = state.capitals.get(country, 0)
 	var idle: Array[int] = others.filter(state.is_idle)
@@ -112,7 +110,7 @@ static func _stop_armour(state: GameState, country: String, idle: Array[int], ot
 
 
 static func _is_armoured(unit: int, state: GameState) -> bool:
-	return state.unit_types[state.units[unit]["type"]]["target"] == "armoured"
+	return state.unit_types[state.unit(unit)["type"]]["target"] == "armoured"
 
 
 ## Artillery goes to the threatened provinces where another division stands, and stays while it has something to shell
@@ -141,7 +139,7 @@ static func _shell(state: GameState, country: String, guns: Array[int], standing
 		for province: int in state.neighbours(here):
 			if standing.has(province) and state.can_enter(country, province):
 				power[province] = _power(state, standing[province], targets)
-				duel = duel or standing[province].any(func(gun: int) -> bool: return state.shells(gun) == here and state.units[gun]["strength"] >= GameState.SHELLING_LIMIT + 1.0)
+				duel = duel or standing[province].any(func(gun: int) -> bool: return state.units.has(gun) and state.shells(gun) == here and state.units[gun]["strength"] >= GameState.SHELLING_LIMIT + 1.0)
 		if duel:
 			if now != 0:
 				state.set_route(id, PackedInt32Array([here]))
@@ -157,7 +155,7 @@ static func _shell(state: GameState, country: String, guns: Array[int], standing
 static func threat(state: GameState, country: String, enemies: Array, holding: Array, provinces: Array = state.provinces_controlled_by(country)) -> Dictionary:
 	var targets: Dictionary = state.opposition(holding)["targets"]
 	var power: Dictionary = {}
-	var standing: Dictionary = seen(state, enemies, provinces)
+	var standing: Dictionary = seen(state, country, enemies, provinces)
 	for province: int in standing:
 		power[province] = _power(state, standing[province], targets) / ATTACK_PER_THREAT
 	var result: Dictionary = {}
@@ -174,7 +172,7 @@ static func threat(state: GameState, country: String, enemies: Array, holding: A
 
 ## The attack of these divisions against a mix of targets, by their strength.
 static func _power(state: GameState, ids: Array, targets: Dictionary) -> float:
-	return ids.reduce(func(sum: float, id: int) -> float: return sum + state.attack_against(state.units[id]["type"], targets) * state.units[id]["strength"] / 100.0, 0.0)
+	return ids.reduce(func(sum: float, id: int) -> float: return sum + state.attack_against(state.unit(id)["type"], targets) * state.unit(id)["strength"] / 100.0, 0.0)
 
 
 ## How many of a country's divisions, or of these, stand in, or are on their way to, each province.
@@ -312,7 +310,7 @@ static func _produce(state: GameState, country: String) -> void:
 	var counts: Dictionary = {}
 	for division: Dictionary in army:
 		counts[division["type"]] = counts.get(division["type"], 0) + 1
-	var enemies: Array = seen(state, _enemies(state, country), front).values().reduce(func(all: Array, ids: Array) -> Array: return all + ids, [])
+	var enemies: Array = seen(state, country, _enemies(state, country), front).values().reduce(func(all: Array, ids: Array) -> Array: return all + ids, [])
 	var target: int = maxi(floori(DIVISIONS_PER_FRONT * front.size()), ceili(ENEMY_SHARE * enemies.size())) + 1
 	var against_armour: bool = not enemies.is_empty() and enemies.filter(_is_armoured.bind(state)).size() * MIX >= enemies.size()
 	var income: Dictionary = state.daily_income(country)

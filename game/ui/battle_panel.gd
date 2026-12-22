@@ -13,7 +13,10 @@ const VERDICTS: Dictionary = {
 	"poor": ["Poor odds", Color("#ff7a66")],
 	"open": ["Undefended", Color("#7ddc6a")],
 	"shell": ["Shell", Color("#ffb066")],
+	"unknown": ["Not visible", Color("#b9b4a8")],
 }
+## Sight's sizes in words.
+const SIZE_NAMES: Dictionary[int, String] = {2: "a few", 5: "several", 8: "many"}
 
 var state: GameState
 ## The province shown.
@@ -45,12 +48,12 @@ func open(p_province: int, forecast: Dictionary, country: String) -> void:
 	var attackers: Array[String] = _owners_of(forecast["attackers"])
 	var defenders: Array[String] = _owners_of(forecast["defenders"])
 	var defending: bool = not attackers.has(country) and defenders.any(func(tag: String) -> bool: return tag == country or state.allied(country, tag))
-	var verdict: String = forecast["odds"]
+	var odds: String = forecast["odds"]
 	if defending:
-		verdict = {"good": "poor", "poor": "good"}.get(verdict, verdict)
+		odds = {"good": "poor", "poor": "good"}.get(odds, odds)
 	_title.text = ("Battle for %s" if state.battle_at(province) else "Attack on %s") % place.call(province)
-	_odds.text = VERDICTS[verdict][0]
-	_odds.add_theme_color_override("font_color", VERDICTS[verdict][1])
+	_odds.text = verdict(forecast, odds)
+	_odds.add_theme_color_override("font_color", VERDICTS[odds][1])
 	_attackers.text = "%s\n%s" % [_names(attackers, "attack"), _divisions(forecast["attackers"], state.battle_at(province))]
 	if not forecast["guns"].is_empty():
 		_attackers.text += "\n" + _guns_text(forecast["guns"])
@@ -92,12 +95,15 @@ func _show_orders(country: String) -> void:
 
 ## Per unit type how many there are and their average strength, then those still on their way.
 func _divisions(arrivals: Dictionary, count_the_way: bool) -> String:
-	var here: Array = arrivals.keys().filter(func(id: int) -> bool: return arrivals[id] == 0 or not count_the_way)
+	var unknown: int = arrivals.keys().filter(func(id: int) -> bool: return id < 0).size()
+	var here: Array = arrivals.keys().filter(func(id: int) -> bool: return id > 0 and (arrivals[id] == 0 or not count_the_way))
 	var lines: Array[String] = []
 	for unit_type: String in state.unit_types:
 		var strengths: Array = here.filter(func(id: int) -> bool: return state.units[id]["type"] == unit_type).map(func(id: int) -> float: return state.units[id]["strength"])
 		if not strengths.is_empty():
 			lines.append("%d %s, %d%%" % [strengths.size(), state.unit_types[unit_type]["name"].to_lower(), ceili(strengths.reduce(func(a: float, b: float) -> float: return a + b) / strengths.size())])
+	if unknown > 0:
+		lines.append(unknown_text(unknown))
 	var coming: Array = arrivals.values().filter(func(hours: int) -> bool: return hours > 0 and count_the_way)
 	if not coming.is_empty():
 		lines.append("+%d in %s" % [coming.size(), duration.call(coming.min())])
@@ -130,14 +136,32 @@ func _outcome_text(forecast: Dictionary, attackers: Array[String], defenders: Ar
 func _owners_of(ids: Dictionary) -> Array[String]:
 	var result: Array[String] = []
 	for id: int in ids:
-		if not result.has(state.units[id]["owner"]):
-			result.append(state.units[id]["owner"])
+		if not result.has(state.unit(id)["owner"]):
+			result.append(state.unit(id)["owner"])
 	return result
 
 
 ## "France attacks", or "France and Britain attack".
 func _names(countries: Array[String], verb: String) -> String:
 	return " and ".join(countries.map(country_name)) + " " + verb + ("s" if countries.size() == 1 else "")
+
+
+## "Good odds", or "Good odds, estimate" when some of the defenders are only estimated.
+static func verdict(forecast: Dictionary, odds: String) -> String:
+	return VERDICTS[odds][0] + (", estimate" if forecast.get("estimate", false) else "")
+
+
+## "Several divisions, type unknown", for one of Sight's sizes.
+static func unknown_text(size_there: int) -> String:
+	return SIZE_NAMES[size_there].left(1).to_upper() + SIZE_NAMES[size_there].substr(1) + " divisions, type unknown"
+
+
+## How many divisions these are: "3", "several", or "1 + several" when some are only estimated.
+static func number_of(ids: Array) -> String:
+	var known: int = ids.filter(func(id: int) -> bool: return id > 0).size()
+	if known == ids.size():
+		return str(known)
+	return ("%d + " % known if known > 0 else "") + SIZE_NAMES[ids.size() - known]
 
 
 static func guns(number: int) -> String:

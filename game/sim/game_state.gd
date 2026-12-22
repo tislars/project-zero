@@ -20,6 +20,9 @@ const PLAN_BONUS := 1.5
 ## ADR-032: an enemy nobody knows counts as this type.
 const UNKNOWN_TYPE := "infantry"
 
+## The events after which countries may see other things; battles, marches and shelling say so themselves.
+const SIGHT_EVENTS: Array[String] = ["unit_spawned", "unit_moved", "unit_destroyed", "controller_changed", "war_declared", "country_defeated"]
+
 ## Which ground a route may cross, see route_for.
 enum Ground {OPEN, FRIENDLY, OWN}
 
@@ -69,6 +72,8 @@ var _rng := RandomNumberGenerator.new()
 ## are rebuilt from the units by _update_battles.
 var _battles: Dictionary[int, Dictionary] = {}
 var _fighting: Dictionary[int, bool] = {}
+## Country -> what it sees, until something moves; see sight().
+var _sights: Dictionary[String, Sight] = {}
 ## The units shelled this hour, which don't recover.
 var _shelled: Dictionary[int, bool] = {}
 ## Pairs of countries at war, keyed by _war_key.
@@ -114,6 +119,18 @@ func _build_routers() -> void:
 		for terrain: String in effects:
 			speeds[terrain] = effects[terrain]["speed"]
 		_routers[unit_type] = Router.new(_provinces, speeds)
+
+
+## What a country sees of the others' divisions (ADR-039).
+func sight(country: String) -> Sight:
+	if not _sights.has(country):
+		_sights[country] = Sight.new(self, country)
+	return _sights[country]
+
+
+## A unit's data, as in units, also of a division that Sight only estimates.
+func unit(id: int) -> Dictionary:
+	return units[id] if id > 0 else Sight.estimated(self, id)
 
 
 func has_province(province: int) -> bool:
@@ -424,6 +441,8 @@ func _give_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> v
 	data["shelling"] = 0
 	var legs: Array = Array(route)
 	var is_attacking: bool = attacking(unit)
+	if is_artillery(unit):
+		_sights.clear()
 	if data["progress_km"] <= 0.0 or is_attacking:
 		legs = legs.slice(1)
 	if is_attacking and (legs.is_empty() or legs[0] != data["route"][0]):
@@ -455,6 +474,7 @@ func fall_back(unit: int, to: int) -> void:
 	data["progress_km"] = -maxf(off, 0.001)
 	data["route"] = []
 	data["shelling"] = 0
+	_sights.clear()
 	_report({"type": "unit_ordered", "unit": unit})
 	_update_battles()
 
@@ -468,6 +488,7 @@ func is_artillery(unit: int) -> bool:
 func shell(unit: int, target: int, route: PackedInt32Array) -> void:
 	_give_route(unit, route)
 	units[unit]["shelling"] = target
+	_sights.clear()
 	_update_battles()
 
 
@@ -636,6 +657,16 @@ func unit_leg(unit: int, extra_hours: float = 0.0) -> Dictionary:
 	return {"from": data["province"], "to": data["route"][0], "fraction": leg_fraction(unit, extra_hours)}
 
 
+## The province whose ground a unit is on: past the border on a leg it is on the other side, though it still counts in the
+## province it came from.
+func ground_under(unit: int) -> int:
+	if units[unit]["progress_km"] == 0.0:
+		return units[unit]["province"]
+	var leg: Dictionary = unit_leg(unit)
+	var km: float = leg["fraction"] * distance_km(leg["from"], leg["to"])
+	return leg["to"] if km >= border_km(leg["from"], leg["to"]) - 0.001 else leg["from"]
+
+
 ## Provinces under attack, in ID order.
 func battle_provinces() -> Array[int]:
 	var result: Array[int] = _battles.keys()
@@ -721,6 +752,7 @@ func _march() -> void:
 		var data: Dictionary = units[id]
 		if data["route"].is_empty() and data["progress_km"] >= 0.0:
 			continue
+		_sights.clear()
 		var was_back: bool = data["progress_km"] < 0.0
 		var speed: float = _speed_into(data["type"], data["province"]) if was_back else km_per_hour(id)
 		var stood: float = data["progress_km"]
@@ -816,6 +848,8 @@ func _update_battles(report: bool = true) -> void:
 			_fighting[id] = true
 			losses[units[id]["owner"]] = losses.get(units[id]["owner"], 0.0)
 		_battles[province] = {"countries": countries, "attackers": attackers[province], "defenders": defenders, "losses": losses}
+	if _battles.keys() != before.keys() or _battles.keys().any(func(p: int) -> bool: return _battles[p]["attackers"] != before[p].get("attackers") or _battles[p]["defenders"] != before[p].get("defenders")):
+		_sights.clear()
 	if not report:
 		return
 	var battles: Dictionary[int, Dictionary] = _battles  # a listener may give orders, which rebuilds them
@@ -835,8 +869,9 @@ func _update_battles(report: bool = true) -> void:
 func _countries_of(ids: Array) -> Array:
 	var result: Array = []
 	for id: int in ids:
-		if not result.has(units[id]["owner"]):
-			result.append(units[id]["owner"])
+		var country: String = unit(id)["owner"]
+		if not result.has(country):
+			result.append(country)
 	return result
 
 
@@ -894,6 +929,7 @@ func _shell() -> void:
 	for id: int in ids:
 		if _shelling_is_over(id, fire.get(id, 0)):
 			units[id]["shelling"] = 0
+			_sights.clear()
 			_report({"type": "unit_ordered", "unit": id})
 	var standing: Dictionary[int, Array] = _by_province()
 	var strengths: Dictionary = {}
@@ -968,11 +1004,11 @@ func _aims(firing: Array, targets: Array) -> Array:
 	var others: Array = _countries_of(targets)
 	for country: String in _countries_of(firing):
 		var enemies: Array = others.filter(at_war.bind(country))
-		hit_by[country] = targets if enemies.size() in [0, others.size()] else targets.filter(func(id: int) -> bool: return enemies.has(units[id]["owner"]))
+		hit_by[country] = targets if enemies.size() in [0, others.size()] else targets.filter(func(id: int) -> bool: return enemies.has(unit(id)["owner"]))
 	var result: Array = []
 	for hit: Array in hit_by.values():
 		if not result.any(func(volley: Array) -> bool: return volley[1] == hit):
-			result.append([firing.filter(func(id: int) -> bool: return hit_by[units[id]["owner"]] == hit), hit])
+			result.append([firing.filter(func(id: int) -> bool: return hit_by[unit(id)["owner"]] == hit), hit])
 	return result
 
 
@@ -1178,7 +1214,7 @@ func opposition(ids: Array) -> Dictionary:
 	var defence := 0.0
 	for id: int in ids:
 		var stats: Dictionary = _stats(id)
-		var strength: float = units[id]["strength"] / 100.0
+		var strength: float = unit(id)["strength"] / 100.0
 		targets[stats["target"]] += 1.0
 		defence += stats["defence"] * strength
 		for kind: String in fire:
@@ -1218,12 +1254,12 @@ func opponents(unit: int) -> Array:
 
 ## What a plan adds to a unit's attack on a province: only when the plan sent it there, or would, not an order by
 ## hand (ADR-025).
-func plan_effect(unit: int, province: int, planned: bool = false) -> float:
-	return PLAN_BONUS if planned or units[unit]["by_plan"] and units[unit]["route"].has(province) else 1.0
+func plan_effect(id: int, province: int, planned: bool = false) -> float:
+	return PLAN_BONUS if planned or unit(id)["by_plan"] and unit(id)["route"].has(province) else 1.0
 
 
-func _stats(unit: int) -> Dictionary:
-	return unit_types[units[unit]["type"]]
+func _stats(id: int) -> Dictionary:
+	return unit_types[unit(id)["type"]]
 
 
 func _damage(unit: int, amount: float) -> void:
@@ -1353,6 +1389,8 @@ func _recover() -> void:
 
 
 func _report(event: Dictionary) -> void:
+	if event["type"] in SIGHT_EVENTS:
+		_sights.clear()
 	if _ticking:
 		_tick_events.append(event)
 	else:

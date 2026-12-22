@@ -36,7 +36,7 @@ func _process(_delta: float) -> void:
 
 ## The province whose crossed swords are under a screen point; 0 if none. They may be drawn over the province next to it.
 func battle_under(screen_point: Vector2) -> int:
-	for province: int in state.battle_provinces():
+	for province: int in state.battle_provinces().filter(func(p: int) -> bool: return state.sight(state.player).level(p) != Sight.NONE):
 		var swords: Vector2 = _on_screen(province) - Vector2(0, MapUnits.COUNTER_SIZE.y * 1.3 * ui_scale)
 		if swords.distance_to(screen_point) <= FINGER * ui_scale:
 			return province
@@ -61,10 +61,10 @@ func place(province: int) -> Dictionary:
 	var why: String = terrain.capitalize()
 	if forecast["odds"] == "shell":
 		why = "Guns stay, down to %d%%" % roundi(GameState.SHELLING_LIMIT)
-	elif not forecast["defenders"].is_empty():
+	elif not forecast.get("defenders", {}).is_empty():
 		var guns: int = forecast["guns"].size()
-		why = "%d%s against %d, %s" % [forecast["attackers_in_time"], " + %s" % BattlePanel.guns(guns) if guns > 0 else "", forecast["defenders"].size(), terrain]
-	var odds: String = BattlePanel.VERDICTS[forecast["odds"]][0]
+		why = "%d%s against %s, %s" % [forecast["attackers_in_time"], " + %s" % BattlePanel.guns(guns) if guns > 0 else "", BattlePanel.number_of(forecast["defenders"].keys()), terrain]
+	var odds: String = BattlePanel.verdict(forecast, forecast["odds"])
 	var short: Array[String] = [odds]
 	var full: Array[String] = [odds, why]
 	for text: Array[String] in [full, short]:
