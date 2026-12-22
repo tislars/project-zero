@@ -685,7 +685,7 @@ One army against Poland, 16 more seeds (201 to 216): 68.8 days and 13.5 division
 - Good odds on an estimate can still turn out poor, when the few or many divisions are armour or more than 8.
 - The AI reacts to armour only where it sees it: on its own ground, in a battle, or under its guns.
 - News still says which provinces fall and who capitulates, also out of sight.
-- With hidden types, the computer builds fewer anti-tank guns: 3 instead of 22 in one simulated war, 4 instead of 24 in another.
+- With hidden types, the computer builds fewer anti-tank guns: 3 instead of 22 in one simulated war, 4 instead of 24 in another. ADR-041 solves this.
 - Speed on the server: laying out 200 divisions takes 0.1 ms per frame instead of 0.2, as fewer are drawn. An hour of game time costs the same, one in which the AI runs 1 to 2 ms more.
 
 ## ADR-040: Names are printed on the map
@@ -703,3 +703,74 @@ One army against Poland, 16 more seeds (201 to 216): 68.8 days and 13.5 division
 - A new font, province or name means running `make map` again, as the fit depends on the letters' widths. The build stops if the font lacks a letter.
 - `provinces.png` and the IDs are unchanged, so saves keep loading.
 - Straight names leave long, bent countries partly empty. Curved names are #77.
+
+## ADR-041: Armoured cars scout
+**Decision:** armoured cars enter an enemy province without a battle, show what is there and take no ground (#168).
+
+| | Armoured cars |
+| --- | --- |
+| Attack soft/armoured, defence | 2/1, 2; an armoured target |
+| Speed | 80 km a day, off the road slowed down like trucks |
+| Cost | 10 manpower, 15 steel, 10 oil, 3 days |
+
+- **Reach:** one province beyond ground you or an ally hold. When that ground falls, they drive home over the road.
+- **On enemy ground they count for nothing but sight:** no battle, no capture, no blocked road, not in the odds or as a garrison. `GameState.scouting` says when that is. At home they defend like any division.
+- **Sight** follows from ADR-039: everything in their province, rough numbers around it, for allies too.
+- **Being caught:** every 6 hours, 10% for each enemy division there, 50% at most, and then double when enemy armoured cars are among them. In a day that is 34% for one division, 59% for two and 76% for three. It costs 40 strength, and they drive back over the road to where they came from. A third catch in a row destroys them.
+- **Shelling without scouts does half damage**, also when guns fire back at guns. Guns that support an attack do full damage, as the attackers see the target.
+- **Guns still see what they shell** (ADR-039), so a plan with guns never waits for an estimate that can't get better. Without scouts it only waits longer.
+- **Plans, fronts and reinforcements leave armoured cars alone.** The player sends them by hand.
+- **The AI** builds one at most. It hunts enemy scouts on its own ground, else it looks for armour in the enemy province next door with the most unknown divisions, and stays where it finds some. It sets out above 80 strength and goes home at 40.
+- **Anti-tank guns:** the AI now looks at the share of armour among the divisions it can make out. Unknown ones counted as infantry, which hid the armour its scouts found.
+- **Germany and France** start with one, in place of the infantry in Vienna and Marseille, far from the fronts.
+- **Saves** keep version 14, as nothing new is stored: `back_from`, which every division has, says where scouts came from.
+
+What scouts bring:
+
+| | Without | With |
+| --- | --- | --- |
+| 2 batteries wear 1 division in Liège down to 70% | 12 hours | 7 hours |
+| 3 divisions | 36 hours | 24 hours |
+| 5 divisions | 59 hours | 51 hours |
+| 8 divisions | 94 hours | 86 hours |
+| Poland, one army, scouts sent to the plan's next target (16 games) | 83.5 days, 12.6 lost | 65.3 days, 8.6 lost |
+| Over Liège, 5 divisions and 2 batteries (6 games) | 19.2 days, 1.9 lost | 20.1 days, 4.6 lost |
+| Over Liège, 7 divisions and 2 batteries | 16.9 days, 2.5 lost | 16.4 days, 4.7 lost |
+| Over Liège, 12 divisions and 2 batteries | 11.9 days, 1.1 lost | 11.3 days, 1.7 lost |
+
+The losses, in divisions, include those of the scouts. Against more than three divisions they are soon caught.
+
+`make balance` and more games, before (ADR-039) and after, with the scouts left at home, as days and strength lost in divisions. Other seeds (101 to 105) in brackets. All games were won unless noted.
+
+| Attack | Before | After |
+| --- | --- | --- |
+| Poland, one army | 93.1 days, 14.0 lost (81.3, 10.6) | 78.7 days, 9.9 lost (83.5, 14.2) |
+| Poland, one army, 16 more seeds (201 to 216) | 90.0 days, 15.0 lost | 83.5 days, 12.6 lost |
+| Poland, four armies | 36.8 days, 7.6 lost (36.2, 8.8) | 42.7 days, 7.8 lost (55.8, 10.5) |
+| Poland, charge | 39.2 days, 17.9 lost (39.6, 18.2) | won 3 of 5 (4 of 5) |
+| Antwerp, 5 divisions | 9.1 days, 2.2 lost (9.1, 2.1) | 10.3 days, 3.3 lost (10.8, 3.4) |
+| Antwerp, 7 divisions | 7.0 days, 1.1 lost (7.0, 1.1) | 6.9 days, 1.0 lost (6.9, 1.0) |
+| Liège, 5 divisions | 23.5 days, 2.4 lost (23.5, 2.4) | 24.1 days, 2.8 lost (25.4, 3.0) |
+| Liège, 7 divisions | 28.4 days, 3.5 lost (28.5, 3.8) | 27.2 days, 2.4 lost (31.1, 2.7) |
+| Liège, 5 divisions and 2 batteries | 19.2 days, 1.7 lost | 19.2 days, 1.9 lost |
+| Liège, 7 divisions and 2 batteries | 19.0 days, 1.1 lost | 16.9 days, 2.5 lost |
+| Liège, 12 divisions and 2 batteries | 11.9 days, 1.8 lost | 11.9 days, 1.1 lost |
+| Belgium, 5 divisions charge from the border | never won | never won |
+| Belgium, 7 divisions charge from the border | 11.3 days, 1.9 lost (11.3, 1.8) | 6.5 days, 1.5 lost (6.5, 1.5) |
+| Belgium, 9 divisions charge from the border | 10.9 days, 1.6 lost (10.9, 1.6) | 6.3 days, 1.4 lost (6.2, 1.4) |
+
+In five simulated wars of Germany against Poland, France and Britain:
+
+| Germany's way, seed | Before | After | Anti-tank of all the enemy built, before | After |
+| --- | --- | --- | --- | --- |
+| Plan, two armies, 2 | won on day 188 | won on day 150 | 3 of 82 | 10 of 54 |
+| Plan, one army, 13 | won on day 343 | won on day 274 | 4 of 153 | 18 of 113 |
+| Plan, one army, 33 | won on day 289 | won on day 283 | 8 of 133 | 22 of 119 |
+| Charge, 3 | stuck in France | won on day 144 | 0 of 8 | 4 of 50 |
+| Charge, 23 | won on day 145 | won on day 152 | 2 of 48 | 8 of 46 |
+
+**Consequences:**
+- **The infantry division from Vienna is missed.** A charge into Poland now fails in 3 of 10 games, as Poland has time to build. Four armies by plan take 12 days longer. With the old starting divisions and all else the same, the charge wins 10 of 10 and four armies take 38 days, as before. Plans win every time.
+- Scouts pay off most for a plan: they replace estimates by real numbers, so it attacks sooner.
+- The AI builds as many anti-tank guns against a plan as before enemies were hidden: 16 to 19% of its divisions, against 18 to 24% then. Without the change in how it counts, scouts alone gave 0 to 6%.
+- An AI run on the 1939 map takes about 1 ms longer, mostly for the route of a scout that sets out. Its budget in the tests is 9 ms instead of 8.

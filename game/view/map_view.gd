@@ -4,6 +4,8 @@ extends Node2D
 ## control, with a camera to pan and zoom it. A tap selects a province; tapping it again or the sea
 ## deselects it. Debug builds get buttons that hand control of the selected province to a country, spawn a division there or declare war on its owner.
 
+## Under artillery that shells a province nobody has scouted (ADR-041).
+const NO_SCOUTS := "Half damage: no scouts there"
 const FRONT_WIDTH := 5.0
 const PROVINCES_PATH := "res://data/provinces.json"
 const COUNTRIES_PATH := "res://data/countries.json"
@@ -283,6 +285,9 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"attack_broken_off":
 				if state.armies.has(event["army"]) and state.armies[event["army"]]["owner"] == state.player:
 					messages.append("%s breaks off at %s, too weak %s" % [state.armies[event["army"]]["name"], _provinces.get_province(event["province"])["name"], "without its guns" if event["without_guns"] else "to go on"])
+			"scouts_caught":
+				if event["country"] == state.player:
+					messages.append(_caught_text(event))
 			"battle_ended":
 				if event["losses"].has(state.player):
 					messages.append(_battle_text(event))
@@ -635,16 +640,19 @@ func _pick(units: Array) -> void:
 
 func _order_selected(province: int) -> void:
 	var total: int = _units.selected_units.size()
-	var stuck: int = state.together(func() -> int:
-		return _units.selected_units.filter(func(id: int) -> bool: return not MoveUnitCommand.new(id, province).apply(state)).size())
+	var refused: Array = state.together(func() -> Array:
+		return _units.selected_units.filter(func(id: int) -> bool: return not MoveUnitCommand.new(id, province).apply(state)))
+	var stuck: int = refused.size()
 	var guns: Array = _units.selected_units.filter(state.is_artillery)
 	var place: String = _provinces.get_province(province)["name"]
 	if guns.any(func(id: int) -> bool: return state.shells(id) == province):
-		_show_toast("Artillery shells %s and stays where it is" % place, 3.0)
+		_show_toast("Artillery shells %s and stays where it is%s" % [place, "\n" + NO_SCOUTS if guns.any(state.shells_blind) else ""], 3.0)
 	elif guns.any(func(id: int) -> bool: return state.units[id]["shelling"] == province):
 		_show_toast("Artillery moves up to shell %s" % place, 3.0)
 	elif stuck > 0 and stuck == guns.size() and state.at_war(state.units[guns[0]]["owner"], state.controller_of(province)) and state.sight(state.player).level(province) != Sight.NONE and not state.enemies_in(state.units[guns[0]]["owner"], province):
 		_show_toast("Artillery can't take ground: no enemy to shell in %s" % place, 3.0)
+	elif stuck > 0 and refused.all(state.is_scout) and state.at_war(state.units[refused[0]]["owner"], state.controller_of(province)):
+		_show_toast("Armoured cars scout one province beyond your land, no further", 3.0)
 	elif stuck == total:
 		_show_toast("No route")
 	elif stuck > 0:
@@ -884,14 +892,28 @@ func _group_text(ids: Array[int]) -> String:
 	return "%s\n%s%s" % [state.armies[army]["name"], text, "\n%d away from the front" % away if away > 0 else ""]
 
 
-## "shelling Antwerp", with ", defenders at 82%" on average when the player sees them all.
+func _caught_text(event: Dictionary) -> String:
+	var place: String = _provinces.get_province(event["province"])["name"]
+	if event["lost"]:
+		return "Armoured cars caught in %s and lost" % place
+	var unit: Dictionary = state.units[event["unit"]]
+	var then: String = "staying there"
+	if unit["province"] != event["province"]:
+		then = "going back to %s" % _provinces.get_province(unit["province"])["name"]
+	elif not unit["route"].is_empty():
+		then = "driving on to %s" % _provinces.get_province(unit["route"][-1])["name"]
+	return "Armoured cars caught in %s, %s with %d%% strength" % [place, then, ceili(unit["strength"])]
+
+
+## "shelling Antwerp", with ", defenders at 82%" on average when the player sees them all, and whether scouts are missed.
 func _shelling_text(unit: int) -> String:
+	var blind: String = "\n" + NO_SCOUTS if state.shells_blind(unit) else ""
 	var province: int = state.shells(unit)
 	var hit: Array = Odds.garrison(state, province, state.units[unit]["owner"])
 	if hit.any(func(id: int) -> bool: return id < 0):
-		return "shelling %s" % _provinces.get_province(province)["name"]
+		return "shelling %s%s" % [_provinces.get_province(province)["name"], blind]
 	var strength: float = hit.reduce(func(sum: float, id: int) -> float: return sum + state.units[id]["strength"], 0.0) / hit.size()
-	return "shelling %s, defenders at %d%%" % [_provinces.get_province(province)["name"], ceili(strength)]
+	return "shelling %s, defenders at %d%%%s" % [_provinces.get_province(province)["name"], ceili(strength), blind]
 
 
 func _unit_text(unit: int) -> String:
@@ -901,6 +923,9 @@ func _unit_text(unit: int) -> String:
 		return text + "in battle at %s" % _provinces.get_province(state.battle_of(unit))["name"]
 	if state.shells(unit) != 0:
 		return text + _shelling_text(unit)
+	if state.scouting(unit) and data["route"].is_empty():
+		var chance: float = Odds.caught_in_a_day(state, Odds.garrison(state, data["province"], data["owner"]))
+		return text + "scouting %s\n%d%% a day to be caught" % [_provinces.get_province(data["province"])["name"], roundi(chance * 100.0)]
 	if data["route"].is_empty():
 		var shelled: bool = state.guns_on(data["province"]).any(func(gun: int) -> bool: return state.at_war(data["owner"], state.units[gun]["owner"]))
 		return text + "in %s%s" % [_provinces.get_province(data["province"])["name"], ", under artillery fire" if shelled else ""]

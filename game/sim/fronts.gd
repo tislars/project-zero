@@ -57,13 +57,13 @@ static func covered(state: GameState, army: Dictionary) -> Array[int]:
 
 
 ## The divisions that attack the first target of an army's plan: its own, and those of the country's other armies whose
-## running plan is at the same target now. Without those ordered away by hand. Artillery apart, with guns (ADR-036).
+## running plan is at the same target now. Without those ordered away by hand, and without scouts. Artillery apart, with guns (ADR-036).
 static func assault(state: GameState, army: Dictionary, guns: bool = false) -> Array[int]:
 	var result: Array[int] = []
 	for other: Dictionary in state.armies.values():
 		if other["id"] == army["id"] or other["attacking"] and _shares_target(other, army):
 			for id: int in other["units"]:
-				if not other["detached"].has(id) and state.is_artillery(id) == guns:
+				if not other["detached"].has(id) and state.is_artillery(id) == guns and not state.is_scout(id):
 					result.append(id)
 	return result
 
@@ -72,12 +72,13 @@ static func _shares_target(army: Dictionary, other: Dictionary) -> bool:
 	return army["owner"] == other["owner"] and army["plan"].slice(0, 1) == other["plan"].slice(0, 1)
 
 
-## Attacks when a plan is running, and spreads the divisions that aren't needed for it over the front.
+## Attacks when a plan is running, and spreads the divisions that aren't needed for it over the front. Scouts are left to
+## the player (ADR-041).
 static func _hold(state: GameState, army: Dictionary, by_hand: bool) -> void:
 	var country: String = army["owner"]
 	var idle: Array[int] = []
 	for id: int in army["units"]:
-		if state.is_idle(id) and not army["detached"].has(id) and not state.is_artillery(id):
+		if state.is_idle(id) and not army["detached"].has(id) and state.holds_ground(id):
 			idle.append(id)
 	if army["attacking"]:
 		idle = _attack(state, army, idle, by_hand)
@@ -86,7 +87,7 @@ static func _hold(state: GameState, army: Dictionary, by_hand: bool) -> void:
 	for province: int in threat:
 		if state.owner_of(province) == army["front"]:
 			threat[province] *= TAKEN_THREAT
-	Ai.spread(state, country, idle, threat, Ai.headings(state, country, state.units.keys().filter(func(id: int) -> bool: return not state.is_artillery(id))), 0, GameState.Ground.FRIENDLY)
+	Ai.spread(state, country, idle, threat, Ai.headings(state, country, state.units.keys().filter(state.holds_ground)), 0, GameState.Ground.FRIENDLY)
 	_place_guns(state, army, threat)
 
 
@@ -114,12 +115,12 @@ static func _place_guns(state: GameState, army: Dictionary, threat: Dictionary) 
 				state.set_route(id, back)
 
 
-## The provinces where a country has a division other than artillery: where it stands, attacks from or marches to.
+## The provinces where a country has a division that holds ground: where it stands, attacks from or marches to.
 static func posts(state: GameState, country: String) -> Array:
 	var result: Dictionary = {}
 	for id: int in state.units:
 		var data: Dictionary = state.units[id]
-		if data["owner"] == country and not state.is_artillery(id):
+		if data["owner"] == country and state.holds_ground(id):
 			var leaves: bool = not data["route"].is_empty() and state.friendly(country, data["route"][0])
 			result[data["route"].back() if leaves else data["province"]] = true
 	return result.keys()
@@ -296,7 +297,7 @@ static func _join(state: GameState, army: Dictionary, free: Array[int], target: 
 	var going: Array = extra.map(func(e: Array) -> int: return e[2])
 	var empty: int = covered(state, army).filter(func(p: int) -> bool:
 		return state.owner_of(p) == army["front"] and not state.units.values().any(func(u: Dictionary) -> bool:
-			return u["owner"] == army["owner"] and not state.is_artillery(u["id"]) and (u["route"].back() if not u["route"].is_empty() else u["province"]) == p and not going.has(u["id"]))).size()
+			return u["owner"] == army["owner"] and state.holds_ground(u["id"]) and (u["route"].back() if not u["route"].is_empty() else u["province"]) == p and not going.has(u["id"]))).size()
 	for entry: Array in extra.slice(0, maxi(0, extra.size() - empty)):
 		free.erase(entry[2])
 		state.set_route(entry[2], PackedInt32Array([state.units[entry[2]]["province"], target]), true)

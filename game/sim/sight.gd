@@ -33,6 +33,10 @@ func _init(state: GameState, p_friends: Array) -> void:
 	for id: int in ids:
 		var data: Dictionary = state.units[id]
 		var province: int = data["province"]
+		if state.scouting(id):
+			if level(province) == FULL or friends.has(data["owner"]):
+				_seen[id] = true
+			continue
 		if level(province) == FULL or friends.has(data["owner"]) or data["progress_km"] != 0.0 and level(state.ground_under(id)) == FULL \
 				or data["shelling"] != 0 and level(state.shells(id)) == FULL:
 			_seen[id] = true
@@ -74,7 +78,7 @@ func sees(unit: int) -> bool:
 	return _seen.has(unit)
 
 
-## The divisions it knows to count in a province: those it sees in ID order, then one estimated division for each that
+## The divisions it knows to count in a province, without scouts on enemy ground (ADR-041): those it sees in ID order, then one estimated division for each that
 ## there may be besides them (GameState.unit).
 func divisions(province: int) -> Array:
 	return _divisions.get(province, [])

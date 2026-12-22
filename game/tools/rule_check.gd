@@ -136,8 +136,8 @@ func _check_battles(state: GameState) -> void:
 		longest_battle = maxi(longest_battle, hours)
 		if hours > MAX_BATTLE_HOURS:
 			_break(state, "battle length", where, "lasts more than %d hours" % MAX_BATTLE_HOURS)
-		for id: int in battle["attackers"].filter(func(id: int) -> bool: return state.units.has(id) and state.is_artillery(id)):
-			_break(state, "guns", where, "has artillery among the attackers: division %d (%s)" % [id, state.units[id]["owner"]])
+		for id: int in battle["attackers"].filter(func(id: int) -> bool: return state.units.has(id) and not state.holds_ground(id)):
+			_break(state, "attackers", where, "has artillery or scouts among the attackers: division %d (%s)" % [id, state.units[id]["owner"]])
 		for side: Array in [[battle["attackers"], battle["defenders"]], [battle["defenders"], battle["attackers"]]]:
 			if side[0].is_empty():
 				_break(state, "battle side", where, "has nobody on one side: %s" % battle)

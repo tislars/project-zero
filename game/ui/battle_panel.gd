@@ -13,6 +13,7 @@ const VERDICTS: Dictionary = {
 	"poor": ["Poor odds", Color("#ff7a66")],
 	"open": ["Undefended", Color("#7ddc6a")],
 	"shell": ["Shell", Color("#ffb066")],
+	"scout": ["Scout", Color("#8fd0ff")],
 	"unknown": ["Not visible", Color("#b9b4a8")],
 }
 ## Sight's sizes in words.
