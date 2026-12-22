@@ -366,6 +366,10 @@ func allied(a: String, b: String) -> bool:
 	return _allies.has(_war_key(a, b))
 
 
+func has_allies(country: String) -> bool:
+	return _allies.keys().any(func(key: String) -> bool: return key.split("|").has(country))
+
+
 ## Works out again who is allied, after a war began or ended.
 func _find_allies() -> void:
 	_allies.clear()

@@ -516,17 +516,13 @@ func _choose_front(province: int) -> void:
 ## What the selected army's front does, or while choosing one, what to tap.
 func _front_text(army: int) -> String:
 	if _choosing_front:
-		return "Tap a country for the whole border,\nor your own%s provinces for a part" % (" or allied" if _has_allies(army) else "")
+		return "Tap a country for the whole border,\nor your own%s provinces for a part" % (" or allied" if state.has_allies(state.armies[army]["owner"]) else "")
 	var data: Dictionary = state.armies[army]
 	var holds := "A front line holds a border"
 	if not data["front"].is_empty():
 		var count: int = Fronts.covered(state, data).size()
 		holds = "Holds the whole border" if data["stretch"].is_empty() else "Holds %d %s of the border" % [count, "province" if count == 1 else "provinces"]
 	return holds + "\nAttacks only with a plan"
-
-
-func _has_allies(army: int) -> bool:
-	return _tags.any(func(tag: String) -> bool: return state.allied(state.armies[army]["owner"], tag))
 
 
 func _on_plan_toggled(on: bool) -> void:
@@ -570,7 +566,7 @@ func _refused_text(army: int, plan: Array, province: int) -> String:
 			if not state.neighbours(plan[i]).any(func(p: int) -> bool: return plan.find(p) in range(i) or state.is_behind_front(p, state.armies[army])):
 				return "%s can't be reached any more, remove target %d first" % [_provinces.get_province(plan[i])["name"], i + 1]
 		return "Target %s was taken by another country" % ", ".join(plan.filter(func(p: int) -> bool: return state.controller_of(p) != state.armies[army]["front"]).map(func(p: int) -> String: return _provinces.get_province(p)["name"]))
-	return "%s isn't next to your land%s or a target" % [place, ", an ally's" if _has_allies(army) else ""]
+	return "%s isn't next to your land%s or a target" % [place, ", an ally's" if state.has_allies(state.armies[army]["owner"]) else ""]
 
 
 func _halted_text(event: Dictionary) -> String:
