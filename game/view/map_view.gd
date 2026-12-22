@@ -76,6 +76,7 @@ var _countries: Array = []
 @onready var _debug: Control = $Ui/DebugPanel
 @onready var _declare_war: Button = $Ui/ProvincePanel/Box/DeclareWar
 @onready var _build: Control = $Ui/ProvincePanel/Box/Build
+@onready var _build_list: Control = $Ui/ProvincePanel/Box/Build/List
 @onready var _queue: Label = $Ui/ProvincePanel/Box/Build/Queue
 ## Unit type -> its build button in the panel.
 var _build_buttons: Dictionary[String, Button] = {}
@@ -147,12 +148,12 @@ func _ready() -> void:
 	_light_up_when_pressed(_stack_all)
 	for unit_type: String in state.unit_types:
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(0, 72)
+		button.custom_minimum_size = Vector2(0, 104)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.add_theme_font_size_override("font_size", 22)
 		button.text = _build_text(unit_type)
 		button.pressed.connect(_on_build_pressed.bind(unit_type))
-		_build.add_child(button)
-		_build.move_child(button, _build.get_child_count() - 2)
+		_build_list.add_child(button)
 		_build_buttons[unit_type] = button
 	_start_screen.setup(_countries, _saved_text())
 	_start_screen.picked.connect(_on_country_picked)
@@ -723,7 +724,7 @@ func _show_stack() -> void:
 		_fill_stack_list()
 	for id: int in _stack:
 		var button: Button = _stack_buttons[id]
-		button.text = "%s, %d%%" % [state.units[id]["type"].capitalize(), ceili(state.units[id]["strength"])]
+		button.text = "%s, %d%%" % [_type_name(state.units[id]["type"]), ceili(state.units[id]["strength"])]
 		button.set_pressed_no_signal(_units.selected_units.has(id))
 	_stack_scroll.custom_minimum_size.y = mini(_stack.size(), STACK_ROWS if _selected_army() == 0 else ARMY_STACK_ROWS) * STACK_ROW_HEIGHT
 	_stack_all.set_pressed_no_signal(_units.selected_units.size() == _stack.size())
@@ -776,21 +777,26 @@ func _show_factory() -> void:
 		return
 	var names: Array[String] = []
 	for order: Dictionary in orders:
-		names.append(order["type"].capitalize())
+		names.append(_type_name(order["type"]))
 	_queue.text = "Building %s, %s left" % [names[0], _duration(orders[0]["hours_left"])]
 	if names.size() > 1:
 		_queue.text += "\nthen " + ", ".join(names.slice(1))
 
 
-## "Forest" and what it leaves of each unit type's attack and speed; plains change nothing.
+## "Forest" and what it leaves of the attack and speed of each unit type the player has.
 func _terrain_text(province: int) -> String:
 	var lines: Array[String] = [state.terrain_of(province).capitalize()]
+	var mine: Array = state.units.keys().filter(_commands).map(func(id: int) -> String: return state.units[id]["type"])
 	for unit_type: String in state.unit_types:
 		var attack: float = state.terrain_effect(unit_type, province, "attack")
 		var speed: float = state.terrain_effect(unit_type, province, "speed")
-		if attack < 1.0 or speed < 1.0:
-			lines.append("%s: attack %d%%, speed %d%%" % [unit_type.capitalize(), roundi(attack * 100), roundi(speed * 100)])
+		if mine.has(unit_type) and (attack < 1.0 or speed < 1.0):
+			lines.append("%s: attack %d%%, speed %d%%" % [_type_name(unit_type), roundi(attack * 100), roundi(speed * 100)])
 	return "\n".join(lines)
+
+
+func _type_name(unit_type: String) -> String:
+	return state.unit_types[unit_type]["name"]
 
 
 func _build_text(unit_type: String) -> String:
@@ -798,7 +804,7 @@ func _build_text(unit_type: String) -> String:
 	var costs: Array[String] = []
 	for resource: String in data["cost"]:
 		costs.append("%d %s" % [data["cost"][resource], resource])
-	return "Build %s\n%s, %d days" % [unit_type, ", ".join(costs), data["build_days"]]
+	return "%s, %d days\n%s\n%s" % [data["name"], data["build_days"], ", ".join(costs), data["use"]]
 
 
 func _duration(hours: int) -> String:
@@ -819,7 +825,7 @@ func _group_text(ids: Array[int]) -> String:
 	for id: int in ids:
 		strength += state.units[id]["strength"]
 		counts[state.units[id]["type"]] = counts.get(state.units[id]["type"], 0) + 1
-	var types: Array = counts.keys().map(func(t: String) -> String: return "%d %s" % [counts[t], t])
+	var types: Array = counts.keys().map(func(t: String) -> String: return "%d %s" % [counts[t], _type_name(t).to_lower()])
 	var text := "%d divisions (%s), %d%% strength\n%s" % [ids.size(), state.units[ids[0]]["owner"], ceili(strength / ids.size()), ", ".join(types)]
 	var army: int = _selected_army()
 	if army == 0:
@@ -830,7 +836,7 @@ func _group_text(ids: Array[int]) -> String:
 
 func _unit_text(unit: int) -> String:
 	var data: Dictionary = state.units[unit]
-	var text := "%s (%s), %d%% strength\n" % [data["type"].capitalize(), data["owner"], ceili(data["strength"])]
+	var text := "%s (%s), %d%% strength\n" % [_type_name(data["type"]), data["owner"], ceili(data["strength"])]
 	if state.in_battle(unit):
 		return text + "in battle at %s" % _provinces.get_province(state.battle_of(unit))["name"]
 	if data["route"].is_empty():

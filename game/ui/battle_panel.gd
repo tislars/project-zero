@@ -54,7 +54,9 @@ func open(p_province: int, forecast: Dictionary, country: String) -> void:
 	_defenders.text = "%s defends\n%s" % [country_name.call(defender), _divisions(forecast["defenders"], true)]
 	var why: Array[String] = []
 	if forecast["terrain"] < 1.0:
-		why.append("%s -%d%%" % [state.terrain_of(province), roundi((1.0 - forecast["terrain"]) * 100)])
+		# On plains only guns that are made to defend lose anything.
+		var terrain: String = state.terrain_of(province)
+		why.append("%s -%d%%" % ["towed guns" if terrain == "plains" else terrain, roundi((1.0 - forecast["terrain"]) * 100)])
 	if forecast["plan"] > 1.0:
 		why.append("planned +%d%%" % roundi((forecast["plan"] - 1.0) * 100))
 	_why.text = ("" if why.is_empty() else "Attack: %s\n" % ", ".join(why)) + "Dug in: defence +%d%%" % roundi((GameState.DEFENDER_BONUS - 1.0) * 100)
@@ -92,7 +94,7 @@ func _divisions(arrivals: Dictionary, count_the_way: bool) -> String:
 	for unit_type: String in state.unit_types:
 		var strengths: Array = here.filter(func(id: int) -> bool: return state.units[id]["type"] == unit_type).map(func(id: int) -> float: return state.units[id]["strength"])
 		if not strengths.is_empty():
-			lines.append("%d %s, %d%%" % [strengths.size(), unit_type, ceili(strengths.reduce(func(a: float, b: float) -> float: return a + b) / strengths.size())])
+			lines.append("%d %s, %d%%" % [strengths.size(), state.unit_types[unit_type]["name"].to_lower(), ceili(strengths.reduce(func(a: float, b: float) -> float: return a + b) / strengths.size())])
 	var coming: Array = arrivals.values().filter(func(hours: int) -> bool: return hours > 0 and count_the_way)
 	if not coming.is_empty():
 		lines.append("+%d in %s" % [coming.size(), duration.call(coming.min())])

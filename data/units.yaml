@@ -2,9 +2,16 @@
 # target (ADR-032): soft or armoured; attack: against each kind of target.
 # Starting values, to be tuned on the tablet.
 # terrain (ADR-022): what is left of the attack into, and the speed towards, a province of that terrain.
-# Plains change nothing.
+# A terrain that isn't listed changes nothing.
+# name and use: what the game calls the type, and in a few words what it is for.
 units:
-  infantry: {speed_km_day: 40, target: soft, attack: {soft: 4, armoured: 3}, defence: 4, cost: {manpower: 30, steel: 15}, build_days: 3, terrain: {
+  infantry: {name: Infantry, use: "Holds ground, takes cities", speed_km_day: 40, target: soft, attack: {soft: 4, armoured: 3}, defence: 4, cost: {manpower: 30, steel: 15}, build_days: 3, terrain: {
     forest: {attack: 0.8, speed: 0.8}, hills: {attack: 0.75, speed: 0.75}, mountains: {attack: 0.4, speed: 0.5}, city: {attack: 0.4, speed: 1}}}
-  armour: {speed_km_day: 60, target: armoured, attack: {soft: 8, armoured: 6}, defence: 3, cost: {manpower: 15, steel: 45, oil: 30}, build_days: 6, terrain: {
+  # Fights like infantry; its trucks slow down like armour off the road, but not in a city's streets.
+  motorised: {name: Motorised, use: "Infantry that gets there first", speed_km_day: 60, target: soft, attack: {soft: 4, armoured: 3}, defence: 4, cost: {manpower: 30, steel: 20, oil: 10}, build_days: 4, terrain: {
+    forest: {attack: 0.8, speed: 0.5}, hills: {attack: 0.75, speed: 0.6}, mountains: {attack: 0.4, speed: 0.35}, city: {attack: 0.4, speed: 1}}}
+  # Made to defend: 40% of its attack is left on every terrain, on top of what infantry loses there.
+  anti_tank: {name: Anti-tank, use: "Stops tanks, weak in attack", speed_km_day: 40, target: soft, attack: {soft: 2, armoured: 10}, defence: 3, cost: {manpower: 20, steel: 20}, build_days: 3, terrain: {
+    plains: {attack: 0.4, speed: 1}, forest: {attack: 0.32, speed: 0.8}, hills: {attack: 0.3, speed: 0.75}, mountains: {attack: 0.16, speed: 0.5}, city: {attack: 0.16, speed: 1}}}
+  armour: {name: Armour, use: "Breaks through open ground", speed_km_day: 60, target: armoured, attack: {soft: 8, armoured: 6}, defence: 3, cost: {manpower: 15, steel: 45, oil: 30}, build_days: 6, terrain: {
     forest: {attack: 0.5, speed: 0.5}, hills: {attack: 0.6, speed: 0.6}, mountains: {attack: 0.25, speed: 0.35}, city: {attack: 0.3, speed: 0.8}}}

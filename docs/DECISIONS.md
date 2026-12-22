@@ -433,3 +433,23 @@ To see armour at work, the same with every Dutch division beyond the first two a
 - A mix of attackers is rated a little too high: tried with anti-tank guns (2 / 10, defence 3), some mixes rated up to 1.2 to 1 still lose. Attacks at 1.5 to 1 all win.
 - The odds always named the winner for infantry and armour, at most 19% off in duration (armour on armour) and 8 points in strength left, over 40 battles each. With anti-tank guns, battles that hang in the balance can go the other way: 2 armour against infantry and anti-tank has poor odds, and won 2 of 40 simulated battles.
 - Saves keep version 14: they hold the type of a division, not its numbers.
+
+## ADR-033: Anti-tank guns and motorised infantry
+**Decision:** two more unit types, as data only (`data/units.yaml`), with the numbers of #164. Both are soft targets.
+
+| Type | Speed | Attack per hour: soft / armoured | Defence | Cost: manpower / steel / oil | Build time |
+| --- | --- | --- | --- | --- | --- |
+| Motorised | 60 km/day | 4 / 3 | 4 | 30 / 20 / 10 | 4 days |
+| Anti-tank | 40 km/day | 2 / 10 | 3 | 20 / 20 / 0 | 3 days |
+
+- **Anti-tank guns defend.** They were dug in and waited for tanks, so when they attack 40% of their attack is left on every terrain, plains included, on top of what infantry loses there. Next to infantry, one stops two armour divisions; alone it falls to infantry.
+- **Motorised infantry** gets off its trucks to fight, so it fights like infantry. Off the road it slows down like armour. A city has streets, so there it keeps its full speed.
+- **The 1939 start** swaps ten infantry divisions one for one, so every country has as many as before. Germany: armour in Wrocław, motorised in Szczecin, anti-tank in Saarbrücken. France: armour in Meurthe-et-Moselle, motorised in Nord, anti-tank in Moselle. Britain: motorised in Hampshire. Anti-tank in Łódź, Liège and Gelderland.
+- **Names** come from `units.yaml` too (`name`, and `use`: one line on what the type is for), as an ID like `anti_tank` can't be shown.
+- **The province panel** gives the terrain effects only for types the player has. On plains the battle panel calls the loss "towed guns".
+
+**Consequences:**
+- The AI owns these types and uses them, but doesn't build them yet (#166).
+- A plan rates anti-tank guns in an attack too low, as the rating counts terrain in full (#178). It then waits longer than it needs to.
+- With one anti-tank division among the Dutch, a small army that charges Belgium now loses, while the plan over Antwerp still wins.
+- Saves keep version 14, as a new type is only a new value. A running game keeps its divisions and can build the new types.

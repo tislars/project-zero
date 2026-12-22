@@ -1,7 +1,7 @@
 class_name MapUnits
 extends Control
 ## Unit counters, drawn in screen space like the labels: a plate in the owner's colour with a paper ring,
-## standing on the province's city (or label point). Zoomed in, a soldier or tank stands on the plate, turned to
+## standing on the province's city (or label point). Zoomed in, a soldier, gun, truck or tank stands on the plate, turned to
 ## where it goes or fights; zoomed out it fits inside. Units standing in the same
 ## province share one counter with a number. A marching unit slides along its leg, interpolated between ticks.
 ## Labels give way to standing counters. A strength bar sits under each counter; units attacking a
@@ -29,14 +29,18 @@ const GROUND := 51.0
 const CELLS: Dictionary[String, Vector2] = {
 	"infantry": Vector2(0, 0), "infantry_fire": Vector2(1, 0), "armour": Vector2(2, 0), "infantry_small": Vector2(3, 0),
 	"infantry_paint": Vector2(0, 1), "infantry_fire_paint": Vector2(1, 1), "armour_paint": Vector2(2, 1), "smoke": Vector2(3, 1),
-	"burst": Vector2(0, 2), "badge": Vector2(1, 2), "white": Vector2(2, 2),
+	"burst": Vector2(0, 2), "badge": Vector2(1, 2), "white": Vector2(2, 2), "motorised_small": Vector2(3, 2),
+	"motorised": Vector2(0, 3), "motorised_fire": Vector2(1, 3), "anti_tank": Vector2(2, 3), "anti_tank_small": Vector2(3, 3),
+	"motorised_paint": Vector2(0, 4), "motorised_fire_paint": Vector2(1, 4), "anti_tank_paint": Vector2(2, 4),
 }
 const FIGURE_SCALE := 0.9
 ## How far a figure's cloth or hull takes on the owner's colour.
 const PAINT := 0.62
 ## Where the shot leaves the gun, from the middle of the ground line, facing right, and the flash's size.
-const MUZZLES: Dictionary[String, Vector2] = {"infantry": Vector2(31, -31), "armour": Vector2(30, -23.5)}
-const FLASH_SIZES: Dictionary[String, float] = {"infantry": 22.0, "armour": 34.0}
+const MUZZLES: Dictionary[String, Vector2] = {
+	"infantry": Vector2(31, -31), "motorised": Vector2(27, -36), "anti_tank": Vector2(30, -21.5), "armour": Vector2(30, -23.5),
+}
+const FLASH_SIZES: Dictionary[String, float] = {"infantry": 22.0, "motorised": 22.0, "anti_tank": 28.0, "armour": 34.0}
 const SHOT_EVERY := 0.9  # seconds
 const SHOT_SECONDS := 0.18
 const SMOKE_PUFFS := 10
@@ -535,7 +539,7 @@ func _draw_counter(counter: Dictionary, figures: bool, alpha: float = 1.0) -> vo
 		draw_string(font, badge + Vector2(-width / 2.0, (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
 
 
-## The soldier or tank of a counter; in battle it fires, with a flash at the muzzle.
+## The figure of a counter; in battle it fires, with a flash at the muzzle.
 func _draw_figure(counter: Dictionary, figures: bool, alpha: float) -> void:
 	var rect: Rect2 = counter["rect"]
 	var type: String = counter["type"]
@@ -543,7 +547,7 @@ func _draw_figure(counter: Dictionary, figures: bool, alpha: float) -> void:
 	var tint := Color(1, 1, 1, alpha)
 	if not figures:
 		var fit: Vector2 = CELL * rect.size.y / CELL.y * 1.1
-		_draw_cell("infantry_small" if type == "infantry" else type, Rect2(rect.get_center() - fit / 2.0, fit), tint, left)
+		_draw_cell(type + "_small" if CELLS.has(type + "_small") else type, Rect2(rect.get_center() - fit / 2.0, fit), tint, left)
 		return
 	var s: float = FIGURE_SCALE * ui_scale
 	var ground := Vector2(rect.get_center().x, rect.end.y - 3.0 * ui_scale)
@@ -556,8 +560,8 @@ func _draw_figure(counter: Dictionary, figures: bool, alpha: float) -> void:
 		firing = fposmod(_battle_time / SHOT_EVERY + _noise(units[0], 1, 0), 1.0) * SHOT_EVERY < SHOT_SECONDS
 		if firing:
 			box.position.x -= side * 1.5 * s
-		if type == "infantry":
-			cell = "infantry_fire"
+		if CELLS.has(type + "_fire"):
+			cell = type + "_fire"
 	_draw_cell(cell, box, tint, left)
 	_draw_cell(cell + "_paint", box, Color(_colours.get(counter["owner"], Color.GRAY), PAINT * alpha), left)
 	if firing:
