@@ -73,8 +73,9 @@ func test_the_army_follows_a_moving_border() -> void:
 	_run(state, 5)
 	state.set_controller(NORTH, "BEL")
 	assert_eq(Fronts.border(state, "NLD", "BEL"), [WEST, SOUTH] as Array[int])
-	state.units[1]["province"] = SOUTH
-	state.units[2]["province"] = SOUTH
+	for id: int in [1, 2]:
+		state.units[id]["province"] = SOUTH
+		state.units[id]["route"] = []
 	_run(state, 5)
 	assert_eq([_count(state, WEST), _count(state, SOUTH)], [1, 1])
 
