@@ -100,6 +100,14 @@ func test_without_oil_the_fourth_is_artillery() -> void:
 	assert_eq(orders, ["infantry", "infantry", "infantry", "artillery", "infantry", "infantry", "infantry", "artillery"])
 
 
+func test_the_line_is_held_before_the_fourth_type_comes() -> void:
+	var state: GameState = _state()
+	state.stockpiles["NLD"] = PLENTY.duplicate()
+	assert_eq(Ai.next_type(state, "NLD", {"infantry": 7}, PLENTY, false, 8), "infantry")
+	assert_eq(Ai.next_type(state, "NLD", {"infantry": 8}, PLENTY, false, 8), "armour")
+	assert_eq(Ai.next_type(state, "NLD", {"infantry": 7}, PLENTY, true, 8), "anti_tank", "armour can't wait")
+
+
 func test_it_waits_for_a_type_only_when_its_income_brings_it_soon() -> void:
 	var enemies: Array = _many("armour", 14)
 	var stock: Dictionary = {"manpower": 100.0, "steel": 20.0, "oil": 0.0}
@@ -123,7 +131,7 @@ func test_no_country_waits_long_for_its_next_division() -> void:
 			for resource: String in income:
 				stock[resource] += income[resource]
 			state.stockpiles[tag] = stock
-			var next: String = Ai.next_type(state, tag, counts, true)
+			var next: String = Ai.next_type(state, tag, counts, income, true, 5)
 			waited += 1
 			if Ai._affordable(state, tag, next):
 				longest = maxi(longest, waited)
@@ -176,7 +184,8 @@ func test_the_division_with_the_guns_does_not_join_a_counterattack() -> void:
 
 
 func test_guns_help_a_counterattack_next_door() -> void:
-	var state: GameState = _state({WEST: ["infantry"], NORTH: ["infantry", "infantry", "artillery"]}, {EAST: ["infantry"]})
+	var state: GameState = _state({WEST: ["infantry"], NORTH: ["infantry", "infantry", "artillery"], SOUTH: ["infantry"]}, {EAST: ["infantry"]})
+	_split_east(state)
 	state.set_owner(EAST, "NLD")
 	Ai.run(state)
 	assert_eq([_heading(state, 2), _heading(state, 3), state.shells(4)], [NORTH, NORTH, EAST], "one against one dug in would lose")
@@ -184,6 +193,36 @@ func test_guns_help_a_counterattack_next_door() -> void:
 	assert_eq([_heading(state, 2), _heading(state, 3), state.shells(4)], [EAST, NORTH, EAST])
 	_tick(state, 24 * 4)
 	assert_eq(state.controller_of(EAST), "NLD")
+
+
+func test_a_battle_that_only_the_guns_keep_going_is_broken_off() -> void:
+	var state: GameState = _state({WEST: ["infantry"], NORTH: ["infantry", "infantry", "artillery"], SOUTH: ["infantry"]}, {EAST: _many("infantry", 2)})
+	_split_east(state)
+	state.set_owner(EAST, "NLD")
+	for id: int in _of_type(state, "infantry", "BEL"):
+		state.units[id]["strength"] = GameState.SHELLING_LIMIT
+	state.shell(4, EAST, PackedInt32Array([NORTH]))
+	state.set_route(3, PackedInt32Array([NORTH, EAST]))
+	state.units[3]["progress_km"] = state.border_km(NORTH, EAST)
+	state._update_battles()
+	assert_eq(Odds.at(state, EAST, "NLD")["odds"], "even", "poor without the guns")
+	Ai.run(state)
+	assert_eq(state.units[3]["route"], [])
+	assert_eq(state.shells(4), EAST, "the guns go on")
+
+
+func test_a_division_attacked_on_its_way_to_a_counterattack_goes_on() -> void:
+	var state: GameState = _state({NORTH: ["infantry"], SOUTH: _many("infantry", 2)}, {})
+	_occupy_west(state, 1)
+	state.set_owner(EAST, "NLD")
+	state.set_route(1, PackedInt32Array([NORTH, EAST]))
+	state.units[1]["progress_km"] = 5.0
+	state.set_route(4, PackedInt32Array([WEST, NORTH]))
+	state.units[4]["progress_km"] = state.border_km(WEST, NORTH)
+	state._update_battles()
+	assert_true(state.attacking(1), "on the road and in battle, but not for East")
+	Ai.run(state)
+	assert_eq(state.units[1]["route"], [EAST])
 
 
 func test_guns_shell_the_strongest_enemy_next_door() -> void:

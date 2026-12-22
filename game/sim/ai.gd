@@ -82,31 +82,33 @@ static func _defend(state: GameState, country: String) -> void:
 		var with_guns: Array = idle.filter(func(id: int) -> bool: return state.units[id]["province"] == province)
 		if threats.get(province, 0.0) > 0.0 and not with_guns.is_empty():
 			idle.erase(with_guns.back())  # guns are never alone at the front
-	var stopping: Array[int] = _stop_armour(state, country, idle, others, threats, standing, capital)
-	idle = idle.filter(state.is_idle)
 	var defenders: Dictionary = headings(state, country, others)
 	idle = _counterattack(state, country, idle, defenders, capital, standing)
-	spread(state, country, idle.filter(func(id: int) -> bool: return not stopping.has(id)), threats, defenders, capital)
+	idle = _stop_armour(state, country, idle, others, threats, defenders, capital, standing)
+	spread(state, country, idle, threats, defenders, capital)
 	_place_guns(state, country, guns, others, threats, capital)
 	_shell(state, guns, standing, state.opposition(mine)["targets"])
 
 
-## Sends the idle anti-tank divisions to the front provinces with the most enemy armour next door, and returns them; none
-## if there is no armour.
-static func _stop_armour(state: GameState, country: String, idle: Array[int], others: Array[int], threats: Dictionary, standing: Dictionary, capital: int) -> Array[int]:
-	var is_anti_tank: Callable = func(id: int) -> bool: return state.units[id]["type"] == "anti_tank"
-	var in_capital: int = headings(state, country, others).get(capital, 0)
-	var free: Array[int] = idle.filter(func(id: int) -> bool: return is_anti_tank.call(id) and (state.units[id]["province"] != capital or in_capital > 1))
+## Sends the idle anti-tank divisions to the front provinces with the most enemy armour next door, and returns the
+## divisions still to be placed: all of them if there is no armour.
+static func _stop_armour(state: GameState, country: String, idle: Array[int], others: Array[int], threats: Dictionary, defenders: Dictionary, capital: int, standing: Dictionary) -> Array[int]:
 	var armour: Dictionary = {}
 	for province: int in threats:
 		for other: int in state.neighbours(province):
 			var tanks: int = standing.get(other, []).filter(_is_armoured.bind(state)).size()
 			if tanks > 0:
 				armour[province] = armour.get(province, 0.0) + tanks
-	if free.is_empty() or armour.is_empty():
-		return []
-	spread(state, country, free, armour, headings(state, country, others.filter(is_anti_tank)))
-	return free
+	var is_anti_tank: Callable = func(id: int) -> bool: return state.units[id]["type"] == "anti_tank"
+	var guards_capital: Callable = func(id: int) -> bool: return state.units[id]["province"] == capital and defenders[capital] <= 1
+	var sent: Array[int] = idle.filter(func(id: int) -> bool: return not armour.is_empty() and is_anti_tank.call(id) and not guards_capital.call(id))
+	for id: int in sent:
+		defenders[state.units[id]["province"]] -= 1
+	spread(state, country, sent, armour, headings(state, country, others.filter(is_anti_tank)))
+	var placed: Dictionary = headings(state, country, sent)
+	for province: int in placed:
+		defenders[province] = defenders.get(province, 0) + placed[province]
+	return idle.filter(func(id: int) -> bool: return not sent.has(id))
 
 
 static func _is_armoured(unit: int, state: GameState) -> bool:
@@ -264,12 +266,18 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 	return free
 
 
-## Divisions fighting at the border of a target pull back when their odds have become poor.
+## Divisions fighting at the border of a target pull back when their odds have become poor, also when they are even only because of the guns.
 static func _break_off_if_outmatched(state: GameState, country: String, target: int) -> void:
 	var attackers: Array = state.units.keys().filter(func(id: int) -> bool:
 		var u: Dictionary = state.units[id]
 		return u["owner"] == country and state.attacking(id) and u["route"][0] == target)
-	if attackers.is_empty() or not Odds.is_hopeless(state, target, country):
+	if attackers.is_empty() or Odds.defends(state, target, country):
+		return
+	var expected: Dictionary = Odds.at(state, target, country)
+	# Guns take no losses, so with them a battle can seem worth it until every division is worn out.
+	if expected.get("odds", "") == "even":
+		expected = Odds.forecast(state, target, expected["attackers"], expected["defenders"])
+	if expected.get("odds", "") != "poor":
 		return
 	attackers.sort()
 	for id: int in attackers:
@@ -295,8 +303,9 @@ static func _produce(state: GameState, country: String) -> void:
 	var enemies: Array = seen(state, _enemies(state, country), front).values().reduce(func(all: Array, ids: Array) -> Array: return all + ids, [])
 	var target: int = maxi(floori(DIVISIONS_PER_FRONT * front.size()), ceili(ENEMY_SHARE * enemies.size())) + 1
 	var against_armour: bool = not enemies.is_empty() and enemies.filter(_is_armoured.bind(state)).size() * MIX >= enemies.size()
+	var income: Dictionary = state.daily_income(country)
 	for i: int in range(army.size(), target):
-		var unit_type: String = next_type(state, country, counts, against_armour)
+		var unit_type: String = next_type(state, country, counts, income, against_armour, front.size() + 1)
 		if not _affordable(state, country, unit_type):
 			return
 		factories.sort_custom(func(a: int, b: int) -> bool:
@@ -310,10 +319,10 @@ static func _produce(state: GameState, country: String) -> void:
 		counts[unit_type] = counts.get(unit_type, 0) + 1
 
 
-## The division a country orders next, given how many it has of each type. Of every MIX, the first is anti-tank against
-## armour, and the last the one of SPECIAL it has least of; infantry for the rest, and for what it would have to save too long for.
-static func next_type(state: GameState, country: String, counts: Dictionary, against_armour: bool) -> String:
-	var income: Dictionary = state.daily_income(country)
+## The division a country orders next, given how many it has of each type and what it earns a day. Of every MIX, the first is anti-tank against
+## armour, and the last the one of SPECIAL it has least of, once there are divisions enough to hold the line; infantry for
+## the rest, and for what it would have to save too long for.
+static func next_type(state: GameState, country: String, counts: Dictionary, income: Dictionary, against_armour: bool, line: int) -> String:
 	var stock: Dictionary = state.stockpile(country)
 	var in_reach: Callable = func(unit_type: String) -> bool:
 		var cost: Dictionary = state.unit_types[unit_type]["cost"]
@@ -322,7 +331,7 @@ static func next_type(state: GameState, country: String, counts: Dictionary, aga
 	if against_armour and counts.get("anti_tank", 0) * MIX < size and in_reach.call("anti_tank"):
 		return "anti_tank"
 	var special: Array = SPECIAL.filter(in_reach)
-	if special.is_empty() or (SPECIAL.reduce(func(sum: int, t: String) -> int: return sum + counts.get(t, 0), 0) + 1) * MIX > size:
+	if size <= line or special.is_empty() or (SPECIAL.reduce(func(sum: int, t: String) -> int: return sum + counts.get(t, 0), 0) + 1) * MIX > size:
 		return "infantry"
 	return special.reduce(func(least: String, t: String) -> String: return t if counts.get(t, 0) < counts.get(least, 0) else least)
 
