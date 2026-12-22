@@ -9,7 +9,7 @@ const FONT: FontFile = preload("res://fonts/OldStandard-Bold.ttf")
 ## Font size on the screen, in density-independent pixels, where a province name starts to show and where it is fully drawn.
 const PROVINCE_SIZES := Vector2(16.0, 21.0)
 ## The size travels to the shader as a share of this, in an 8-bit colour channel: whole sizes are 5 steps apart.
-## Country names are larger, but the shader doesn't use their size.
+## Larger country names count as this size, which is enough to be drawn.
 const MAX_SIZE := 51.0
 
 
