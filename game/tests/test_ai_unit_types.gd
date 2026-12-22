@@ -1,0 +1,275 @@
+extends GutTest
+## What the computer builds against what it sees, and where its guns and anti-tank guns go (ADR-038).
+
+const FIXTURE := "res://tests/fixtures/route_graph.json"
+const WEST := 1
+const NORTH := 2
+const SOUTH := 3
+const EAST := 4
+const ISLAND := 5
+const PLENTY: Dictionary = {"manpower": 1000.0, "steel": 1000.0, "oil": 1000.0}
+
+
+## The Dutch computer holds West (its capital and factory), North and South against Belgian East, which borders the
+## last two. Province -> unit types, per side.
+func _state(dutch: Dictionary = {}, belgian: Dictionary = {}) -> GameState:
+	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
+	for id: int in state._provinces.ids():
+		state._provinces.get_province(id)["factory"] = id == WEST
+	state.capitals["NLD"] = WEST
+	for province: int in [EAST, ISLAND]:
+		state.set_owner(province, "BEL")
+		state.set_controller(province, "BEL")
+	state.player = "BEL"
+	state.ai_enabled = true
+	DeclareWarCommand.new("BEL", "NLD").apply(state)
+	for side: Array in [["NLD", dutch], ["BEL", belgian]]:
+		for province: int in side[1]:
+			for unit_type: String in side[1][province]:
+				state.add_unit(side[0], province, unit_type)
+	return state
+
+
+func _tick(state: GameState, hours: int) -> void:
+	for i: int in hours:
+		state.tick()
+
+
+func _of_type(state: GameState, unit_type: String, country: String = "NLD") -> Array:
+	return state.units.keys().filter(func(id: int) -> bool: return state.units[id]["type"] == unit_type and state.units[id]["owner"] == country)
+
+
+func _heading(state: GameState, unit: int) -> int:
+	var data: Dictionary = state.units[unit]
+	return data["province"] if data["route"].is_empty() else data["route"].back()
+
+
+func _has_guard(state: GameState, province: int) -> bool:
+	return state.units.values().any(func(u: Dictionary) -> bool:
+		return u["owner"] == "NLD" and u["province"] == province and u["route"].is_empty() and not state.is_artillery(u["id"]))
+
+
+## What the Netherlands orders on one day with this in stock, against ten Belgian divisions: up to a target of six.
+func _orders(enemies: Array, stock: Dictionary, dutch: Array = [], income: Dictionary = {}) -> Array:
+	var state: GameState = _state({WEST: dutch}, {EAST: enemies})
+	state.stockpiles["NLD"] = stock.duplicate()
+	state.imports["NLD"] = income
+	Ai.run(state)
+	return state.queue(WEST).map(func(order: Dictionary) -> String: return order["type"])
+
+
+func _many(unit_type: String, count: int) -> Array:
+	var result: Array = []
+	result.resize(count)
+	result.fill(unit_type)
+	return result
+
+
+func test_without_enemy_armour_three_in_four_are_infantry() -> void:
+	var orders: Array = _orders(_many("infantry", 14), PLENTY)
+	assert_eq(orders.size(), 8)
+	assert_eq(orders, ["infantry", "infantry", "infantry", "armour", "infantry", "infantry", "infantry", "motorised"])
+
+
+func test_against_armour_one_in_four_is_anti_tank() -> void:
+	var orders: Array = _orders(_many("infantry", 9) + _many("armour", 5), PLENTY)
+	assert_eq(orders, ["anti_tank", "infantry", "infantry", "armour", "anti_tank", "infantry", "infantry", "motorised"])
+
+
+func test_a_quarter_of_the_enemies_is_what_counts_as_armour() -> void:
+	assert_true(_orders(_many("infantry", 6) + _many("armour", 2), PLENTY).has("anti_tank"), "2 of 8")
+	assert_false(_orders(_many("infantry", 7) + _many("armour", 2), PLENTY).has("anti_tank"), "2 of 9")
+
+
+func test_only_armour_at_the_front_counts() -> void:
+	var state: GameState = _state({}, {EAST: _many("infantry", 6), ISLAND: _many("armour", 20)})
+	state.stockpiles["NLD"] = PLENTY.duplicate()
+	Ai.run(state)
+	assert_eq(state.queue(WEST).size(), 4)
+	assert_false(state.queue(WEST).any(func(o: Dictionary) -> bool: return o["type"] == "anti_tank"))
+
+
+func test_the_fourth_is_the_type_it_has_least_of() -> void:
+	var enemies: Array = _many("infantry", 22)
+	assert_eq(_orders(enemies, PLENTY, _many("infantry", 9) + ["armour", "motorised"]), ["artillery"])
+	assert_eq(_orders(enemies, PLENTY, _many("infantry", 9) + ["armour", "artillery"]), ["motorised"])
+
+
+func test_without_oil_the_fourth_is_artillery() -> void:
+	var orders: Array = _orders(_many("infantry", 14), {"manpower": 1000.0, "steel": 1000.0, "oil": 0.0})
+	assert_eq(orders, ["infantry", "infantry", "infantry", "artillery", "infantry", "infantry", "infantry", "artillery"])
+
+
+func test_it_waits_for_a_type_only_when_its_income_brings_it_soon() -> void:
+	var enemies: Array = _many("armour", 14)
+	var stock: Dictionary = {"manpower": 100.0, "steel": 20.0, "oil": 0.0}
+	assert_eq(_orders(enemies, stock, ["infantry"], {"steel": 2.0}), [], "enough for infantry, but an anti-tank division is 20 steel: ten days")
+	assert_eq(_orders(enemies, stock, ["infantry"], {"steel": 1.9}), ["infantry"], "too long to wait")
+
+
+func test_no_country_waits_long_for_its_next_division() -> void:
+	var tags: Array[String] = []
+	for country: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json")):
+		tags.append(country["tag"])
+	var state := GameState.create(ProvinceIndex.load_from("res://data/provinces.json"), tags)
+	Scenario.apply(Scenario.load_from(Scenario.PATH_1939), state)
+	for tag: String in ["POL", "NLD", "BEL", "DNK", "CHE", "LUX"]:
+		var income: Dictionary = state.daily_income(tag)
+		var stock: Dictionary = {"manpower": 10.0, "steel": 5.0, "oil": 0.0}
+		var counts: Dictionary = {}
+		var waited := 0
+		var longest := 0
+		for day: int in 200:
+			for resource: String in income:
+				stock[resource] += income[resource]
+			state.stockpiles[tag] = stock
+			var next: String = Ai.next_type(state, tag, counts, true)
+			waited += 1
+			if Ai._affordable(state, tag, next):
+				longest = maxi(longest, waited)
+				waited = 0
+				counts[next] = counts.get(next, 0) + 1
+				for resource: String in state.unit_types[next]["cost"]:
+					stock[resource] -= state.unit_types[next]["cost"][resource]
+		gut.p("%s, 200 days against armour: %s, longest wait %d days" % [tag, counts, longest])
+		assert_lte(maxi(longest, waited), 11, tag)
+		assert_gt(counts.get("anti_tank", 0), 0, tag)
+
+
+func test_guns_go_to_a_front_province_that_is_held_and_shell_the_enemy() -> void:
+	var state: GameState = _state({WEST: ["infantry", "artillery"], SOUTH: ["infantry"]}, {EAST: ["infantry"]})
+	Ai.run(state)
+	var gun: int = _of_type(state, "artillery")[0]
+	assert_eq(_heading(state, gun), SOUTH, "nobody holds North")
+	_tick(state, 24 * 5)
+	assert_eq(state.units[gun]["province"], SOUTH)
+	assert_eq(state.shells(gun), EAST)
+	assert_almost_eq(state.units[_of_type(state, "infantry", "BEL")[0]]["strength"], GameState.SHELLING_LIMIT, 0.01)
+
+
+func test_guns_are_never_alone_at_the_front() -> void:
+	var state: GameState = _state({SOUTH: ["artillery"], WEST: ["infantry"]}, {EAST: ["infantry"]})
+	Ai.run(state)
+	assert_eq(_heading(state, 1), WEST, "the only division holds the capital, and the guns go there")
+	var held: GameState = _state({SOUTH: ["artillery"], NORTH: ["infantry"], WEST: ["infantry"]}, {EAST: ["infantry"]})
+	Ai.run(held)
+	assert_eq(_heading(held, 1), NORTH, "to the province that is held")
+
+
+func test_a_division_stays_with_the_guns() -> void:
+	var state: GameState = _state({SOUTH: ["infantry", "artillery"], WEST: ["infantry"]}, {EAST: _many("infantry", 2)})
+	for i: int in 24 * 20:
+		state.tick()
+		if state.units[2]["route"].is_empty() and state.units[2]["province"] != WEST:
+			assert_true(_has_guard(state, state.units[2]["province"]), "hour %d" % state.hour)
+	assert_eq(state.shells(2), EAST)
+
+
+func test_the_division_with_the_guns_does_not_join_a_counterattack() -> void:
+	var state: GameState = _state({WEST: ["infantry"], NORTH: ["infantry", "artillery"]}, {})
+	state.set_controller(EAST, "NLD")
+	state.set_owner(EAST, "NLD")
+	state.set_controller(EAST, "BEL")
+	Ai.run(state)
+	assert_eq(state.units[2]["route"], [], "it could walk into empty East")
+	assert_eq(state.units[3]["route"], [], "and guns never do")
+
+
+func test_guns_help_a_counterattack_next_door() -> void:
+	var state: GameState = _state({WEST: ["infantry"], NORTH: ["infantry", "infantry", "artillery"]}, {EAST: ["infantry"]})
+	state.set_owner(EAST, "NLD")
+	Ai.run(state)
+	assert_eq([_heading(state, 2), _heading(state, 3), state.shells(4)], [NORTH, NORTH, EAST], "one against one dug in would lose")
+	_tick(state, 12)
+	assert_eq([_heading(state, 2), _heading(state, 3), state.shells(4)], [EAST, NORTH, EAST])
+	_tick(state, 24 * 4)
+	assert_eq(state.controller_of(EAST), "NLD")
+
+
+func test_guns_shell_the_strongest_enemy_next_door() -> void:
+	var state: GameState = _state({NORTH: ["infantry", "artillery"], WEST: ["infantry"]}, {EAST: ["infantry"]})
+	_occupy_west(state, 2)
+	Ai.run(state)
+	assert_eq(state.shells(2), WEST)
+	for i: int in 3:
+		state.add_unit("BEL", EAST)
+	Ai.run(state)
+	assert_eq(state.shells(2), EAST, "it is clearly stronger now")
+
+
+## The Belgians hold West, and the Dutch capital has moved to North.
+func _occupy_west(state: GameState, belgians: int) -> void:
+	state.capitals["NLD"] = NORTH
+	state.units[3]["province"] = NORTH
+	state.set_owner(WEST, "BEL")
+	state.set_controller(WEST, "BEL")
+	for i: int in belgians:
+		state.add_unit("BEL", WEST)
+
+
+func test_shelled_guns_fire_back_at_the_guns_first() -> void:
+	var state: GameState = _state({NORTH: ["infantry", "artillery"], WEST: ["infantry"]}, {EAST: ["infantry", "artillery"]})
+	Ai.run(state)
+	assert_eq(state.shells(2), EAST)
+	var gun: int = _of_type(state, "artillery", "BEL")[0]
+	MoveUnitCommand.new(gun, NORTH).apply(state)
+	Ai.run(state)
+	assert_eq(state.units[2]["shelling"], 0, "without a target of their own they hit only the guns")
+	assert_eq(state.gunfire()[2], EAST)
+	state.units[gun]["strength"] = GameState.SHELLING_LIMIT
+	Ai.run(state)
+	assert_eq(state.shells(2), EAST, "those are worn down: back to everyone there")
+
+
+func test_shelling_moves_nobody() -> void:
+	var state: GameState = _state({SOUTH: _many("infantry", 2), NORTH: _many("infantry", 2), WEST: ["infantry"]}, {EAST: ["infantry", "artillery"]})
+	MoveUnitCommand.new(_of_type(state, "artillery", "BEL")[0], SOUTH).apply(state)
+	_tick(state, 24 * 5)
+	for id: int in _of_type(state, "infantry"):
+		assert_eq(state.units[id]["route"], [])
+	assert_almost_eq(state.units[1]["strength"], GameState.SHELLING_LIMIT, 0.01)
+
+
+func test_anti_tank_goes_where_the_most_armour_stands() -> void:
+	var state: GameState = _state({SOUTH: ["anti_tank", "infantry"], NORTH: ["infantry"], WEST: ["infantry"]}, {EAST: _many("infantry", 2)})
+	_split_east(state)
+	state.add_unit("BEL", EAST, "armour")
+	Ai.run(state)
+	assert_eq(_heading(state, 1), NORTH)
+
+
+## East borders only North now, and Belgian Island only South.
+func _split_east(state: GameState) -> void:
+	state._provinces.get_province(SOUTH)["neighbours"] = [WEST, ISLAND]
+	state._provinces.get_province(ISLAND)["neighbours"] = [SOUTH]
+	state._provinces.get_province(ISLAND)["borders"] = [0.5]
+	state._provinces.get_province(EAST)["neighbours"] = [NORTH]
+	state._provinces.get_province(EAST)["borders"] = [0.5]
+
+
+func test_the_only_division_in_the_capital_stays_also_when_it_is_anti_tank() -> void:
+	var state: GameState = _state({WEST: ["anti_tank"]}, {EAST: ["armour"]})
+	_tick(state, 24)
+	assert_eq(_heading(state, 1), WEST)
+
+
+func test_what_the_ai_does_not_see_changes_nothing() -> void:
+	var orders: Array = []
+	for hidden: Array in [[], _many("armour", 5)]:
+		var state: GameState = _state({WEST: _many("infantry", 3) + ["anti_tank", "artillery"]}, {EAST: ["infantry"], ISLAND: hidden})
+		state.stockpiles["NLD"] = PLENTY.duplicate()
+		Ai.run(state)
+		orders.append([state.queue(WEST), range(1, 6).map(func(id: int) -> int: return _heading(state, id))])
+	assert_eq(orders[0], orders[1])
+
+
+func test_an_ai_with_every_type_is_deterministic_and_survives_a_save() -> void:
+	var a: GameState = _state({WEST: ["infantry", "infantry", "anti_tank", "artillery", "armour", "motorised"]}, {EAST: ["armour", "infantry", "artillery"]})
+	a.stockpiles["NLD"] = {"manpower": 200.0, "steel": 200.0, "oil": 60.0}
+	_tick(a, 20)
+	var b: GameState = GameState.from_json(a.to_json(), a._provinces)
+	b.capitals["NLD"] = WEST
+	for i: int in 24 * 10:
+		a.tick()
+		b.tick()
+	assert_eq(b.to_json(), a.to_json())

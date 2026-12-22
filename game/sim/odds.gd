@@ -102,7 +102,7 @@ static func at(state: GameState, province: int, country: String) -> Dictionary:
 				defenders[id] = state.eta_hours(id)
 	else:
 		attackers.merge(_coming(state, province, country))
-	return {} if attackers.is_empty() else forecast(state, province, attackers, defenders, [], _guns(state, province, attackers.keys()[0], country))
+	return {} if attackers.is_empty() else forecast(state, province, attackers, defenders, [], artillery_on(state, province, attackers.keys()[0], country))
 
 
 ## Which side a country is on in a battle for a province, or would be: it may defend one that another country controls.
@@ -143,7 +143,7 @@ static func choices(state: GameState, units: Array) -> Dictionary:
 		var country: String = state.units[first]["owner"]
 		var attackers: Dictionary = groups[province]["attackers"].merged(_coming(state, province, country)).merged(allies(state, province, country))
 		var defenders: Dictionary = standing(state, province, country)
-		guns.merge(_guns(state, province, first, country))
+		guns.merge(artillery_on(state, province, first, country))
 		if not attackers.is_empty():
 			result[province] = forecast(state, province, attackers, defenders, [], guns)
 		elif not defenders.is_empty():
@@ -171,7 +171,7 @@ static func of_plan(state: GameState, army: int) -> Dictionary:
 			result[province] = at(state, province, data["owner"])
 		elif not attackers.is_empty() and not state.is_taken(province, data):
 			attackers.merge(allies(state, province, data["owner"]))
-			result[province] = forecast(state, province, attackers, standing(state, province, data["owner"]), ids, _guns(state, province, attackers.keys()[0], data["owner"]))
+			result[province] = forecast(state, province, attackers, standing(state, province, data["owner"]), ids, artillery_on(state, province, attackers.keys()[0], data["owner"]))
 	return result
 
 
@@ -209,7 +209,7 @@ static func _coming(state: GameState, province: int, country: String) -> Diction
 
 
 ## The artillery that shells a province along with this attacker, and this country's on its way to do so.
-static func _guns(state: GameState, province: int, attacker: int, country: String) -> Dictionary:
+static func artillery_on(state: GameState, province: int, attacker: int, country: String) -> Dictionary:
 	var result: Dictionary = {}
 	for id: int in state.units:
 		var data: Dictionary = state.units[id]
