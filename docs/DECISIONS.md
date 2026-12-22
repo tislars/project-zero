@@ -480,12 +480,15 @@ Poland, with the old plans against the new AI in the middle:
 | Four armies | 28.4 days, 6.0 lost | 30.2 days, 6.9 lost | 29.9 days, 7.5 lost (29.9, 7.5) |
 | Charge | 50.5 days, 26.2 lost, 9 of 10 won | 42.2 days, 18.8 lost | 42.2 days, 18.8 lost (41.9, 18.2) |
 
+Ten other seeds (201 to 210) are harder on one army: 60.6 days and 9.4 lost before, 79.9 and 18.1 with the old plans against the new AI, 77.1 and 18.0 after. Four armies: 27.2 days and 5.5 lost, 30.0 and 7.0, 30.1 and 7.4.
+
 **Consequences:**
 - **Why attack at good odds instead of waiting for more:** over Liège, 7 divisions that waited a day for a fifth met two new Belgian divisions in Brussels. The odds can't foresee those (ADR-024). Waiting pays only when help is near.
-- The Polish AI counterattacks better. That makes planned attacks on Poland cost more; the new plans do about as well as the old ones there.
+- The Polish AI counterattacks better. That makes planned attacks on Poland cost more, most of all with one army; the new plans do about as well as the old ones there.
 - Small armies win where they got stuck, but lose more doing so.
 - A plan doesn't count artillery (#180). While the player's guns shell a target, the map can call an attack good that the plan still finds too weak.
-- A run of all armies takes about 9 ms instead of 7.5 on the server, once every 6 hours of game time.
+- An army counts only its own divisions. Two armies that can only take a target together both stop as too weak (#191).
+- A run of all armies takes about 9 ms instead of 7.5 on the server, once every 6 hours of game time. A large army that gathers against a very large stack takes far longer (#192).
 
 ## ADR-035: Artillery shells the next province
 **Decision:** artillery is a unit type that shells an enemy province next to its own and never marches in (#165, #161).
