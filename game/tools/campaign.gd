@@ -168,7 +168,8 @@ func _command(state: GameState, count: int, country: String, enemy: String) -> v
 	var capital: int = state.capitals[enemy]
 	var new: Array = _units(state, country).filter(func(id: int) -> bool: return state.army_of(id) == 0)
 	if state.armies.is_empty():
-		var ground: Array = Fronts.border(state, country, enemy)
+		var abroad: Array = _allied_ground(state, country, enemy)
+		var ground: Array = Fronts.border(state, country, enemy) if abroad.is_empty() else abroad
 		var bearing: Callable = func(p: int) -> float: return fposmod((_centre(p) - _centre(capital)).angle() + PI / 2.0, TAU)
 		ground.sort_custom(func(a: int, b: int) -> bool: return bearing.call(a) < bearing.call(b))
 		new.sort_custom(func(a: int, b: int) -> bool: return bearing.call(state.units[a]["province"]) < bearing.call(state.units[b]["province"]))
@@ -177,7 +178,7 @@ func _command(state: GameState, count: int, country: String, enemy: String) -> v
 			if ids.is_empty():
 				continue
 			AssignArmyCommand.new(country, ids).apply(state)
-			var stretch: Array = [] if count == 1 else ground.slice(i * ground.size() / count, (i + 1) * ground.size() / count)
+			var stretch: Array = abroad if count == 1 else ground.slice(i * ground.size() / count, (i + 1) * ground.size() / count)
 			SetFrontCommand.new(country, state.army_of(ids[0]), enemy, stretch).apply(state)
 	elif not new.is_empty():
 		var smallest: Array = state.armies.keys()
@@ -202,6 +203,15 @@ func _command(state: GameState, count: int, country: String, enemy: String) -> v
 		if not SetPlanCommand.new(country, army, plan).apply(state):
 			SetPlanCommand.new(country, army, []).apply(state)  # a target is out of reach: a new plan tomorrow
 		RunPlanCommand.new(country, army, true).apply(state)
+
+
+## For a country without a border with the enemy: the allied provinces next to it that its divisions can reach (ADR-037).
+func _allied_ground(state: GameState, country: String, enemy: String) -> Array:
+	var mine: Array = _units(state, country)
+	if mine.is_empty() or not Fronts.border(state, country, enemy).is_empty():
+		return []
+	return _provinces.ids().filter(func(p: int) -> bool:
+		return Fronts.faces(state, country, enemy, p) and not state.route_for(mine[0], p, GameState.Ground.FRIENDLY).is_empty())
 
 
 func _centre(province: int) -> Vector2:

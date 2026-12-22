@@ -26,6 +26,11 @@
   },
   {
    "owner": "DEU",
+   "province": 371,
+   "type": "armoured_car"
+  },
+  {
+   "owner": "DEU",
    "province": 408,
    "type": "infantry"
   },
@@ -77,11 +82,6 @@
   {
    "owner": "DEU",
    "province": 41,
-   "type": "infantry"
-  },
-  {
-   "owner": "DEU",
-   "province": 10,
    "type": "infantry"
   },
   {
@@ -146,6 +146,11 @@
   },
   {
    "owner": "FRA",
+   "province": 225,
+   "type": "armoured_car"
+  },
+  {
+   "owner": "FRA",
    "province": 170,
    "type": "infantry"
   },
@@ -167,11 +172,6 @@
   {
    "owner": "FRA",
    "province": 239,
-   "type": "infantry"
-  },
-  {
-   "owner": "FRA",
-   "province": 176,
    "type": "infantry"
   },
   {

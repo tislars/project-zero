@@ -11,6 +11,7 @@ const ISLAND := 5
 ## Dutch West against Belgian North, South and East, at war, with the Dutch army in West facing Belgium.
 func _state(dutch: int, war: bool = true) -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String], 3)
+	state.fog = false
 	for province: int in [NORTH, SOUTH, EAST]:
 		state.set_owner(province, "BEL")
 		state.set_controller(province, "BEL")
@@ -482,12 +483,13 @@ func test_plans_survive_a_save() -> void:
 	assert_eq(loaded.to_json(), state.to_json())
 
 
-func test_a_plan_from_a_save_without_drawn_targets_goes_on() -> void:
+func test_a_plan_from_a_save_from_an_older_version_goes_on() -> void:
 	var state: GameState = _state(3)
 	_plan(state, [SOUTH, EAST])
 	_start(state)
 	var old: Dictionary = JSON.parse_string(state.to_json())
 	old["armies"]["1"].erase("drawn")
+	old["armies"]["1"].erase("waits")
 	var loaded: GameState = GameState.from_json(JSON.stringify(old), ProvinceIndex.load_from(FIXTURE))
 	assert_eq(loaded.armies, state.armies)
 	assert_eq(_taken(_run(loaded, 20)), [SOUTH, EAST])
@@ -580,7 +582,7 @@ func test_an_army_that_breaks_off_says_so_also_when_others_fight_on() -> void:
 		var seen: Array[Dictionary] = []
 		state.events.connect(func(list: Array[Dictionary]) -> void: seen.append_array(list))
 		_start(state)
-		assert_eq(seen.filter(func(e: Dictionary) -> bool: return e["type"] == "attack_broken_off"), [{"type": "attack_broken_off", "army": 1, "province": SOUTH}] as Array[Dictionary])
+		assert_eq(seen.filter(func(e: Dictionary) -> bool: return e["type"] == "attack_broken_off"), [{"type": "attack_broken_off", "army": 1, "province": SOUTH, "without_guns": false}] as Array[Dictionary])
 		assert_false(state.attacking(1))
 		assert_eq(state.battle_at(SOUTH), others > 0)
 
@@ -625,6 +627,74 @@ func _two_armies() -> GameState:
 	return state
 
 
+func test_an_army_that_is_cut_off_says_it_cannot_reach_its_target() -> void:
+	var state: GameState = _state(2)
+	state.set_owner(ISLAND, "NLD")
+	state.set_controller(ISLAND, "NLD")
+	for id: int in [1, 2]:
+		state.units[id]["province"] = ISLAND
+		state.units[id]["route"] = []
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_false(state.armies[1]["attacking"])
+	state.armies[1]["attacking"] = true
+	assert_eq(_halts(_run(state, 1)), [["unreachable", SOUTH]], "South has no defenders, but there is no way to it")
+
+
+func test_an_army_fighting_its_way_out_does_not_say_it_cannot_reach_its_target() -> void:
+	var state: GameState = _state(3)
+	for ends: Array in [[EAST, SOUTH], [SOUTH, EAST]]:  # East is a dead end behind North
+		var record: Dictionary = state._provinces.get_province(ends[0])
+		record["borders"].remove_at(record["neighbours"].find(ends[1]))
+		record["neighbours"].erase(ends[1])
+	state.set_owner(EAST, "NLD")
+	state.set_controller(EAST, "NLD")
+	SpawnUnitCommand.new("BEL", NORTH).apply(state)
+	for id: int in [1, 2, 3]:
+		state.units[id]["province"] = EAST
+		state.set_route(id, PackedInt32Array([EAST, NORTH]))
+	while not state.attacking(1):
+		state.tick()
+	for i: int in 6:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_true(state.armies[1]["attacking"], "North opens the way when it falls")
+	state.tick()
+	assert_true(state.battle_at(NORTH), "the plan leaves the battle alone")
+
+
+func test_a_waiting_plan_knows_which_divisions_it_waits_for() -> void:
+	assert_eq(_good_odds_with_a_third(10.0).armies[1]["waits"], [3], "nearly there")
+	assert_eq(_good_odds_with_a_third(50.0).armies[1]["waits"], [], "it attacks without the third")
+	var state: GameState = _state(4)
+	_give_north(state, [2, 3, 4])
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH])
+	_start(state)
+	var coming: Array = _sent_to(state, WEST)
+	assert_false(coming.is_empty())
+	assert_eq(state.armies[1]["waits"], coming.slice(0, 1), "one more makes the odds good")
+	var copy := GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
+	assert_eq(copy.armies[1]["waits"], state.armies[1]["waits"])
+	assert_eq(copy.to_json(), state.to_json())
+	_run(state, 4)
+	assert_false(_sent_to(state, SOUTH).is_empty())
+	assert_eq(state.armies[1]["waits"], [], "it attacks")
+
+
+func test_a_plan_too_weak_for_now_waits_for_those_on_the_march() -> void:
+	var state: GameState = _state(2)
+	_give_north(state, [2])
+	state.set_route(2, PackedInt32Array([NORTH, WEST]))
+	for i: int in 6:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_true(state.armies[1]["attacking"])
+	assert_eq(state.armies[1]["waits"], [2])
+
+
 func test_two_armies_take_what_neither_can_alone() -> void:
 	var state: GameState = _two_armies()
 	var alone: String = Odds.of_plan(state, 1)[SOUTH]["odds"]
@@ -667,7 +737,7 @@ func test_an_army_does_not_count_on_divisions_that_cannot_come() -> void:
 	for army: int in [1, 2]:
 		assert_eq(Odds.of_plan(state, army)[SOUTH]["attackers"].keys(), [1, 2, 3], "nor do the odds on the map")
 		assert_ne(Odds.of_plan(state, army)[SOUTH]["odds"], "good")
-	assert_eq(_halts(_run(state, 1)), [["too_weak", SOUTH], ["too_weak", SOUTH]])
+	assert_eq(_halts(_run(state, 1)), [["too_weak", SOUTH], ["unreachable", SOUTH]])
 
 
 func test_the_odds_on_the_map_count_a_division_on_the_march() -> void:

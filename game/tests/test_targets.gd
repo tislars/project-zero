@@ -12,6 +12,7 @@ const TERRAINS: Array[String] = ["plains", "forest", "hills", "mountains", "city
 ## Dutch divisions in West, Belgian ones in South, at war.
 func _state(attackers: Array, defenders: Array) -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
+	state.fog = false
 	state.set_owner(SOUTH, "BEL")
 	state.set_controller(SOUTH, "BEL")
 	DeclareWarCommand.new("NLD", "BEL").apply(state)

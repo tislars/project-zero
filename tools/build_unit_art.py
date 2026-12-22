@@ -22,7 +22,8 @@ CELLS = (
     "burst", "badge", "white", "motorised_small",
     "motorised", "motorised_fire", "anti_tank", "anti_tank_small",
     "motorised_paint", "motorised_fire_paint", "anti_tank_paint", "artillery_small",
-    "artillery", "artillery_paint",
+    "artillery", "artillery_paint", "eye", "armoured_car_small",
+    "armoured_car", "armoured_car_paint",
 )
 
 INK = (23, 18, 13)
@@ -383,6 +384,59 @@ def motorised_small():
     _wheel(pen, 14, 42.4, 7.8)
     _wheel(pen, 50, 42.4, 7.8)
     return pen.outlined()
+
+
+def _car(pen):
+    """A six-wheeled armoured car without its wheels: sloping plates, a small round turret and the aerial on a frame."""
+    for x in (14, 27, 40):
+        pen.limb(INK, 1.1, (x, 28), (x, 12))
+    pen.limb(INK, 1.7, (10, 12), (45, 12))
+    pen.limb(STEEL, 2.2, (36, 23.4), (53, 22.6))
+    pen.poly(HULL_DARK, (22, 28), (23.6, 18.6), (35, 18.6), (38.4, 28))
+    pen.poly(HULL, (23.2, 21), (23.6, 18.6), (35, 18.6), (38.4, 28), (30, 28))
+    pen.poly(HULL_LIGHT, (23.6, 18.6), (35, 18.6), (35.8, 20.8), (23.3, 20.8))
+    pen.poly(HULL, (3.6, 34), (12, 26.6), (42, 26.6), (60, 34.4), (56, 41.6), (8, 41.6))
+    pen.poly(HULL_LIGHT, (3.6, 34), (12, 26.6), (42, 26.6), (60, 34.4), (42, 30), (12, 30))
+    pen.poly(HULL_DARK, (3.6, 34), (60, 34.4), (56, 41.6), (8, 41.6))
+    pen.poly(HULL, (5.6, 34), (58, 34.4), (55.6, 38.6), (8, 38.6))
+    pen.limb(INK, 1.5, (43.6, 32), (48, 33))
+
+
+def armoured_car(paint=False):
+    """An armoured car: three open wheels where a tank has its tracks, and the frame of its aerial over the hull."""
+    pen = Pen(paint)
+    _car(pen)
+    for x in (11.6, 25, 50):
+        _wheel(pen, x, 43.4, 6.9)
+    return pen.outlined()
+
+
+def armoured_car_small():
+    """The same with fewer and larger parts, for the small counter."""
+    pen = Pen()
+    pen.limb(INK, 2.4, (13, 24), (13, 9))
+    pen.limb(INK, 2.4, (40, 24), (40, 9))
+    pen.limb(INK, 3, (9, 9), (44, 9))
+    pen.limb(STEEL, 4, (36, 20.4), (57, 19.4))
+    pen.poly(HULL_DARK, (18, 26), (20, 14.6), (35, 14.6), (39, 26))
+    pen.poly(HULL, (3.6, 32), (12, 23.6), (43, 23.6), (60.4, 32), (56, 41), (8, 41))
+    pen.poly(HULL_LIGHT, (3.6, 32), (12, 23.6), (43, 23.6), (60.4, 32), (43, 28.4), (12, 28.4))
+    _wheel(pen, 15.6, 41, 9.4)
+    _wheel(pen, 48.6, 41, 9.4)
+    return pen.outlined()
+
+
+def eye():
+    """The sign on scouts among the enemy: an eye on a disc."""
+    pen = Pen()
+    pen.oval(INK, 32, 28, 26)
+    pen.oval(PAPER, 32, 28, 23.6)
+    lid = [(32 + math.cos(a) * 19, 28 + math.sin(a) * abs(math.sin(a)) ** 0.3 * 11) for a in (math.tau * i / 60 for i in range(60))]
+    pen.poly(INK, *lid)
+    pen.poly((255, 255, 255), *[(32 + (x - 32) * 0.82, 28 + (y - 28) * 0.74) for x, y in lid])
+    pen.oval(INK, 32, 28, 6.6)
+    pen.oval((255, 255, 255), 34, 26, 1.9)
+    return pen.image
 
 
 def smoke():

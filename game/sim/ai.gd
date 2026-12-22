@@ -6,6 +6,8 @@ extends RefCounted
 ## next to their own soil held or entered by the enemy counterattack it when the odds are strong; they never
 ## invade enemy soil. Once a day, after income, each country orders new divisions from its factories,
 ## nearest the front first, up to an army size set by the length of its front or the enemy divisions at it.
+## Anti-tank guns go where the enemy's armour is, and artillery shells the enemy from a front province that another
+## division holds (ADR-038). Its armoured cars hunt enemy ones and look for armour (ADR-041).
 
 const EVERY_HOURS := 6
 ## A division moves only if the best province needs it clearly more than where it stands.
@@ -19,8 +21,15 @@ const DIVISIONS_PER_FRONT := 1.5
 const ENEMY_SHARE := 0.5
 ## Stock the AI never spends.
 const RESERVE: Dictionary = {"manpower": 10.0, "steel": 5.0, "oil": 0.0}
-## About one division in this many is armour, when there is oil for it.
-const ARMOUR_SHARE := 4
+## One division in this many is anti-tank, if at least one in this many of the enemies it sees at the front is armoured, and one
+## of SPECIAL.
+const MIX := 4
+const SPECIAL: Array[String] = ["armour", "motorised", "artillery"]
+## The AI saves up for a type only if it earns the price within this many days.
+const SAVING_DAYS := 10
+## Guns that shell another target turn to guns that shell them only when those are this far above the limit. A gun recovers
+## 1 strength between two runs, so that is once in 30 hours at most.
+const FIRE_BACK_MARGIN := 5.0
 
 
 static func run(state: GameState) -> void:
@@ -35,39 +44,165 @@ static func _at_war(state: GameState, country: String) -> bool:
 	return state.country_tags().any(func(other: String) -> bool: return state.at_war(country, other))
 
 
+static func _enemies(state: GameState, country: String) -> Array:
+	return state.country_tags().filter(func(other: String) -> bool: return state.at_war(country, other))
+
+
+## Province -> the divisions of these enemies that a country knows of (Sight) in and next to some ground. All the AI knows
+## of the enemy outside a battle comes from here.
+static func seen(state: GameState, country: String, enemies: Array, ground: Array) -> Dictionary:
+	var near: Dictionary = {}
+	for province: int in ground:
+		near[province] = true
+		for other: int in state.neighbours(province):
+			near[other] = true
+	var result: Dictionary = {}
+	var sight: Sight = state.sight(country)
+	for province: int in sight.provinces():
+		if near.has(province):
+			var there: Array = sight.divisions(province).filter(func(id: int) -> bool: return enemies.has(state.unit(id)["owner"]))
+			if not there.is_empty():
+				result[province] = there
+	return result
+
+
 static func _defend(state: GameState, country: String) -> void:
-	var enemies: Array = state.country_tags().filter(func(other: String) -> bool: return state.at_war(country, other))
-	var standing: Dictionary = {}
 	var mine: Array[int] = []
-	var idle: Array[int] = []
+	var guns: Array[int] = []
+	var others: Array[int] = []
+	var scouts: Array[int] = []
 	var ids: Array = state.units.keys()
 	ids.sort()
 	for id: int in ids:
-		var data: Dictionary = state.units[id]
-		if data["owner"] == country:
+		if state.units[id]["owner"] == country:
 			mine.append(id)
-			if state.is_idle(id):
-				idle.append(id)
-		elif enemies.has(data["owner"]):
-			if not standing.has(data["province"]):
-				standing[data["province"]] = []
-			standing[data["province"]].append(id)
+			(guns if state.is_artillery(id) else others if state.holds_ground(id) else scouts).append(id)
+	var enemies: Array = _enemies(state, country)
+	var ground: Array[int] = state.provinces_controlled_by(country)
+	var standing: Dictionary = seen(state, country, enemies, ground)
+	var threats: Dictionary = threat(state, country, enemies, mine, ground, standing)
 	var capital: int = state.capitals.get(country, 0)
-	var defenders: Dictionary = headings(state, country)
+	var idle: Array[int] = others.filter(state.is_idle)
+	for province: int in headings(state, country, guns):
+		var with_guns: Array = idle.filter(func(id: int) -> bool: return state.units[id]["province"] == province)
+		if threats.get(province, 0.0) > 0.0 and not with_guns.is_empty():
+			idle.erase(with_guns.back())  # guns are never alone at the front
+	# One that is still on its way doesn't guard the capital.
+	idle.erase(idle.reduce(func(guard: int, id: int) -> int: return id if state.units[id]["province"] == capital else guard, 0))
+	var defenders: Dictionary = headings(state, country, others)
 	idle = _counterattack(state, country, idle, defenders, capital, standing)
-	spread(state, country, idle, threat(state, country, enemies, mine), defenders, capital)
+	idle = _stop_armour(state, country, idle, others, threats, defenders, standing)
+	spread(state, country, idle, threats, defenders, capital)
+	_scout(state, country, scouts)
+	_place_guns(state, country, guns, others, threats, capital)
+	_shell(state, country, guns, standing, state.opposition(mine)["targets"])
 
 
-## How threatened each province a country controls is by these countries, at war or not: 0 away from their
+## Sends the idle anti-tank divisions to the front provinces with the most enemy armour next door, and returns the
+## divisions still to be placed: all of them if there is no armour.
+static func _stop_armour(state: GameState, country: String, idle: Array[int], others: Array[int], threats: Dictionary, defenders: Dictionary, standing: Dictionary) -> Array[int]:
+	var tanks: Dictionary = {}
+	for province: int in standing:
+		tanks[province] = standing[province].filter(_is_armoured.bind(state)).size()
+	if tanks.values().max() in [null, 0]:
+		return idle
+	var armour: Dictionary = {}
+	for province: int in threats:
+		for other: int in state.neighbours(province):
+			if tanks.get(other, 0) > 0:
+				armour[province] = armour.get(province, 0.0) + tanks[other]
+	var is_anti_tank: Callable = func(id: int) -> bool: return state.units[id]["type"] == "anti_tank"
+	var sent: Array[int] = []
+	if not armour.is_empty():
+		sent = idle.filter(is_anti_tank)
+	for id: int in sent:
+		defenders[state.units[id]["province"]] -= 1
+	spread(state, country, sent, armour, headings(state, country, others.filter(is_anti_tank)))
+	var placed: Dictionary = headings(state, country, sent)
+	for province: int in placed:
+		defenders[province] = defenders.get(province, 0) + placed[province]
+	return idle.filter(func(id: int) -> bool: return not sent.has(id))
+
+
+## Scouts are no reason to bring up guns: they never attack.
+static func _is_armoured(unit: int, state: GameState) -> bool:
+	var stats: Dictionary = state.unit_types[state.unit(unit)["type"]]
+	return stats["target"] == "armoured" and not stats.get("scouts", false)
+
+
+## Scouts go where enemy scouts are on the country's own ground, as they double the chance to catch those. Else they look
+## for armour in the enemy province next door with the most divisions they can't make out, stay where they find it, and
+## move on where they don't. They set out only when they can be caught twice, and go home before the catch that ends them.
+static func _scout(state: GameState, country: String, scouts: Array[int]) -> void:
+	if scouts.is_empty():
+		return
+	var sight: Sight = state.sight(country)
+	var hunted: Array = state.units.keys().filter(func(id: int) -> bool: return state.scouting(id) and state.controller_of(state.units[id]["province"]) == country and state.at_war(country, state.units[id]["owner"])) \
+		.map(func(id: int) -> int: return state.units[id]["province"])
+	var unknown: Array = sight.rough_provinces().filter(func(p: int) -> bool: return state.at_war(country, state.controller_of(p)) and state.neighbours(p).any(func(n: int) -> bool: return state.controller_of(n) == country))
+	for id: int in scouts.filter(state.is_idle):
+		var here: int = state.units[id]["province"]
+		var away: bool = state.scouting(id)
+		var worn: bool = state.units[id]["strength"] <= GameState.CAUGHT_LOSS * (1.0 if away else 2.0)
+		if hunted.has(here) or away and not worn and sight.divisions(here).any(_is_armoured.bind(state)):
+			continue
+		var targets: Array = hunted if not hunted.is_empty() else [] if worn else unknown
+		if targets.is_empty() and worn and away:
+			targets = [state.way_back(id)]
+		var rank: Callable = func(p: int) -> Array: return [-sight.size(p), state.distance_km(here, p), p]
+		targets.sort_custom(func(a: int, b: int) -> bool: return rank.call(a) < rank.call(b))
+		for target: int in targets:
+			if MoveUnitCommand.new(id, target).apply(state):
+				break
+
+
+## Artillery goes to the threatened provinces where another division stands, and stays while it has something to shell
+## and isn't alone. Without such a province it goes to the capital.
+static func _place_guns(state: GameState, country: String, guns: Array[int], others: Array[int], threats: Dictionary, capital: int) -> void:
+	var held: Dictionary = {}
+	for id: int in others:
+		var here: int = state.units[id]["province"]
+		if state.units[id]["route"].is_empty() and threats.get(here, 0.0) > 0.0:
+			held[here] = threats[here]
+	var free: Array[int] = guns.filter(func(id: int) -> bool:
+		return state.is_idle(id) or state.shells(id) != 0 and not held.has(state.units[id]["province"]))
+	spread(state, country, free, {capital: 1.0} if held.is_empty() else held, headings(state, country, guns))
+
+
+## Artillery shells the strongest enemy next door, and changes its target only for one that is clearly stronger. When enemy
+## guns shell it, it fires back at those (GameState.gunfire) until they are worn down.
+static func _shell(state: GameState, country: String, guns: Array[int], standing: Dictionary, targets: Dictionary) -> void:
+	for id: int in guns:
+		var now: int = state.shells(id)
+		if now == 0 and not state.is_idle(id):
+			continue
+		var here: int = state.units[id]["province"]
+		var power: Dictionary = {}
+		var worn_down: float = GameState.SHELLING_LIMIT + (1.0 if now == 0 else FIRE_BACK_MARGIN)
+		for province: int in state.neighbours(here):
+			if standing.has(province) and state.can_enter(country, province):
+				power[province] = _power(state, standing[province], targets)
+		# It would fire back at the province of the first of them only.
+		var firing: Array = state.guns_on(here).filter(func(gun: int) -> bool: return state.at_war(country, state.units[gun]["owner"]))
+		if firing.any(func(gun: int) -> bool: return state.units[gun]["province"] == state.units[firing[0]]["province"] and state.units[gun]["strength"] >= worn_down):
+			if now != 0:
+				state.set_route(id, PackedInt32Array([here]))
+			continue
+		var strongest: Array = power.keys()
+		strongest.sort_custom(func(a: int, b: int) -> bool: return power[a] > power[b] or (power[a] == power[b] and a < b))
+		if not strongest.is_empty() and (now == 0 or power.get(now, 0.0) < STAY_RATIO * power[strongest[0]]):
+			MoveUnitCommand.new(id, strongest[0]).apply(state)
+
+
+## How threatened each of these provinces, or all a country controls, is by these countries, at war or not: 0 away from their
 ## ground, else FRONT_THREAT plus the strength they have next door, against the divisions that hold the front.
-static func threat(state: GameState, country: String, enemies: Array, holding: Array) -> Dictionary:
+static func threat(state: GameState, country: String, enemies: Array, holding: Array, provinces: Array = state.provinces_controlled_by(country), standing: Dictionary = seen(state, country, enemies, provinces)) -> Dictionary:
 	var targets: Dictionary = state.opposition(holding)["targets"]
 	var power: Dictionary = {}
-	for data: Dictionary in state.units.values():
-		if enemies.has(data["owner"]):
-			power[data["province"]] = power.get(data["province"], 0.0) + state.attack_against(data["type"], targets) * data["strength"] / 100.0 / ATTACK_PER_THREAT
+	for province: int in standing:
+		power[province] = _power(state, standing[province], targets) / ATTACK_PER_THREAT
 	var result: Dictionary = {}
-	for province: int in state.provinces_controlled_by(country):
+	for province: int in provinces:
 		var value := 0.0
 		var front := false
 		for other: int in state.neighbours(province):
@@ -78,10 +213,20 @@ static func threat(state: GameState, country: String, enemies: Array, holding: A
 	return result
 
 
-## How many of a country's divisions stand in, or are on their way to, each province.
-static func headings(state: GameState, country: String) -> Dictionary:
+## The attack of these divisions against a mix of targets, by their strength.
+static func _power(state: GameState, ids: Array, targets: Dictionary) -> float:
+	var result := 0.0
+	for id: int in ids:
+		var data: Dictionary = state.unit(id)
+		result += state.attack_against(data["type"], targets) * data["strength"] / 100.0
+	return result
+
+
+## How many of a country's divisions, or of these, stand in, or are on their way to, each province.
+static func headings(state: GameState, country: String, ids: Array = state.units.keys()) -> Dictionary:
 	var result: Dictionary = {}
-	for data: Dictionary in state.units.values():
+	for id: int in ids:
+		var data: Dictionary = state.units[id]
 		if data["owner"] == country:
 			var heading: int = data["route"].back() if not data["route"].is_empty() else data["province"]
 			result[heading] = result.get(heading, 0) + 1
@@ -89,30 +234,42 @@ static func headings(state: GameState, country: String) -> Dictionary:
 
 
 ## Sends each idle division to the threatened province that needs it most, the nearest one if several do.
+## A division that can't reach that province stays, which also keeps the border from moving about. Only the fronts of a
+## country with allies skip it instead, as much of their stretch may be out of reach (ADR-037).
 ## With a capital, that province always keeps a division. Updates defenders, as from headings().
-static func spread(state: GameState, country: String, idle: Array[int], threats: Dictionary, defenders: Dictionary, capital: int = 0) -> void:
+static func spread(state: GameState, country: String, idle: Array[int], threats: Dictionary, defenders: Dictionary, capital: int = 0, ground: GameState.Ground = GameState.Ground.OWN) -> void:
 	var provinces: Array = threats.keys().filter(func(p: int) -> bool: return threats[p] > 0.0 or p == capital)
 	provinces.sort()
+	var cut_off: Dictionary = {}  # province -> those without a route from there
 	for id: int in idle:
 		var here: int = state.units[id]["province"]
 		defenders[here] -= 1  # weigh where it stands without itself
-		var best: int = here
-		var best_need: float = _need(threats, defenders, here, capital)
-		for province: int in provinces:
-			var need: float = _need(threats, defenders, province, capital)
-			if need > best_need or (need == best_need and best != here and state.distance_km(here, province) < state.distance_km(here, best)):
-				best = province
-				best_need = need
-		if best != here and _need(threats, defenders, here, capital) < STAY_RATIO * best_need:
-			# Defending only: no route through ground the country doesn't hold.
-			var route: PackedInt32Array = state.route_for(id, best, true)
-			if route.is_empty():
+		var unreachable: Array = cut_off.get_or_add(here, [])
+		var best: int = _neediest(state, here, provinces, unreachable, threats, defenders, capital)
+		while best != here:
+			# Defending only: no route through enemy ground, and for the computer none abroad (ADR-037).
+			var route: PackedInt32Array = state.route_for(id, best, ground)
+			if not route.is_empty():
+				state.set_route(id, route)  # what MoveUnitCommand does, but an order by hand leaves the front
+				break
+			if ground == GameState.Ground.OWN or not state.has_allies(country):
 				best = here
 			else:
-				state.set_route(id, route)  # what MoveUnitCommand does, but an order by hand leaves the front
-		else:
-			best = here
+				unreachable.append(best)
+				best = _neediest(state, here, provinces, unreachable, threats, defenders, capital)
 		defenders[best] = defenders.get(best, 0) + 1
+
+
+## The province that needs a division from here most, the nearest one if several do; here unless another needs it clearly more.
+static func _neediest(state: GameState, here: int, provinces: Array, unreachable: Array, threats: Dictionary, defenders: Dictionary, capital: int) -> int:
+	var best: int = here
+	var best_need: float = _need(threats, defenders, here, capital)
+	for province: int in provinces:
+		var need: float = _need(threats, defenders, province, capital)
+		if not unreachable.has(province) and (need > best_need or (need == best_need and best != here and state.distance_km(here, province) < state.distance_km(here, best))):
+			best = province
+			best_need = need
+	return best if _need(threats, defenders, here, capital) < STAY_RATIO * best_need else here
 
 
 ## Sends idle divisions against enemies on the country's own soil, occupied provinces first, and returns
@@ -128,10 +285,10 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 		return a_held and not b_held or (a_held == b_held and a < b))
 	var free: Array[int] = idle.duplicate()
 	# Only divisions standing in the capital guard it; one on its way does not.
-	var in_capital: int = state.units.values().filter(func(u: Dictionary) -> bool: return u["owner"] == country and u["province"] == capital and u["route"].is_empty()).size()
+	var in_capital: int = state.units.values().filter(func(u: Dictionary) -> bool: return u["owner"] == country and u["province"] == capital and u["route"].is_empty() and state.holds_ground(u["id"])).size()
 	for target: int in targets:
 		_break_off_if_outmatched(state, country, target)
-		var nearby: Array = free.filter(func(id: int) -> bool: return not state.is_artillery(id) and state.neighbours(state.units[id]["province"]).has(target))
+		var nearby: Array = free.filter(func(id: int) -> bool: return state.neighbours(state.units[id]["province"]).has(target))
 		if nearby.is_empty():
 			continue
 		var against: Dictionary = state.opposition(standing.get(target, []))
@@ -139,8 +296,10 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 		for id: int in nearby:
 			powers[id] = state.attack_power(id, target, against)
 		nearby.sort_custom(func(a: int, b: int) -> bool: return powers[a] > powers[b] or (powers[a] == powers[b] and a < b))
-		var defending: Dictionary = Odds.standing(state, target, country)
-		var attacking: Dictionary = {}
+		var defending: Dictionary = {}
+		for id: int in standing.get(target, []):
+			defending[id] = 0
+		var attacking: Dictionary = Odds.allies(state, target, country)
 		var group: Array[int] = []
 		var from_capital := 0
 		var strong := false
@@ -151,7 +310,7 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 				from_capital += 1
 			group.append(id)
 			attacking[id] = state.hours_to(id, target)
-			strong = Odds.is_strong(Odds.forecast(state, target, attacking, defending))
+			strong = Odds.is_strong(Odds.forecast(state, target, attacking, defending, [], Odds.artillery_on(state, target, id, country)))
 			if strong:
 				break
 		if not strong:
@@ -164,7 +323,7 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 	return free
 
 
-## Divisions fighting at the border of a target pull back when their odds have become poor.
+## Divisions fighting at the border of a target pull back when it is hopeless.
 static func _break_off_if_outmatched(state: GameState, country: String, target: int) -> void:
 	var attackers: Array = state.units.keys().filter(func(id: int) -> bool:
 		var u: Dictionary = state.units[id]
@@ -186,27 +345,20 @@ static func _produce(state: GameState, country: String) -> void:
 	var near: Dictionary = {}
 	for factory: int in factories:
 		near[factory] = front.has(factory) or state.neighbours(factory).any(func(n: int) -> bool: return front.has(n))
-	var army := 0
-	var armour := 0
-	var border: Dictionary = {}
-	for province: int in front:
-		border[province] = true
-		for n: int in state.neighbours(province):
-			border[n] = true
-	var enemies := 0
-	for data: Dictionary in state.units.values():
-		if data["owner"] == country:
-			army += 1
-			armour += 1 if data["type"] == "armour" else 0
-		elif border.has(data["province"]) and state.at_war(country, data["owner"]):
-			enemies += 1
-	var target: int = maxi(floori(DIVISIONS_PER_FRONT * front.size()), ceili(ENEMY_SHARE * enemies)) + 1
+	var army: Array = state.units.values().filter(func(u: Dictionary) -> bool: return u["owner"] == country)
 	for factory: int in factories:
-		for order: Dictionary in state.queue(factory):
-			army += 1
-			armour += 1 if order["type"] == "armour" else 0
-	while army < target:
-		var unit_type: String = "armour" if armour * ARMOUR_SHARE < army + 1 and _affordable(state, country, "armour") else "infantry"
+		army.append_array(state.queue(factory))
+	var counts: Dictionary = {}
+	for division: Dictionary in army:
+		counts[division["type"]] = counts.get(division["type"], 0) + 1
+	var enemies: Array = seen(state, country, _enemies(state, country), front).values().reduce(func(all: Array, ids: Array) -> Array: return all + ids, [])
+	var target: int = maxi(floori(DIVISIONS_PER_FRONT * front.size()), ceili(ENEMY_SHARE * enemies.size())) + 1
+	# Goes by those it can make out: the rest count as infantry, which would hide the armour that its scouts or a battle show.
+	var made_out: Array = enemies.filter(func(id: int) -> bool: return id > 0)
+	var against_armour: bool = not made_out.is_empty() and made_out.filter(_is_armoured.bind(state)).size() * MIX >= made_out.size()
+	var income: Dictionary = state.daily_income(country)
+	for i: int in range(army.size(), target):
+		var unit_type: String = next_type(state, country, counts, income, against_armour, front.size() + 1)
 		if not _affordable(state, country, unit_type):
 			return
 		factories.sort_custom(func(a: int, b: int) -> bool:
@@ -217,8 +369,26 @@ static func _produce(state: GameState, country: String) -> void:
 			return a < b)
 		if not BuildUnitCommand.new(country, factories[0], unit_type).apply(state):
 			return
-		army += 1
-		armour += 1 if unit_type == "armour" else 0
+		counts[unit_type] = counts.get(unit_type, 0) + 1
+
+
+## The division a country orders next, given how many it has of each type and what it earns a day. Of every MIX, the first
+## is anti-tank against armour, and the last the one of SPECIAL it has least of, once there are divisions enough to hold
+## the line, but armoured cars before those if it has none; infantry for the rest, and for what it would have to save too long for.
+static func next_type(state: GameState, country: String, counts: Dictionary, income: Dictionary, against_armour: bool, line: int) -> String:
+	var stock: Dictionary = state.stockpile(country)
+	var in_reach: Callable = func(unit_type: String) -> bool:
+		var cost: Dictionary = state.unit_types[unit_type]["cost"]
+		return cost.keys().all(func(r: String) -> bool: return stock[r] - cost[r] >= RESERVE[r] or cost[r] <= income[r] * SAVING_DAYS)
+	var size: int = counts.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0) + 1
+	if against_armour and counts.get("anti_tank", 0) * MIX < size and in_reach.call("anti_tank"):
+		return "anti_tank"
+	if size > line and counts.get("armoured_car", 0) == 0 and in_reach.call("armoured_car"):
+		return "armoured_car"
+	var special: Array = SPECIAL.filter(in_reach)
+	if size <= line or special.is_empty() or (SPECIAL.reduce(func(sum: int, t: String) -> int: return sum + counts.get(t, 0), 0) + 1) * MIX > size:
+		return "infantry"
+	return special.reduce(func(least: String, t: String) -> String: return t if counts.get(t, 0) < counts.get(least, 0) else least)
 
 
 static func _affordable(state: GameState, country: String, unit_type: String) -> bool:

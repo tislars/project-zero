@@ -9,7 +9,8 @@ extends Control
 ## swords when zoomed out. Artillery fires from its own province: a thin arc shows where to, shells fly along it and
 ## burst among the enemy (ADR-035). A destroyed unit's counter fades out. Under the counters lie the attack plans of the
 ## player's armies: an arrow in the army's colour to each target; the target's number sits beside its counter.
-## A front across the sea is a dashed line in the army's colour over the water.
+## A front across the sea is a dashed line in the army's colour over the water. Of the divisions the player can't make out
+## there is one grey counter per province, with a question mark and how many there may be; of those out of sight nothing (ADR-039).
 ## All but the numbers, swords, routes and plans comes from one atlas, so the renderer can batch it.
 
 const COUNTER_SIZE := Vector2(34, 24)
@@ -20,6 +21,8 @@ const HIGHLIGHT := Color(1.0, 0.85, 0.2)
 const FIRE := Color(1.0, 0.6, 0.15)
 const DASH := 10.0
 const BADGE_FONT_SIZE := 15
+## Sight's sizes as the numbers they stand for.
+const SIZE_NUMBERS: Dictionary[int, String] = {2: "1–2", 5: "3–5", 8: "6+"}
 ## How far from the attacked province's point an attacking counter stands, in counter diagonals.
 const FRONT_GAP := 1.3
 const FADE_SECONDS := 0.8
@@ -34,7 +37,8 @@ const CELLS: Dictionary[String, Vector2] = {
 	"burst": Vector2(0, 2), "badge": Vector2(1, 2), "white": Vector2(2, 2), "motorised_small": Vector2(3, 2),
 	"motorised": Vector2(0, 3), "motorised_fire": Vector2(1, 3), "anti_tank": Vector2(2, 3), "anti_tank_small": Vector2(3, 3),
 	"motorised_paint": Vector2(0, 4), "motorised_fire_paint": Vector2(1, 4), "anti_tank_paint": Vector2(2, 4), "artillery_small": Vector2(3, 4),
-	"artillery": Vector2(0, 5), "artillery_paint": Vector2(1, 5),
+	"artillery": Vector2(0, 5), "artillery_paint": Vector2(1, 5), "eye": Vector2(2, 5), "armoured_car_small": Vector2(3, 5),
+	"armoured_car": Vector2(0, 6), "armoured_car_paint": Vector2(1, 6),
 }
 const FIGURE_SCALE := 0.9
 ## How far a figure's cloth or hull takes on the owner's colour.
@@ -42,9 +46,9 @@ const PAINT := 0.62
 ## Where the shot leaves the gun, from the middle of the ground line, facing right, and the flash's size.
 const MUZZLES: Dictionary[String, Vector2] = {
 	"infantry": Vector2(31, -31), "motorised": Vector2(27, -36), "anti_tank": Vector2(30, -21.5), "armour": Vector2(30, -23.5),
-	"artillery": Vector2(27, -42.5),
+	"artillery": Vector2(27, -42.5), "armoured_car": Vector2(23, -28.5),
 }
-const FLASH_SIZES: Dictionary[String, float] = {"infantry": 22.0, "motorised": 22.0, "anti_tank": 28.0, "armour": 34.0, "artillery": 38.0}
+const FLASH_SIZES: Dictionary[String, float] = {"infantry": 22.0, "motorised": 22.0, "anti_tank": 28.0, "armour": 34.0, "artillery": 38.0, "armoured_car": 18.0}
 const SHOT_EVERY := 0.9  # seconds
 const SHOT_SECONDS := 0.18
 ## Artillery fires more slowly, and its shells are this long in the air.
@@ -107,8 +111,13 @@ var _gunfire_stale := true
 var _battle_time := 0.0
 ## Where each drawn unit last stood, its counter's owner, type and side, so a destroyed unit can fade out where it was.
 var _last_seen: Dictionary[int, Dictionary] = {}
-## Destroyed units still fading: unit ID -> {map, owner, type, left_facing, left (seconds)}.
+## Units that were destroyed or went out of sight, still fading: unit ID, or minus the province of a grey counter -> {map, owner,
+## type, left_facing, size, left (seconds)}.
 var _fading: Dictionary[int, Dictionary] = {}
+## Those that came into sight, keyed alike -> the seconds until they show fully.
+var _appearing: Dictionary[int, float] = {}
+## What the player saw at the last frame.
+var _sight: Sight
 
 
 func _init() -> void:
@@ -143,17 +152,43 @@ func _process(delta: float) -> void:
 		_fading[id]["left"] -= delta
 		if _fading[id]["left"] <= 0.0:
 			_fading.erase(id)
+	for id: int in _appearing.keys():
+		_appearing[id] -= delta
+		if _appearing[id] <= 0.0:
+			_appearing.erase(id)
+	_watch_sight()
 	if clock.speed > 0:
 		_battle_time += delta
 	var view := Vector3(camera.position.x, camera.position.y, camera.zoom.x)
 	var marching: bool = clock.speed > 0 and state.units.values().any(func(u: Dictionary) -> bool: return not u["route"].is_empty() or u["progress_km"] < 0.0 or u["shelling"] != 0)
-	if view != _last_view or marching or _dirty or not _fading.is_empty():
+	if view != _last_view or marching or _dirty or not _fading.is_empty() or not _appearing.is_empty():
 		_last_view = view
 		_dirty = false
 		queue_redraw()
 
 
-## The counters at this view: map point, screen rect, owner, unit IDs. tick_fraction is how far the clock is
+## Fades counters out and in as they leave and enter the player's sight.
+func _watch_sight() -> void:
+	var now: Sight = state.sight(state.player)
+	if now == _sight:
+		return
+	# Before a country is picked everything shows; fading that out would tell where the enemy stands.
+	if _sight != null and not _sight.friends.is_empty():
+		for id: int in _last_seen:
+			if now.size(-id) == 0 if id < 0 else state.units.has(id) and not now.sees(id):
+				_fading[id] = _last_seen[id].merged({"left": FADE_SECONDS})
+		for id: int in state.units:
+			if now.sees(id) and not _sight.sees(id):
+				_appearing[id] = FADE_SECONDS
+		for province: int in now.rough_provinces():
+			if _sight.size(province) == 0:
+				_appearing[-province] = FADE_SECONDS
+	_sight = now
+	_dirty = true
+
+
+## The counters at this view: map point, screen rect, owner, unit IDs; a grey one has no owner or units but a province and
+## a size. tick_fraction is how far the clock is
 ## into the next tick, so marching counters move smoothly between ticks.
 func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction: float) -> Array[Dictionary]:
 	var size: Vector2 = COUNTER_SIZE * ui_scale
@@ -162,9 +197,21 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 	var counters: Array[Dictionary] = []
 	var ids: Array = state.units.keys()
 	ids.sort()
+	for id: int in ids.filter(state.scouting):  # last, so that they stand beside those that hold the province
+		ids.erase(id)
+		ids.append(id)
 	var gap: float = size.length() * FRONT_GAP / cam_zoom
 	var fronts: Dictionary = {}
+	var abreast: Dictionary = {}  # point on the map -> the countries' counters on the road there
+	var on_the_road: Callable = func(id: int, at: Vector2, anchor: Vector2) -> Dictionary:
+		# Allies that attack over the same leg stand next to each other.
+		var shift: float = abreast.get(at, 0) * (size.x + 8.0 * ui_scale)
+		abreast[at] = abreast.get(at, 0) + 1
+		return {"units": [id], "owner": state.units[id]["owner"], "map": at, "rect": Rect2(anchor + Vector2(shift, 0) - size / 2.0, size), "marching": true}
+	var sight: Sight = state.sight(state.player)
 	for id: int in ids:
+		if not sight.sees(id):
+			continue
 		var unit: Dictionary = state.units[id]
 		var at: Vector2 = unit_point(id, tick_fraction)
 		var front: String = ""
@@ -175,7 +222,7 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 			var origin: Vector2 = _points[unit["province"]]
 			at = _clear_of_border(at, id, beyond, gap / 2.0)
 			var stop: float = minf(gap, origin.distance_to(target))
-			if at.distance_to(target) < stop and state.enemies_in(unit["owner"], beyond):
+			if at.distance_to(target) < stop and state.is_stopped(id, beyond):
 				at = target + (origin - target).normalized() * stop
 				front = "%d>%d>%s%s" % [unit["province"], beyond, unit["owner"], "" if unit["progress_km"] > 0.0 else " back"]
 		var anchor: Vector2 = (at - center) * cam_zoom + view_size / 2.0
@@ -186,7 +233,7 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 			if fronts.has(front):
 				fronts[front]["units"].append(id)
 				continue
-			fronts[front] = {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor - size / 2.0, size), "marching": true}
+			fronts[front] = on_the_road.call(id, at, anchor)
 			counters.append(fronts[front])
 			continue
 		if unit["progress_km"] != 0.0:
@@ -195,7 +242,7 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 			if fronts.has(march):
 				fronts[march]["units"].append(id)
 				continue
-			fronts[march] = {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor - size / 2.0, size), "marching": true}
+			fronts[march] = on_the_road.call(id, at, anchor)
 			counters.append(fronts[march])
 			continue
 		# One stack per owner in a province; each further owner stands beside the first.
@@ -203,11 +250,16 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 		if here.has(unit["owner"]):
 			here[unit["owner"]]["units"].append(id)
 			continue
-		var shift: float = here.size() * (size.x + 8.0 * ui_scale)
+		var shift: float = here.size() * (size.x + (22.0 if state.scouting(id) else 8.0) * ui_scale)  # clear of the figure that holds the province
 		var counter := {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor + Vector2(shift - size.x / 2.0, -size.y / 2.0), size), "marching": false}
 		here[unit["owner"]] = counter
 		stacks[unit["province"]] = here
 		counters.append(counter)
+	for province: int in sight.rough_provinces():
+		var anchor: Vector2 = (_points[province] - center) * cam_zoom + view_size / 2.0
+		if screen.has_point(anchor):
+			var shift: float = stacks.get(province, {}).size() * (size.x + 8.0 * ui_scale)
+			counters.append({"units": [], "owner": "", "province": province, "size": sight.size(province), "map": _points[province], "rect": Rect2(anchor + Vector2(shift - size.x / 2.0, -size.y / 2.0), size), "marching": false})
 	return counters
 
 
@@ -310,6 +362,7 @@ func shows_figures(cam_zoom: float) -> bool:
 func _draw() -> void:
 	if state == null:
 		return
+	_watch_sight()  # an event may ask for a drawing before the next _process
 	var fraction: float = clock.tick_fraction()
 	var figures: bool = shows_figures(camera.zoom.x)
 	for front: Dictionary in sea_fronts:
@@ -323,7 +376,7 @@ func _draw() -> void:
 			if not drawn.has(march):
 				drawn[march] = true
 				_draw_route(id, fraction)
-	var battles: Array[int] = state.battle_provinces()
+	var battles: Array[int] = state.battle_provinces().filter(func(p: int) -> bool: return state.sight(state.player).level(p) != Sight.NONE)
 	for province: int in battles:
 		var at: Vector2 = _on_screen(_points[province])
 		if Rect2(Vector2.ZERO, size).grow(80.0 * ui_scale).has_point(at):
@@ -341,21 +394,24 @@ func _draw() -> void:
 			attackers[state.units[id]["route"][0]] = _points[state.units[id]["province"]]
 	var rects: Array[Rect2] = []
 	for counter: Dictionary in counters:
-		counter["type"] = shown_type(counter["units"])
-		counter["left_facing"] = faces_left(counter, attackers)
+		counter["type"] = "" if counter.has("size") else shown_type(counter["units"])
+		counter["left_facing"] = not counter.has("size") and faces_left(counter, attackers)
 		counter["arcs"] = _fire_arcs(counter, figures)
 		_draw_arcs(counter["arcs"])
 	for counter: Dictionary in counters:
 		var seen := {"map": counter["map"], "owner": counter["owner"], "type": counter["type"], "left_facing": counter["left_facing"]}
 		for id: int in counter["units"]:
 			_last_seen[id] = seen
+		if counter.has("size"):
+			_last_seen[-counter["province"]] = seen.merged({"size": counter["size"]})
+		var fresh: Array = counter["units"].map(func(id: int) -> float: return _appearing.get(id, 0.0)) if not counter.has("size") else [_appearing.get(-counter["province"], 0.0)]
 		# Only standing counters push labels aside, so names don't pop in and out as a unit walks by.
 		if not counter["marching"]:
 			var rect: Rect2 = counter["rect"]
 			rects.append(rect)
-			if figures:
+			if figures and not counter.has("size"):
 				rects.append(Rect2(rect.position - Vector2(0, rect.size.y * 0.8), Vector2(rect.size.x, rect.size.y * 0.7)))
-		_draw_counter(counter, figures)
+		_draw_counter(counter, figures, 1.0 - fresh.min() / FADE_SECONDS)
 	for counter: Dictionary in counters:
 		_draw_shells(counter["arcs"], ui_scale * (1.0 if figures else 0.6))
 	if not figures:
@@ -399,15 +455,22 @@ func _draw_smoke(province: int, at: Vector2, s: float) -> void:
 		_draw_cell("smoke", Rect2(centre - extent / 2.0, extent), Color(SMOKE_DARK.lerp(SMOKE_LIGHT, age), minf(age * 8.0, 1.0) * minf((1.0 - age) * 1.6, 0.92)))
 
 
+## Whether scouts are drawn to the right of the counter that holds a province, where no shells should seem to land.
+func _scouts_beside(province: int) -> bool:
+	return state.units.keys().any(func(id: int) -> bool:
+		return state.units[id]["province"] == province and state.scouting(id) and state.sight(state.player).sees(id))
+
+
 ## Shells that burst around the defenders.
 func _draw_bursts(province: int, at: Vector2, s: float) -> void:
+	var left_only: bool = _scouts_beside(province)
 	for i: int in BURSTS:
 		var life: float = _battle_time / SHOT_EVERY + float(i) / BURSTS + _noise(province, i, 0)
 		var round_nr: int = floori(life)
 		var age: float = (life - round_nr) * SHOT_EVERY / (SHOT_SECONDS * 2.0)
 		if age > 1.0:
 			continue
-		var side: float = -1.0 if _noise(province, i, round_nr) < 0.5 else 1.0
+		var side: float = -1.0 if left_only or _noise(province, i, round_nr) < 0.5 else 1.0
 		var centre: Vector2 = at + Vector2(side * lerpf(24.0, 40.0, _noise(province, round_nr, i)), lerpf(-26.0, 12.0, _noise(round_nr, province, i))) * s
 		var extent: Vector2 = CELL * lerpf(0.3, 0.65, sin(age * PI)) * s
 		_draw_cell("burst", Rect2(centre - extent / 2.0, extent))
@@ -448,8 +511,9 @@ func _draw_shells(arcs: Dictionary, s: float) -> void:
 			draw_circle(shell, 3.2 * ui_scale, INK)
 		elif time < FLIGHT_SECONDS + BURST_SECONDS:
 			var age: float = (time - FLIGHT_SECONDS) / BURST_SECONDS
+			var right: float = 8.0 if _scouts_beside(province) else 34.0
 			for i: int in BURSTS:
-				var spread := Vector2(lerpf(-34.0, 34.0, _noise(province, floori(salvo), i)), lerpf(-22.0, 14.0, _noise(i, province, floori(salvo))))
+				var spread := Vector2(lerpf(-34.0, right, _noise(province, floori(salvo), i)), lerpf(-22.0, 14.0, _noise(i, province, floori(salvo))))
 				var extent: Vector2 = CELL * lerpf(0.4, 0.8, sin(age * PI)) * s
 				_draw_cell("burst", Rect2(arc[-1] + spread * s - extent / 2.0, extent))
 
@@ -470,14 +534,14 @@ static func fire_arc(from: Vector2, to: Vector2) -> PackedVector2Array:
 
 
 ## Where the attack on each target of a plan comes from: the last earlier target next to it, else the
-## nearest own province next to it, else 0.
+## nearest friendly province next to it, else 0.
 func plan_origins(army: int) -> Array[int]:
 	var plan: Array = state.armies[army]["plan"]
 	var result: Array[int] = []
 	for i: int in plan.size():
 		var next_to: Array = state.neighbours(plan[i])
 		var earlier: Array = plan.slice(0, i).filter(next_to.has)
-		var own: Array = next_to.filter(func(p: int) -> bool: return state.controller_of(p) == state.armies[army]["owner"])
+		var own: Array = next_to.filter(state.is_behind_front.bind(state.armies[army]))
 		own.sort_custom(func(a: int, b: int) -> bool: return state.distance_km(a, plan[i]) < state.distance_km(b, plan[i]))
 		result.append(earlier.back() if not earlier.is_empty() else own[0] if not own.is_empty() else 0)
 	return result
@@ -614,14 +678,20 @@ func _draw_counter(counter: Dictionary, figures: bool, alpha: float = 1.0) -> vo
 	_draw_box(rect.grow(line), Color(PAPER, alpha))  # keeps a counter visible on its own country's colour
 	_draw_box(rect.grow(line * 0.3), ink)
 	_draw_box(rect.grow(line * -0.3), Color(_colours.get(counter["owner"], Color.GRAY), alpha))
+	if counter.has("size"):
+		_draw_size(counter, alpha)
+		return
 	_draw_figure(counter, figures, alpha)
 	var count: int = counter["units"].size()
 	if count == 0:
 		return
 	strength /= count * 100.0
 	var bar := Rect2(rect.position.x - line, rect.end.y + line * 2.0, rect.size.x + line * 2.0, line * 2.5)
-	_draw_box(bar.grow(line * 0.5), INK)
-	_draw_box(Rect2(bar.position, Vector2(bar.size.x * strength, bar.size.y)), BAR_LOW.lerp(BAR_HIGH, strength))
+	_draw_box(bar.grow(line * 0.5), ink)
+	_draw_box(Rect2(bar.position, Vector2(bar.size.x * strength, bar.size.y)), Color(BAR_LOW.lerp(BAR_HIGH, strength), alpha))
+	if state.scouting(counter["units"][0]):
+		var sign_size: Vector2 = CELL * 22.0 * ui_scale / 52.0
+		_draw_cell("eye", Rect2(Vector2(rect.position.x if counter["left_facing"] else rect.end.x, rect.position.y) - sign_size / 2.0, sign_size), Color(1, 1, 1, alpha))
 	if count > 1:
 		var font: Font = get_theme_default_font()
 		var font_size: int = roundi(BADGE_FONT_SIZE * ui_scale)
@@ -630,9 +700,21 @@ func _draw_counter(counter: Dictionary, figures: bool, alpha: float = 1.0) -> vo
 		var badge := Vector2(rect.position.x if figures and not counter["left_facing"] else rect.end.x, rect.position.y)
 		# The disc is 52 of the cell's 64 wide.
 		var extent: Vector2 = CELL * (font_size * 1.4 + line) / 52.0
-		_draw_cell("badge", Rect2(badge - extent / 2.0, extent))
+		_draw_cell("badge", Rect2(badge - extent / 2.0, extent), Color(1, 1, 1, alpha))
 		var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		draw_string(font, badge + Vector2(-width / 2.0, (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
+		draw_string(font, badge + Vector2(-width / 2.0, (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
+
+
+## On a grey counter: a question mark, and how many divisions there may be on a label at its corner.
+func _draw_size(counter: Dictionary, alpha: float) -> void:
+	var rect: Rect2 = counter["rect"]
+	_draw_centred("?", rect.get_center(), 20, Color(INK, alpha))
+	var text: String = SIZE_NUMBERS[counter["size"]]
+	var width: float = get_theme_default_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(BADGE_FONT_SIZE * ui_scale)).x
+	var label := Rect2(Vector2(rect.end.x, rect.position.y), Vector2.ZERO).grow_individual(width / 2.0 + 4.0 * ui_scale, 9.0 * ui_scale, width / 2.0 + 4.0 * ui_scale, 9.0 * ui_scale)
+	_draw_box(label.grow(1.5 * ui_scale), Color(INK, alpha))
+	_draw_box(label, Color(PAPER, alpha))
+	_draw_centred(text, label.get_center(), BADGE_FONT_SIZE, Color(INK, alpha))
 
 
 ## The figure of a counter; in battle, or when it shells, it fires, with a flash at the muzzle.

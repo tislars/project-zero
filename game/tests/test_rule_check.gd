@@ -120,6 +120,23 @@ func test_catches_a_march_that_gets_no_closer() -> void:
 	_assert_caught(["division 1 (NLD) marches to South (3) but got no closer in 72 hours"])
 
 
+func test_a_longer_way_round_ground_the_enemy_took_is_no_stall() -> void:
+	for lost: bool in [true, false]:
+		before_each()
+		_state.set_owner(SOUTH, "NLD")
+		_state.set_controller(SOUTH, "NLD")
+		_state.units.erase(2)
+		_state.units[1]["route"] = [SOUTH, EAST]
+		_state.hour = 0
+		_rules.check(_state)
+		if lost:
+			_state.set_controller(SOUTH, "BEL")
+		_state.units[1]["route"] = [2, EAST]  # by North, which is longer
+		_state.hour = RuleCheck.MAX_STALL_HOURS
+		_rules.check(_state)
+		assert_eq(_rules.broken.size(), 0 if lost else 1, "%s" % [_rules.broken])
+
+
 func test_catches_impossible_strength_and_stock() -> void:
 	_state.units[2]["strength"] = 101.0
 	_rules.check(_state)
@@ -164,13 +181,32 @@ func test_a_game_is_stuck_after_two_months_but_not_while_a_battle_drags_on() -> 
 	_assert_caught(["battle for South (3) lasts more than 1440 hours"])
 
 
-func test_catches_artillery_among_the_attackers() -> void:
+func test_catches_artillery_and_scouts_among_the_attackers() -> void:
 	SpawnUnitCommand.new("NLD", WEST, "artillery").apply(_state)
+	SpawnUnitCommand.new("NLD", WEST, "armoured_car").apply(_state)
 	_play(40)
 	assert_true(_state.attacking(1))
-	_state._battles[SOUTH]["attackers"] = [1, 3]
+	for id: int in [3, 4]:
+		_rules = RuleCheck.new(_provinces)
+		_state._battles[SOUTH]["attackers"] = [1, id]
+		_rules.check(_state)
+		_assert_caught(["battle for South (3) has artillery or scouts among the attackers: division %d (NLD)" % id])
+
+
+func test_scouts_among_the_enemy_break_no_rule_but_further_in_they_do() -> void:
+	SpawnUnitCommand.new("NLD", WEST, "armoured_car").apply(_state)
+	MoveUnitCommand.new(3, SOUTH).apply(_state)
+	_play(31)
+	assert_true(_state.scouting(3))
+	_play(24 * 5)
+	assert_eq(_rules.broken, [] as Array[String])
+	_state.set_controller(EAST, "BEL")
+	_state.set_controller(2, "BEL")
+	_state.units[3]["province"] = EAST
+	_state.units[3]["route"] = []
+	_state.units[3]["progress_km"] = 0.0
 	_rules.check(_state)
-	_assert_caught(["battle for South (3) has artillery among the attackers: division 3 (NLD)"])
+	assert_string_contains("".join(_rules.broken), "division 3 (NLD) stands on closed ground in East (4)")
 
 
 func test_catches_an_army_with_a_dead_division_or_an_unknown_target() -> void:
@@ -191,3 +227,21 @@ func test_names_the_division_that_differs_between_two_games() -> void:
 	assert_string_starts_with(RuleCheck.difference(before, _state.units), "division 2 is ")
 	_state.units.erase(2)
 	assert_eq(RuleCheck.difference(before, _state.units), "division 2 is gone")
+
+
+func test_catches_guns_left_alone_on_taken_ground() -> void:
+	_state.set_controller(SOUTH, "NLD")
+	_state.units.erase(2)
+	_state.units[1]["route"] = []
+	var gun: int = _state.add_unit("NLD", SOUTH, "artillery")
+	AssignArmyCommand.new("NLD", [gun]).apply(_state)
+	_state.set_owner(EAST, "BEL")
+	_state.set_controller(EAST, "BEL")
+	_state.armies[2]["front"] = "BEL"
+	_rules.check(_state)
+	_state.hour += RuleCheck.MAX_ALONE_HOURS - 1
+	_rules.check(_state)
+	assert_eq(_rules.broken, [] as Array[String])
+	_state.hour += 1
+	_rules.check(_state)
+	_assert_caught(["division %d (NLD)" % gun, "South (3)", "alone"])

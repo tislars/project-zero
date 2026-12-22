@@ -4,6 +4,8 @@ extends Node2D
 ## control, with a camera to pan and zoom it. A tap selects a province; tapping it again or the sea
 ## deselects it. Debug builds get buttons that hand control of the selected province to a country, spawn a division there or declare war on its owner.
 
+## Under artillery that shells a province nobody has scouted (ADR-041).
+const NO_SCOUTS := "Half damage: no scouts there"
 const FRONT_WIDTH := 5.0
 const PROVINCES_PATH := "res://data/provinces.json"
 const COUNTRIES_PATH := "res://data/countries.json"
@@ -284,7 +286,10 @@ func _on_events(list: Array[Dictionary]) -> void:
 					messages.append(_halted_text(event))
 			"attack_broken_off":
 				if state.armies.has(event["army"]) and state.armies[event["army"]]["owner"] == state.player:
-					messages.append("%s breaks off at %s, too weak to go on" % [state.armies[event["army"]]["name"], _provinces.get_province(event["province"])["name"]])
+					messages.append("%s breaks off at %s, too weak %s" % [state.armies[event["army"]]["name"], _provinces.get_province(event["province"])["name"], "without its guns" if event["without_guns"] else "to go on"])
+			"scouts_caught":
+				if event["country"] == state.player:
+					messages.append(_caught_text(event))
 			"battle_ended":
 				if event["losses"].has(state.player):
 					messages.append(_battle_text(event))
@@ -338,6 +343,9 @@ func province_at(screen_point: Vector2) -> int:
 func _on_tapped(screen_point: Vector2) -> void:
 	var counter: Dictionary = _units.counter_at(screen_point)
 	var id: int = province_at(screen_point)
+	if counter.has("size"):  # divisions the player can't make out: a tap on their province
+		id = counter["province"]
+		counter = {}
 	var unit: int = 0 if counter.is_empty() else counter["units"][0]
 	if _odds.mark_under(screen_point) != 0:
 		counter = {}
@@ -405,7 +413,7 @@ func _show_battle() -> void:
 		province = plan.keys()[0]
 		forecast = plan[province]
 	_odds.marks = marks
-	_battle.visible = not forecast.is_empty() and forecast["odds"] != "open"
+	_battle.visible = not forecast.is_empty() and not forecast["odds"] in ["open", "unknown"]
 	if _battle.visible:
 		_battle.open(province, forecast, country)
 	_army_bar.bottom_margin = ArmyBar.BOTTOM_MARGIN if not _battle.visible else _battle.size.y - _battle.offset_bottom + 8.0
@@ -423,15 +431,19 @@ func _on_reinforce_pressed() -> void:
 	_show_selected()
 
 
-## "Battle of Antwerp won. Lost 0.8 divisions, the enemy 2.0", in whole divisions' worth of strength.
+## "Battle of Antwerp won. Lost 0.8 divisions, the enemy 2.0, France 0.3", in whole divisions' worth of strength.
 func _battle_text(event: Dictionary) -> String:
 	var hostile: Callable = func(tag: String) -> bool: return tag != state.player and (state.at_war(state.player, tag) or state.is_defeated(tag))
 	var enemy := 0.0
 	for tag: String in event["losses"]:
 		if hostile.call(tag):
 			enemy += event["losses"][tag]
-	var won: bool = event["won"] != hostile.call(event["attacker"])
-	return "Battle of %s %s. Lost %.1f divisions, the enemy %.1f" % [_provinces.get_province(event["province"])["name"], "won" if won else "lost", event["losses"][state.player] / 100.0, enemy / 100.0]
+	var attacked: bool = event["attackers"].has(state.player) or not event["attackers"].any(hostile)
+	var text: String = "Battle of %s %s. Lost %.1f divisions, the enemy %.1f" % [_provinces.get_province(event["province"])["name"], "won" if event["won"] == attacked else "lost", event["losses"][state.player] / 100.0, enemy / 100.0]
+	for tag: String in event["losses"]:
+		if tag != state.player and not hostile.call(tag):
+			text += ", %s %.1f" % [_country_name(tag), event["losses"][tag] / 100.0]
+	return text
 
 
 ## The army whose divisions are exactly the selected ones; 0 if there is none.
@@ -465,7 +477,7 @@ func _on_end_front_pressed() -> void:
 
 
 ## Gives the selected army the whole border with the country of the tapped province as its front. One of its own
-## provinces goes into its stretch of that border, or out of it again.
+## provinces, or an ally's next to the enemy, goes into its stretch of that border, or out of it again.
 func _choose_front(province: int) -> void:
 	var army: int = _selected_army()
 	if province == 0 or army == 0:
@@ -473,17 +485,23 @@ func _choose_front(province: int) -> void:
 	var data: Dictionary = state.armies[army]
 	var place: String = _provinces.get_province(province)["name"]
 	var enemy: String = state.controller_of(province)
-	if enemy != data["owner"]:
+	var facing: Callable = func(p: int) -> bool:
+		var tag: String = state.controller_of(p)
+		return tag == data["front"] if not data["front"].is_empty() else state.at_war(data["owner"], tag)
+	var for_an_ally: bool = state.allied(data["owner"], enemy) and state.neighbours(province).any(facing)
+	if enemy != data["owner"] and not for_an_ally:
 		if enemy != data["front"] and not data["plan"].is_empty():
 			_show_toast("End this front first, its attack plan goes with it", 3.0)
 		elif not SetFrontCommand.new(data["owner"], army, enemy).apply(state):
-			_show_toast("No border with %s" % _country_name(enemy))
+			var ally: bool = _provinces.ids().any(func(p: int) -> bool: return Fronts.faces(state, data["owner"], enemy, p))
+			_show_toast("No border with %s%s" % [_country_name(enemy), ", tap an ally's province next to it" if ally else ""], 3.0)
 		return
 	enemy = data["front"]
 	if enemy.is_empty():
 		var beside: Dictionary = {}
 		for other: int in state.neighbours(province):
-			beside[state.controller_of(other)] = true
+			if not for_an_ally or facing.call(other):
+				beside[state.controller_of(other)] = true
 		beside.erase(data["owner"])
 		if beside.size() != 1:
 			_show_toast("%s isn't on a border" % place if beside.is_empty() else "%s borders several countries, tap one of those first" % place, 3.0)
@@ -492,6 +510,9 @@ func _choose_front(province: int) -> void:
 	var stretch: Array = [] if data["stretch"].is_empty() else Fronts.covered(state, data)
 	if stretch.has(province):
 		stretch.erase(province)
+	elif Fronts.faces(state, data["owner"], enemy, province) and Fronts.reachable(state, data["units"], [province]).is_empty():
+		_show_toast("No division of %s can get to %s" % [data["name"], place], 3.0)
+		return
 	else:
 		stretch.append(province)
 	if stretch.is_empty():  # before the command, whose own messages matter more
@@ -503,13 +524,24 @@ func _choose_front(province: int) -> void:
 ## What the selected army's front does, or while choosing one, what to tap.
 func _front_text(army: int) -> String:
 	if _choosing_front:
-		return "Tap a country for the whole border,\nor your own provinces for a part"
+		return "Tap a country for the whole border,\nor your own%s provinces for a part" % (" or allied" if state.has_allies(state.armies[army]["owner"]) else "")
 	var data: Dictionary = state.armies[army]
 	var holds := "A front line holds a border"
 	if not data["front"].is_empty():
 		var count: int = Fronts.covered(state, data).size()
 		holds = "Holds the whole border" if data["stretch"].is_empty() else "Holds %d %s of the border" % [count, "province" if count == 1 else "provinces"]
-	return holds + "\nAttacks only with a plan"
+	return "%s\n%s" % [holds, _waits_text(data)]
+
+
+## What a running plan waits for.
+func _waits_text(army: Dictionary) -> String:
+	var waits: Array = army["waits"].filter(func(id: int) -> bool: return state.units.has(id)) if army["attacking"] else []
+	var hours: Array = waits.map(state.eta_hours).filter(func(eta: int) -> bool: return eta > 0)
+	if not hours.is_empty():
+		return "Waits for %d %s, %s" % [hours.size(), "division" if hours.size() == 1 else "divisions", _duration(hours.max())]
+	if waits.any(func(id: int) -> bool: return state.shells(id) == army["plan"][0]):
+		return "Waits while artillery shells %s" % _provinces.get_province(army["plan"][0])["name"]
+	return "Attacks only with a plan"
 
 
 func _on_plan_toggled(on: bool) -> void:
@@ -533,7 +565,7 @@ func _plan_target(province: int) -> void:
 		SetPlanCommand.new(country, army, plan.slice(0, -1)).apply(state)
 		return
 	# A target taken a moment ago stays in the plan until the army looks again.
-	plan = plan.filter(func(p: int) -> bool: return state.controller_of(p) != country)
+	plan = plan.filter(func(p: int) -> bool: return not state.is_behind_front(p, state.armies[army]))
 	if not SetPlanCommand.new(country, army, plan + [province]).apply(state):
 		_show_toast(_refused_text(army, plan, province), 3.0)
 
@@ -548,12 +580,12 @@ func _refused_text(army: int, plan: Array, province: int) -> String:
 		return "%s is held by %s, not %s" % [place, _country_name(holder), _country_name(state.armies[army]["front"])]
 	if plan.has(province):
 		return "%s is target %d already" % [place, plan.find(province) + 1]
-	if state.neighbours(province).any(func(p: int) -> bool: return plan.has(p) or state.controller_of(p) == state.armies[army]["owner"]):
+	if state.neighbours(province).any(func(p: int) -> bool: return plan.has(p) or state.is_behind_front(p, state.armies[army])):
 		for i: int in plan.size():
-			if not state.neighbours(plan[i]).any(func(p: int) -> bool: return plan.find(p) in range(i) or state.controller_of(p) == state.armies[army]["owner"]):
+			if not state.neighbours(plan[i]).any(func(p: int) -> bool: return plan.find(p) in range(i) or state.is_behind_front(p, state.armies[army])):
 				return "%s can't be reached any more, remove target %d first" % [_provinces.get_province(plan[i])["name"], i + 1]
 		return "Target %s was taken by another country" % ", ".join(plan.filter(func(p: int) -> bool: return state.controller_of(p) != state.armies[army]["front"]).map(func(p: int) -> String: return _provinces.get_province(p)["name"]))
-	return "%s isn't next to your land or a target" % place
+	return "%s isn't next to your land%s or a target" % [place, ", an ally's" if state.has_allies(state.armies[army]["owner"]) else ""]
 
 
 func _halted_text(event: Dictionary) -> String:
@@ -580,7 +612,7 @@ func _on_attack_pressed() -> void:
 func _declare_war_and_attack(army: int, enemy: String) -> void:
 	# The clock may have run on while the question was open.
 	if state.armies.has(army) and state.armies[army]["front"] == enemy and not state.armies[army]["plan"].is_empty():
-		DeclareWarCommand.new(state.armies[army]["owner"], enemy).apply(state)
+		_declare_war_on(state.armies[army]["owner"], enemy)
 		RunPlanCommand.new(state.armies[army]["owner"], army, true).apply(state)
 		_show_selected()
 
@@ -621,16 +653,19 @@ func _pick(units: Array) -> void:
 
 func _order_selected(province: int) -> void:
 	var total: int = _units.selected_units.size()
-	var stuck: int = state.together(func() -> int:
-		return _units.selected_units.filter(func(id: int) -> bool: return not MoveUnitCommand.new(id, province).apply(state)).size())
+	var refused: Array = state.together(func() -> Array:
+		return _units.selected_units.filter(func(id: int) -> bool: return not MoveUnitCommand.new(id, province).apply(state)))
+	var stuck: int = refused.size()
 	var guns: Array = _units.selected_units.filter(state.is_artillery)
 	var place: String = _provinces.get_province(province)["name"]
 	if guns.any(func(id: int) -> bool: return state.shells(id) == province):
-		_show_toast("Artillery shells %s and stays where it is" % place, 3.0)
+		_show_toast("Artillery shells %s and stays where it is%s" % [place, "\n" + NO_SCOUTS if guns.any(state.shells_blind) else ""], 3.0)
 	elif guns.any(func(id: int) -> bool: return state.units[id]["shelling"] == province):
 		_show_toast("Artillery moves up to shell %s" % place, 3.0)
-	elif stuck > 0 and stuck == guns.size() and state.at_war(state.units[guns[0]]["owner"], state.controller_of(province)) and not state.enemies_in(state.units[guns[0]]["owner"], province):
+	elif stuck > 0 and stuck == guns.size() and state.at_war(state.units[guns[0]]["owner"], state.controller_of(province)) and state.sight(state.player).level(province) != Sight.NONE and not state.enemies_in(state.units[guns[0]]["owner"], province):
 		_show_toast("Artillery can't take ground: no enemy to shell in %s" % place, 3.0)
+	elif stuck > 0 and refused.all(state.is_scout) and state.at_war(state.units[refused[0]]["owner"], state.controller_of(province)):
+		_show_toast("Armoured cars scout one province beyond your land, no further", 3.0)
 	elif stuck == total:
 		_show_toast("No route")
 	elif stuck > 0:
@@ -652,8 +687,13 @@ func _on_country_picked(tag: String) -> void:
 
 
 func _on_declare_war_pressed() -> void:
-	DeclareWarCommand.new(state.player, state.owner_of(_selected)).apply(state)
+	_declare_war_on(state.player, state.owner_of(_selected))
 	_show_selected()
+
+
+func _declare_war_on(country: String, target: String) -> void:
+	if not DeclareWarCommand.new(country, target).apply(state) and DeclareWarCommand.guests(state, country, target):
+		_show_toast("Not while divisions stand on each other's land: first move them out of %s" % _country_name(target), 4.0)
 
 
 func _show_toast(text: String, seconds: float = 1.5) -> void:
@@ -675,7 +715,7 @@ func _show_selected() -> void:
 	if not _units.selected_units.all(alive):
 		_units.selected_units = _units.selected_units.filter(alive)
 	var picked: Array[int] = _units.selected_units
-	if not state.units.has(_inspected):
+	if not state.sight(state.player).sees(_inspected):
 		_inspected = 0
 	_show_stack()
 	_show_battle()
@@ -720,11 +760,24 @@ func _show_selected() -> void:
 	_name.text = "%s\n%s" % [_provinces.get_province(_selected)["name"], owner_tag]
 	if controller != owner_tag:
 		_name.text += " (held by %s)" % controller
+	if state.allied(state.player, controller):
+		_name.text += "\nally, your divisions may cross"
+	_name.text += _sight_text(_selected)
 	var enemies: Array[String] = _tags.filter(func(tag: String) -> bool: return state.at_war(owner_tag, tag))
 	if not enemies.is_empty():
 		_name.text += "\nat war with " + ", ".join(enemies)
 	_terrain.text = _terrain_text(_selected)
 	_show_factory()
+
+
+## What the player knows of the divisions in a province that it doesn't see fully.
+func _sight_text(province: int) -> String:
+	var sight: Sight = state.sight(state.player)
+	if sight.level(province) == Sight.NONE:
+		return "\nNot visible"
+	if sight.size(province) > 0:
+		return "\n" + BattlePanel.unknown_text(sight.size(province))
+	return "\nNo divisions seen" if sight.level(province) == Sight.ROUGH and sight.divisions(province).is_empty() else ""
 
 
 ## The list to pick divisions from, when the tapped counter holds more than one.
@@ -852,12 +905,28 @@ func _group_text(ids: Array[int]) -> String:
 	return "%s\n%s%s" % [state.armies[army]["name"], text, "\n%d away from the front" % away if away > 0 else ""]
 
 
-## "shelling Antwerp, defenders at 82%", on average.
+func _caught_text(event: Dictionary) -> String:
+	var place: String = _provinces.get_province(event["province"])["name"]
+	if event["lost"]:
+		return "Armoured cars caught in %s and lost" % place
+	var unit: Dictionary = state.units[event["unit"]]
+	var then: String = "staying there"
+	if unit["province"] != event["province"]:
+		then = "going back to %s" % _provinces.get_province(unit["province"])["name"]
+	elif not unit["route"].is_empty():
+		then = "driving on to %s" % _provinces.get_province(unit["route"][-1])["name"]
+	return "Armoured cars caught in %s, %s with %d%% strength" % [place, then, ceili(unit["strength"])]
+
+
+## "shelling Antwerp", with ", defenders at 82%" on average when the player sees them all, and whether scouts are missed.
 func _shelling_text(unit: int) -> String:
+	var blind: String = "\n" + NO_SCOUTS if state.shells_blind(unit) else ""
 	var province: int = state.shells(unit)
 	var hit: Array = Odds.garrison(state, province, state.units[unit]["owner"])
+	if hit.any(func(id: int) -> bool: return id < 0):
+		return "shelling %s%s" % [_provinces.get_province(province)["name"], blind]
 	var strength: float = hit.reduce(func(sum: float, id: int) -> float: return sum + state.units[id]["strength"], 0.0) / hit.size()
-	return "shelling %s, defenders at %d%%" % [_provinces.get_province(province)["name"], ceili(strength)]
+	return "shelling %s, defenders at %d%%%s" % [_provinces.get_province(province)["name"], ceili(strength), blind]
 
 
 func _unit_text(unit: int) -> String:
@@ -867,6 +936,9 @@ func _unit_text(unit: int) -> String:
 		return text + "in battle at %s" % _provinces.get_province(state.battle_of(unit))["name"]
 	if state.shells(unit) != 0:
 		return text + _shelling_text(unit)
+	if state.scouting(unit) and data["route"].is_empty():
+		var chance: float = Odds.caught_in_a_day(state, Odds.garrison(state, data["province"], data["owner"]))
+		return text + "scouting %s\n%d%% a day to be caught" % [_provinces.get_province(data["province"])["name"], roundi(chance * 100.0)]
 	if data["route"].is_empty():
 		var shelled: bool = state.guns_on(data["province"]).any(func(gun: int) -> bool: return state.at_war(data["owner"], state.units[gun]["owner"]))
 		return text + "in %s%s" % [_provinces.get_province(data["province"])["name"], ", under artillery fire" if shelled else ""]
