@@ -98,7 +98,7 @@ func _campaign(p_seed: int, size: int, way: String) -> Dictionary:
 		if way in [PLANNED, OVER_LIEGE]:
 			_steer(state, army)
 		else:
-			_charge(state)
+			_charge(state, ME, ENEMY)
 		var before: Dictionary = _strengths(state, ME)
 		var happened: Array = state.tick()
 		losses += _lost(state, before)
@@ -126,11 +126,11 @@ func _steer(state: GameState, army: int) -> void:
 
 
 ## Every division that stands still goes for the capital, and once that is taken for the nearest province left.
-func _charge(state: GameState) -> void:
-	var targets: Array = [state.capitals[ENEMY]]
-	if state.controller_of(targets[0]) == ME:
-		targets = state.provinces_controlled_by(ENEMY)
-	_advance(state, ME, targets)
+func _charge(state: GameState, country: String, enemy: String) -> void:
+	var targets: Array = [state.capitals[enemy]]
+	if state.controller_of(targets[0]) == country:
+		targets = state.provinces_controlled_by(enemy)
+	_advance(state, country, targets)
 
 
 func _advance(state: GameState, country: String, targets: Array) -> void:
@@ -151,7 +151,7 @@ func _poland(p_seed: int, armies: int) -> Dictionary:
 		if state.hour % 24 == 0:
 			BuildUnitCommand.new("DEU", state.capitals["DEU"], "infantry").apply(state)
 			if armies > 0:
-				_command(state, armies)
+				_command(state, armies, "DEU", "POL")
 		if armies == 0:
 			_advance(state, "DEU", state.provinces_controlled_by("POL"))
 		var before: Dictionary = _strengths(state, "DEU")
@@ -161,34 +161,37 @@ func _poland(p_seed: int, armies: int) -> Dictionary:
 	return {"won": state.is_defeated("POL"), "days": state.hour / 24.0, "lost": destroyed, "losses": losses}
 
 
-## The player gives each army a part of the border, seen from Warsaw, and the divisions that start nearest to it. Once a
-## day new divisions join the smallest army, and every plan is filled up: from the last target on towards Warsaw.
-func _command(state: GameState, count: int) -> void:
-	var capital: int = state.capitals["POL"]
-	var new: Array = _units(state, "DEU").filter(func(id: int) -> bool: return state.army_of(id) == 0)
+## The player gives each army a part of the border, seen from the enemy's capital, and the divisions that start nearest
+## to it. Once a day new divisions join the smallest army, and every plan is filled up: from the last target on towards
+## that capital.
+func _command(state: GameState, count: int, country: String, enemy: String) -> void:
+	var capital: int = state.capitals[enemy]
+	var new: Array = _units(state, country).filter(func(id: int) -> bool: return state.army_of(id) == 0)
 	if state.armies.is_empty():
-		var ground: Array = Fronts.border(state, "DEU", "POL")
+		var ground: Array = Fronts.border(state, country, enemy)
 		var bearing: Callable = func(p: int) -> float: return fposmod((_centre(p) - _centre(capital)).angle() + PI / 2.0, TAU)
 		ground.sort_custom(func(a: int, b: int) -> bool: return bearing.call(a) < bearing.call(b))
 		new.sort_custom(func(a: int, b: int) -> bool: return bearing.call(state.units[a]["province"]) < bearing.call(state.units[b]["province"]))
 		for i: int in count:
 			var ids: Array = new.slice(i * new.size() / count, (i + 1) * new.size() / count)
-			AssignArmyCommand.new("DEU", ids).apply(state)
+			if ids.is_empty():
+				continue
+			AssignArmyCommand.new(country, ids).apply(state)
 			var stretch: Array = [] if count == 1 else ground.slice(i * ground.size() / count, (i + 1) * ground.size() / count)
-			SetFrontCommand.new("DEU", state.army_of(ids[0]), "POL", stretch).apply(state)
+			SetFrontCommand.new(country, state.army_of(ids[0]), enemy, stretch).apply(state)
 	elif not new.is_empty():
 		var smallest: Array = state.armies.keys()
 		smallest.sort_custom(func(a: int, b: int) -> bool: return state.armies[a]["units"].size() < state.armies[b]["units"].size())
-		AssignArmyCommand.new("DEU", new, smallest[0]).apply(state)
+		AssignArmyCommand.new(country, new, smallest[0]).apply(state)
 	for army: int in state.armies:
 		var ground: Array = Fronts.covered(state, state.armies[army])
-		var plan: Array = state.armies[army]["plan"].filter(func(p: int) -> bool: return state.controller_of(p) == "POL")
+		var plan: Array = state.armies[army]["plan"].filter(func(p: int) -> bool: return state.controller_of(p) == enemy)
 		var others: Array = []
 		for other: int in state.armies:
 			if other != army:
 				others.append_array(state.armies[other]["plan"])
 		while plan.size() < PLAN_SIZE and not ground.is_empty():
-			var next: Array = state.provinces_controlled_by("POL").filter(func(p: int) -> bool:
+			var next: Array = state.provinces_controlled_by(enemy).filter(func(p: int) -> bool:
 				return not plan.has(p) and not others.has(p) and state.neighbours(p).any(func(n: int) -> bool: return plan.has(n) or ground.has(n)))
 			if next.is_empty():
 				break
@@ -196,9 +199,9 @@ func _command(state: GameState, count: int) -> void:
 			var detour: Callable = func(p: int) -> float: return state.distance_km(from, p) + state.distance_km(p, capital)
 			next.sort_custom(func(a: int, b: int) -> bool: return detour.call(a) < detour.call(b))
 			plan.append(next[0])
-		if not SetPlanCommand.new("DEU", army, plan).apply(state):
-			SetPlanCommand.new("DEU", army, []).apply(state)  # a target is out of reach: a new plan tomorrow
-		RunPlanCommand.new("DEU", army, true).apply(state)
+		if not SetPlanCommand.new(country, army, plan).apply(state):
+			SetPlanCommand.new(country, army, []).apply(state)  # a target is out of reach: a new plan tomorrow
+		RunPlanCommand.new(country, army, true).apply(state)
 
 
 func _centre(province: int) -> Vector2:
