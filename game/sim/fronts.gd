@@ -34,12 +34,13 @@ static func _hold(state: GameState, army: Dictionary) -> void:
 			idle.append(id)
 	if army["attacking"]:
 		idle = _attack(state, army, idle)
+	_break_off(state, army)
 	Ai.spread(state, country, idle, Ai.threat(state, country, [army["front"]]), Ai.headings(state, country))
 
 
 ## Works on the first target not taken yet: gathers divisions next to it until the odds are good, or until
 ## everyone who can come is there and they are at least even, and sends them in so that they arrive together.
-## An attack that turns hopeless is broken off. Returns the divisions left over.
+## Returns the divisions left over.
 static func _attack(state: GameState, army: Dictionary, idle: Array[int]) -> Array[int]:
 	var country: String = army["owner"]
 	while not army["plan"].is_empty() and state.controller_of(army["plan"][0]) == country:
@@ -93,12 +94,34 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int]) -> Arr
 			if state.hours_to(id, target) > longest - Ai.EVERY_HOURS:
 				state.set_route(id, PackedInt32Array([state.units[id]["province"], target]))
 	elif committed and power < RETREAT_ODDS * guard:
-		for id: int in army["units"]:
-			if state.attacking(id) and state.units[id]["route"][0] == target and not army["detached"].has(id):
-				state.set_route(id, PackedInt32Array([state.units[id]["province"]]))
+		_pull_back(state, army, target)
 	elif not committed and not waiting:
 		state.halt_plan(army["id"], "too_weak", target)
 	return idle.filter(func(id: int) -> bool: return not ready.has(id) and not sent.has(id))
+
+
+## Pulls the army out of battles that turned hopeless, also after its plan stopped. A running plan judges its own
+## target, as it knows who else is coming.
+static func _break_off(state: GameState, army: Dictionary) -> void:
+	var power: Dictionary = {}  # province under attack: attack power there and on its way
+	for id: int in army["units"]:
+		if state.attacking(id) and not army["detached"].has(id):
+			power[state.units[id]["route"][0]] = 0.0
+	if army["attacking"]:
+		power.erase(army["plan"][0])
+	for id: int in army["units"]:
+		var route: Array = state.units[id]["route"]
+		if not route.is_empty() and power.has(route[0]) and not army["detached"].has(id):
+			power[route[0]] += state.attack_power(id, route[0])
+	for province: int in power:
+		if power[province] < RETREAT_ODDS * Ai.guard(state, province, [state.controller_of(province)]):
+			_pull_back(state, army, province)
+
+
+static func _pull_back(state: GameState, army: Dictionary, target: int) -> void:
+	for id: int in army["units"]:
+		if state.attacking(id) and state.units[id]["route"][0] == target and not army["detached"].has(id):
+			state.set_route(id, PackedInt32Array([state.units[id]["province"]]))
 
 
 ## Sorts divisions for an attack: [away from it, weakness or distance, id].

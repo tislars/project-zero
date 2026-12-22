@@ -1,6 +1,7 @@
 class_name RunPlanCommand
 extends RefCounted
-## Starts or stops an army's attack plan (ADR-022). Stopping keeps the plan; divisions already fighting go on.
+## Starts or stops an army's attack plan (ADR-022). Stopping keeps the plan; divisions already fighting go on
+## until they win or it turns hopeless.
 
 var country: String
 var army: int

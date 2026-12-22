@@ -241,3 +241,31 @@ func test_plans_survive_a_save() -> void:
 	_run(state, 15)
 	_run(loaded, 15)
 	assert_eq(loaded.to_json(), state.to_json())
+
+
+## Two divisions attack South, which then gets four more defenders.
+func _hopeless_battle() -> GameState:
+	var state: GameState = _state(2)
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH, EAST])
+	_start(state)
+	while not state.attacking(1):
+		state.tick()
+	for i: int in 4:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	return state
+
+
+func test_hopeless_attacks_are_broken_off_after_the_plan_stops_too() -> void:
+	for how: String in ["stop", "drop", "unreachable"]:
+		var state: GameState = _hopeless_battle()
+		match how:
+			"stop":
+				assert_true(_start(state, false))
+			"drop":
+				assert_true(_plan(state, []))
+			"unreachable":
+				state.armies[1]["plan"] = [EAST]
+		_run(state, 5)
+		assert_eq([1, 2].filter(func(id: int) -> bool: return state.units.has(id)), [1, 2], how)
+		assert_eq(state.controller_of(SOUTH), "BEL")

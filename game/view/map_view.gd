@@ -402,7 +402,10 @@ func _refused_text(army: int, plan: Array, province: int) -> String:
 	if plan.has(province):
 		return "%s is target %d already" % [place, plan.find(province) + 1]
 	if state.neighbours(province).any(func(p: int) -> bool: return plan.has(p) or state.controller_of(p) == state.armies[army]["owner"]):
-		return "An earlier target can't be reached any more"
+		for i: int in plan.size():
+			if not state.neighbours(plan[i]).any(func(p: int) -> bool: return plan.find(p) in range(i) or state.controller_of(p) == state.armies[army]["owner"]):
+				return "%s can't be reached any more, remove target %d first" % [_provinces.get_province(plan[i])["name"], i + 1]
+		return "Target %s was taken by another country" % ", ".join(plan.filter(func(p: int) -> bool: return state.controller_of(p) != state.armies[army]["front"]).map(func(p: int) -> String: return _provinces.get_province(p)["name"]))
 	return "%s isn't next to your land or a target" % place
 
 
