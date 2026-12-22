@@ -88,24 +88,25 @@ class Pen:
         for x, y in points:
             self.oval(colour, x, y, width / 2)
 
-    def outlined(self):
-        """The drawing with an ink line around it and a thin paper edge around that, like a cut-out."""
+    def outlined(self, directions=16):
+        """The drawing with an ink line around it and a thin paper edge around that, like a cut-out. Art shown larger
+        than in the atlas needs more directions for a smooth line."""
         if self.paint:
             return self.image
         alpha = self.image.getchannel("A")
         result = Image.new("RGBA", self.image.size)
         for colour, reach in ((PAPER, 1.9), (INK, 1.1)):
-            result.paste(Image.new("RGBA", self.image.size, colour + (255,)), mask=_grown(alpha, reach * self.k))
+            result.paste(Image.new("RGBA", self.image.size, colour + (255,)), mask=_grown(alpha, reach * self.k, directions))
         result.alpha_composite(self.image)
         return result
 
 
-def _grown(alpha, reach):
+def _grown(alpha, reach, directions):
     """The mask grown by reach pixels, with round corners."""
     grown = alpha
     steps = 6
-    for i in range(16):
-        angle = math.tau * i / 16
+    for i in range(directions):
+        angle = math.tau * i / directions
         for step in range(1, steps + 1):
             r = reach * step / steps
             grown = ImageChops.lighter(grown, ImageChops.offset(alpha, round(math.cos(angle) * r), round(math.sin(angle) * r)))
