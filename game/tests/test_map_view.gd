@@ -811,6 +811,36 @@ func _touch(at: Vector2) -> void:
 		await wait_process_frames(2)
 
 
+func test_taking_out_the_last_province_says_the_army_holds_the_whole_border() -> void:
+	var view: MapView = _view_with_front()
+	var brabant: int = _city(view, "Eindhoven")
+	var holland: int = _city(view, "The Hague")
+	for province: int in [brabant, holland, brabant]:
+		view._choose_front(province)
+		assert_false(view._toast.visible, "a part of the border is left")
+	view._choose_front(holland)
+	assert_eq(view.state.armies[1]["stretch"], [])
+	assert_true(view._toast.visible)
+	assert_eq(view._toast.text, "1st Army now holds the whole border")
+
+
+func test_a_plan_that_stops_on_the_same_tap_keeps_its_message() -> void:
+	var view: MapView = _view_with_front()
+	var brabant: int = _city(view, "Eindhoven")
+	var antwerp: int = _city(view, "Antwerp")
+	DeclareWarCommand.new("NLD", "BEL").apply(view.state)
+	view._choose_front(brabant)
+	view.state.set_plan(1, [antwerp])
+	view.state.run_plan(1, true)
+	assert_true(view.state.armies[1]["attacking"])
+	for i: int in 12:
+		view.state.add_unit("BEL", antwerp)
+	view._choose_front(brabant)
+	assert_eq(view.state.armies[1]["stretch"], [])
+	assert_false(view.state.armies[1]["attacking"])
+	assert_eq(view._toast.text, "1st Army: too weak to take Antwerp, attack stopped")
+
+
 func test_touches_choose_a_stretch_until_done_and_end_the_front() -> void:
 	# A headless window is 100 pixels wide, which leaves the buttons outside.
 	var window_size: Vector2i = get_window().size
