@@ -232,6 +232,8 @@ func test_names_the_division_that_differs_between_two_games() -> void:
 func test_catches_guns_left_alone_on_taken_ground() -> void:
 	_state.set_controller(SOUTH, "NLD")
 	_state.units.erase(2)
+	SpawnUnitCommand.new("NLD", WEST).apply(_state)
+	_state.set_route(3, PackedInt32Array([WEST, SOUTH]))  # a division on its way is no company yet
 	_state.units[1]["route"] = []
 	var gun: int = _state.add_unit("NLD", SOUTH, "artillery")
 	AssignArmyCommand.new("NLD", [gun]).apply(_state)
@@ -242,6 +244,18 @@ func test_catches_guns_left_alone_on_taken_ground() -> void:
 	_state.hour += RuleCheck.MAX_ALONE_HOURS - 1
 	_rules.check(_state)
 	assert_eq(_rules.broken, [] as Array[String])
+	_state.hour += 80 - RuleCheck.MAX_ALONE_HOURS + 1  # as long as the way to West takes
+	_rules.check(_state)
+	assert_false("".join(_rules.broken).contains("alone"))
+	_state._km_per_hour["artillery"] *= 3.0  # now West is near, and only the attack gives more than MAX_ALONE_HOURS
+	_state.units[gun]["shelling"] = EAST
+	_state.armies[2]["plan"] = [EAST]
+	_state.armies[2]["attacking"] = true
+	_rules = RuleCheck.new(_provinces)
+	_rules.check(_state)
+	_state.hour += RuleCheck.MAX_ALONE_SHELLING_HOURS - 1
+	_rules.check(_state)
+	assert_false("".join(_rules.broken).contains("alone"), "they may stay for the attack")
 	_state.hour += 1
 	_rules.check(_state)
-	_assert_caught(["division %d (NLD)" % gun, "South (3)", "alone"])
+	assert_string_contains("".join(_rules.broken), "division %d (NLD) is alone on taken ground in South (3)" % gun)
