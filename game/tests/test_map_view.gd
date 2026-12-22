@@ -756,3 +756,106 @@ func test_a_tap_on_the_panel_or_its_list_never_reaches_the_map() -> void:
 	assert_eq(view._stack_scroll.mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_eq(view.get_node("Ui/ArmyBar").mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_eq(view._stack_scroll.scroll_deadzone, int(MapCamera.TAP_SLOP), "a finger that moves a little still taps")
+
+
+## The Dutch army facing Belgium, with taps now adding targets.
+func _view_with_planning() -> MapView:
+	var view: MapView = _view_with_front()
+	assert_true(view._plan.is_visible_in_tree())
+	assert_false(view._attack.visible, "no plan yet")
+	view._plan.button_pressed = true
+	return view
+
+
+func _tap_city(view: MapView, name: String) -> void:
+	view._on_tapped(_province_point(view, _city(view, name)))
+
+
+func test_taps_while_planning_add_targets_and_remove_the_last() -> void:
+	var view: MapView = _view_with_planning()
+	var routes: Array = view.state.units.values().map(func(u: Dictionary) -> Array: return u["route"].duplicate())
+	var antwerp: int = _city(view, "Antwerp")
+	var brussels: int = _city(view, "Brussels")
+	_tap_city(view, "Antwerp")
+	_tap_city(view, "Brussels")
+	assert_eq(view.state.armies[1]["plan"], [antwerp, brussels])
+	assert_eq(view._units.plan_origins(1)[1], antwerp, "the second arrow starts at the first target")
+	assert_eq(view.state.controller_of(view._units.plan_origins(1)[0]), "NLD")
+	assert_true(view._attack.visible)
+	_tap_city(view, "Brussels")
+	assert_eq(view.state.armies[1]["plan"], [antwerp])
+	assert_eq(view.state.units.values().map(func(u: Dictionary) -> Array: return u["route"]), routes, "no division moved")
+	assert_eq(view._selected_army(), 1)
+	view._on_tapped(_screen_point(view, Vector2(1300, 1000)))
+	assert_false(view._plan.button_pressed, "the sea ends planning")
+	assert_eq(view._selected_army(), 1, "and keeps the army")
+
+
+func test_a_refused_target_says_why() -> void:
+	var view: MapView = _view_with_planning()
+	var said: Array = []
+	for name: String in ["Eindhoven", "Paris", "Brussels", "Antwerp", "Brussels", "Antwerp"]:
+		view._toast.text = ""
+		_tap_city(view, name)
+		said.append(view._toast.text)
+	assert_eq(said, ["North Brabant is yours already", "Paris is held by France, not Belgium",
+		"Brussels isn't next to your land or a target", "", "", "Antwerp is target 1 already"])
+
+
+func test_a_taken_target_does_not_stand_in_the_way_of_a_new_one() -> void:
+	var view: MapView = _view_with_planning()
+	_tap_city(view, "Antwerp")
+	view.state.set_controller(_city(view, "Antwerp"), "NLD")
+	_tap_city(view, "Brussels")
+	assert_eq(view.state.armies[1]["plan"], [_city(view, "Brussels")])
+
+
+func test_starting_in_peace_asks_first_and_then_declares_war() -> void:
+	var view: MapView = _view_with_planning()
+	view.state._wars.clear()
+	_tap_city(view, "Antwerp")
+	view._attack.pressed.emit()
+	assert_true(view._confirm.visible)
+	assert_false(view.state.at_war("NLD", "BEL"))
+	assert_false(view._plan.button_pressed, "planning is over")
+	var buttons: Node = view._confirm.get_node("Panel/Box/Buttons")
+	for button: Button in buttons.get_children():
+		assert_gte(button.custom_minimum_size.y, 72.0)
+	buttons.get_node("Cancel").pressed.emit()
+	assert_false(view._confirm.visible)
+	assert_false(view.state.at_war("NLD", "BEL"))
+	view._attack.pressed.emit()
+	buttons.get_node("Yes").pressed.emit()
+	assert_true(view.state.at_war("NLD", "BEL"))
+	assert_true(view.state.armies[1]["attacking"])
+	assert_eq(view._attack.text, "Stop attack")
+	view._attack.pressed.emit()
+	assert_false(view.state.armies[1]["attacking"])
+	assert_eq(view.state.armies[1]["plan"], [_city(view, "Antwerp")], "the plan stays")
+	view._attack.pressed.emit()
+	assert_false(view._confirm.visible, "at war already")
+	assert_true(view.state.armies[1]["attacking"])
+
+
+func test_a_halted_plan_says_why() -> void:
+	var view: MapView = _view_with_planning()
+	_tap_city(view, "Antwerp")
+	var antwerp: int = _city(view, "Antwerp")
+	var said: Array = []
+	for reason: String in ["done", "unreachable", "too_weak"]:
+		view.state.halt_plan(1, reason, 0 if reason == "done" else antwerp)
+		said.append(view._toast.text)
+	assert_eq(said, ["1st Army: all targets taken", "1st Army: can't reach Antwerp, attack stopped", "1st Army: too weak to take Antwerp, attack stopped"])
+
+
+func test_the_panel_of_a_big_army_fits_the_screen() -> void:
+	var view: MapView = _view_with_front()
+	var ids: Array = range(12).map(func(_i: int) -> int: return view.state.add_unit("NLD", _city(view, "Amsterdam")))
+	AssignArmyCommand.new("NLD", ids, 1).apply(view.state)
+	view._pick(view.state.armies[1]["units"])
+	SetPlanCommand.new("NLD", 1, [_city(view, "Antwerp")]).apply(view.state)
+	view.state.armies[1]["detached"] = [1]  # adds a line
+	view._show_selected()
+	await wait_process_frames(2)
+	assert_true(view._attack.is_visible_in_tree())
+	assert_lte(view._panel.get_rect().end.y, 800.0)
