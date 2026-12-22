@@ -15,6 +15,14 @@ const DEFENDER_BONUS := 1.25
 const DAMAGE_SCALE := 4.0
 ## ADR-035: shelling alone wears a division down to this strength, no further.
 const SHELLING_LIMIT := 70.0
+## ADR-041: what is left of shelling a province without scouts in it.
+const BLIND_SHELLING := 0.5
+## ADR-041: every CATCH_HOURS each enemy division in a province has this chance to catch scouts there, together at most
+## MOST_CAUGHT, and enemy scouts among them double it. It costs the scouts CAUGHT_LOSS strength.
+const CATCH_HOURS := 6
+const CATCH_CHANCE := 0.1
+const MOST_CAUGHT := 0.5
+const CAUGHT_LOSS := 40.0
 ## ADR-025: a division attacks this much better where its army's plan sent it.
 const PLAN_BONUS := 1.5
 ## ADR-032: an enemy nobody knows counts as this type.
@@ -49,7 +57,7 @@ var _queues: Dictionary[int, Array] = {}
 ## shelling (the province artillery is to shell, once it stands next to it; 0 for none, ADR-035),
 ## fired_at (the province it shelled by order in the last hour, 0 for none)}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack; before that over the road from back_from through back_over, as far as it is
-## further away than back_from.
+## further away than back_from. For scouts that stand on enemy ground back_from is where they came from (ADR-041).
 var units: Dictionary[int, Dictionary] = {}
 ## Army ID -> {id, owner, name, units, front, stretch, detached, plan, drawn, attacking}: the unit IDs in order, the
 ## country its front faces ("" for none), the own provinces it covers there (none for the whole border; those that
@@ -233,7 +241,7 @@ func _hold_allied_ground(provinces: Array[int]) -> void:
 		for id: int in standing.get(province, []):
 			var country: String = units[id]["owner"]
 			var enemy: String = _controller[province]
-			if not is_artillery(id) and at_war(country, enemy) and not enemies_in(country, province):
+			if holds_ground(id) and at_war(country, enemy) and not enemies_in(country, province):
 				_controller[province] = country
 				_report({"type": "controller_changed", "province": province})
 				_extend_stretch(province, enemy)
@@ -265,6 +273,8 @@ func tick() -> Array[Dictionary]:
 	_fight()
 	_shell()
 	_recover()
+	if hour % CATCH_HOURS == 0:
+		_catch_scouts()
 	_build()
 	if hour % 24 == 0:
 		_collect_income()
@@ -308,9 +318,12 @@ func friendly(country: String, province: int) -> bool:
 	return _controller[province] == country or allied(country, _controller[province])
 
 
-## Artillery only marches over friendly ground: it never takes any (ADR-035).
+## Artillery only marches over friendly ground: it never takes any (ADR-035). Scouts also enter enemy provinces next to it
+## (ADR-041).
 func _may_march(unit: int, province: int) -> bool:
 	var country: String = units[unit]["owner"]
+	if is_scout(unit):
+		return friendly(country, province) or at_war(country, _controller[province]) and neighbours(province).any(func(p: int) -> bool: return friendly(country, p))
 	return friendly(country, province) if is_artillery(unit) else can_enter(country, province)
 
 
@@ -400,12 +413,15 @@ func _route_home(unit: int, own: Array, enemy_ground: Array) -> PackedInt32Array
 
 
 ## The route a unit would take to a province over this ground: OPEN is all it may enter, FRIENDLY what its country and
-## its allies control, OWN what its country controls. Empty if there is none.
+## its allies control, OWN what its country controls. Scouts cross only friendly ground on their way to an enemy province.
+## Empty if there is none.
 func route_for(unit: int, destination: int, ground: Ground = Ground.OPEN) -> PackedInt32Array:
 	var start: int = route_start(unit)
 	var country: String = units[unit]["owner"]
+	var scout: bool = is_scout(unit)
 	var passable: Callable = func(p: int) -> bool:
-		return _controller[p] == country or ground == Ground.FRIENDLY and friendly(country, p) or ground == Ground.OPEN and _may_march(unit, p)
+		return _controller[p] == country or ground == Ground.FRIENDLY and friendly(country, p) \
+			or ground == Ground.OPEN and (p == destination or not scout or friendly(country, p)) and _may_march(unit, p)
 	if not has_province(destination) or not passable.call(destination):
 		return PackedInt32Array()
 	var closed := PackedInt32Array()
@@ -529,6 +545,61 @@ func is_artillery(unit: int) -> bool:
 	return _stats(unit).get("shells", false)
 
 
+## Whether a unit enters enemy provinces without a battle, to see what is there, and never attacks (ADR-041).
+func is_scout(unit: int) -> bool:
+	return _stats(unit).get("scouts", false)
+
+
+## Whether a unit takes and holds ground, as all but artillery and scouts do.
+func holds_ground(unit: int) -> bool:
+	return not is_artillery(unit) and not is_scout(unit)
+
+
+## Whether scouts are in a province that isn't friendly: they fight nobody there, and count for nothing but sight.
+func scouting(unit: int) -> bool:
+	return is_scout(unit) and not friendly(units[unit]["owner"], units[unit]["province"])
+
+
+## Whether a country knows where to aim in a province: it or an ally holds it or has scouts there.
+func is_scouted(country: String, province: int) -> bool:
+	return friendly(country, province) or units.keys().any(func(id: int) -> bool:
+		return units[id]["province"] == province and is_scout(id) and (units[id]["owner"] == country or allied(country, units[id]["owner"])))
+
+
+## The chance that these divisions catch scouts in their province, every CATCH_HOURS.
+func catch_chance(ids: Array) -> float:
+	return minf(MOST_CAUGHT, CATCH_CHANCE * ids.size()) * (2.0 if ids.any(is_scout) else 1.0)
+
+
+## The friendly province next to scouts that they go back to when caught: the one they came from, else the nearest; 0 if
+## there is none.
+func way_back(unit: int) -> int:
+	var here: int = units[unit]["province"]
+	var near: Array = neighbours(here).filter(func(p: int) -> bool: return friendly(units[unit]["owner"], p))
+	if near.is_empty() or near.has(units[unit]["back_from"]):
+		return 0 if near.is_empty() else units[unit]["back_from"]
+	return near.reduce(func(best: int, p: int) -> int: return p if distance_km(here, p) < distance_km(here, best) else best)
+
+
+## Enemy divisions may catch the scouts among them (ADR-041), with one random draw for each scout at risk, in ID order.
+func _catch_scouts() -> void:
+	var scouts: Array = units.keys().filter(scouting)
+	if scouts.is_empty():
+		return
+	scouts.sort()
+	var standing: Dictionary[int, Array] = _by_province()
+	for id: int in scouts:
+		var province: int = units[id]["province"]
+		var country: String = units[id]["owner"]
+		var enemies: Array = _hostile(standing[province], country)
+		if enemies.is_empty() or _rng.randf() >= catch_chance(enemies):
+			continue
+		_damage(id, CAUGHT_LOSS)
+		_report({"type": "scouts_caught", "unit": id, "country": country, "province": province, "lost": not units.has(id)})
+		if units.has(id) and way_back(id) != 0:
+			fall_back(id, way_back(id))
+
+
 ## Orders artillery to shell a province from the end of this route, which starts at route_start(unit).
 func shell(unit: int, target: int, route: PackedInt32Array) -> void:
 	_give_route(unit, route)
@@ -586,9 +657,9 @@ func _by_province() -> Dictionary[int, Array]:
 	return result
 
 
-## Those of these units whose country is at war with this one.
+## Those of these units whose country is at war with this one, without scouts on enemy ground.
 func _hostile(ids: Array, country: String) -> Array:
-	return ids.filter(func(id: int) -> bool: return at_war(country, units[id]["owner"]))
+	return ids.filter(func(id: int) -> bool: return at_war(country, units[id]["owner"]) and not scouting(id))
 
 
 ## Whether a unit is neither on the road nor in battle.
@@ -681,7 +752,7 @@ func leg_fraction(unit: int, extra_hours: float = 0.0) -> float:
 	var leg: float = distance_km(data["province"], next)
 	var km: float = data["progress_km"] + km_per_hour(unit) * extra_hours
 	var border: float = border_km(data["province"], next)
-	if km > border and enemies_in(data["owner"], next):
+	if km > border and is_stopped(unit, next):
 		km = maxf(border, data["progress_km"])  # it doesn't get past them
 	return clampf(km / leg, 0.0, 1.0) if leg > 0.0 else 1.0
 
@@ -808,7 +879,7 @@ func _march() -> void:
 		while not data["route"].is_empty():
 			var next: int = data["route"][0]
 			var border: float = border_km(data["province"], next)
-			if data["progress_km"] >= border and enemies_in(data["owner"], next):
+			if data["progress_km"] >= border and is_stopped(id, next):
 				if is_artillery(id):
 					data["route"] = []
 					data["back_from"] = next
@@ -820,10 +891,11 @@ func _march() -> void:
 				break
 			stood = 0.0
 			data["progress_km"] -= distance_km(data["province"], next)
+			data["back_from"] = data["province"] if is_scout(id) else 0
 			data["province"] = data["route"].pop_front()
 			speed = _carry_over(id, speed)
 			_report({"type": "unit_moved", "unit": id, "province": data["province"]})
-			if at_war(data["owner"], _controller[data["province"]]):
+			if at_war(data["owner"], _controller[data["province"]]) and not is_scout(id):
 				# Ground the enemy took from an ally goes back to it (ADR-037).
 				var before: String = _owner[data["province"]]
 				set_controller(data["province"], before if allied(data["owner"], before) else data["owner"])
@@ -843,12 +915,17 @@ func _carry_over(unit: int, speed: float) -> float:
 	return next
 
 
-## Whether a country at war with this one has units in the province.
+## Whether a country at war with this one has units in the province, other than scouts on enemy ground.
 func enemies_in(country: String, province: int) -> bool:
 	for data: Dictionary in units.values():
-		if data["province"] == province and at_war(country, data["owner"]):
+		if data["province"] == province and at_war(country, data["owner"]) and not scouting(data["id"]):
 			return true
 	return false
+
+
+## Whether a unit gets no further than the border of a province, because of the enemies there. Scouts slip past them.
+func is_stopped(unit: int, province: int) -> bool:
+	return not is_scout(unit) and enemies_in(units[unit]["owner"], province)
 
 
 ## Units at a border, attacking the province beyond: province -> unit IDs, in ID order.
@@ -861,7 +938,7 @@ func _attackers() -> Dictionary:
 		if data["route"].is_empty() or data["progress_km"] <= 0.0:
 			continue
 		var target: int = data["route"][0]
-		if data["progress_km"] >= border_km(data["province"], target) and enemies_in(data["owner"], target):
+		if data["progress_km"] >= border_km(data["province"], target) and is_stopped(id, target):
 			if not result.has(target):
 				result[target] = []
 			result[target].append(id)
@@ -871,7 +948,7 @@ func _attackers() -> Dictionary:
 func _defenders(province: int, attacking_countries: Array) -> Array[int]:
 	var result: Array[int] = []
 	for id: int in units:
-		if units[id]["province"] == province and attacking_countries.any(at_war.bind(units[id]["owner"])):
+		if units[id]["province"] == province and attacking_countries.any(at_war.bind(units[id]["owner"])) and not scouting(id):
 			result.append(id)
 	result.sort()
 	return result
@@ -991,7 +1068,8 @@ func _shell() -> void:
 		var hit: Array = _hostile(standing[target], country)
 		if not by_order:
 			hit = hit.filter(func(gun: int) -> bool: return units[gun]["shelling"] == units[id]["province"] and fire.has(gun))
-		var damage: Dictionary = battle_damage(target, [], hit, strengths, _rng.randf_range(0.8, 1.2), 1.0, [], [id])
+		var aim: float = 1.0 if is_scouted(country, target) else BLIND_SHELLING
+		var damage: Dictionary = battle_damage(target, [], hit, strengths, _rng.randf_range(0.8, 1.2) * aim, 1.0, [], [id])
 		for unit: int in hit:
 			_shelled[unit] = true
 			var spare: float = units[unit]["strength"] - SHELLING_LIMIT
