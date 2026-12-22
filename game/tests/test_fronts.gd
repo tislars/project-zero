@@ -355,6 +355,44 @@ func test_a_march_to_take_a_province_back_is_weighed_again_at_the_next_front_run
 	assert_eq(heading.call(), 1, "only the one ordered by hand")
 
 
+func test_a_march_is_still_weighed_after_a_province_further_on_falls_too() -> void:
+	# Belgium holds North, the divisions march over South to East.
+	var state: GameState = _state(3)
+	DeclareWarCommand.new("BEL", "NLD").apply(state)
+	state.set_controller(EAST, "NLD")
+	state.set_controller(NORTH, "BEL")
+	_front(state)
+	for id: int in [1, 2, 3]:
+		state.set_route(id, PackedInt32Array([WEST, SOUTH, EAST]))
+	_enemies_take_south(state, 1)
+	assert_eq(state.units[1]["route"], [SOUTH, EAST])
+	for i: int in 6:
+		state.add_unit("BEL", EAST)
+	state.set_controller(EAST, "BEL")
+	assert_eq(state.units[1]["route"], [SOUTH])
+	for i: int in 6:
+		state.add_unit("BEL", SOUTH)
+	state._review_marches()
+	assert_eq(state.units[1]["route"], [])
+
+
+func test_a_division_leaving_an_attacked_province_stops_too() -> void:
+	var state: GameState = _state(1)
+	DeclareWarCommand.new("BEL", "NLD").apply(state)
+	_front(state)
+	state.units[1]["province"] = NORTH
+	state.units[1]["progress_km"] = 0.0
+	state.set_route(1, PackedInt32Array([NORTH, WEST, SOUTH]))
+	state.units[1]["progress_km"] = 1.0
+	var enemy: int = state.add_unit("BEL", EAST)
+	state.set_route(enemy, PackedInt32Array([EAST, NORTH]))
+	state.units[enemy]["progress_km"] = state.border_km(EAST, NORTH)
+	state._update_battles()
+	assert_eq(state.battle_of(1), NORTH)
+	_enemies_take_south(state, 5)
+	assert_eq(state.units[1]["route"], [WEST])
+
+
 func test_orders_by_hand_go_on_when_the_enemy_takes_the_province() -> void:
 	for with_front: bool in [true, false]:
 		var state: GameState = _state(2)

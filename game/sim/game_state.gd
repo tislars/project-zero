@@ -338,15 +338,16 @@ func _check_marches() -> void:
 ## out when that turns hopeless.
 func _lost_on_march(unit: int, province: int, can_take: Dictionary[Array, bool]) -> bool:
 	var country: String = units[unit]["owner"]
-	if not _changed_hands.has(province) or not at_war(country, _controller[province]) or units[unit]["by_plan"] or attacking(unit):
+	if not _changed_hands.has(province) or not at_war(country, _controller[province]) or units[unit]["by_plan"] or battle_of(unit) == province:
 		return false
 	var army: int = army_of(unit)
 	if army == 0 or armies[army]["front"].is_empty() or armies[army]["detached"].has(unit):
 		return false
 	if not can_take.has([country, province]):
 		can_take[[country, province]] = Odds.can_take(self, province, country)
-	units[unit]["retaking"] = can_take[[country, province]]
-	return not units[unit]["retaking"]
+	if can_take[[country, province]]:
+		units[unit]["retaking"] = true
+	return not can_take[[country, province]]
 
 
 ## Weighs again whether divisions that march to take a province back are enough.
