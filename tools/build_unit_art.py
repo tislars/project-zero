@@ -19,7 +19,9 @@ COLUMNS = 4
 CELLS = (
     "infantry", "infantry_fire", "armour", "infantry_small",
     "infantry_paint", "infantry_fire_paint", "armour_paint", "smoke",
-    "burst", "badge", "white",
+    "burst", "badge", "white", "motorised_small",
+    "motorised", "motorised_fire", "anti_tank", "anti_tank_small",
+    "motorised_paint", "motorised_fire_paint", "anti_tank_paint",
 )
 
 INK = (23, 18, 13)
@@ -39,6 +41,8 @@ HULL_DARK = (82, 82, 52)
 HULL_LIGHT = (156, 152, 104)
 TRACK = (56, 50, 44)
 WHEEL = (112, 104, 82)
+GLASS = (176, 200, 204)
+LAMP = (250, 226, 150)
 PAINTED = {CLOTH, CLOTH_DARK, CLOTH_LIGHT, HELMET, HELMET_LIGHT, HULL, HULL_DARK, HULL_LIGHT}
 
 
@@ -209,6 +213,124 @@ def armour(paint=False):
         pen.oval(INK, x, y, r * 0.35)
     pen.poly(HULL, (4, 40.4), (4.4, 37), (54.4, 37), (55.4, 40.4))
     pen.limb(HULL_DARK, 0.8, (4.6, 40.6), (55, 40.6))
+    return pen.outlined()
+
+
+def _wheel(pen, x, y, r):
+    """A road wheel: a rubber tyre around a steel disc."""
+    pen.oval(INK, x, y, r)
+    pen.oval(TRACK, x, y, r - 0.7)
+    pen.oval(WHEEL, x, y, r * 0.58)
+    pen.oval(INK, x, y, r * 0.22)
+
+
+def _gun(pen):
+    """A light anti-tank gun with its trail on the ground: a low sloping shield, a long thin barrel and rubber tyres."""
+    pen.limb(HULL_DARK, 3, (35, 41.5), (22, 46.4), (9, 48.6))
+    pen.poly(STEEL, (6.4, 45.4), (9.6, 46), (9.6, 50.2), (6.8, 50.2))
+    pen.limb(STEEL, 2.6, (36, 30.6), (57, 29.5))
+    pen.limb(STEEL, 4.2, (54, 29.7), (57.2, 29.5))
+    pen.limb(HULL_DARK, 4.4, (38, 31.8), (48.6, 31.2))
+    pen.poly(STEEL, (27.6, 28.4), (36, 28), (36, 34.4), (28.6, 34.8))
+    pen.poly(HULL, (33.4, 18.6), (38.6, 19.4), (45.6, 41), (40, 43))
+    pen.poly(HULL_LIGHT, (36.8, 19.1), (38.6, 19.4), (45.6, 41), (43.4, 41.8))
+    pen.limb(HULL_DARK, 0.9, (36.4, 27), (41, 25.8))
+    _wheel(pen, 37.4, 42.8, 7.4)
+
+
+def anti_tank(paint=False):
+    """A towed anti-tank gun, its gunner kneeling behind the shield."""
+    pen = Pen(paint)
+    pen.limb(CLOTH_DARK, 5, (18, 38), (12.5, 43.6), (7.6, 47.4))
+    pen.limb(CLOTH, 5.4, (18.6, 38), (25.4, 40), (25, 46))
+    pen.limb(LEATHER, 4.4, (25, 46), (25, 48.8), (28.4, 49))
+    pen.poly(CLOTH, (13.4, 24.6), (22.4, 24.6), (24, 31), (22.6, 40), (13.6, 40), (12.4, 31))
+    pen.limb(STRAP, 1.4, (15, 25), (21, 36.6))
+    pen.limb(LEATHER, 2, (13.8, 37), (22.6, 37))
+    _gun(pen)
+    pen.limb(CLOTH_LIGHT, 4.2, (16.6, 27.6), (20, 33.2), (27, 32.4))
+    pen.oval(SKIN, 28.2, 32.2, 2.1)
+    _head(pen, 19.4, 18.6, 0.92)
+    return pen.outlined()
+
+
+def anti_tank_small():
+    """The gun alone, larger and simpler, for the small counter."""
+    pen = Pen()
+    pen.limb(HULL_DARK, 4.6, (27, 39), (6.6, 47.6))
+    pen.limb(STEEL, 4, (22, 23.6), (58, 21.6))
+    pen.limb(STEEL, 6.4, (53.6, 21.9), (57, 21.7))
+    pen.limb(HULL_DARK, 6.4, (28, 25), (42, 24.2))
+    pen.poly(STEEL, (11, 20), (22, 19.6), (22, 28.6), (12, 29))
+    pen.poly(HULL, (18.6, 9), (26.6, 10.4), (36, 38), (27, 41))
+    pen.poly(HULL_LIGHT, (24, 10), (26.6, 10.4), (36, 38), (32.6, 39))
+    _wheel(pen, 26, 38.6, 11.4)
+    return pen.outlined()
+
+
+def _passenger(pen, x, y, size):
+    """A soldier sitting in the back of a truck, down to the chest; (x, y) as for the head."""
+    pen.poly(CLOTH, (x - 5.4 * size, y + 20 * size), (x - 5 * size, y + 8 * size), (x + 4.6 * size, y + 7 * size), (x + 6 * size, y + 20 * size))
+    _head(pen, x, y, size)
+
+
+def _truck(pen):
+    """An army truck with an open back. The bed's side hides what sits in it, so draw the passengers first."""
+    pen.poly(INK, (5, 41), (58, 41), (58, 44), (5, 44))
+    pen.poly(HULL, (3.6, 28.6), (36, 28.6), (36, 41.4), (3.6, 41.4))
+    pen.poly(HULL_LIGHT, (3.6, 28.6), (36, 28.6), (36, 30.6), (3.6, 30.6))
+    pen.limb(HULL_DARK, 0.8, (3.8, 35), (35.8, 35))
+    for x in (11.4, 19.6, 27.8):
+        pen.limb(HULL_DARK, 1.3, (x, 30.8), (x, 41))
+    pen.poly(HULL, (37.6, 20), (46.4, 20), (49.4, 29.6), (59, 31.4), (60, 33), (60, 42), (37.6, 42))
+    pen.poly(HULL_LIGHT, (37, 18.8), (47, 18.8), (47.4, 21), (37, 21))
+    pen.poly(HULL_LIGHT, (49.4, 29.6), (59, 31.4), (59.6, 32.8), (48.4, 31.6))
+    pen.poly(GLASS, (40, 22.6), (45.2, 22.6), (47.2, 29.6), (40, 29.6))
+    pen.limb(HULL_DARK, 0.9, (39.2, 31.6), (39.2, 41.4))
+    for x in (53, 55.4, 57.8):
+        pen.limb(HULL_DARK, 0.8, (x, 34.4), (x, 37.4))
+    pen.dome(HULL_DARK, 50.6, 43.8, 8.4, 7.4)
+    pen.dome(HULL_DARK, 13.6, 43.8, 8.4, 6.6)
+    _wheel(pen, 50.6, 44.4, 5.9)
+    _wheel(pen, 13.6, 44.4, 5.9)
+    pen.oval(LAMP, 59, 35.6, 1.7)
+
+
+def motorised(paint=False):
+    """Infantry in the back of a truck."""
+    pen = Pen(paint)
+    for x in (9.6, 19.8, 30):
+        _passenger(pen, x, 19.4, 0.68)
+    _truck(pen)
+    return pen.outlined()
+
+
+def motorised_fire(paint=False):
+    """The same, one of them up and firing over the cab."""
+    pen = Pen(paint)
+    for x in (8.6, 17.4):
+        _passenger(pen, x, 21, 0.62)
+    _passenger(pen, 27.6, 12.6, 0.78)
+    _rifle(pen, (27.4, 17.6), (55, 15.4))
+    pen.limb(CLOTH_LIGHT, 3.6, (25, 20.4), (29, 24), (36, 18.6))
+    pen.oval(SKIN, 37, 17.8, 1.8)
+    _truck(pen)
+    return pen.outlined()
+
+
+def motorised_small():
+    """The truck with fewer and larger parts, for the small counter."""
+    pen = Pen()
+    for x in (12, 27):
+        _passenger(pen, x, 17, 1.0)
+    pen.poly(HULL, (3.6, 27), (38, 27), (38, 43), (3.6, 43))
+    pen.poly(HULL_LIGHT, (3.6, 27), (38, 27), (38, 30.4), (3.6, 30.4))
+    pen.poly(HULL, (39.6, 13), (49, 13), (52, 26), (60.4, 28), (60.4, 43), (39.6, 43))
+    pen.poly(HULL_LIGHT, (39, 11.4), (50, 11.4), (50.6, 14.6), (39, 14.6))
+    pen.poly(GLASS, (42, 17), (48, 17), (50.4, 26), (42, 26))
+    pen.poly(HULL_DARK, (3.6, 38.6), (60.4, 38.6), (60.4, 43), (3.6, 43))
+    _wheel(pen, 14, 42.4, 7.8)
+    _wheel(pen, 50, 42.4, 7.8)
     return pen.outlined()
 
 

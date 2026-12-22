@@ -59,3 +59,13 @@ func test_the_1939_scenario_loads_on_the_real_map() -> void:
 	assert_gt(state.units.size(), 40)
 	for unit: Dictionary in state.units.values():
 		assert_eq(state.owner_of(unit["province"]), unit["owner"], "starts on its own ground")
+	var special: Dictionary = {}
+	for unit: Dictionary in state.units.values():
+		if unit["type"] != "infantry":
+			var tag: String = unit["owner"]
+			special[tag] = special.get(tag, []) + [unit["type"]]
+			special[tag].sort()
+	assert_eq(special, {
+		"DEU": ["anti_tank", "armour", "motorised"], "FRA": ["anti_tank", "armour", "motorised"], "GBR": ["motorised"],
+		"POL": ["anti_tank"], "BEL": ["anti_tank"], "NLD": ["anti_tank"],
+	})

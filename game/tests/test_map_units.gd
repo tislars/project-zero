@@ -254,7 +254,6 @@ func test_a_stack_shows_the_type_with_the_most_attack_power() -> void:
 
 func test_a_stack_in_battle_shows_the_type_that_counts_against_the_enemy() -> void:
 	var state: GameState = _state()
-	AntiTank.add(state)
 	var units: MapUnits = _units(state)
 	state.set_owner(3, "BEL")
 	state.set_controller(3, "BEL")

@@ -4,6 +4,9 @@ from PIL import Image
 import build_unit_art as art
 
 
+FIGURES = ("infantry", "infantry_fire", "armour", "motorised", "motorised_fire", "anti_tank")
+
+
 def cells():
     atlas = np.asarray(art.build())
     w, h = art.CELL[0] * art.SCALE, art.CELL[1] * art.SCALE
@@ -29,7 +32,7 @@ def test_white_is_solid_in_the_middle_so_it_can_be_tinted():
 
 def test_figures_stand_on_the_same_ground():
     found = dict(cells())
-    for name in ("infantry", "infantry_fire", "armour"):
+    for name in FIGURES:
         rows = np.flatnonzero(found[name][..., 3].max(axis=1) > 200)
         assert abs(rows[-1] / art.SCALE - art.GROUND) <= 2, name
 
@@ -41,7 +44,7 @@ def test_the_shipped_atlas_is_what_the_script_draws():
 
 def test_paint_is_grey_and_stays_inside_its_figure():
     found = dict(cells())
-    for name in ("infantry", "infantry_fire", "armour"):
+    for name in FIGURES:
         paint = found[name + "_paint"]
         assert (paint[..., 0] == paint[..., 1]).all() and (paint[..., 1] == paint[..., 2]).all(), name
         assert (found[name][..., 3][paint[..., 3] > 0] > 200).all(), name

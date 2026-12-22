@@ -409,7 +409,7 @@ func test_tapping_your_factory_opens_the_build_panel() -> void:
 	var build: Control = view.get_node("Ui/ProvincePanel/Box/Build")
 	assert_true(build.visible)
 	assert_eq(view.get_node("Ui/ProvincePanel/Box/Build/Queue").text, "Factory: idle")
-	assert_eq(view._build_buttons["armour"].text, "Build armour\n15 manpower, 45 steel, 30 oil, 6 days")
+	assert_eq(view._build_buttons["armour"].text, "Armour, 6 days\n15 manpower, 45 steel, 30 oil\nBreaks through open ground")
 	assert_false(view._build_buttons["armour"].disabled)
 
 
@@ -427,6 +427,37 @@ func test_the_build_button_is_greyed_out_when_you_cannot_afford_it() -> void:
 	view._show_selected()
 	assert_true(view._build_buttons["armour"].disabled)
 	assert_false(view._build_buttons["infantry"].disabled)
+
+
+func test_every_type_has_a_build_button_in_two_columns() -> void:
+	var view: MapView = _germany_at("Essen")
+	assert_eq(view._build_buttons.keys(), view.state.unit_types.keys())
+	assert_eq(view._build_buttons["anti_tank"].text, "Anti-tank, 3 days\n20 manpower, 20 steel\nStops tanks, weak in attack")
+	assert_eq(view._build_buttons["motorised"].text, "Motorised, 4 days\n30 manpower, 20 steel, 10 oil\nInfantry that gets there first")
+	# As full as it gets: six types, which the coming ones make it.
+	for i: int in 2:
+		view._build_list.add_child(view._build_buttons["armour"].duplicate())
+	view._build_buttons["anti_tank"].pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(view._queue.text, "Building Anti-tank, 3 days left")
+	assert_eq((view._build_list as GridContainer).columns, 2)
+	for button: Button in view._build_buttons.values():
+		assert_gte(button.size.y, 104.0, "48 dp on the tablet")
+	assert_lte(view._panel.get_global_rect().end.y, 776.0, "on the screen at 1280x800")
+	assert_lte(view._panel.get_global_rect().end.x, 1280.0 - 24.0)
+
+
+func test_the_panels_name_the_new_types() -> void:
+	var view: MapView = _view_with_battle()
+	view.state.units[1]["type"] = "anti_tank"
+	view._show_battle()
+	view._battle.open(_city(view, "Antwerp"), Odds.at(view.state, _city(view, "Antwerp"), "NLD"), "NLD")
+	assert_string_contains(view._battle._attackers.text, "1 anti-tank, ")
+	assert_string_contains(view._battle._why.text, "towed guns -")
+	view._pick([1, 3])
+	view._show_selected()
+	assert_string_ends_with(view._name.text, "1 anti-tank, 1 infantry")
+	assert_string_starts_with(view._stack_buttons[1].text, "Anti-tank, ")
 
 
 func test_no_build_panel_on_a_foreign_or_non_factory_province() -> void:
@@ -547,11 +578,16 @@ func test_the_province_panel_names_the_terrain_and_its_effect() -> void:
 	var terrain: Label = view.get_node("Ui/ProvincePanel/Box/Terrain")
 	assert_true(terrain.visible)
 	assert_eq(terrain.text, "Plains")
+	view.state.player = "NLD"
+	view.state.add_unit("NLD", _province, "anti_tank")
+	view.state.add_unit("NLD", _province, "motorised")
+	view.state.add_unit("BEL", _province, "armour")
+	view._show_selected()
+	assert_eq(terrain.text, "Plains\nAnti-tank: attack 40%, speed 100%", "the guns don't assault, wherever they are")
 	view._provinces.get_province(_province)["terrain"] = "forest"
 	view._show_selected()
-	assert_eq(terrain.text, "Forest\nInfantry: attack 80%, speed 80%\nArmour: attack 50%, speed 50%")
+	assert_eq(terrain.text, "Forest\nMotorised: attack 80%, speed 50%\nAnti-tank: attack 32%, speed 80%", "only the types you have")
 	view._selected = 0
-	view.state.add_unit("NLD", _province)
 	view._units.selected_units = [1] as Array[int]
 	view._show_selected()
 	assert_false(terrain.visible, "a division's panel shows no terrain")
