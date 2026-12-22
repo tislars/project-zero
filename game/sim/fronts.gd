@@ -97,10 +97,13 @@ static func _hold(state: GameState, army: Dictionary, by_hand: bool) -> void:
 ## road can't turn around.
 static func _place_guns(state: GameState, army: Dictionary, threat: Dictionary) -> void:
 	var held: Array = posts(state, army["owner"], COMPANY_SOON)
+	var attacked: int = army["plan"][0] if army["attacking"] else 0
+	if attacked != 0 and not assault(state, army).any(func(id: int) -> bool: return not state.units[id]["route"].is_empty() and state.units[id]["route"].back() == attacked):
+		attacked = 0
 	var guns: Array[int] = []
 	for id: int in army["units"]:
 		var data: Dictionary = state.units[id]
-		if state.is_artillery(id) and not army["detached"].has(id) and data["route"].is_empty() and not state.in_battle(id) \
+		if state.is_artillery(id) and not army["detached"].has(id) and data["route"].is_empty() and not state.in_battle(id) and (attacked == 0 or data["shelling"] != attacked) \
 				and (not held.has(data["province"]) or not army["attacking"] and state.is_idle(id)):
 			guns.append(id)
 	if guns.is_empty():
@@ -155,9 +158,11 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int], by_han
 	var company: Dictionary = _company(state, country)
 	var batteries: Dictionary = routes_of_guns(state, army, target, bases)
 	var step: int = _work_on(state, army, free, target, bases, batteries)
+	if step == GATHERING:
+		batteries = routes_of_guns(state, army, target, bases, false)
 	if step != TOO_WEAK:
 		for id: int in batteries:
-			if army["units"].has(id) and _meets(state, id, batteries[id][-1], company):
+			if army["units"].has(id) and (step == ATTACKING and batteries[id].size() == 1 or _meets(state, id, batteries[id][-1], company)):
 				state.shell(id, target, batteries[id])
 	match step:
 		ATTACKING:
@@ -171,16 +176,18 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int], by_han
 
 
 ## The guns of an assault that are to shell a target and don't yet -> their route to the nearest province next to it where
-## they meet another division, or to any next to it when there is none yet (ADR-036).
-static func routes_of_guns(state: GameState, army: Dictionary, target: int, bases: Array) -> Dictionary:
+## they meet another division, or to any next to it when there is none yet (ADR-036). For an attack that can start now
+## those next to the target stay, even alone: the attack keeps the enemy busy.
+static func routes_of_guns(state: GameState, army: Dictionary, target: int, bases: Array, now: bool = true) -> Dictionary:
 	var result: Dictionary = {}
 	if Odds.garrison(state, target, army["owner"]).is_empty():
 		return result
 	var company: Dictionary = _company(state, army["owner"])
 	for id: int in assault(state, army, true):
-		var alone: bool = state.units[id]["route"].is_empty() and not _meets(state, id, state.units[id]["province"], company)
+		var here: bool = now and state.units[id]["route"].is_empty() and bases.has(state.units[id]["province"])
+		var alone: bool = not here and state.units[id]["route"].is_empty() and not _meets(state, id, state.units[id]["province"], company)
 		if (state.units[id]["shelling"] != target or alone) and not state.in_battle(id):
-			var manned: Array = bases.filter(func(p: int) -> bool: return _meets(state, id, p, company))
+			var manned: Array = bases.filter(func(p: int) -> bool: return _meets(state, id, p, company) or here and p == state.units[id]["province"])
 			var route: PackedInt32Array = route_to_nearest(state, id, bases if manned.is_empty() else manned)
 			if not route.is_empty():
 				result[id] = route
