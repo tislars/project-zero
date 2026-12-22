@@ -8,6 +8,7 @@ extends Control
 ## province stand at the front line part way along their leg, and the province smokes and flashes, with crossed
 ## swords when zoomed out. A destroyed unit's counter fades out. Under the counters lie the attack plans of the
 ## player's armies: an arrow in the army's colour to each target; the target's number sits beside its counter.
+## A front across the sea is a dashed line in the army's colour over the water.
 ## All but the numbers, swords, routes and plans comes from one atlas, so the renderer can batch it.
 
 const COUNTER_SIZE := Vector2(34, 24)
@@ -48,6 +49,12 @@ const TARGET_FONT_SIZE := 18
 const TARGET_RADIUS := 13.0
 ## Where a target's number stands from the province's point: left of a counter there, clear of its badge.
 const TARGET_OFFSET := Vector2(-38, 5)
+## Half the length of a front's line across the sea: map pixels, but at least this much of the screen, to show past
+## the counters on the coast.
+const SEA_FRONT_REACH := 40.0
+const SEA_FRONT_MIN_REACH := 60.0
+const SEA_FRONT_WIDTH := 5.0
+const SEA_FRONT_DASH := 12.0
 const UNSELECTED_PLAN_ALPHA := 0.6
 const BAR_LOW := Color(0.8, 0.15, 0.1)
 const BAR_HIGH := Color(0.25, 0.7, 0.2)
@@ -67,6 +74,12 @@ var selected_army: int = 0:
 		if value != selected_army:
 			selected_army = value
 			queue_redraw()
+## The crossings where a front of the player faces an enemy over water, as {from, to, at, colour}: both provinces,
+## the map point halfway over the water and the army's colour.
+var sea_fronts: Array[Dictionary] = []:
+	set(value):
+		sea_fronts = value
+		queue_redraw()
 var ui_scale: float = maxf(1.0, DisplayServer.screen_get_dpi() / 160.0)
 var _provinces: ProvinceIndex
 var _colours: Dictionary[String, Color] = {}
@@ -244,6 +257,8 @@ func _draw() -> void:
 		return
 	var fraction: float = clock.tick_fraction()
 	var figures: bool = shows_figures(camera.zoom.x)
+	for front: Dictionary in sea_fronts:
+		_draw_sea_front(front)
 	_draw_plans()
 	var drawn: Dictionary = {}
 	for id: int in selected_units:
@@ -287,6 +302,10 @@ func _draw() -> void:
 		for province: int in battles:
 			_draw_swords(_on_screen(_points[province]) - Vector2(0, COUNTER_SIZE.y * 1.3 * ui_scale))
 	rects.append_array(_draw_targets())
+	for front: Dictionary in sea_fronts:
+		var line: PackedVector2Array = sea_front_line(front)
+		for i: int in 9:  # small boxes along it, as one around a slanted line would push far too many names aside
+			rects.append(Rect2(line[0].lerp(line[1], i / 8.0), Vector2.ZERO).grow(SEA_FRONT_WIDTH / 2.0 * ui_scale))
 	labels.blocked = rects
 
 
@@ -361,6 +380,28 @@ func _plan_colour(army: int) -> Color:
 func _plan_outline(army: int) -> Color:
 	var colour: Color = _plan_colour(army)
 	return Color(INK if colour.get_luminance() > 0.3 else PAPER, colour.a)
+
+
+## The ends of a sea front's line on the screen: halfway over the water, square to the march across.
+func sea_front_line(front: Dictionary) -> PackedVector2Array:
+	var middle: Vector2 = _on_screen(front["at"])
+	var reach: float = maxf(SEA_FRONT_REACH * camera.zoom.x, SEA_FRONT_MIN_REACH * ui_scale)
+	var side: Vector2 = _points[front["from"]].direction_to(_points[front["to"]]).orthogonal() * reach
+	return PackedVector2Array([middle - side, middle + side])
+
+
+func _draw_sea_front(front: Dictionary) -> void:
+	var line: PackedVector2Array = sea_front_line(front)
+	var along: Vector2 = line[0].direction_to(line[1])
+	var length: float = line[0].distance_to(line[1])
+	var dash: float = SEA_FRONT_DASH * ui_scale
+	var count: int = ceili(length / dash / 1.6)
+	var step: float = (length - dash) / (count - 1)
+	for i: int in count:
+		var start: Vector2 = line[0] + along * step * i
+		var rim: Vector2 = along * 1.5 * ui_scale
+		draw_line(start - rim, start + along * dash + rim, INK, (SEA_FRONT_WIDTH + 3.0) * ui_scale, true)
+		draw_line(start, start + along * dash, front["colour"], SEA_FRONT_WIDTH * ui_scale, true)
 
 
 func _draw_plans() -> void:

@@ -28,6 +28,7 @@
    10,
    12
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.21
   },
@@ -58,6 +59,7 @@
    11,
    12
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -93,6 +95,7 @@
    4,
    12
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.46
   },
@@ -130,6 +133,7 @@
    351,
    357
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.29
   },
@@ -165,6 +169,7 @@
    11,
    31
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.55
   },
@@ -194,6 +199,7 @@
    70,
    72
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -231,6 +237,7 @@
    72,
    353
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.41
   },
@@ -269,6 +276,7 @@
    353,
    357
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.36
   },
@@ -308,6 +316,7 @@
    73,
    353
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.23
   },
@@ -343,6 +352,7 @@
    12,
    27
   ],
+  "crossings": [],
   "resources": {
    "manpower": 2.6,
    "oil": 1
@@ -373,6 +383,7 @@
    27,
    31
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -409,6 +420,7 @@
    10,
    11
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.28
   },
@@ -445,6 +457,7 @@
    170,
    230
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.55,
    "steel": 3
@@ -483,6 +496,7 @@
    18,
    170
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.94
   },
@@ -520,6 +534,7 @@
    226,
    358
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.23
   },
@@ -556,6 +571,7 @@
    230,
    360
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.64
   },
@@ -593,6 +609,7 @@
    360,
    363
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.12
   },
@@ -631,6 +648,7 @@
    358,
    363
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.95,
    "steel": 3
@@ -669,6 +687,7 @@
    345,
    349
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.23
   },
@@ -707,6 +726,7 @@
    345,
    350
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.31
   },
@@ -743,6 +763,7 @@
    350,
    353
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.24
   },
@@ -781,6 +802,7 @@
    46,
    197
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.31
   },
@@ -820,6 +842,7 @@
    203,
    212
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.44
   },
@@ -855,6 +878,7 @@
    22,
    23
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.48
   },
@@ -892,6 +916,7 @@
    78,
    79
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.29
   },
@@ -929,6 +954,7 @@
    69,
    70
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.36,
    "steel": 3
@@ -968,6 +994,7 @@
    31,
    32
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.59
   },
@@ -1002,6 +1029,7 @@
    29,
    36
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.32
   },
@@ -1039,6 +1067,7 @@
    373,
    408
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.3
   },
@@ -1076,6 +1105,7 @@
    35,
    373
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.31
   },
@@ -1116,6 +1146,7 @@
    34,
    70
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.3
   },
@@ -1151,6 +1182,7 @@
    31,
    33
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.25
   },
@@ -1187,6 +1219,7 @@
    34,
    35
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.36
   },
@@ -1215,6 +1248,7 @@
    33,
    35
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -1253,6 +1287,7 @@
    372,
    373
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.3
   },
@@ -1288,6 +1323,7 @@
    387,
    408
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.68,
    "steel": 3
@@ -1325,6 +1361,7 @@
    54,
    364
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.79,
    "steel": 3
@@ -1363,6 +1400,7 @@
    55,
    56
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.53
   },
@@ -1399,6 +1437,7 @@
    363,
    364
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.94,
    "steel": 3
@@ -1430,6 +1469,7 @@
    48,
    61
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -1467,6 +1507,7 @@
    62,
    363
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.42,
    "steel": 3
@@ -1505,6 +1546,7 @@
    66,
    68
   ],
+  "crossings": [],
   "resources": {
    "manpower": 2.56
   },
@@ -1542,6 +1584,7 @@
    68,
    73
   ],
+  "crossings": [],
   "resources": {
    "manpower": 3.14
   },
@@ -1579,6 +1622,7 @@
    63,
    175
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.58
   },
@@ -1608,6 +1652,7 @@
    46,
    73
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -1644,6 +1689,7 @@
    175,
    197
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.45
   },
@@ -1682,6 +1728,7 @@
    57,
    66
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.49
   },
@@ -1718,6 +1765,7 @@
    61,
    63
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.82
   },
@@ -1754,6 +1802,7 @@
    63,
    66
   ],
+  "crossings": [],
   "resources": {
    "manpower": 3.1
   },
@@ -1789,6 +1838,7 @@
    54,
    55
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.92
   },
@@ -1823,6 +1873,7 @@
    54,
    361
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.25
   },
@@ -1851,6 +1902,7 @@
    60,
    86
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -1889,6 +1941,7 @@
    80,
    86
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.44
   },
@@ -1927,6 +1980,7 @@
    361,
    364
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.43
   },
@@ -1964,6 +2018,7 @@
    54,
    56
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.92,
    "oil": 1
@@ -2002,6 +2057,7 @@
    57,
    75
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.34
   },
@@ -2039,6 +2095,7 @@
    66,
    75
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.4
   },
@@ -2077,6 +2134,7 @@
    77,
    79
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.3
   },
@@ -2110,6 +2168,7 @@
    60,
    90
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.3
   },
@@ -2144,6 +2203,7 @@
    59,
    86
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.96
   },
@@ -2180,6 +2240,7 @@
    62,
    63
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.51
   },
@@ -2217,6 +2278,7 @@
    228,
    358
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.97,
    "steel": 3
@@ -2257,6 +2319,7 @@
    175,
    228
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.38
   },
@@ -2293,6 +2356,7 @@
    67,
    68
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.26
   },
@@ -2329,6 +2393,7 @@
    72,
    73
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.47
   },
@@ -2367,6 +2432,7 @@
    64,
    68
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.37
   },
@@ -2405,6 +2471,7 @@
    69,
    79
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.26
   },
@@ -2444,6 +2511,7 @@
    71,
    73
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.94
   },
@@ -2481,6 +2549,7 @@
    71,
    72
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.36
   },
@@ -2517,6 +2586,7 @@
    69,
    72
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.25
   },
@@ -2553,6 +2623,7 @@
    72,
    73
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.56
   },
@@ -2591,6 +2662,7 @@
    70,
    71
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.29
   },
@@ -2620,6 +2692,7 @@
    68,
    71
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -2656,6 +2729,7 @@
    80,
    82
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.43
   },
@@ -2685,6 +2759,7 @@
    74,
    76
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -2714,6 +2789,7 @@
    82,
    83
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -2750,6 +2826,7 @@
    79,
    83
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.74
   },
@@ -2788,6 +2865,7 @@
    372,
    378
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.82
   },
@@ -2824,6 +2902,7 @@
    77,
    78
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.5
   },
@@ -2854,6 +2933,7 @@
    85,
    86
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -2883,6 +2963,7 @@
    376,
    377
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -2919,6 +3000,7 @@
    81,
    83
   ],
+  "crossings": [],
   "resources": {
    "manpower": 3.61
   },
@@ -2958,6 +3040,7 @@
    377,
    378
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.31
   },
@@ -2992,6 +3075,7 @@
    85,
    86
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.4
   },
@@ -3019,6 +3103,7 @@
    84,
    376
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3055,6 +3140,7 @@
    80,
    84
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.3
   },
@@ -3081,6 +3167,7 @@
    89,
    91
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3115,6 +3202,7 @@
    89,
    91
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.44
   },
@@ -3149,6 +3237,7 @@
    88,
    90
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.27
   },
@@ -3183,6 +3272,15 @@
    89,
    92
   ],
+  "crossings": [
+   {
+    "to": 92,
+    "at": [
+     2549,
+     1016
+    ]
+   }
+  ],
   "resources": {
    "manpower": 0.36
   },
@@ -3216,6 +3314,7 @@
    87,
    88
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.32
   },
@@ -3247,6 +3346,15 @@
   ],
   "neighbours": [
    90
+  ],
+  "crossings": [
+   {
+    "to": 90,
+    "at": [
+     2549,
+     1016
+    ]
+   }
   ],
   "resources": {
    "manpower": 1.28
@@ -3286,6 +3394,7 @@
    156,
    157
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.36
   },
@@ -3315,6 +3424,7 @@
    128,
    139
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3350,6 +3460,7 @@
    140,
    157
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.52
   },
@@ -3385,6 +3496,7 @@
    139,
    140
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.38
   },
@@ -3420,6 +3532,7 @@
    132,
    133
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.54
   },
@@ -3446,6 +3559,7 @@
    133,
    136
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3475,6 +3589,7 @@
    154,
    158
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3504,6 +3619,7 @@
    116,
    154
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3543,6 +3659,7 @@
    415,
    417
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.34
   },
@@ -3571,6 +3688,7 @@
    125,
    148
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3601,6 +3719,7 @@
    1862.1
   ],
   "neighbours": [],
+  "crossings": [],
   "resources": {
    "manpower": 0.58
   },
@@ -3636,6 +3755,7 @@
    135,
    151
   ],
+  "crossings": [],
   "resources": {
    "manpower": 5.12
   },
@@ -3664,6 +3784,7 @@
    143,
    159
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3701,6 +3822,7 @@
    150,
    158
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.37
   },
@@ -3732,6 +3854,7 @@
    421,
    423
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3760,6 +3883,7 @@
    417,
    421
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3789,6 +3913,7 @@
    113,
    154
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3824,6 +3949,7 @@
    148,
    149
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.48
   },
@@ -3860,6 +3986,7 @@
    143,
    159
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.41
   },
@@ -3895,6 +4022,7 @@
    153,
    156
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.38
   },
@@ -3925,6 +4053,7 @@
    154,
    155
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3954,6 +4083,7 @@
    128,
    155
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -3982,6 +4112,7 @@
    128,
    129
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4013,6 +4144,7 @@
    148,
    149
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4049,6 +4181,7 @@
    138,
    149
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.52
   },
@@ -4077,6 +4210,7 @@
    153,
    156
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4108,6 +4242,7 @@
    137,
    155
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4134,6 +4269,7 @@
    134,
    236
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4163,6 +4299,7 @@
    129,
    139
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4199,6 +4336,7 @@
    129,
    138
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.59
   },
@@ -4228,6 +4366,7 @@
    153,
    163
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4264,6 +4403,7 @@
    147,
    150
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.27
   },
@@ -4301,6 +4441,7 @@
    414,
    416
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.34
   },
@@ -4331,6 +4472,7 @@
    206,
    235
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4359,6 +4501,7 @@
    162,
    163
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4387,6 +4530,7 @@
    121,
    129
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4424,6 +4568,7 @@
    122,
    128
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.32
   },
@@ -4457,6 +4602,7 @@
    136,
    144
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.57
   },
@@ -4494,6 +4640,7 @@
    159,
    162
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.34
   },
@@ -4532,6 +4679,7 @@
    160,
    161
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.34
   },
@@ -4561,6 +4709,7 @@
    142,
    160
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4592,6 +4741,7 @@
    199,
    236
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4620,6 +4770,7 @@
    151,
    163
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4648,6 +4799,7 @@
    142,
    144
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4685,6 +4837,7 @@
    154,
    155
   ],
+  "crossings": [],
   "resources": {
    "manpower": 5.77
   },
@@ -4720,6 +4873,7 @@
    122,
    149
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.75
   },
@@ -4749,6 +4903,7 @@
    121,
    140
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4783,6 +4938,7 @@
    96,
    139
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.61
   },
@@ -4819,6 +4975,7 @@
    162,
    235
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.47
   },
@@ -4857,6 +5014,7 @@
    420,
    425
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.32
   },
@@ -4885,6 +5043,7 @@
    132,
    158
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -4920,6 +5079,7 @@
    142,
    419
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.58
   },
@@ -4956,6 +5116,7 @@
    158,
    161
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.36
   },
@@ -4984,6 +5145,7 @@
    420,
    423
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5013,6 +5175,7 @@
    150,
    158
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5049,6 +5212,7 @@
    125,
    149
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.41
   },
@@ -5077,6 +5241,7 @@
    138,
    148
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5107,6 +5272,7 @@
    162,
    163
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5143,6 +5309,7 @@
    152,
    163
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.33
   },
@@ -5170,6 +5337,7 @@
    153,
    163
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5199,6 +5367,7 @@
    156,
    163
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5229,6 +5398,7 @@
    137,
    155
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5265,6 +5435,7 @@
    137,
    154
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.27
   },
@@ -5301,6 +5472,7 @@
    153,
    157
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.01
   },
@@ -5327,6 +5499,7 @@
    95,
    156
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5365,6 +5538,7 @@
    147,
    161
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.52
   },
@@ -5401,6 +5575,7 @@
    141,
    235
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.08,
    "steel": 3
@@ -5430,6 +5605,7 @@
    161,
    420
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5459,6 +5635,7 @@
    160,
    420
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5488,6 +5665,7 @@
    150,
    163
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5527,6 +5705,7 @@
    153,
    162
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.85
   },
@@ -5557,6 +5736,7 @@
    237,
    239
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5587,6 +5767,7 @@
    240,
    242
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5624,6 +5805,7 @@
    234,
    237
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.24
   },
@@ -5653,6 +5835,7 @@
    246,
    346
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5688,6 +5871,7 @@
    312,
    346
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.13
   },
@@ -5718,6 +5902,7 @@
    215,
    220
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5747,6 +5932,7 @@
    223,
    226
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5774,6 +5960,7 @@
    199,
    236
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5810,6 +5997,7 @@
    240,
    250
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.26
   },
@@ -5838,6 +6026,7 @@
    236,
    243
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5868,6 +6057,7 @@
    243,
    244
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -5906,6 +6096,7 @@
    228,
    249
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.64
   },
@@ -5942,6 +6133,7 @@
    194,
    246
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.6
   },
@@ -5976,6 +6168,7 @@
    222,
    232
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.39
   },
@@ -6005,6 +6198,7 @@
    220,
    234
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6033,6 +6227,7 @@
    204,
    248
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6069,6 +6264,7 @@
    196,
    247
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.28
   },
@@ -6106,6 +6302,7 @@
    217,
    229
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.27
   },
@@ -6143,6 +6340,7 @@
    218,
    234
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.26
   },
@@ -6175,6 +6373,7 @@
   "neighbours": [
    198
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.25
   },
@@ -6213,6 +6412,7 @@
    237,
    250
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.37
   },
@@ -6247,6 +6447,7 @@
    208,
    227
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.25
   },
@@ -6276,6 +6477,7 @@
    209,
    234
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6304,6 +6506,7 @@
    247,
    248
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6334,6 +6537,7 @@
    218,
    219
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6369,6 +6573,7 @@
    202,
    212
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.33
   },
@@ -6397,6 +6602,7 @@
    205,
    211
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6426,6 +6632,7 @@
    241,
    245
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6455,6 +6662,7 @@
    238,
    245
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6488,6 +6696,7 @@
    185,
    227
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.34
   },
@@ -6524,6 +6733,7 @@
    207,
    220
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.37
   },
@@ -6553,6 +6763,7 @@
    235,
    244
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6588,6 +6799,7 @@
    213,
    219
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.0
   },
@@ -6626,6 +6838,7 @@
    202,
    249
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.42
   },
@@ -6658,6 +6871,7 @@
   "neighbours": [
    183
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.24
   },
@@ -6697,6 +6911,7 @@
    243,
    244
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.05
   },
@@ -6725,6 +6940,7 @@
    220,
    234
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6754,6 +6970,7 @@
    226,
    249
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6783,6 +7000,7 @@
    212,
    249
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6819,6 +7037,7 @@
    239,
    345
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.31
   },
@@ -6856,6 +7075,7 @@
    209,
    248
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.35
   },
@@ -6885,6 +7105,7 @@
    344,
    346
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -6920,6 +7141,7 @@
    199,
    235
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.25
   },
@@ -6955,6 +7177,7 @@
    194,
    243
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.53
   },
@@ -6992,6 +7215,7 @@
    224,
    227
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.41
   },
@@ -7021,6 +7245,7 @@
    214,
    248
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -7057,6 +7282,7 @@
    238,
    248
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.44
   },
@@ -7094,6 +7320,7 @@
    215,
    239
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.59
   },
@@ -7123,6 +7350,7 @@
    202,
    237
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -7150,6 +7378,7 @@
    219,
    235
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -7179,6 +7408,7 @@
    217,
    238
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -7217,6 +7447,7 @@
    234,
    237
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.62
   },
@@ -7252,6 +7483,7 @@
    227,
    247
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.64
   },
@@ -7290,6 +7522,7 @@
    245,
    250
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.42
   },
@@ -7319,6 +7552,7 @@
    219,
    244
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -7356,6 +7590,7 @@
    218,
    244
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.26
   },
@@ -7384,6 +7619,7 @@
    194,
    200
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -7423,6 +7659,7 @@
    247,
    248
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.39
   },
@@ -7458,6 +7695,7 @@
    224,
    232
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.26
   },
@@ -7495,6 +7733,7 @@
    226,
    240
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.4
   },
@@ -7523,6 +7762,7 @@
    232,
    238
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -7560,6 +7800,7 @@
    249,
    358
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.47,
    "steel": 3
@@ -7590,6 +7831,7 @@
    225,
    249
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -7625,6 +7867,7 @@
    208,
    216
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.28
   },
@@ -7662,6 +7905,7 @@
    249,
    358
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.61,
    "steel": 3
@@ -7700,6 +7944,7 @@
    237,
    250
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.25
   },
@@ -7736,6 +7981,7 @@
    233,
    242
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.24,
    "steel": 3
@@ -7766,6 +8012,7 @@
    242,
    245
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -7795,6 +8042,7 @@
    224,
    238
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -7828,6 +8076,15 @@
    230,
    242,
    291
+  ],
+  "crossings": [
+   {
+    "to": 291,
+    "at": [
+     1465,
+     1627
+    ]
+   }
   ],
   "resources": {
    "manpower": 0.29
@@ -7866,6 +8123,7 @@
    200,
    215
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.43
   },
@@ -7903,6 +8161,7 @@
    206,
    213
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.35
   },
@@ -7938,6 +8197,7 @@
    171,
    173
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.35
   },
@@ -7967,6 +8227,7 @@
    215,
    229
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -8004,6 +8265,7 @@
    224,
    232
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.34
   },
@@ -8033,6 +8295,7 @@
    344,
    345
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -8071,6 +8334,7 @@
    245,
    250
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.45
   },
@@ -8105,6 +8369,7 @@
    231,
    242
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.73
   },
@@ -8141,6 +8406,7 @@
    233,
    241
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.34
   },
@@ -8169,6 +8435,7 @@
    207,
    244
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -8198,6 +8465,7 @@
    219,
    243
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -8234,6 +8502,7 @@
    231,
    240
   ],
+  "crossings": [],
   "resources": {
    "manpower": 10.1
   },
@@ -8268,6 +8537,7 @@
    168,
    176
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.56
   },
@@ -8295,6 +8565,7 @@
    216,
    221
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -8332,6 +8603,7 @@
    210,
    221
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.29
   },
@@ -8362,6 +8634,7 @@
    226,
    228
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -8398,6 +8671,7 @@
    229,
    240
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.24
   },
@@ -8433,6 +8707,7 @@
    274,
    283
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.36,
    "steel": 3
@@ -8468,6 +8743,7 @@
    254,
    281
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.39
   },
@@ -8505,6 +8781,7 @@
    282,
    283
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.24
   },
@@ -8539,6 +8816,7 @@
    253,
    255
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.35
   },
@@ -8575,6 +8853,7 @@
    256,
    283
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.7
   },
@@ -8603,6 +8882,7 @@
    274,
    275
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -8637,6 +8917,7 @@
    275,
    276
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.08,
    "steel": 3
@@ -8664,6 +8945,7 @@
    257,
    275
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -8699,6 +8981,7 @@
    286,
    288
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.64
   },
@@ -8736,6 +9019,7 @@
    286,
    289
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.75
   },
@@ -8773,6 +9057,7 @@
    286,
    288
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.57
   },
@@ -8811,6 +9096,7 @@
    285,
    288
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.44
   },
@@ -8845,6 +9131,7 @@
    269,
    286
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.45
   },
@@ -8883,6 +9170,7 @@
    292,
    293
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.66
   },
@@ -8911,6 +9199,7 @@
    285,
    287
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -8944,6 +9233,7 @@
    267,
    296
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.65
   },
@@ -8978,6 +9268,7 @@
    273,
    296
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.22
   },
@@ -9004,6 +9295,7 @@
    271,
    272
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -9036,6 +9328,7 @@
   "neighbours": [
    263
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.22
   },
@@ -9064,6 +9357,7 @@
    289,
    290
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -9099,6 +9393,7 @@
    270,
    289
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.06,
    "steel": 3
@@ -9127,6 +9422,7 @@
    290,
    293
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -9162,6 +9458,7 @@
    304,
    306
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.28
   },
@@ -9196,6 +9493,7 @@
    256,
    275
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.23
   },
@@ -9233,6 +9531,7 @@
    276,
    292
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.27
   },
@@ -9268,6 +9567,7 @@
    287,
    292
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.27
   },
@@ -9302,6 +9602,7 @@
    278,
    288
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.34
   },
@@ -9336,6 +9637,7 @@
    265,
    277
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.39
   },
@@ -9368,6 +9670,7 @@
   "neighbours": [
    280
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.21
   },
@@ -9394,6 +9697,7 @@
    281,
    282
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -9429,6 +9733,7 @@
    280,
    282
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.25
   },
@@ -9464,6 +9769,7 @@
    281,
    283
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.21
   },
@@ -9491,6 +9797,7 @@
    255,
    282
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -9525,6 +9832,7 @@
    288,
    291
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.7
   },
@@ -9555,6 +9863,7 @@
    289,
    290
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -9590,6 +9899,7 @@
    261,
    263
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.63
   },
@@ -9625,6 +9935,7 @@
    276,
    292
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.03
   },
@@ -9662,6 +9973,7 @@
    284,
    291
   ],
+  "crossings": [],
   "resources": {
    "manpower": 8.77
   },
@@ -9698,6 +10010,7 @@
    285,
    290
   ],
+  "crossings": [],
   "resources": {
    "manpower": 2.49,
    "steel": 3
@@ -9728,6 +10041,7 @@
    289,
    293
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -9761,6 +10075,15 @@
    233,
    284,
    288
+  ],
+  "crossings": [
+   {
+    "to": 233,
+    "at": [
+     1465,
+     1627
+    ]
+   }
   ],
   "resources": {
    "manpower": 0.24
@@ -9798,6 +10121,7 @@
    287,
    293
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.73,
    "steel": 3
@@ -9834,6 +10158,7 @@
    290,
    292
   ],
+  "crossings": [],
   "resources": {
    "manpower": 2.43,
    "steel": 3
@@ -9869,6 +10194,7 @@
    300,
    303
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.28
   },
@@ -9894,6 +10220,7 @@
    294,
    303
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -9931,6 +10258,7 @@
    300,
    306
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.24
   },
@@ -9956,6 +10284,7 @@
    298,
    299
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -9991,6 +10320,7 @@
    299,
    300
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.26
   },
@@ -10027,6 +10357,7 @@
    302,
    305
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.25
   },
@@ -10065,6 +10396,7 @@
    303,
    306
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.21
   },
@@ -10098,6 +10430,7 @@
    302,
    305
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.23
   },
@@ -10133,6 +10466,7 @@
    301,
    305
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.29
   },
@@ -10168,6 +10502,7 @@
    300,
    306
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.22
   },
@@ -10201,6 +10536,7 @@
    273,
    306
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -10235,6 +10571,7 @@
    301,
    302
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.39
   },
@@ -10263,6 +10600,7 @@
    303,
    304
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -10301,6 +10639,7 @@
    348,
    355
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.38
   },
@@ -10330,6 +10669,7 @@
    347,
    348
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -10368,6 +10708,7 @@
    349,
    350
   ],
+  "crossings": [],
   "resources": {
    "manpower": 3.15,
    "steel": 3
@@ -10403,6 +10744,7 @@
    311,
    320
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.69
   },
@@ -10439,6 +10781,7 @@
    321,
    355
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.33
   },
@@ -10476,6 +10819,7 @@
    346,
    349
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.27
   },
@@ -10502,6 +10846,7 @@
    315,
    316
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -10535,6 +10880,7 @@
    313,
    315
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.32
   },
@@ -10561,6 +10907,7 @@
    314,
    316
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -10594,6 +10941,7 @@
    313,
    315
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.49
   },
@@ -10620,6 +10968,7 @@
    322,
    340
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -10654,6 +11003,7 @@
    320,
    322
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.4
   },
@@ -10690,6 +11040,7 @@
    312,
    320
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.85,
    "steel": 3
@@ -10730,6 +11081,7 @@
    321,
    322
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.7
   },
@@ -10766,6 +11118,7 @@
    342,
    343
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.29
   },
@@ -10803,6 +11156,7 @@
    340,
    343
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.25
   },
@@ -10839,6 +11193,7 @@
    329,
    330
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.27
   },
@@ -10865,6 +11220,7 @@
    325,
    329
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -10897,6 +11253,15 @@
   "neighbours": [
    324,
    333
+  ],
+  "crossings": [
+   {
+    "to": 333,
+    "at": [
+     3085,
+     3426
+    ]
+   }
   ],
   "resources": {
    "manpower": 0.38
@@ -10933,6 +11298,7 @@
    338,
    339
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.45
   },
@@ -10969,6 +11335,7 @@
    330,
    338
   ],
+  "crossings": [],
   "resources": {
    "manpower": 2.45,
    "steel": 3
@@ -11003,6 +11370,7 @@
    323,
    327
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.15
   },
@@ -11038,6 +11406,7 @@
    330,
    331
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.7
   },
@@ -11073,6 +11442,7 @@
    329,
    338
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.36
   },
@@ -11105,6 +11475,7 @@
   "neighbours": [
    329
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.4
   },
@@ -11139,6 +11510,7 @@
    335,
    336
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.06
   },
@@ -11174,6 +11546,15 @@
    334,
    335
   ],
+  "crossings": [
+   {
+    "to": 325,
+    "at": [
+     3085,
+     3426
+    ]
+   }
+  ],
   "resources": {
    "manpower": 0.45
   },
@@ -11207,6 +11588,7 @@
    333,
    335
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.87
   },
@@ -11242,6 +11624,7 @@
    334,
    336
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.27
   },
@@ -11275,6 +11658,7 @@
    332,
    335
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.28
   },
@@ -11310,6 +11694,7 @@
    339,
    341
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.27
   },
@@ -11346,6 +11731,7 @@
    337,
    341
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.25
   },
@@ -11381,6 +11767,7 @@
    340,
    341
   ],
+  "crossings": [],
   "resources": {
    "manpower": 3.54
   },
@@ -11409,6 +11796,7 @@
    341,
    343
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -11446,6 +11834,7 @@
    342,
    343
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.51
   },
@@ -11480,6 +11869,7 @@
    341,
    343
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.3
   },
@@ -11516,6 +11906,7 @@
    341,
    342
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.35,
    "steel": 3
@@ -11554,6 +11945,7 @@
    346,
    349
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.85,
    "steel": 3
@@ -11594,6 +11986,7 @@
    349,
    350
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.3
   },
@@ -11622,6 +12015,7 @@
    312,
    344
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -11660,6 +12054,7 @@
    353,
    354
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.4
   },
@@ -11688,6 +12083,7 @@
    354,
    355
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -11716,6 +12112,7 @@
    344,
    345
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -11752,6 +12149,7 @@
    345,
    347
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.45
   },
@@ -11786,6 +12184,7 @@
    352,
    357
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.42
   },
@@ -11821,6 +12220,7 @@
    356,
    357
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.47
   },
@@ -11859,6 +12259,7 @@
    354,
    357
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.3
   },
@@ -11896,6 +12297,7 @@
    356,
    357
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.31
   },
@@ -11933,6 +12335,7 @@
    354,
    356
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.55
   },
@@ -11968,6 +12371,7 @@
    355,
    357
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.38
   },
@@ -11998,6 +12402,7 @@
    354,
    356
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -12034,6 +12439,7 @@
    225,
    228
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.31,
    "steel": 3
@@ -12069,6 +12475,7 @@
    360,
    363
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.6
   },
@@ -12106,6 +12513,7 @@
    363,
    364
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.61
   },
@@ -12141,6 +12549,7 @@
    362,
    364
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.42
   },
@@ -12175,6 +12584,7 @@
    361,
    364
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.23,
    "steel": 3
@@ -12214,6 +12624,7 @@
    360,
    364
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.34
   },
@@ -12252,6 +12663,7 @@
    362,
    363
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.84
   },
@@ -12289,6 +12701,7 @@
    426,
    427
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.26
   },
@@ -12324,6 +12737,7 @@
    383,
    427
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.33
   },
@@ -12361,6 +12775,7 @@
    392,
    427
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.39
   },
@@ -12395,6 +12810,7 @@
    370,
    374
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.51
   },
@@ -12432,6 +12848,7 @@
    384,
    427
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.94
   },
@@ -12461,6 +12878,7 @@
    379,
    384
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -12498,6 +12916,7 @@
    382,
    408
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.83
   },
@@ -12526,6 +12945,7 @@
    373,
    378
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -12555,6 +12975,7 @@
    372,
    408
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -12590,6 +13011,7 @@
    375,
    376
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.31
   },
@@ -12618,6 +13040,7 @@
    377,
    379
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -12655,6 +13078,7 @@
    375,
    377
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.61
   },
@@ -12685,6 +13109,7 @@
    379,
    381
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -12722,6 +13147,7 @@
    377,
    381
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.32
   },
@@ -12751,6 +13177,7 @@
    381,
    384
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -12781,6 +13208,7 @@
    388,
    390
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -12818,6 +13246,7 @@
    380,
    382
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.82
   },
@@ -12846,6 +13275,7 @@
    390,
    408
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -12883,6 +13313,7 @@
    385,
    392
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.3
   },
@@ -12920,6 +13351,7 @@
    383,
    385
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.57
   },
@@ -12948,6 +13380,7 @@
    388,
    392
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -12985,6 +13418,7 @@
    408,
    409
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.86
   },
@@ -13020,6 +13454,7 @@
    408,
    409
   ],
+  "crossings": [],
   "resources": {
    "manpower": 2.95,
    "steel": 3
@@ -13058,6 +13493,7 @@
    392,
    394
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.96
   },
@@ -13087,6 +13523,7 @@
    395,
    396
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13116,6 +13553,7 @@
    389,
    408
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13145,6 +13583,7 @@
    394,
    399
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13174,6 +13613,7 @@
    391,
    394
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13204,6 +13644,7 @@
    401,
    402
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13241,6 +13682,7 @@
    393,
    395
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.91
   },
@@ -13271,6 +13713,7 @@
    402,
    403
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13307,6 +13750,7 @@
    397,
    409
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.42
   },
@@ -13336,6 +13780,7 @@
    409,
    410
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13362,6 +13807,7 @@
    399,
    400
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13390,6 +13836,7 @@
    398,
    400
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13425,6 +13872,7 @@
    399,
    401
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.49
   },
@@ -13453,6 +13901,7 @@
    403,
    404
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13480,6 +13929,7 @@
    401,
    403
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13518,6 +13968,7 @@
    405,
    406
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.56
   },
@@ -13544,6 +13995,7 @@
    403,
    406
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13580,6 +14032,7 @@
    407,
    410
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.45
   },
@@ -13607,6 +14060,7 @@
    405,
    407
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2,
    "oil": 1
@@ -13634,6 +14088,7 @@
    406,
    410
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13673,6 +14128,7 @@
    387,
    390
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.33,
    "steel": 3
@@ -13710,6 +14166,7 @@
    397,
    410
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.96
   },
@@ -13737,6 +14194,7 @@
    407,
    409
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.2
   },
@@ -13772,6 +14230,7 @@
    415,
    418
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.32
   },
@@ -13807,6 +14266,7 @@
    424,
    425
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.54
   },
@@ -13842,6 +14302,7 @@
    421,
    422
   ],
+  "crossings": [],
   "resources": {
    "manpower": 3.01
   },
@@ -13878,6 +14339,7 @@
    415,
    416
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.24
   },
@@ -13914,6 +14376,7 @@
    417,
    418
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.26
   },
@@ -13947,6 +14410,7 @@
    125,
    414
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.26
   },
@@ -13983,6 +14447,7 @@
    418,
    421
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.22
   },
@@ -14019,6 +14484,7 @@
    417,
    421
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.23
   },
@@ -14054,6 +14520,7 @@
    412,
    425
   ],
+  "crossings": [],
   "resources": {
    "manpower": 1.03
   },
@@ -14092,6 +14559,7 @@
    424,
    425
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.23
   },
@@ -14130,6 +14598,7 @@
    422,
    423
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.23
   },
@@ -14166,6 +14635,7 @@
    423,
    424
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.31
   },
@@ -14203,6 +14673,7 @@
    422,
    424
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.23
   },
@@ -14239,6 +14710,7 @@
    423,
    425
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.23
   },
@@ -14275,6 +14747,7 @@
    420,
    424
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.22
   },
@@ -14308,6 +14781,7 @@
    365,
    427
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.25
   },
@@ -14344,6 +14818,7 @@
    369,
    426
   ],
+  "crossings": [],
   "resources": {
    "manpower": 0.63
   },
