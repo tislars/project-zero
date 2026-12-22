@@ -336,6 +336,7 @@ func _selected_army() -> int:
 ## A tap in the army bar selects that army, or clears the selection when it is selected already.
 func _on_army_tapped(army: int) -> void:
 	_planning = false
+	_choosing_front = false
 	_pick([] if army == _selected_army() else state.armies[army]["units"])
 	_selected = 0
 	_inspected = 0

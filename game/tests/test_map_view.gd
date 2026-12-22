@@ -871,3 +871,13 @@ func test_an_army_keeps_its_button_when_it_changes() -> void:
 	assert_eq(button.text, "1st Army (2)")
 	view.state._damage(2, 200.0)
 	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "1st Army\nInfantry division (NLD), 100% strength\nin Amsterdam")
+
+
+func test_tapping_an_army_ends_choosing_a_front() -> void:
+	var view: MapView = _view_with_front()
+	view._front.button_pressed = true
+	assert_true(view._choosing_front)
+	view._on_army_tapped(1)
+	view._on_army_tapped(1)
+	assert_eq(view._selected_army(), 1)
+	assert_false(view._choosing_front)
