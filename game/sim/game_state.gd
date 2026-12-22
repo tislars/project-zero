@@ -1160,7 +1160,7 @@ func assign_army(country: String, ids: Array, army: int) -> void:
 	if army == AssignArmyCommand.NEW_ARMY:
 		army = next_army_id
 		next_army_id += 1
-		armies[army] = {"id": army, "owner": country, "name": _free_army_name(country), "units": [], "front": "", "stretch": [], "detached": [], "plan": [], "drawn": [], "attacking": false}
+		armies[army] = {"id": army, "owner": country, "name": _free_army_name(country), "units": [], "front": "", "stretch": [], "detached": [], "plan": [], "drawn": [], "attacking": false, "waits": []}
 	if army != AssignArmyCommand.NO_ARMY:
 		for id: int in ids:
 			if not armies[army]["units"].has(id):
@@ -1607,7 +1607,8 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		army["id"] = int(army["id"])
 		army["stretch"] = army.get("stretch", [])  # the M6 preview saved none
 		army["drawn"] = army.get("drawn", army["plan"])  # nor this
-		for list: String in ["units", "stretch", "detached", "plan", "drawn"]:
+		army["waits"] = army.get("waits", [])  # not in older saves
+		for list: String in ["units", "stretch", "detached", "plan", "drawn", "waits"]:
 			army[list] = army[list].map(func(u: float) -> int: return int(u))
 		state.armies[int(key)] = army
 	state.player = data["player"]
