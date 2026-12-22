@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## A forecast holds: odds for the attacker ("good", "even", "poor", or "open" for a province without defenders),
 ## won, hours (from the first one to fight), attackers and defenders (unit -> hours until it arrives), the share of
-## their strength left at the end (attackers_left, defenders_left), and terrain, the share the attack keeps there.
+## their strength left at the end (attackers_left, defenders_left), and what the terrain and a plan do to the attack.
 
 ## An attack has good odds when it wins with at least this share of its strength left…
 const GOOD_LEFT := 0.6
@@ -51,7 +51,9 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 		odds = "poor"
 	return {
 		"odds": odds, "won": won, "hours": hour - start, "attackers": attackers, "defenders": defenders,
-		"attackers_left": attackers_left, "defenders_left": defenders_left, "terrain": _terrain(state, province, attackers.keys()),
+		"attackers_left": attackers_left, "defenders_left": defenders_left,
+		"terrain": _on_average(state, attackers, func(id: int) -> float: return state.terrain_effect(state.units[id]["type"], province, "attack")),
+		"plan": _on_average(state, attackers, func(id: int) -> float: return state.plan_effect(id, province)),
 	}
 
 
@@ -142,13 +144,14 @@ static func _coming(state: GameState, province: int, country: String) -> Diction
 	return result
 
 
-static func _terrain(state: GameState, province: int, units: Array) -> float:
+## An effect on the attack of these divisions together.
+static func _on_average(state: GameState, units: Dictionary, effect: Callable) -> float:
 	var flat := 0.0
 	var there := 0.0
 	for id: int in units:
 		var power: float = state.unit_types[state.units[id]["type"]]["attack"] * state.units[id]["strength"]
 		flat += power
-		there += power * state.terrain_effect(state.units[id]["type"], province, "attack")
+		there += power * effect.call(id)
 	return there / flat
 
 

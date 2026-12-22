@@ -73,13 +73,42 @@ func test_a_plan_only_runs_when_started() -> void:
 	assert_eq(_taken(_run(state, 5)), [])
 
 
-func test_only_the_divisions_needed_attack_and_the_rest_hold() -> void:
+func _sent_to(state: GameState, target: int) -> Array:
+	return state.units.keys().filter(func(id: int) -> bool: return state.units[id]["owner"] == "NLD" and state.units[id]["route"] == [target])
+
+
+func test_everyone_next_to_the_target_attacks() -> void:
 	var state: GameState = _state(5)
 	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
 	_plan(state, [SOUTH])
 	_start(state)
-	var attacking: Array = range(1, 6).filter(func(id: int) -> bool: return state.units[id]["route"] == [SOUTH])
-	assert_eq(attacking.size(), 2, "two infantry beat one dug-in infantry at 1.5 to 1")
+	assert_eq(_sent_to(state, SOUTH).size(), 5, "more than the odds ask for, so that it is over sooner")
+
+
+func test_the_weakest_stays_to_hold_taken_ground() -> void:
+	var state: GameState = _state(4)
+	state.set_controller(SOUTH, "NLD")
+	for id: int in state.units:
+		state.units[id]["route"] = []
+		state.units[id]["province"] = SOUTH
+	state.units[2]["strength"] = 60.0
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	_plan(state, [EAST])
+	_start(state)
+	assert_eq(_sent_to(state, EAST), [1, 3, 4])
+
+
+func test_an_attack_does_not_wait_for_a_division_moving_along_the_front() -> void:
+	var state: GameState = _state(3)
+	_give_north(state, [3])
+	state.units[3]["route"] = [WEST, NORTH]  # passes through, not to join the attack
+	state.units[1]["strength"] = 80.0
+	for i: int in 2:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH])
+	assert_between((state.attack_power(1, SOUTH) + state.attack_power(2, SOUTH)) / Ai.guard(state, SOUTH, ["BEL"]), Ai.BREAK_OFF_ODDS, Ai.ATTACK_ODDS - 0.01)
+	_start(state)
+	assert_eq(_sent_to(state, SOUTH), [1, 2])
 
 
 func test_divisions_gather_before_they_attack() -> void:
@@ -119,15 +148,6 @@ func test_a_plan_waits_for_divisions_on_their_way_along_the_front() -> void:
 	_start(state)
 	assert_true(state.armies[1]["attacking"], "not too weak, only busy")
 	assert_eq(_taken(_run(state, 12)), [SOUTH])
-
-
-func test_the_strongest_divisions_next_to_the_target_attack() -> void:
-	var state: GameState = _state(3)
-	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
-	state.units[1]["strength"] = 60.0
-	_plan(state, [SOUTH])
-	_start(state)
-	assert_eq(range(1, 4).filter(func(id: int) -> bool: return state.units[id]["route"] == [SOUTH]), [2, 3])
 
 
 func test_fast_and_slow_divisions_arrive_together() -> void:

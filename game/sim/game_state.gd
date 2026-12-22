@@ -13,6 +13,8 @@ const RECOVERY_PER_HOUR := 1.0 / 6.0
 ## ADR-018: defenders are dug in.
 const DEFENDER_BONUS := 1.25
 const DAMAGE_SCALE := 4.0
+## ADR-025: a division attacks this much better where its army planned to.
+const PLAN_BONUS := 1.5
 
 static var _type_cache: Dictionary = {}
 ## 1939-09-01 00:00 UTC; game hour 0.
@@ -529,7 +531,7 @@ func _fight() -> void:
 ## What one hour of battle costs each unit, defenders first (ADR-018): each side's damage, times its luck, is
 ## spread evenly over the other side. strengths: unit -> its strength.
 func battle_damage(province: int, attacking_units: Array, defending: Array, strengths: Dictionary, attack_luck: float = 1.0, defence_luck: float = 1.0) -> Dictionary:
-	var attack: float = attacking_units.reduce(func(sum: float, id: int) -> float: return sum + _power(id, strengths[id]) * terrain_effect(units[id]["type"], province, "attack"), 0.0)
+	var attack: float = attacking_units.reduce(func(sum: float, id: int) -> float: return sum + _power(id, strengths[id]) * terrain_effect(units[id]["type"], province, "attack") * plan_effect(id, province), 0.0)
 	var defence: float = defending.reduce(func(sum: float, id: int) -> float: return sum + _power(id, strengths[id]), 0.0)
 	var hit_defenders: float = attack * attack_luck * DAMAGE_SCALE / defending.size()
 	var hit_attackers: float = defence * defence_luck * DAMAGE_SCALE / attacking_units.size()
@@ -664,9 +666,15 @@ func _drop_from_army(unit: int, keep: int = 0) -> void:
 		armies.erase(army)
 
 
-## A unit's attack when it attacks this province: its strength counts, and the terrain.
+## A unit's attack when it attacks this province: its strength counts, the terrain, and a plan.
 func attack_power(unit: int, province: int) -> float:
-	return _power(unit, units[unit]["strength"]) * terrain_effect(units[unit]["type"], province, "attack")
+	return _power(unit, units[unit]["strength"]) * terrain_effect(units[unit]["type"], province, "attack") * plan_effect(unit, province)
+
+
+## What an army's plan adds to its divisions' attack on a province in it (ADR-025), also when ordered by hand.
+func plan_effect(unit: int, province: int) -> float:
+	var army: int = army_of(unit)
+	return PLAN_BONUS if army != 0 and armies[army]["plan"].has(province) else 1.0
 
 
 func _stat(unit: int, stat: String) -> float:

@@ -6,6 +6,8 @@ extends RefCounted
 
 ## Attackers already fighting pull back below these odds. Lower than Ai.BREAK_OFF_ODDS, as an attack may start at even odds.
 const RETREAT_ODDS := 0.75
+## Ground taken from the enemy needs more divisions than one's own: that is where it counterattacks (ADR-021).
+const TAKEN_THREAT := 2.0
 
 
 static func run(state: GameState) -> void:
@@ -35,7 +37,11 @@ static func _hold(state: GameState, army: Dictionary) -> void:
 	if army["attacking"]:
 		idle = _attack(state, army, idle)
 	_break_off(state, army)
-	Ai.spread(state, country, idle, Ai.threat(state, country, [army["front"]]), Ai.headings(state, country))
+	var threat: Dictionary = Ai.threat(state, country, [army["front"]])
+	for province: int in threat:
+		if state.owner_of(province) == army["front"]:
+			threat[province] *= TAKEN_THREAT
+	Ai.spread(state, country, idle, threat, Ai.headings(state, country))
 
 
 ## Works on the first target not taken yet: gathers divisions next to it until the odds are good, or until
@@ -58,44 +64,64 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int]) -> Arr
 	var power := 0.0  # of those attacking, on their way in, or ready next to the target
 	var gathering := 0.0  # of those on their way to a province next to it
 	var committed := false
-	var waiting := false  # for divisions still marching or fighting elsewhere
-	var longest := 0.0  # hours until the last one arrives
+	var coming := false  # someone is on its way to a province next to it
+	var busy := false  # someone is marching or fighting elsewhere
+	var arrivals: Array[Array] = []  # [hours, -power, id] of those attacking, on their way in, or ready
 	for id: int in army["units"]:
-		if idle.has(id) or army["detached"].has(id):
+		if army["detached"].has(id):
 			continue
-		var route: Array = state.units[id]["route"]
-		if not route.is_empty() and route.back() == target:
-			committed = true
-			power += state.attack_power(id, target)
-			longest = maxf(longest, state.eta_hours(id))
-		else:
-			waiting = true
-			if not route.is_empty() and bases.has(route.back()):
-				gathering += state.attack_power(id, target)
-	# Those next to the target first, the strongest in front, then the nearest.
-	var in_order: Array[int] = idle.duplicate()
-	in_order.sort_custom(func(a: int, b: int) -> bool: return _rank(state, a, target, bases) < _rank(state, b, target, bases))
-	var ready: Array[int] = []
-	var sent: Array[int] = []
-	for id: int in in_order:
 		var strength: float = state.attack_power(id, target)
-		if bases.has(state.units[id]["province"]):
-			if power == 0.0 or power < enough:
-				ready.append(id)
+		var route: Array = state.units[id]["route"]
+		if idle.has(id):
+			if bases.has(state.units[id]["province"]):
+				arrivals.append([state.hours_to(id, target), -strength, id])
 				power += strength
-				longest = maxf(longest, state.hours_to(id, target))
-		elif power + gathering == 0.0 or power + gathering < enough:
-			if _gather(state, id, bases):
-				sent.append(id)
+		elif not route.is_empty() and route.back() == target:
+			committed = true
+			arrivals.append([float(state.eta_hours(id)), -strength, id])
+			power += strength
+		else:
+			busy = true
+			if not route.is_empty() and bases.has(route.back()):
+				coming = true
 				gathering += strength
-	waiting = waiting or not sent.is_empty()
-	if power > 0.0 and power >= (Ai.BREAK_OFF_ODDS * guard if committed or not waiting else enough):
+	arrivals.sort()
+	# The first to arrive that are enough together go in at the same time. The others follow as they come, but as
+	# many as there are taken provinces without a division stay behind.
+	var first := 0.0
+	var longest := 0.0
+	var ready: Array[int] = []
+	var extra: Array[int] = []
+	for arrival: Array in arrivals:
+		var id: int = arrival[2]
+		if first == 0.0 or first < enough:
+			first -= arrival[1]
+			longest = arrival[0]
+		elif idle.has(id):
+			extra.append(id)
+		if idle.has(id):
+			ready.append(id)
+	var empty: int = border(state, country, army["front"]).filter(func(p: int) -> bool:
+		return state.owner_of(p) == army["front"] and not state.units.values().any(func(u: Dictionary) -> bool:
+			return u["owner"] == country and (u["route"].back() if not u["route"].is_empty() else u["province"]) == p and not ready.has(u["id"]))).size()
+	for id: int in extra.slice(maxi(0, extra.size() - empty)):
+		ready.erase(id)
+	# Reinforcements from elsewhere, the nearest first.
+	var sent: Array[int] = []
+	var away: Array = idle.filter(func(id: int) -> bool: return not bases.has(state.units[id]["province"])).map(func(id: int) -> Array: return [state.distance_km(state.units[id]["province"], target), id])
+	away.sort()
+	for entry: Array in away:
+		if (power + gathering == 0.0 or power + gathering < enough) and _gather(state, entry[1], bases):
+			sent.append(entry[1])
+			gathering += state.attack_power(entry[1], target)
+	coming = coming or not sent.is_empty()
+	if power > 0.0 and power >= (Ai.BREAK_OFF_ODDS * guard if committed or not coming else enough):
 		for id: int in ready:
 			if state.hours_to(id, target) > longest - Ai.EVERY_HOURS:
 				state.set_route(id, PackedInt32Array([state.units[id]["province"], target]))
 	elif committed and power < RETREAT_ODDS * guard and _hopeless(state, country, target):
 		_pull_back(state, army, target)
-	elif not committed and not waiting:
+	elif not committed and not coming and not busy:
 		state.halt_plan(army["id"], "too_weak", target)
 	return idle.filter(func(id: int) -> bool: return not ready.has(id) and not sent.has(id))
 
@@ -129,12 +155,6 @@ static func _pull_back(state: GameState, army: Dictionary, target: int) -> void:
 	for id: int in army["units"]:
 		if state.attacking(id) and state.units[id]["route"][0] == target and not army["detached"].has(id):
 			state.set_route(id, PackedInt32Array([state.units[id]["province"]]))
-
-
-## Sorts divisions for an attack: [away from it, weakness or distance, id].
-static func _rank(state: GameState, unit: int, target: int, bases: Array) -> Array:
-	var here: int = state.units[unit]["province"]
-	return [0, -state.attack_power(unit, target), unit] if bases.has(here) else [1, state.distance_km(here, target), unit]
 
 
 ## Sends a division over its own country's ground to the nearest province next to the target.

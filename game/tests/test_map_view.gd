@@ -902,6 +902,16 @@ func _view_with_battle(attackers: int = 2) -> MapView:
 	return view
 
 
+func test_the_battle_panel_shows_what_a_plan_adds() -> void:
+	var view: MapView = _view_with_battle()
+	var antwerp: int = _city(view, "Antwerp")
+	AssignArmyCommand.new("NLD", [1, 3]).apply(view.state)
+	SetFrontCommand.new("NLD", 1, "BEL").apply(view.state)
+	assert_true(SetPlanCommand.new("NLD", 1, [antwerp]).apply(view.state))
+	view._battle.open(antwerp, Odds.at(view.state, antwerp, "NLD"), "NLD")
+	assert_string_contains(view._battle._why.text, "Planned: attack +50%")
+
+
 func test_a_tap_on_the_swords_opens_the_battle_panel_and_a_second_closes_it() -> void:
 	var view: MapView = _view_with_battle()
 	var swords: Vector2 = _province_point(view, _city(view, "Antwerp")) - Vector2(0, MapUnits.COUNTER_SIZE.y * 1.3 * view._units.ui_scale)
@@ -912,6 +922,7 @@ func test_a_tap_on_the_swords_opens_the_battle_panel_and_a_second_closes_it() ->
 	assert_string_starts_with(view._battle._attackers.text, "Netherlands attacks\n2 infantry, ")
 	assert_string_starts_with(view._battle._defenders.text, "Belgium defends\n1 infantry, ")
 	assert_string_contains(view._battle._why.text, "Dug in: defence +25%")
+	assert_false(view._battle._why.text.contains("Planned"))
 	assert_string_contains(view._battle._outcome.text, "you win in ")
 	assert_true(view._battle._retreat.is_visible_in_tree())
 	assert_false(view._battle._retreat.disabled)

@@ -55,6 +55,8 @@ func open(p_province: int, forecast: Dictionary, country: String) -> void:
 	var why: Array[String] = []
 	if forecast["terrain"] < 1.0:
 		why.append("%s: attack -%d%%" % [state.terrain_of(province).capitalize(), roundi((1.0 - forecast["terrain"]) * 100)])
+	if forecast["plan"] > 1.0:
+		why.append("Planned: attack +%d%%" % roundi((forecast["plan"] - 1.0) * 100))
 	why.append("Dug in: defence +%d%%" % roundi((GameState.DEFENDER_BONUS - 1.0) * 100))
 	_why.text = "    ".join(why)
 	_outcome.text = _outcome_text(forecast, attacker, defender, country)

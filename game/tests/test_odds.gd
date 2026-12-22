@@ -101,6 +101,22 @@ func test_divisions_that_arrive_one_after_another_fight_one_after_another() -> v
 	assert_gt(apart["hours"], together["hours"])
 
 
+func test_a_planned_attack_is_stronger_and_the_odds_know() -> void:
+	var state: GameState = _state(["infantry", "infantry"], ["infantry"])
+	var unplanned: Dictionary = Odds.choices(state, [1, 2])[SOUTH]
+	assert_eq(unplanned["plan"], 1.0)
+	AssignArmyCommand.new("NLD", [1, 2]).apply(state)
+	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
+	assert_eq(state.attack_power(1, SOUTH), 4.0, "a front alone is no plan")
+	assert_true(SetPlanCommand.new("NLD", 1, [SOUTH]).apply(state))
+	assert_eq(state.attack_power(1, SOUTH), 4.0 * GameState.PLAN_BONUS)
+	assert_eq(state.attack_power(1, EAST), 4.0, "only where the plan goes")
+	var planned: Dictionary = Odds.of_plan(state, 1)[SOUTH]
+	assert_eq(planned["plan"], GameState.PLAN_BONUS)
+	assert_gt(planned["attackers_left"], unplanned["attackers_left"])
+	assert_lt(planned["hours"], unplanned["hours"])
+
+
 func test_a_forecast_changes_nothing() -> void:
 	var state: GameState = _state(["infantry"], ["infantry"])
 	var before: String = state.to_json()
@@ -130,4 +146,4 @@ func test_the_odds_of_a_plan_count_the_whole_army_even_in_peace() -> void:
 	assert_eq(Odds.of_plan(state, 1)[SOUTH]["attackers"].size(), 3)
 	assert_eq(Odds.of_plan(state, 1)[SOUTH]["defenders"].size(), 1)
 	state.armies[1]["detached"] = [1, 2]
-	assert_eq(Odds.of_plan(state, 1)[SOUTH]["odds"], "poor")
+	assert_eq(Odds.of_plan(state, 1)[SOUTH]["attackers"].size(), 1, "not the ones ordered away")
