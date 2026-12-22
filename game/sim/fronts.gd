@@ -91,13 +91,15 @@ static func _hold(state: GameState, army: Dictionary, by_hand: bool) -> void:
 
 
 ## Guns hold no province: they spread over those of the front where another division is, and go back to the nearest one
-## when they are left alone (ADR-036).
+## when they are left alone (ADR-036). While a plan runs they stay: its next target may call them any time, and a gun on the
+## road can't turn around.
 static func _place_guns(state: GameState, army: Dictionary, threat: Dictionary) -> void:
 	var held: Array = posts(state, army["owner"])
 	var guns: Array[int] = []
 	for id: int in army["units"]:
 		var data: Dictionary = state.units[id]
-		if state.is_artillery(id) and not army["detached"].has(id) and (state.is_idle(id) or data["shelling"] != 0 and data["route"].is_empty() and not held.has(data["province"]) and not state.in_battle(id)):
+		if state.is_artillery(id) and not army["detached"].has(id) and data["route"].is_empty() and not state.in_battle(id) \
+				and (not held.has(data["province"]) or not army["attacking"] and state.is_idle(id)):
 			guns.append(id)
 	if guns.is_empty():
 		return
