@@ -106,6 +106,41 @@
    }
   }
  },
+ "artillery": {
+  "name": "Artillery",
+  "use": "Shells the next province",
+  "speed_km_day": 30,
+  "target": "soft",
+  "attack": {
+   "soft": 4,
+   "armoured": 1
+  },
+  "defence": 2,
+  "shells": true,
+  "cost": {
+   "manpower": 15,
+   "steel": 30
+  },
+  "build_days": 4,
+  "terrain": {
+   "forest": {
+    "attack": 0.7,
+    "speed": 0.8
+   },
+   "hills": {
+    "attack": 0.8,
+    "speed": 0.75
+   },
+   "mountains": {
+    "attack": 0.3,
+    "speed": 0.5
+   },
+   "city": {
+    "attack": 0.6,
+    "speed": 1
+   }
+  }
+ },
  "armour": {
   "name": "Armour",
   "use": "Breaks through open ground",

@@ -1,12 +1,13 @@
 class_name MapUnits
 extends Control
 ## Unit counters, drawn in screen space like the labels: a plate in the owner's colour with a paper ring,
-## standing on the province's city (or label point). Zoomed in, a soldier, gun, truck or tank stands on the plate, turned to
+## standing on the province's city (or label point). Zoomed in, a soldier, gun, howitzer, truck or tank stands on the plate, turned to
 ## where it goes or fights; zoomed out it fits inside. Units standing in the same
 ## province share one counter with a number. A marching unit slides along its leg, interpolated between ticks.
 ## Labels give way to standing counters. A strength bar sits under each counter; units attacking a
 ## province stand at the front line part way along their leg, and the province smokes and flashes, with crossed
-## swords when zoomed out. A destroyed unit's counter fades out. Under the counters lie the attack plans of the
+## swords when zoomed out. Artillery fires from its own province: a thin arc shows where to, shells fly along it and
+## burst among the enemy (ADR-035). A destroyed unit's counter fades out. Under the counters lie the attack plans of the
 ## player's armies: an arrow in the army's colour to each target; the target's number sits beside its counter.
 ## A front across the sea is a dashed line in the army's colour over the water.
 ## All but the numbers, swords, routes and plans comes from one atlas, so the renderer can batch it.
@@ -16,6 +17,7 @@ const INK := Color(0.09, 0.07, 0.05)
 const PAPER := Color(0.95, 0.92, 0.84)
 const SHADOW := Color(0, 0, 0, 0.35)
 const HIGHLIGHT := Color(1.0, 0.85, 0.2)
+const FIRE := Color(1.0, 0.6, 0.15)
 const DASH := 10.0
 const BADGE_FONT_SIZE := 15
 ## How far from the attacked province's point an attacking counter stands, in counter diagonals.
@@ -31,7 +33,8 @@ const CELLS: Dictionary[String, Vector2] = {
 	"infantry_paint": Vector2(0, 1), "infantry_fire_paint": Vector2(1, 1), "armour_paint": Vector2(2, 1), "smoke": Vector2(3, 1),
 	"burst": Vector2(0, 2), "badge": Vector2(1, 2), "white": Vector2(2, 2), "motorised_small": Vector2(3, 2),
 	"motorised": Vector2(0, 3), "motorised_fire": Vector2(1, 3), "anti_tank": Vector2(2, 3), "anti_tank_small": Vector2(3, 3),
-	"motorised_paint": Vector2(0, 4), "motorised_fire_paint": Vector2(1, 4), "anti_tank_paint": Vector2(2, 4),
+	"motorised_paint": Vector2(0, 4), "motorised_fire_paint": Vector2(1, 4), "anti_tank_paint": Vector2(2, 4), "artillery_small": Vector2(3, 4),
+	"artillery": Vector2(0, 5), "artillery_paint": Vector2(1, 5),
 }
 const FIGURE_SCALE := 0.9
 ## How far a figure's cloth or hull takes on the owner's colour.
@@ -39,10 +42,17 @@ const PAINT := 0.62
 ## Where the shot leaves the gun, from the middle of the ground line, facing right, and the flash's size.
 const MUZZLES: Dictionary[String, Vector2] = {
 	"infantry": Vector2(31, -31), "motorised": Vector2(27, -36), "anti_tank": Vector2(30, -21.5), "armour": Vector2(30, -23.5),
+	"artillery": Vector2(27, -42.5),
 }
-const FLASH_SIZES: Dictionary[String, float] = {"infantry": 22.0, "motorised": 22.0, "anti_tank": 28.0, "armour": 34.0}
+const FLASH_SIZES: Dictionary[String, float] = {"infantry": 22.0, "motorised": 22.0, "anti_tank": 28.0, "armour": 34.0, "artillery": 38.0}
 const SHOT_EVERY := 0.9  # seconds
 const SHOT_SECONDS := 0.18
+## Artillery fires more slowly, and its shells are this long in the air.
+const SALVO_EVERY := 1.5
+const FLIGHT_SECONDS := 0.7
+const BURST_SECONDS := 0.45
+## How high the arc of a shell rises, as a share of its length.
+const ARC := 0.22
 const SMOKE_PUFFS := 10
 const SMOKE_SECONDS := 2.6
 const SMOKE_DARK := Color(0.3, 0.27, 0.24)
@@ -132,7 +142,7 @@ func _process(delta: float) -> void:
 	if clock.speed > 0:
 		_battle_time += delta
 	var view := Vector3(camera.position.x, camera.position.y, camera.zoom.x)
-	var marching: bool = clock.speed > 0 and state.units.values().any(func(u: Dictionary) -> bool: return not u["route"].is_empty() or u["progress_km"] < 0.0)
+	var marching: bool = clock.speed > 0 and state.units.values().any(func(u: Dictionary) -> bool: return not u["route"].is_empty() or u["progress_km"] < 0.0 or u["shelling"] != 0)
 	if view != _last_view or marching or _dirty or not _fading.is_empty():
 		_last_view = view
 		_dirty = false
@@ -238,10 +248,14 @@ func counter_at(screen_point: Vector2) -> Dictionary:
 	return {}
 
 
-## The type a counter shows: the one with the most attack in the stack, against those it fights or else infantry.
+## The type a counter shows: artillery that is firing, else the one with the most attack in the stack, against those it
+## fights or else infantry.
 func shown_type(ids: Array) -> String:
 	if ids.all(func(id: int) -> bool: return state.units[id]["type"] == state.units[ids[0]]["type"]):
 		return state.units[ids[0]]["type"]
+	for id: int in ids:
+		if state.fires_at(id) != 0:
+			return state.units[id]["type"]
 	var targets: Dictionary = state.opposition(state.opponents(ids[0]))["targets"]
 	var power: Dictionary[String, float] = {}
 	var best := ""
@@ -262,9 +276,19 @@ func faces_left(counter: Dictionary, attackers: Dictionary[int, Vector2]) -> boo
 		goal = _points[unit["province"]]
 	elif not unit["route"].is_empty():
 		goal = _points[unit["route"][0]]
+	elif _aim(counter["units"]) != 0:
+		goal = _points[_aim(counter["units"])]
 	elif attackers.has(unit["province"]):
 		goal = attackers[unit["province"]]
 	return goal.x < counter["map"].x
+
+
+## The province the artillery in a counter fires at; 0 if it has none that fires.
+func _aim(ids: Array) -> int:
+	for id: int in ids:
+		if state.fires_at(id) != 0:
+			return state.fires_at(id)
+	return 0
 
 
 ## Whether figures stand on the plates at this zoom: from where city names show, too.
@@ -308,6 +332,9 @@ func _draw() -> void:
 	for counter: Dictionary in counters:
 		counter["type"] = shown_type(counter["units"])
 		counter["left_facing"] = faces_left(counter, attackers)
+		counter["arcs"] = _fire_arcs(counter, figures)
+		_draw_arcs(counter["arcs"])
+	for counter: Dictionary in counters:
 		var seen := {"map": counter["map"], "owner": counter["owner"], "type": counter["type"], "left_facing": counter["left_facing"]}
 		for id: int in counter["units"]:
 			_last_seen[id] = seen
@@ -318,6 +345,8 @@ func _draw() -> void:
 			if figures:
 				rects.append(Rect2(rect.position - Vector2(0, rect.size.y * 0.8), Vector2(rect.size.x, rect.size.y * 0.7)))
 		_draw_counter(counter, figures)
+	for counter: Dictionary in counters:
+		_draw_shells(counter["arcs"], ui_scale * (1.0 if figures else 0.6))
 	if not figures:
 		for province: int in battles:
 			_draw_swords(_on_screen(_points[province]) - Vector2(0, COUNTER_SIZE.y * 1.3 * ui_scale))
@@ -371,6 +400,62 @@ func _draw_bursts(province: int, at: Vector2, s: float) -> void:
 		var centre: Vector2 = at + Vector2(side * lerpf(24.0, 40.0, _noise(province, round_nr, i)), lerpf(-26.0, 12.0, _noise(round_nr, province, i))) * s
 		var extent: Vector2 = CELL * lerpf(0.3, 0.65, sin(age * PI)) * s
 		_draw_cell("burst", Rect2(centre - extent / 2.0, extent))
+
+
+## The ways the shells of a counter's artillery take over the screen: province they land in -> {unit, arc}.
+func _fire_arcs(counter: Dictionary, figures: bool) -> Dictionary:
+	var result: Dictionary = {}
+	for id: int in counter["units"]:
+		var province: int = state.fires_at(id)
+		if province != 0 and not result.has(province):
+			var rect: Rect2 = counter["rect"]
+			var from: Vector2 = rect.get_center()
+			if figures:
+				from = Vector2(from.x, rect.end.y - 3.0 * ui_scale) + MUZZLES["artillery"] * Vector2(-1.0 if counter["left_facing"] else 1.0, 1.0) * FIGURE_SCALE * ui_scale
+			result[province] = {"unit": id, "arc": fire_arc(from, _on_screen(_points[province]))}
+	return result
+
+
+func _draw_arcs(arcs: Dictionary) -> void:
+	for province: int in arcs:
+		var arc: PackedVector2Array = arcs[province]["arc"]
+		for i: int in range(1, arc.size() - 1, 2):
+			draw_line(arc[i], arc[i + 1], INK, 5.0 * ui_scale, true)
+			draw_line(arc[i], arc[i + 1], FIRE, 3.0 * ui_scale, true)
+
+
+## Of each arc a shell in flight, or its bursts where it lands.
+func _draw_shells(arcs: Dictionary, s: float) -> void:
+	for province: int in arcs:
+		var arc: PackedVector2Array = arcs[province]["arc"]
+		var salvo: float = _salvo(arcs[province]["unit"])
+		var time: float = fposmod(salvo, 1.0) * SALVO_EVERY
+		if time < FLIGHT_SECONDS:
+			var at: float = time / FLIGHT_SECONDS * (arc.size() - 1)
+			var shell: Vector2 = arc[floori(at)].lerp(arc[mini(floori(at) + 1, arc.size() - 1)], fposmod(at, 1.0))
+			draw_circle(shell, 4.5 * ui_scale, PAPER)
+			draw_circle(shell, 3.2 * ui_scale, INK)
+		elif time < FLIGHT_SECONDS + BURST_SECONDS:
+			var age: float = (time - FLIGHT_SECONDS) / BURST_SECONDS
+			for i: int in BURSTS:
+				var spread := Vector2(lerpf(-34.0, 34.0, _noise(province, floori(salvo), i)), lerpf(-22.0, 14.0, _noise(i, province, floori(salvo))))
+				var extent: Vector2 = CELL * lerpf(0.4, 0.8, sin(age * PI)) * s
+				_draw_cell("burst", Rect2(arc[-1] + spread * s - extent / 2.0, extent))
+
+
+## How many times a gun has fired by now, the part after the point being the time since its last shot.
+func _salvo(unit: int) -> float:
+	return _battle_time / SALVO_EVERY + _noise(unit, 1, 0)
+
+
+## A shell's way over the screen, rising above the straight line, in an even number of steps.
+static func fire_arc(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var steps: int = maxi(8, floori(from.distance_to(to) / 14.0) * 2)
+	for i: int in steps + 1:
+		var f: float = float(i) / steps
+		points.append(from.lerp(to, f) - Vector2(0, from.distance_to(to) * ARC * 4.0 * f * (1.0 - f)))
+	return points
 
 
 ## Where the attack on each target of a plan comes from: the last earlier target next to it, else the
@@ -539,7 +624,7 @@ func _draw_counter(counter: Dictionary, figures: bool, alpha: float = 1.0) -> vo
 		draw_string(font, badge + Vector2(-width / 2.0, (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
 
 
-## The figure of a counter; in battle it fires, with a flash at the muzzle.
+## The figure of a counter; in battle, or when it shells, it fires, with a flash at the muzzle.
 func _draw_figure(counter: Dictionary, figures: bool, alpha: float) -> void:
 	var rect: Rect2 = counter["rect"]
 	var type: String = counter["type"]
@@ -562,6 +647,11 @@ func _draw_figure(counter: Dictionary, figures: bool, alpha: float) -> void:
 			box.position.x -= side * 1.5 * s
 		if CELLS.has(type + "_fire"):
 			cell = type + "_fire"
+	elif type == "artillery":
+		for id: int in units:
+			firing = firing or state.fires_at(id) != 0 and fposmod(_salvo(id), 1.0) * SALVO_EVERY < SHOT_SECONDS
+		if firing:
+			box.position.x -= side * 2.5 * s
 	_draw_cell(cell, box, tint, left)
 	_draw_cell(cell + "_paint", box, Color(_colours.get(counter["owner"], Color.GRAY), PAINT * alpha), left)
 	if firing:

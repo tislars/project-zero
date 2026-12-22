@@ -453,3 +453,32 @@ To see armour at work, the same with every Dutch division beyond the first two a
 - A plan rates anti-tank guns in an attack too low, as the rating counts terrain in full (#178). It then waits longer than it needs to.
 - With one anti-tank division among the Dutch, a small army that charges Belgium now loses, while the plan over Antwerp still wins.
 - Saves keep version 14, as a new type is only a new value. A running game keeps its divisions and can build the new types.
+
+## ADR-035: Artillery shells the next province
+**Decision:** artillery is a unit type that shells an enemy province next to its own and never marches in (#165, #161).
+
+| Type | Speed | Target | Attack per hour: soft / armoured | Defence | Cost: manpower / steel / oil | Build time |
+| --- | --- | --- | --- | --- | --- | --- |
+| Artillery | 30 km/day | soft | 4 / 1 | 2 | 15 / 30 / 0 | 4 days |
+
+It keeps 80% of its attack into hills, 70% into forest, 60% into cities and 30% into mountains.
+
+- **The order** is the one to attack. Guns next to the target shell it from where they stand; others first march, over own ground, to the nearest own province next to it. A group with infantry does both. Guns without an enemy to shell stay where they are.
+- **Stored** as one field of the unit, `shelling`: the target province, or 0. It ends with any new order or a retreat, when no enemy is left in the target, with peace, and when the guns end up somewhere they can't reach it from. Guns that are attacked themselves defend their province and shell on if they survive.
+- **Shelling alone** does the damage of an attack (ADR-018), with one random draw per gun an hour, but takes no division below 70% strength. Shelled divisions don't recover. Guns that aren't shelled do.
+- **Return fire:** artillery in a shelled province that has no target of its own fires back at the guns, and only at them, by the same rules.
+- **In an attack** on the target the guns add their attack to that of the attackers, with their luck and without the limit. The defenders can't reach them.
+- **Never on enemy ground:** guns only march over ground their country controls. When that changes they turn round or walk home, and they never go through enemy ground to get there.
+- **Shelling is not a battle.** `in_battle`, `attacking` and `battle_at` stay false; `is_idle` is false too, so fronts and the AI leave the guns alone. Retreat pulls the attackers out and lets the guns go on. Reinforce sends guns to defend, not to attack.
+- **The odds** count guns that shell the target, those on their way when they arrive, and selected ones that would.
+- **The 1939 start** swaps one infantry division each for artillery: Germany in Karlsruhe, France in Bas-Rhin, the batteries that faced each other across the Rhine.
+
+**Is it realistic?** (ADR-029) Field guns reached 11 to 17 km. Province centres are about 100 km apart, but both armies stand at the border (ADR-030). Across the Channel it is generous; there only the heavy guns at Calais and Dover reached the other side. The 70% limit is for fun: guns alone shouldn't empty a province.
+
+With average luck: one gun brings one infantry division on plains down to 70% in about 9 hours, two in 19. Two infantry divisions and a gun beat two dug-in ones with 48% left; without the gun they lose. One infantry division that reaches a gun beats it and keeps 60%.
+
+**Consequences:**
+- Plans don't use artillery yet (#180). The guns of an army hold its front like other divisions, and a plan neither counts them nor waits for them.
+- The AI owns guns and fires back, but doesn't shell by itself or build them (#166).
+- The odds use the strength of now, so they don't foresee what the guns do before the attackers arrive.
+- Saves keep version 14; older ones load with guns that have no target. A game without artillery plays exactly as before.

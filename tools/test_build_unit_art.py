@@ -4,7 +4,7 @@ from PIL import Image
 import build_unit_art as art
 
 
-FIGURES = ("infantry", "infantry_fire", "armour", "motorised", "motorised_fire", "anti_tank")
+FIGURES = ("infantry", "infantry_fire", "armour", "motorised", "motorised_fire", "anti_tank", "artillery")
 
 
 def cells():
