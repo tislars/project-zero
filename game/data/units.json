@@ -1,5 +1,7 @@
 {
  "infantry": {
+  "name": "Infantry",
+  "use": "Holds ground, takes cities",
   "speed_km_day": 40,
   "target": "soft",
   "attack": {
@@ -31,7 +33,82 @@
    }
   }
  },
+ "motorised": {
+  "name": "Motorised",
+  "use": "Infantry that gets there first",
+  "speed_km_day": 60,
+  "target": "soft",
+  "attack": {
+   "soft": 4,
+   "armoured": 3
+  },
+  "defence": 4,
+  "cost": {
+   "manpower": 30,
+   "steel": 20,
+   "oil": 10
+  },
+  "build_days": 4,
+  "terrain": {
+   "forest": {
+    "attack": 0.8,
+    "speed": 0.5
+   },
+   "hills": {
+    "attack": 0.75,
+    "speed": 0.6
+   },
+   "mountains": {
+    "attack": 0.4,
+    "speed": 0.35
+   },
+   "city": {
+    "attack": 0.4,
+    "speed": 1
+   }
+  }
+ },
+ "anti_tank": {
+  "name": "Anti-tank",
+  "use": "Stops tanks, weak in attack",
+  "speed_km_day": 40,
+  "target": "soft",
+  "attack": {
+   "soft": 2,
+   "armoured": 10
+  },
+  "defence": 3,
+  "cost": {
+   "manpower": 20,
+   "steel": 20
+  },
+  "build_days": 3,
+  "terrain": {
+   "plains": {
+    "attack": 0.4,
+    "speed": 1
+   },
+   "forest": {
+    "attack": 0.32,
+    "speed": 0.8
+   },
+   "hills": {
+    "attack": 0.3,
+    "speed": 0.75
+   },
+   "mountains": {
+    "attack": 0.16,
+    "speed": 0.5
+   },
+   "city": {
+    "attack": 0.16,
+    "speed": 1
+   }
+  }
+ },
  "armour": {
+  "name": "Armour",
+  "use": "Breaks through open ground",
   "speed_km_day": 60,
   "target": "armoured",
   "attack": {

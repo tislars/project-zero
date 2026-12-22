@@ -658,7 +658,7 @@ def terrain(gdf: gpd.GeoDataFrame, cities: dict, rules: dict) -> dict:
 
 def unit_records(units: dict) -> dict:
     """units.json: unit types with speed, kind of target, attack against each kind, defence, cost and build time
-    (ADR-018, ADR-019, ADR-032) and terrain effects (ADR-022), checked."""
+    (ADR-018, ADR-019, ADR-032), terrain effects (ADR-022), and a name and use for the player, checked."""
     for name, unit in units.items():
         for key in ("speed_km_day", "target", "attack", "defence", "cost", "build_days"):
             if key not in unit:
@@ -680,6 +680,9 @@ def unit_records(units: dict) -> dict:
             for key in ("attack", "speed"):
                 if not 0 < effects.get(key, 0) <= 1:
                     raise ValueError(f"unit type {name}: {kind} {key} must be above 0 and at most 1")
+        for key in ("name", "use"):
+            if not unit.get(key):
+                raise ValueError(f"unit type {name} has no {key}")
     return units
 
 

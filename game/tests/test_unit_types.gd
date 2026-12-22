@@ -15,6 +15,24 @@ func test_unit_types_come_from_the_data_file() -> void:
 	assert_eq([state.unit_types["armour"]["target"], state.unit_types["armour"]["attack"]], ["armoured", {"soft": 8.0, "armoured": 6.0}])
 
 
+func test_motorised_infantry_is_infantry_that_is_faster_on_the_road() -> void:
+	var types: Dictionary = _state().unit_types
+	for stat: String in ["target", "attack", "defence"]:
+		assert_eq(types["motorised"][stat], types["infantry"][stat], stat)
+	assert_eq(types["motorised"]["speed_km_day"], types["armour"]["speed_km_day"])
+	for terrain: String in ["forest", "hills", "mountains"]:
+		assert_eq(types["motorised"]["terrain"][terrain]["attack"], types["infantry"]["terrain"][terrain]["attack"], terrain)
+		assert_eq(types["motorised"]["terrain"][terrain]["speed"], types["armour"]["terrain"][terrain]["speed"], terrain)
+
+
+func test_anti_tank_guns_keep_forty_percent_of_their_attack_on_every_terrain() -> void:
+	var types: Dictionary = _state().unit_types
+	assert_eq([types["anti_tank"]["target"], types["anti_tank"]["attack"]], ["soft", {"soft": 2.0, "armoured": 10.0}])
+	for terrain: String in ["plains", "forest", "hills", "mountains", "city"]:
+		var infantry: float = types["infantry"]["terrain"].get(terrain, {}).get("attack", 1.0)
+		assert_almost_eq(types["anti_tank"]["terrain"][terrain]["attack"], 0.4 * infantry, 0.0001, terrain)
+
+
 func test_a_new_unit_has_its_type_and_full_strength() -> void:
 	var state: GameState = _state()
 	assert_true(SpawnUnitCommand.new("NLD", 1, "armour").apply(state))

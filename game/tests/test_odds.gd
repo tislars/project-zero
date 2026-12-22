@@ -13,7 +13,6 @@ func _state(attackers: Array, defenders: Array, terrain: Variant = null, p_seed:
 	var index := ProvinceIndex.load_from(FIXTURE)
 	index.get_province(SOUTH)["terrain"] = terrain
 	var state := GameState.create(index, ["NLD", "BEL"] as Array[String], p_seed)
-	AntiTank.add(state)
 	state.set_owner(SOUTH, "BEL")
 	state.set_controller(SOUTH, "BEL")
 	DeclareWarCommand.new("NLD", "BEL").apply(state)
@@ -85,6 +84,22 @@ func test_the_forecast_matches_simulated_battles() -> void:
 	gut.p("worst: %s" % worst)
 	assert_lt(worst["hours"], 0.15, "share of the duration")
 	assert_lt(worst["left"], 0.1, "share of the strength")
+
+
+func test_anti_tank_guns_stop_armour_and_fall_to_infantry() -> void:
+	var cases: Array = [  # attackers, defenders, won, share of the winner's strength left
+		[["armour", "armour"], ["infantry", "infantry"], true, 0.60],
+		[["armour", "armour"], ["infantry", "anti_tank"], false, 0.30],
+		[["armour", "armour", "armour"], ["infantry", "infantry", "anti_tank"], true, 0.24],
+		[["infantry"], ["anti_tank"], true, 0.72],
+		[["anti_tank"], ["infantry"], false, 0.93],
+		[["motorised", "motorised"], ["infantry"], true, 0.79],
+	]
+	for case: Array in cases:
+		var state: GameState = _state(case[0], case[1])
+		var result: Dictionary = Odds.forecast(state, SOUTH, _arrivals(_of(state, "NLD")), _arrivals(_of(state, "BEL")))
+		assert_eq(result["won"], case[2], "%s" % [case])
+		assert_almost_eq(result["attackers_left" if case[2] else "defenders_left"], case[3], 0.03, "%s" % [case])
 
 
 func test_odds_are_good_even_poor_or_open() -> void:
