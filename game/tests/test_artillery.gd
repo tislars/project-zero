@@ -6,6 +6,7 @@ const WEST := 1
 const NORTH := 2
 const SOUTH := 3
 const EAST := 4
+const ISLAND := 5
 const LIMIT := GameState.SHELLING_LIMIT
 
 
@@ -328,18 +329,90 @@ func test_guns_on_their_way_join_the_odds_when_they_arrive() -> void:
 	assert_eq(Odds.at(state, SOUTH, "NLD")["guns"], {guns: state.eta_hours(guns)})
 
 
-func test_a_plan_leaves_the_guns_at_the_front_and_goes_on_without_them() -> void:
-	var state: GameState = _state(["artillery", "infantry", "infantry", "infantry"], ["infantry"])
-	AssignArmyCommand.new("NLD", [1, 2, 3, 4]).apply(state)
-	SetFrontCommand.new("NLD", 1, "BEL", [WEST]).apply(state)
-	SetPlanCommand.new("NLD", 1, [SOUTH]).apply(state)
-	assert_false(Odds.of_plan(state, 1)[SOUTH]["attackers"].has(1))
-	RunPlanCommand.new("NLD", 1, true).apply(state)
-	assert_eq([1, 2, 3, 4].map(func(id: int) -> Array: return state.units[id]["route"]), [[], [SOUTH], [SOUTH], [SOUTH]])
-	for i: int in 24 * 8:
+## All Dutch divisions in one army facing Belgium, standing where they are, with a plan.
+func _plan(state: GameState, targets: Array) -> void:
+	var mine: Array = state.units.keys().filter(func(id: int) -> bool: return state.units[id]["owner"] == "NLD")
+	AssignArmyCommand.new("NLD", mine).apply(state)
+	state.armies[1]["front"] = "BEL"
+	assert_true(SetPlanCommand.new("NLD", 1, targets).apply(state))
+
+
+func _start(state: GameState) -> void:
+	assert_true(RunPlanCommand.new("NLD", 1, true).apply(state))
+
+
+func test_a_plan_moves_its_guns_up_to_shell_the_target() -> void:
+	var state: GameState = _state(["infantry", "infantry", "infantry"], ["infantry"])
+	var guns: int = state.add_unit("NLD", NORTH, "artillery")
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_eq([state.units[guns]["route"], state.units[guns]["shelling"]], [[WEST], SOUTH])
+	assert_eq(state.units[1]["route"], [SOUTH], "good odds don't wait for slow guns")
+
+
+func test_a_plan_shells_first_when_that_makes_the_odds_good() -> void:
+	var state: GameState = _state(["infantry", "infantry", "artillery"], ["infantry", "infantry"], "hills")
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_true(state.armies[1]["attacking"])
+	assert_eq([state.shells(3), state.units[1]["route"]], [SOUTH, []], "the attack waits")
+	var hours := 0
+	while state.units[1]["route"].is_empty() and hours < 24 * 5:
 		state.tick()
-		assert_true(state.controller_of(state.units[1]["province"]) == "NLD" and not state.attacking(1))
+		hours += 1
+	assert_eq(state.units[1]["route"], [SOUTH])
+	assert_eq(state.shells(3), SOUTH, "the guns go on during the attack")
+	_tick(state, 24 * 5)
 	assert_eq(state.controller_of(SOUTH), "NLD")
+
+
+func test_the_guns_of_a_plan_follow_to_the_next_target_and_never_march_in() -> void:
+	var state: GameState = _state(["infantry", "infantry", "infantry", "infantry", "artillery"], ["infantry"])
+	for i: int in 4:
+		state.add_unit("BEL", EAST)
+	_plan(state, [SOUTH, EAST])
+	_start(state)
+	var shelled: Dictionary = {}
+	for i: int in 24 * 25:
+		state.tick()
+		shelled[state.shells(5)] = true
+		var here: int = state.units[5]["province"]
+		assert_false(state.attacking(5))
+		assert_eq(state.controller_of(here), "NLD")
+		if state.owner_of(here) == "BEL" and state.units[5]["route"].is_empty():
+			assert_true(range(1, 5).any(func(id: int) -> bool: return state.units.has(id) and state.units[id]["province"] == here), "alone in hour %d" % i)
+	assert_eq(state.controller_of(EAST), "NLD")
+	assert_true(shelled.has(SOUTH) and shelled.has(EAST), "%s" % shelled)
+
+
+func test_the_odds_of_a_plan_count_the_guns_of_the_army() -> void:
+	var state: GameState = _state(["infantry", "infantry", "artillery"], ["infantry"])
+	_plan(state, [SOUTH, EAST])
+	for target: int in [SOUTH, EAST]:
+		assert_eq(Odds.of_plan(state, 1)[target]["guns"], {3: 0})
+	state.armies[1]["detached"] = [3]
+	assert_eq(Odds.of_plan(state, 1)[SOUTH]["guns"], {}, "not those ordered away")
+
+
+func test_a_plan_does_not_wait_for_guns_that_cannot_help_or_come() -> void:
+	for guns_in: int in [WEST, ISLAND]:
+		var state: GameState = _state(["infantry", "infantry"], ["infantry", "infantry"] if guns_in == ISLAND else ["infantry", "infantry", "infantry", "infantry"])
+		state.set_owner(ISLAND, "NLD")
+		state.set_controller(ISLAND, "NLD")
+		var guns: int = state.add_unit("NLD", guns_in, "artillery")
+		_plan(state, [SOUTH])
+		_start(state)
+		assert_false(state.armies[1]["attacking"])
+		assert_eq(state.units[guns]["shelling"], 0)
+
+
+func test_a_plan_leaves_guns_ordered_by_hand_alone() -> void:
+	var state: GameState = _state(["infantry", "infantry", "infantry", "artillery"], ["infantry"])
+	state.add_unit("BEL", EAST)
+	_plan(state, [SOUTH])
+	assert_true(_order(state, 4, NORTH))
+	_start(state)
+	assert_eq([state.units[4]["route"], state.units[4]["shelling"]], [[NORTH], 0])
 
 
 func test_guns_do_not_keep_a_plan_going_that_is_too_weak() -> void:

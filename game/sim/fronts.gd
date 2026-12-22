@@ -67,12 +67,7 @@ static func _hold(state: GameState, army: Dictionary, by_hand: bool) -> void:
 		if state.is_idle(id) and not army["detached"].has(id):
 			idle.append(id)
 	if army["attacking"]:
-		# Artillery stays out of plans and holds the front (ADR-035).
-		var attackers: Dictionary = army.duplicate()
-		attackers["units"] = army["units"].filter(func(id: int) -> bool: return not state.is_artillery(id))
-		var guns: Array[int] = idle.filter(state.is_artillery)
-		idle = _attack(state, attackers, idle.filter(attackers["units"].has), by_hand)
-		idle.append_array(guns)
+		idle = _attack(state, army, idle.filter(func(id: int) -> bool: return not state.is_artillery(id)), by_hand)
 	_break_off(state, army)
 	var threat: Dictionary = Ai.threat(state, country, [army["front"]], army["units"])
 	var ground: Array[int] = covered(state, army)
@@ -96,9 +91,15 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int], by_han
 		state.halt_plan(army["id"], "unreachable", target)
 		return idle
 	var free: Array[int] = idle.duplicate()
-	match _work_on(state, army, free, target, bases):
+	var batteries: Dictionary = _batteries(state, army, target, bases)
+	var step: int = _work_on(state, army, free, target, bases, batteries)
+	if step != TOO_WEAK:
+		for id: int in batteries:
+			state.shell(id, target, batteries[id])
+	match step:
 		ATTACKING:
 			_join(state, army, free, target)
+			_guard_guns(state, army, target)
 		TOO_WEAK:
 			if by_hand and state.armies.values().any(func(other: Dictionary) -> bool: return not other["attacking"] and _shares_target(other, army)):
 				return []  # time to start the other army too, until the next run
@@ -107,11 +108,33 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int], by_han
 	return free
 
 
+## The guns of an army, without those ordered away by hand.
+static func guns_of(state: GameState, army: Dictionary) -> Array:
+	return army["units"].filter(func(id: int) -> bool: return state.is_artillery(id) and not army["detached"].has(id))
+
+
+## The army's guns that are to shell a target and don't yet -> their route to the nearest province next to it where a
+## division stands (ADR-036).
+static func _batteries(state: GameState, army: Dictionary, target: int, bases: Array) -> Dictionary:
+	var result: Dictionary = {}
+	if not state.enemies_in(army["owner"], target):
+		return result
+	var manned: Array = bases.filter(func(p: int) -> bool: return state.units.values().any(func(u: Dictionary) -> bool:
+		return u["owner"] == army["owner"] and u["province"] == p and not state.is_artillery(u["id"]) and (u["route"].is_empty() or u["route"].back() == target)))
+	for id: int in guns_of(state, army):
+		if state.units[id]["shelling"] != target and not state.in_battle(id):
+			var route: PackedInt32Array = route_to_nearest(state, id, manned)
+			if not route.is_empty():
+				result[id] = route
+	return result
+
+
 ## Attacks a target when the odds of those next to it are good (Odds), the first that are enough arriving together.
 ## Counts the armies that attack it too (assault): each gives orders only to its own divisions, on the same forecasts.
 ## Calls in divisions from elsewhere until the odds are strong, and doesn't wait for those that need long. Takes the
-## divisions it uses, or keeps ready, out of free.
-static func _work_on(state: GameState, army: Dictionary, free: Array[int], target: int, bases: Array) -> int:
+## divisions it uses, or keeps ready, out of free. Counts the artillery on the target and the batteries on their way, and
+## waits when the odds will be good once they have shelled it.
+static func _work_on(state: GameState, army: Dictionary, free: Array[int], target: int, bases: Array, batteries: Dictionary) -> int:
 	var defenders: Dictionary = Odds.standing(state, target, army["owner"])
 	var against: Dictionary = state.opposition(defenders.keys())
 	var there: Array[Array] = []  # [hours, weakness, id] of those attacking, on their way in, or ready next to the target
@@ -133,27 +156,37 @@ static func _work_on(state: GameState, army: Dictionary, free: Array[int], targe
 	there.sort()
 	away.sort()
 	var ready: Array = there.map(func(entry: Array) -> int: return entry[2])
+	var guns: Dictionary = {}
+	for id: int in batteries:
+		guns[id] = ceili(state.route_hours(state.units[id]["type"], batteries[id]))
+	if not army["units"].is_empty():
+		guns.merge(Odds.artillery_on(state, target, army["units"][0], army["owner"]))
 	# The forecast for these divisions: they wait for each other, unless the attack is under way.
 	var odds: Callable = func(ids: Array) -> Dictionary:
 		var arrivals: Dictionary = {}
 		for id: int in ids:
 			arrivals[id] = 0 if sent.is_empty() else _hours(state, id, target)
-		return Odds.forecast(state, target, arrivals, defenders, ids.filter(func(id: int) -> bool: return not sent.has(id)))
+		return Odds.forecast(state, target, arrivals, defenders, ids.filter(func(id: int) -> bool: return not sent.has(id)), guns)
 	var enough: Callable = func(ids: Array) -> bool: return Odds.is_good(odds.call(ids))
 	var strong: Callable = func(ids: Array) -> bool: return Odds.is_strong(odds.call(ids))
+	var good_after_shelling: Callable = func(ids: Array) -> bool:
+		if guns.is_empty() or ids.is_empty():
+			return false
+		var at_once: Callable = func(all: Array) -> Dictionary: return all.reduce(func(sum: Dictionary, id: int) -> Dictionary: return sum.merged({id: 0}), {})
+		return Odds.is_good(Odds.forecast(state, target, at_once.call(ids), defenders, ids, at_once.call(guns.keys()), GameState.SHELLING_LIMIT))
 	var expected: Dictionary = {} if ready.is_empty() else odds.call(ready)
 	var good: bool = Odds.is_good(expected)
 	var needed: Array = _fewest(ready, enough) if good else ready
 	if not Odds.is_strong(expected) and (not good or sent.is_empty()):
 		var called: Array = _reachable(state, away.map(func(entry: Array) -> int: return entry[1]), bases)
 		var before: Array = ready + gathering
-		if not called.is_empty() and (gathering.is_empty() or not strong.call(before)) and enough.call(before + called):
+		if not called.is_empty() and (gathering.is_empty() or not strong.call(before)) and (enough.call(before + called) or good_after_shelling.call(before + called)):
 			for id: int in _fewest(called, func(ids: Array) -> bool: return strong.call(before + ids)):
 				gathering.append(id)
 				if free.has(id):
 					free.erase(id)
 					state.set_route(id, route_to_nearest(state, id, bases))
-	if good and sent.is_empty() and expected["attackers_left"] < SAFE_LEFT and gathering.any(func(id: int) -> bool: return state.eta_hours(id) <= SOON):
+	if good and sent.is_empty() and expected["attackers_left"] < SAFE_LEFT and (gathering.any(func(id: int) -> bool: return state.eta_hours(id) <= SOON) or guns.values().any(func(hours: int) -> bool: return hours > 0 and hours <= SOON)):
 		good = false
 	# A battle under way gets help as long as it will be won.
 	if good or not sent.is_empty() and expected["won"]:
@@ -166,10 +199,12 @@ static func _work_on(state: GameState, army: Dictionary, free: Array[int], targe
 		return ATTACKING
 	if not sent.is_empty() and Odds.is_hopeless(state, target, army["owner"]):
 		_pull_back(state, army, target)
-	elif not sent.is_empty() or not gathering.is_empty():
-		for id: int in ready:
-			free.erase(id)
-	return GATHERING if not sent.is_empty() or not gathering.is_empty() else TOO_WEAK
+		return GATHERING
+	if sent.is_empty() and gathering.is_empty() and not good_after_shelling.call(ready):
+		return TOO_WEAK
+	for id: int in ready:
+		free.erase(id)
+	return GATHERING
 
 
 ## The first of these divisions that are enough together; all of them when they aren't.
@@ -205,10 +240,24 @@ static func _join(state: GameState, army: Dictionary, free: Array[int], target: 
 	var going: Array = extra.map(func(e: Array) -> int: return e[2])
 	var empty: int = covered(state, army).filter(func(p: int) -> bool:
 		return state.owner_of(p) == army["front"] and not state.units.values().any(func(u: Dictionary) -> bool:
-			return u["owner"] == army["owner"] and (u["route"].back() if not u["route"].is_empty() else u["province"]) == p and not going.has(u["id"]))).size()
+			return u["owner"] == army["owner"] and not state.is_artillery(u["id"]) and (u["route"].back() if not u["route"].is_empty() else u["province"]) == p and not going.has(u["id"]))).size()
 	for entry: Array in extra.slice(0, maxi(0, extra.size() - empty)):
 		free.erase(entry[2])
 		state.set_route(entry[2], PackedInt32Array([state.units[entry[2]]["province"], target]), true)
+
+
+## When a target has no defenders left, one division turns back for the guns that would stay alone in a taken province.
+static func _guard_guns(state: GameState, army: Dictionary, target: int) -> void:
+	var entering: Array = army["units"].filter(func(id: int) -> bool: return state.units[id]["route"] == [target] and not army["detached"].has(id))
+	if state.enemies_in(army["owner"], target):
+		return
+	for gun: int in guns_of(state, army):
+		var here: int = state.units[gun]["province"]
+		var guards: Array = entering.filter(func(id: int) -> bool: return state.units[id]["province"] == here)
+		if state.owner_of(here) == army["front"] and not guards.is_empty() and entering.size() > 1 and not state.units.values().any(func(u: Dictionary) -> bool:
+				return u["owner"] == army["owner"] and u["province"] == here and u["route"].is_empty() and not state.is_artillery(u["id"])):
+			entering.erase(guards.back())
+			state.set_route(guards.back(), PackedInt32Array([here]))
 
 
 ## Pulls the army out of battles that turned hopeless, also after its plan stopped. A running plan judges its own

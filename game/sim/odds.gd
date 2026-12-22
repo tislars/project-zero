@@ -8,7 +8,8 @@ extends RefCounted
 ## attackers_in_time (how many arrive before the end), the share of their strength that those in time have left at the
 ## end (attackers_left, defenders_left), and what the terrain and a plan do to the attack.
 ## planned names attackers that a plan would send, for a forecast before it does. guns (unit -> hours) is the artillery
-## that shells the province from next door (ADR-035).
+## that shells the province from next door (ADR-035). most is the strength no defender has more of, for a forecast of an
+## attack after shelling.
 
 ## An attack has good odds when it wins with at least this share of its strength left…
 const GOOD_LEFT := 0.6
@@ -19,11 +20,11 @@ const EVEN_LEFT := 0.3
 const MAX_HOURS := 24 * 60
 
 
-static func forecast(state: GameState, province: int, attackers: Dictionary, defenders: Dictionary, planned: Array = [], guns: Dictionary = {}) -> Dictionary:
+static func forecast(state: GameState, province: int, attackers: Dictionary, defenders: Dictionary, planned: Array = [], guns: Dictionary = {}, most: float = 100.0) -> Dictionary:
 	var strengths: Dictionary = {}
 	var counts: Dictionary = {}
 	var attacking: Array = _alike(state, province, attackers, planned, strengths, counts)
-	var defending: Array = _alike(state, province, defenders, [], strengths, counts)
+	var defending: Array = _alike(state, province, defenders, [], strengths, counts, most)
 	var shelling: Array = _alike(state, province, guns, planned, strengths, counts)
 	var before: Dictionary = strengths.duplicate()
 	var all_attacking: Array = attacking.duplicate()
@@ -102,7 +103,7 @@ static func at(state: GameState, province: int, country: String) -> Dictionary:
 				defenders[id] = state.eta_hours(id)
 	else:
 		attackers.merge(_coming(state, province, country))
-	return {} if attackers.is_empty() else forecast(state, province, attackers, defenders, [], _guns(state, province, attackers.keys()[0], country))
+	return {} if attackers.is_empty() else forecast(state, province, attackers, defenders, [], artillery_on(state, province, attackers.keys()[0], country))
 
 
 ## Which side a country is on in a battle for a province, or would be: it may defend one that another country controls.
@@ -144,7 +145,7 @@ static func choices(state: GameState, units: Array) -> Dictionary:
 		var country: String = state.units[first]["owner"]
 		var attackers: Dictionary = groups[province]["attackers"].merged(_coming(state, province, country))
 		var defenders: Dictionary = standing(state, province, country)
-		guns.merge(_guns(state, province, first, country))
+		guns.merge(artillery_on(state, province, first, country))
 		if not attackers.is_empty():
 			result[province] = forecast(state, province, attackers, defenders, [], guns)
 		elif not defenders.is_empty():
@@ -157,6 +158,9 @@ static func choices(state: GameState, units: Array) -> Dictionary:
 ## those of that battle.
 static func of_plan(state: GameState, army: int) -> Dictionary:
 	var data: Dictionary = state.armies[army]
+	var own: Dictionary = {}
+	for id: int in Fronts.guns_of(state, data):
+		own[id] = 0
 	var result: Dictionary = {}
 	for province: int in data["plan"]:
 		var attackers: Dictionary = {}
@@ -166,7 +170,7 @@ static func of_plan(state: GameState, army: int) -> Dictionary:
 		if state.battle_at(province):
 			result[province] = at(state, province, data["owner"])
 		elif not attackers.is_empty() and state.controller_of(province) != data["owner"]:
-			result[province] = forecast(state, province, attackers, standing(state, province, data["owner"]), attackers.keys(), _guns(state, province, attackers.keys()[0], data["owner"]))
+			result[province] = forecast(state, province, attackers, standing(state, province, data["owner"]), attackers.keys(), own.merged(artillery_on(state, province, attackers.keys()[0], data["owner"])))
 	return result
 
 
@@ -195,7 +199,7 @@ static func _coming(state: GameState, province: int, country: String) -> Diction
 
 
 ## The artillery that shells a province along with this attacker, and this country's on its way to do so.
-static func _guns(state: GameState, province: int, attacker: int, country: String) -> Dictionary:
+static func artillery_on(state: GameState, province: int, attacker: int, country: String) -> Dictionary:
 	var result: Dictionary = {}
 	for id: int in state.units:
 		var data: Dictionary = state.units[id]
@@ -220,14 +224,15 @@ static func _on_average(state: GameState, units: Array, targets: Dictionary, eff
 
 ## One unit for every group on a side that fares the same, so that a large battle costs no more than a small one: of one
 ## type and strength, there at the same time. Adds its strength, and how many it stands for to counts.
-static func _alike(state: GameState, province: int, side: Dictionary, planned: Array, strengths: Dictionary, counts: Dictionary) -> Array:
+static func _alike(state: GameState, province: int, side: Dictionary, planned: Array, strengths: Dictionary, counts: Dictionary, most: float = 100.0) -> Array:
 	var first: Dictionary = {}
 	for id: int in side:
 		var unit: Dictionary = state.units[id]
-		var key: Array = [unit["type"], unit["strength"], side[id], state.plan_effect(id, province, planned.has(id))]
+		var strength: float = minf(unit["strength"], most)
+		var key: Array = [unit["type"], strength, side[id], state.plan_effect(id, province, planned.has(id))]
 		if not first.has(key):
 			first[key] = id
-			strengths[id] = unit["strength"]
+			strengths[id] = strength
 		counts[first[key]] = counts.get(first[key], 0) + 1
 	return first.values()
 
