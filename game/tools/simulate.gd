@@ -178,7 +178,7 @@ func _order(state: GameState, me: String, style: String, rng: RandomNumberGenera
 	elif state.hour % 24 == 0:
 		for army: int in state.armies:
 			if state.armies[army]["front"].is_empty():
-				SetFrontCommand.new(me, army, enemies[0]).apply(state)
+				SetFrontCommand.new(me, army, enemies[0], _allied_ground(state, me, enemies[0])).apply(state)
 		_command(state, STYLES.find(style) + 1, me, enemies[0])
 
 
