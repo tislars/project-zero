@@ -533,16 +533,17 @@ Before and after, as days and strength lost in divisions, 10 games each. `make b
 | --- | --- | --- |
 | Poland, four armies, seeds 11 to 20 (501 to 510) | 29.9 days, 7.5 lost (31.5, 7.6) | 26.1 days, 5.3 lost (25.9, 5.3) |
 | Poland, four armies, guns | 31.3 days, 7.5 lost (29.7, 6.9) | 27.8 days, 5.2 lost (27.9, 5.5) |
-| Poland, one army | 70.6 days, 16.5 lost (68.2, 12.6) | 68.8 days, 13.6 lost (71.6, 15.5) |
-| Poland, one army, guns | 73.8 days, 18.7 lost (104.4, 32.9; 8 won) | 84.7 days, 18.3 lost (91.0, 23.1; 9 won) |
-| Antwerp, 5 / 7 / 9 / 12 divisions, guns | 10.9 / 7.6 / 6.3 / 6.4 days, 1.8 / 1.7 / 1.4 / 1.5 lost | 8.9 / 7.9 / 6.4 / 6.3 days, 0.6 / 1.9 / 1.4 / 1.4 lost |
-| Liège, 5 divisions, guns | not won in 60 days | 28.5 days, 2.8 lost, 9 won |
-| Liège, 7 / 9 / 12 divisions, guns | 34.7 / 17.7 / 14.8 days, 3.2 / 2.1 / 1.6 lost | 30.0 / 17.3 / 17.2 days, 4.2 / 1.2 / 2.1 lost |
+| Poland, one army | 70.6 days, 16.5 lost (68.2, 12.6) | 68.7 days, 13.5 lost (70.9, 15.5) |
+| Poland, one army, guns | 73.8 days, 18.7 lost (104.4, 32.9; 8 won) | 86.4 days, 18.1 lost (81.3, 18.3) |
+| Antwerp, 5 / 7 / 9 / 12 divisions, guns | 10.9 / 7.6 / 6.3 / 6.4 days, 1.8 / 1.7 / 1.4 / 1.5 lost | 8.9 / 7.8 / 6.4 / 6.3 days, 0.5 / 1.9 / 1.4 / 1.4 lost |
+| Liège, 5 divisions, guns | not won in 60 days | 4 won, 45.1 days on average, 3.2 lost |
+| Liège, 7 / 9 / 12 divisions, guns | 34.7 / 17.7 / 14.8 days, 3.2 / 2.1 / 1.6 lost | 26.5 / 17.3 / 17.9 days, 2.7 / 1.2 / 2.1 lost |
 
 **Consequences:**
 - Several armies gain clearly, and so does a small army that got stuck. One army alone against Poland varies a lot from game to game and does no better on the whole.
-- **Why break off:** without that rule, 7 divisions with guns over Liège won 6 of 10 games instead of 10. Belgium brings new divisions into Brussels during the attack, which the odds can't foresee (ADR-024). Without guns the odds then turn poor and the army leaves unharmed; with them it won the battle and had nothing left for the next one.
+- **Why break off:** without that rule, 7 divisions with guns over Liège won 5 of 10 games instead of 10. With 5 divisions it costs some: 4 won instead of 6. Belgium brings new divisions into Brussels during the attack, which the odds can't foresee (ADR-024). Without guns the odds then turn poor and the army leaves unharmed; with them it won the battle and had nothing left for the next one.
 - The map can show even odds for a battle that a plan breaks off.
+- A run of all armies takes 1 to 2 ms longer on the server, once every 6 hours of game time.
 - Guns that held the front leave it, and other divisions take their place.
 - Guns march 30 km a day, so in a fast advance they arrive after the attack.
 - Guns get no bonus for a planned attack.
