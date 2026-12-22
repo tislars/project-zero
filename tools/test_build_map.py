@@ -373,6 +373,27 @@ def test_split_without_cities_numbers_the_pieces():
     assert sorted(split["name"]) == ["Tyrol 1", "Tyrol 2", "Tyrol 3"]
 
 
+def test_a_piece_without_a_city_takes_the_first_place_listed_inside_it():
+    gdf = regions_km(("AT-1", "Tyrol", "AT", (0, 0, 9, 3)))
+    places = cities_km(("Town", 0, 8, 1), ("Hamlet", 0, 8.2, 1), ("Suburb", 0, 1.2, 1)).drop(columns="pop_max")
+    split, _ = build_map.split_large(gdf, cities_km(("City", 500, 1, 1)), target_m2=9 * KM * KM, places=places)
+    assert sorted(split["name"]) == ["City", "Town", "Tyrol 2"]
+
+
+def test_check_names_lists_placeholders_and_duplicates():
+    build_map.check_names(regions_km(("A-1", "Graz", "AT", (0, 0, 1, 1)), ("A-2", "Linz", "AT", (1, 0, 2, 1))))
+    with pytest.raises(ValueError, match=r"Styria 1 \(A-1-1\) near \[0\.0\d*, 0\.0\d*\]"):
+        build_map.check_names(regions_km(("A-1-1", "Styria 1", "AT", (0, 0, 1, 1))))
+    with pytest.raises(ValueError, match="Graz"):
+        build_map.check_names(regions_km(("A-1", "Graz", "AT", (0, 0, 1, 1)), ("A-2", "Graz", "AT", (1, 0, 2, 1))))
+
+
+def test_the_shipped_map_has_unique_names_without_split_numbers():
+    names = [p["name"] for p in json.loads(build_map.PROVINCES_JSON.read_text())]
+    assert [n for n in names if n[-1].isdigit()] == []
+    assert len(set(names)) == len(names)
+
+
 def test_split_is_deterministic_and_leaves_normal_provinces_alone():
     gdf = regions_km(("DE-1", "Long", "DE", (0, 0, 8, 2)), ("DE-2", "Normal", "DE", (0, 2, 3, 5)))
     cities = cities_km(("West", 500, 1, 1), ("East", 900, 7, 1))
@@ -749,7 +770,7 @@ def test_the_shipped_map_has_the_expected_terrain():
     provinces = json.loads(build_map.PROVINCES_JSON.read_text())
     terrain = {(p["country_1939"], p["name"]): p["terrain"] for p in provinces}
     assert set(terrain.values()) == set(build_map.TERRAIN_COLOURS)
-    assert terrain["FRA", "Ardennes"] == terrain["BEL", "Luxembourg"] == "forest"
+    assert terrain["FRA", "Ardennes"] == terrain["BEL", "Belgian Luxembourg"] == "forest"
     assert "mountains" in [t for (tag, _), t in terrain.items() if tag == "CHE"]
     assert terrain["FRA", "Paris"] == "city"
     assert terrain["BEL", "Antwerp"] == "plains"
