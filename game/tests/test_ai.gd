@@ -149,8 +149,10 @@ func test_an_ai_run_on_the_1939_map_is_cheap() -> void:
 		var start: int = Time.get_ticks_usec()
 		Ai.run(copy)
 		best = mini(best, Time.get_ticks_usec() - start)
-	gut.p("Ai.run on the 1939 map: %.2f ms" % (best / 1000.0))
-	assert_lt(best / 1000.0, 8.0, "once every 6 game hours")
+	# The budget is 8 ms on an idle gemstone; a busy host slows the reference work just as much.
+	var load_factor: float = HostLoad.factor()
+	gut.p("Ai.run on the 1939 map: %.2f ms, host load x%.2f" % [best / 1000.0, load_factor])
+	assert_lt(best / 1000.0, 8.0 * load_factor, "once every 6 game hours")
 
 
 ## South is Dutch but held by Belgium, with these Belgian divisions in it.

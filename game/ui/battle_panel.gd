@@ -54,9 +54,10 @@ func open(p_province: int, forecast: Dictionary, country: String) -> void:
 	_defenders.text = "%s defends\n%s" % [country_name.call(defender), _divisions(forecast["defenders"], true)]
 	var why: Array[String] = []
 	if forecast["terrain"] < 1.0:
-		why.append("%s: attack -%d%%" % [state.terrain_of(province).capitalize(), roundi((1.0 - forecast["terrain"]) * 100)])
-	why.append("Dug in: defence +%d%%" % roundi((GameState.DEFENDER_BONUS - 1.0) * 100))
-	_why.text = "    ".join(why)
+		why.append("%s -%d%%" % [state.terrain_of(province), roundi((1.0 - forecast["terrain"]) * 100)])
+	if forecast["plan"] > 1.0:
+		why.append("planned +%d%%" % roundi((forecast["plan"] - 1.0) * 100))
+	_why.text = ("" if why.is_empty() else "Attack: %s\n" % ", ".join(why)) + "Dug in: defence +%d%%" % roundi((GameState.DEFENDER_BONUS - 1.0) * 100)
 	_outcome.text = _outcome_text(forecast, attacker, defender, country)
 	_buttons.visible = state.battle(province).get("losses", {}).has(country)
 	if _buttons.visible:

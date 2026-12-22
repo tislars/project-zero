@@ -89,7 +89,7 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 - About 230 provinces, with the middle 80% between 4,300 and 8,100 km².
 - Small countries get few provinces. Lars accepts that they are harder to play; starting resources can compensate later.
 - Split borders inside German states are generated: wavy and plausible, but not historical. They are made at build time, so they cost nothing at runtime.
-- Rural pieces without a Natural Earth city get placeholder names like "Bayern 9".
+- Rural pieces without a Natural Earth city are named after a place listed by hand in `overrides.yaml` (`places`), usually their largest town (#53). The build stops when a piece has no name of its own, so a new `province_area_km2` may need new places.
 
 ## ADR-011: 1939 owners and capitals
 **Decision:** a province's 1939 owner is its Natural Earth country (`adm0_a3`), unless `owners_1939` in `data/overrides.yaml` maps it to another. A key there is a country (Austria → Germany) or an adm1_code (Lower Silesia → Germany); an adm1_code wins over its country, split pieces follow their original code, and a key that matches nothing stops the build. Countries, names and colours live in `data/countries.yaml`. A country's capital is the province holding Natural Earth's capital city. The build fails if an owner is unknown, a country has no provinces, or a country does not own its capital.
@@ -203,14 +203,14 @@ Factory provinces, where divisions are built, are those with a city of at least 
 - **Plan:** an ordered list of target provinces for one army. Once started, the army attacks them one after another; the player can stop and change it at any time. It attacks at 1.5 to 1, or at even odds when nobody else can come, breaks off below 0.75 to 1, and pauses with a message when it is too weak or can't reach the next target.
 - **Terrain:** each province is plains, forest, hills, mountains or city. Terrain multiplies an attacker's attack and a division's marching speed, per unit type, with the numbers in data. The province being entered sets the speed for the whole leg.
 
-Starting values (`data/units.yaml`), as the share of attack and speed that is left; plains change nothing:
+Values (`data/units.yaml`, cities tuned in ADR-025), as the share of attack and speed that is left; plains change nothing:
 
 | Terrain | Infantry attack | Infantry speed | Armour attack | Armour speed |
 | --- | --- | --- | --- | --- |
 | Forest | 80% | 80% | 50% | 50% |
 | Hills | 75% | 75% | 60% | 60% |
 | Mountains | 40% | 50% | 25% | 35% |
-| City | 60% | 100% | 40% | 80% |
+| City | 40% | 100% | 30% | 80% |
 
 Armies, fronts and plans live in GameState, and are saved. The player changes them only through commands, so the AI can use them later; the tick itself moves fronts along and drops destroyed divisions.
 
@@ -244,13 +244,34 @@ Armies, fronts and plans live in GameState, and are saved. The player changes th
 - `GameState.together` sends the events of several orders out as one list, so ordering a large group refreshes the odds once.
 - A plan still decides by its own ratios (ADR-022), so it may wait although the odds are called good.
 
+## ADR-025: Planning beats brute force
+**Decision:** the balance pass of M6 (#130) compares a planned attack with sending every division straight at the capital, as the Netherlands against Belgium (`make balance`). A plan has to win with clearly fewer losses, and a bigger army must not be slower. Three changes do that:
+- **A plan attacks with everyone at hand.** It used to send only what 1.5 to 1 asks for, often the divisions furthest away, while the rest waited at the old border and Belgium built up. Now all divisions next to the target go, timed so that the first ones that are enough together arrive together, and the others follow. Divisions elsewhere still come only when they are needed. As many as there are empty taken provinces stay behind, and a front puts twice the weight on taken ground, because that is where the enemy counterattacks (ADR-021). A plan waits only for divisions on their way to the attack, not for those moving along the front.
+- **A planned attack is 50% stronger.** The bonus (`GameState.PLAN_BONUS`) holds only for divisions a running plan sends to its target, until that march or battle is over. An order by hand never gets it, whatever plan is drawn or started afterwards; each division remembers which it was (save version 14). The odds count it and the battle panel shows it. Without it, a plan and a charge through the same provinces cost about the same.
+- **Cities are harder to attack:** infantry keeps 40% of its attack (was 60%), armour 30% (was 40%). A small army that charges at Brussels now risks losing the war.
+
+| Divisions | Planned before | Planned after | Charge before | Charge after |
+| --- | --- | --- | --- | --- |
+| 5 | 39.8 days, 6.9 lost, 2 of 5 won | 7.3 days, 1.4 lost | 6.6 days, 2.1 lost | 11.9 days, 4.3 lost, 4 of 5 won |
+| 7 | 15.2 days, 3.5 lost | 6.6 days, 1.4 lost | 6.0 days, 1.3 lost | 6.4 days, 1.7 lost |
+| 9 | 11.9 days, 1.9 lost | 6.2 days, 1.1 lost | 5.8 days, 1.0 lost | 6.1 days, 1.4 lost |
+| 12 | 13.1 days, 2.6 lost | 6.0 days, 0.8 lost | 5.5 days, 0.7 lost | 5.8 days, 1.0 lost |
+
+Averages of 5 seeds; "lost" is the strength lost in battle, in full divisions. The charge starts spread along the border, like the plan. With a plan drawn but never started, the charge does exactly the same. Straight from the factories it does worse: 1.5 to 2.9 lost and 6.4 to 8.1 days. Eight other seeds (101 to 108) give the plan the same results within 0.1, and the charge 4.9 lost and 3 of 8 won with 5 divisions, and 7.6 days and 2.0 lost with 7.
+
+**Consequences:**
+- The gain is in losses, not in days: marching takes most of the time, and a charge through Antwerp marches the same way. A charge by 7 or more divisions is at most 0.2 days faster than a plan.
+- Germany charging at Poland wins on day 24 instead of 16, closer to 1939.
+- Income stays as it is. The Netherlands has 5 divisions after about a week, 7 after two and 12 after about 33 days; manpower is the limit there, not steel.
+- One army works on one target at a time. That suits Belgium's 6 provinces, but against Poland's 46 one German army needs about 97 days (147 before this pass) and three armies about 55, while a charge along the whole front needs 24.
+
 ## ADR-026: Marches stop at ground that closes
 **Decision:** whenever a province changes hands, which is also when a capitulation ends wars, every division's march is checked against where it may go: ground its country controls or is at war with.
 - A march stops at the last province before the closed ground. A division already on the leg into it turns round and walks back the way it came, like an attack that breaks off. Its goal is dropped; it isn't re-planned.
-- A division left standing on closed ground walks home at once, towards the nearest province its country controls and no further than the first one on the way. Only this walk may cross neutral ground, and it goes around enemies when it can. It takes nothing it crosses. The player can redirect it to any province it can reach over open ground, but can't stop it on closed ground.
+- A division left standing on closed ground walks home at once, towards the nearest province its country controls and no further than the first one on the way. Only this walk may cross neutral ground, and it goes around enemies when it can. It takes no neutral ground it crosses. The player can redirect it to any province it can reach over open ground, but can't stop it on closed ground.
 
 **Consequences:**
 - The rule is in `GameState` and holds for orders by hand, fronts, plans and the AI alike. A division that stopped is idle again, so its front or the AI gives it a new task within 6 hours.
-- No division gets stuck behind a neutral country. The exception is one with no way home at all, such as when its country controls nothing; it stands still until it has one or its orders open up.
+- No division gets stuck on neutral ground, except one with no way home at all, such as when its country controls nothing; it stands still until it has one or its orders open up. One that is ringed in and has to walk through enemy ground takes the first enemy province on its way and stays there.
 - Turning back in the middle of a leg is an exception to ADR-017, which finishes the leg first: that would end on neutral ground.
 - The save holds nothing extra: the walk home is an ordinary route. Divisions stranded in an older save set off at the next change of hands.

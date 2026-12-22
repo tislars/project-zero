@@ -101,6 +101,53 @@ func test_divisions_that_arrive_one_after_another_fight_one_after_another() -> v
 	assert_gt(apart["hours"], together["hours"])
 
 
+## The two Dutch divisions form an army facing Belgium, with a plan for South, and stand still.
+func _with_plan(state: GameState) -> void:
+	AssignArmyCommand.new("NLD", [1, 2]).apply(state)
+	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
+	assert_true(SetPlanCommand.new("NLD", 1, [SOUTH]).apply(state))
+	for id: int in [1, 2]:
+		state.units[id]["route"] = []
+
+
+func test_an_attack_by_the_plan_is_stronger_and_the_odds_know() -> void:
+	var state: GameState = _state(["infantry", "infantry"], ["infantry"])
+	_with_plan(state)
+	var by_hand: Dictionary = Odds.choices(state, [1, 2])[SOUTH]
+	assert_eq(by_hand["plan"], 1.0, "a tap is an order by hand")
+	var planned: Dictionary = Odds.of_plan(state, 1)[SOUTH]
+	assert_eq(planned["plan"], GameState.PLAN_BONUS)
+	assert_gt(planned["attackers_left"], by_hand["attackers_left"])
+	assert_lt(planned["hours"], by_hand["hours"])
+	RunPlanCommand.new("NLD", 1, true).apply(state)
+	assert_eq(state.units[1]["route"], [SOUTH])
+	assert_eq(state.attack_power(1, SOUTH), 4.0 * GameState.PLAN_BONUS)
+	assert_eq(state.attack_power(1, EAST), 4.0, "only where the plan sent it")
+	assert_eq(Odds.at(state, SOUTH, "NLD")["plan"], GameState.PLAN_BONUS)
+	var loaded: GameState = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
+	assert_eq(loaded.attack_power(1, SOUTH), 4.0 * GameState.PLAN_BONUS)
+	MoveUnitCommand.new(1, SOUTH).apply(state)
+	assert_eq(state.attack_power(1, SOUTH), 4.0, "by hand from now on")
+
+
+func test_a_charge_by_hand_gets_nothing_from_a_plan() -> void:
+	var state: GameState = _state(["infantry", "infantry"], ["infantry"])
+	_with_plan(state)
+	for id: int in [1, 2]:
+		MoveUnitCommand.new(id, SOUTH).apply(state)
+	assert_eq(state.attack_power(1, SOUTH), 4.0)
+	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
+	assert_eq(state.attack_power(1, SOUTH), 4.0, "giving the front again")
+	RunPlanCommand.new("NLD", 1, true).apply(state)
+	assert_eq(state.attack_power(1, SOUTH), 4.0, "starting the plan on the way")
+	AssignArmyCommand.new("NLD", [1, 2], AssignArmyCommand.NO_ARMY).apply(state)
+	AssignArmyCommand.new("NLD", [1, 2]).apply(state)
+	SetFrontCommand.new("NLD", 2, "BEL").apply(state)
+	SetPlanCommand.new("NLD", 2, [SOUTH]).apply(state)
+	RunPlanCommand.new("NLD", 2, true).apply(state)
+	assert_eq(state.attack_power(1, SOUTH), 4.0, "a new army and plan")
+
+
 func test_divisions_that_arrive_after_the_end_do_not_count() -> void:
 	var state: GameState = _state(["infantry", "infantry", "infantry", "infantry"], ["infantry"], "mountains")
 	var alone: Dictionary = Odds.forecast(state, SOUTH, {1: 0, 2: 0}, {5: 0})
@@ -155,4 +202,4 @@ func test_the_odds_of_a_plan_count_the_whole_army_even_in_peace() -> void:
 	assert_eq(Odds.of_plan(state, 1)[SOUTH]["attackers"].size(), 3)
 	assert_eq(Odds.of_plan(state, 1)[SOUTH]["defenders"].size(), 1)
 	state.armies[1]["detached"] = [1, 2]
-	assert_eq(Odds.of_plan(state, 1)[SOUTH]["odds"], "poor")
+	assert_eq(Odds.of_plan(state, 1)[SOUTH]["attackers"].size(), 1, "not the ones ordered away")

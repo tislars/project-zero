@@ -113,27 +113,9 @@ func test_placing_a_hundred_counters_is_fast() -> void:
 			best_us = Time.get_ticks_usec() - start
 			layout_us = laid - start
 	# The budget is 1 ms on an idle gemstone; a busy host slows the reference work just as much.
-	var load_factor: float = maxf(1.0, _reference_us() / REFERENCE_US)
+	var load_factor: float = HostLoad.factor()
 	gut.p("100 counters and the labels around them: %.3f ms (counters %.3f ms), host load x%.2f" % [best_us / 1000.0, layout_us / 1000.0, load_factor])
 	assert_lt(best_us / 1000.0, 1.0 * load_factor)
-
-
-## How long _reference_us takes on gemstone when the 1 ms budget holds.
-const REFERENCE_US := 410.0
-
-
-## A fixed piece of dictionary and vector work, best of 30, to tell a slow host from slow code.
-func _reference_us() -> float:
-	var best := 1 << 30
-	for run: int in 30:
-		var start: int = Time.get_ticks_usec()
-		var cells: Dictionary = {}
-		var total := 0.0
-		for i: int in 2000:
-			cells[i] = Vector2(i, i * 0.5)
-			total += (cells[i] as Vector2).length()
-		best = mini(best, Time.get_ticks_usec() - start)
-	return best
 
 
 func test_a_city_under_a_counter_keeps_its_name_beside_it() -> void:
