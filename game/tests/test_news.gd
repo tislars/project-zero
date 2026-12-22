@@ -77,6 +77,31 @@ func test_a_battle_of_the_player_is_noted_with_who_was_the_enemy() -> void:
 	assert_eq(state.news, [] as Array[Dictionary], "not a battle of the player")
 
 
+func test_an_ally_that_gave_up_during_the_battle_was_no_enemy() -> void:
+	var state: GameState = _state()
+	DeclareWarCommand.new("FRA", "BEL").apply(state)
+	assert_true(state.allied("NLD", "FRA"))
+	state.set_owner(ISLAND, "FRA")
+	state.capitals["FRA"] = ISLAND
+	state.set_controller(ISLAND, "BEL")
+	assert_true(state.is_defeated("FRA"))
+	assert_eq(state.enemies_among(["NLD", "FRA", "BEL"]), ["BEL"])
+
+
+func test_a_beaten_enemy_stays_the_enemy_of_the_battle_also_after_a_save() -> void:
+	var state: GameState = _state()
+	state.set_owner(EAST, "BEL")
+	state.capitals["BEL"] = EAST
+	state.set_controller(EAST, "NLD")
+	assert_true(state.is_defeated("BEL"))
+	assert_eq(state.enemies_among(["NLD", "FRA", "BEL"]), ["BEL"])
+	var loaded: GameState = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
+	assert_eq(loaded.enemies_among(["NLD", "FRA", "BEL"]), ["BEL"])
+	var old: Dictionary = state.to_dict()
+	old.erase("beaten")
+	assert_eq(GameState.from_dict(old, ProvinceIndex.load_from(FIXTURE)).to_dict()["beaten"], [])
+
+
 func test_lost_scouts_are_noted() -> void:
 	var state: GameState = _state()
 	SpawnUnitCommand.new("BEL", EAST).apply(state)

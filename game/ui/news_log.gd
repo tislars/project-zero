@@ -5,7 +5,7 @@ extends Control
 signal picked(province: int)
 signal closed
 
-const ROW_HEIGHT := 56.0
+const ROW_HEIGHT := 64.0
 const INK := Color(0.09, 0.07, 0.05)
 
 @onready var _list: Control = $Paper/Box/Scroll/List

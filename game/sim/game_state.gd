@@ -71,6 +71,8 @@ var next_army_id: int = 1
 ## What the player's country has heard, oldest first: its battles, the ground it took and lost and the scouts it lost,
 ## and every war and capitulation. Each note is {hour, type} and what goes with the type.
 var news: Array[Dictionary] = []
+## The countries that capitulated while the player fought them; those that did as allies are not in it.
+var beaten: Array[String] = []
 ## Unit type -> its fastest routes over the terrain (ADR-022).
 var _routers: Dictionary[String, Router] = {}
 ## Country tag -> its capital province, from the map's capital cities.
@@ -230,6 +232,8 @@ func _check_capitulation(country: String) -> void:
 			_fighting.erase(id)
 			_leave_army(id)
 			_report({"type": "unit_destroyed", "unit": id})
+	if at_war(player, country):
+		beaten.append(country)
 	for key: String in _wars.keys():
 		if key.split("|").has(country):
 			_wars.erase(key)
@@ -1563,9 +1567,9 @@ func _note_battle(event: Dictionary) -> void:
 		_note({"type": "battle", "province": event["province"], "attackers": event["attackers"], "won": event["won"], "losses": event["losses"], "enemies": enemies_among(event["losses"].keys())})
 
 
-## Which of these countries the player fights, or has just beaten.
+## Which of these countries the player fights or has beaten.
 func enemies_among(countries: Array) -> Array:
-	return countries.filter(func(tag: String) -> bool: return tag != player and (at_war(player, tag) or is_defeated(tag)))
+	return countries.filter(func(tag: String) -> bool: return at_war(player, tag) or beaten.has(tag))
 
 
 ## Calendar date of a game hour: year, month, day and hour.
@@ -1591,6 +1595,7 @@ func to_dict() -> Dictionary:
 		"armies": armies.duplicate(true),
 		"next_army_id": next_army_id,
 		"news": news.duplicate(true),
+		"beaten": beaten.duplicate(),
 		"player": player,
 		"ai_enabled": ai_enabled,
 		"stockpiles": stockpiles.duplicate(true),
@@ -1651,6 +1656,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 			if note.has(key):
 				note[key] = int(note[key])
 		state.news.append(note)
+	state.beaten.assign(data.get("beaten", []))  # nor this
 	state.player = data["player"]
 	state.ai_enabled = data["ai_enabled"]
 	for tag: String in data["stockpiles"]:
