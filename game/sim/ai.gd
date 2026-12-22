@@ -77,6 +77,15 @@ static func threat(state: GameState, country: String, enemies: Array) -> Diction
 	return result
 
 
+## What an attack on a province has to beat: the defence × strength, dug in, of these countries' divisions there.
+static func guard(state: GameState, province: int, enemies: Array) -> float:
+	var result := 0.0
+	for data: Dictionary in state.units.values():
+		if data["province"] == province and enemies.has(data["owner"]):
+			result += state.unit_types[data["type"]]["defence"] * data["strength"] / 100.0 * GameState.DEFENDER_BONUS
+	return result
+
+
 ## How many of a country's divisions stand in, or are on their way to, each province.
 static func headings(state: GameState, country: String) -> Dictionary:
 	var result: Dictionary = {}
@@ -104,8 +113,8 @@ static func spread(state: GameState, country: String, idle: Array[int], threats:
 				best_need = need
 		if best != here and _need(threats, defenders, here, capital) < STAY_RATIO * best_need:
 			# Defending only: no route through ground the country doesn't hold.
-			var route: PackedInt32Array = state.route_for(id, best)
-			if route.is_empty() or Array(route).any(func(p: int) -> bool: return state.controller_of(p) != country):
+			var route: PackedInt32Array = state.route_for(id, best, true)
+			if route.is_empty():
 				best = here
 			else:
 				state.set_route(id, route)  # what MoveUnitCommand does, but an order by hand leaves the front

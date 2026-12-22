@@ -1,0 +1,299 @@
+extends GutTest
+
+const FIXTURE := "res://tests/fixtures/route_graph.json"
+const WEST := 1
+const NORTH := 2
+const SOUTH := 3
+const EAST := 4
+const ISLAND := 5
+
+
+## Dutch West against Belgian North, South and East, at war, with the Dutch army in West facing Belgium.
+func _state(dutch: int, war: bool = true) -> GameState:
+	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String], 3)
+	for province: int in [NORTH, SOUTH, EAST]:
+		state.set_owner(province, "BEL")
+		state.set_controller(province, "BEL")
+	if war:
+		DeclareWarCommand.new("NLD", "BEL").apply(state)
+	for i: int in dutch:
+		SpawnUnitCommand.new("NLD", WEST).apply(state)
+	AssignArmyCommand.new("NLD", range(1, dutch + 1)).apply(state)
+	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
+	return state
+
+
+## North is Dutch too, and these divisions stand there; all stand still.
+func _give_north(state: GameState, there: Array) -> void:
+	state.set_owner(NORTH, "NLD")
+	state.set_controller(NORTH, "NLD")
+	for id: int in state.units:
+		state.units[id]["route"] = []
+		if there.has(id):
+			state.units[id]["province"] = NORTH
+
+
+func _plan(state: GameState, targets: Array) -> bool:
+	return SetPlanCommand.new("NLD", 1, targets).apply(state)
+
+
+func _start(state: GameState, on: bool = true) -> bool:
+	return RunPlanCommand.new("NLD", 1, on).apply(state)
+
+
+func _run(state: GameState, days: int) -> Array[Dictionary]:
+	var seen: Array[Dictionary] = []
+	for i: int in 24 * days:
+		seen.append_array(state.tick())
+	return seen
+
+
+## The provinces that changed hands, in order.
+func _taken(seen: Array[Dictionary]) -> Array:
+	return seen.filter(func(e: Dictionary) -> bool: return e["type"] == "controller_changed").map(func(e: Dictionary) -> int: return e["province"])
+
+
+func _halts(seen: Array[Dictionary]) -> Array:
+	return seen.filter(func(e: Dictionary) -> bool: return e["type"] == "plan_halted").map(func(e: Dictionary) -> Array: return [e["reason"], e["province"]])
+
+
+func test_targets_are_taken_in_order() -> void:
+	var state: GameState = _state(3)
+	assert_true(_plan(state, [SOUTH, EAST, NORTH]))
+	assert_true(_start(state))
+	var seen: Array[Dictionary] = _run(state, 25)
+	assert_eq(_taken(seen), [SOUTH, EAST, NORTH])
+	assert_eq(state.armies[1]["plan"], [])
+	assert_false(state.armies[1]["attacking"])
+
+
+func test_a_plan_only_runs_when_started() -> void:
+	var state: GameState = _state(3)
+	_plan(state, [SOUTH])
+	assert_eq(_taken(_run(state, 5)), [])
+
+
+func test_only_the_divisions_needed_attack_and_the_rest_hold() -> void:
+	var state: GameState = _state(5)
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH])
+	_start(state)
+	var attacking: Array = range(1, 6).filter(func(id: int) -> bool: return state.units[id]["route"] == [SOUTH])
+	assert_eq(attacking.size(), 2, "two infantry beat one dug-in infantry at 1.5 to 1")
+
+
+func test_divisions_gather_before_they_attack() -> void:
+	var state: GameState = _state(2)
+	state.set_owner(NORTH, "NLD")
+	state.set_controller(NORTH, "NLD")
+	state.units[2]["province"] = NORTH
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	state.units[1]["route"] = []
+	state.units[2]["route"] = []
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_eq(state.units[1]["route"], [], "waits next to the target")
+	assert_eq(state.units[2]["route"], [WEST], "comes over")
+	_run(state, 4)
+	assert_eq(state.units[1]["route"], [SOUTH])
+	assert_eq(state.units[2]["route"], [SOUTH], "they go in together")
+
+
+func test_no_more_divisions_gather_than_the_attack_needs() -> void:
+	var state: GameState = _state(4)
+	_give_north(state, [1, 2, 3, 4])
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	SpawnUnitCommand.new("BEL", EAST).apply(state)  # so North needs its front too
+	_plan(state, [SOUTH])
+	_start(state)
+	for i: int in 24:
+		state.tick()
+	assert_eq(range(1, 5).filter(func(id: int) -> bool: return state.units[id]["route"] == [WEST]).size(), 2)
+
+
+func test_a_plan_waits_for_divisions_on_their_way_along_the_front() -> void:
+	var state: GameState = _state(1)
+	_give_north(state, [])
+	state.set_route(1, PackedInt32Array([WEST, NORTH]))
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_true(state.armies[1]["attacking"], "not too weak, only busy")
+	assert_eq(_taken(_run(state, 12)), [SOUTH])
+
+
+func test_the_strongest_divisions_next_to_the_target_attack() -> void:
+	var state: GameState = _state(3)
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	state.units[1]["strength"] = 60.0
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_eq(range(1, 4).filter(func(id: int) -> bool: return state.units[id]["route"] == [SOUTH]), [2, 3])
+
+
+func test_fast_and_slow_divisions_arrive_together() -> void:
+	var state: GameState = _state(3)
+	state.units[1]["type"] = "armour"
+	for i: int in 2:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH])
+	_start(state)
+	while not state.battle_at(SOUTH):
+		state.tick()
+	for i: int in Ai.EVERY_HOURS:
+		state.tick()
+	assert_true(range(1, 4).all(state.attacking))
+
+
+func test_an_attack_that_turns_hopeless_is_broken_off() -> void:
+	var state: GameState = _state(2)
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH])
+	_start(state)
+	for i: int in 4:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	assert_eq(_halts(_run(state, 10)), [["too_weak", SOUTH]])
+	assert_eq([1, 2].all(func(id: int) -> bool: return state.units.has(id)), true, "both got away")
+
+
+func test_a_plan_with_a_lost_link_can_still_be_shortened() -> void:
+	var state: GameState = _state(2)
+	_plan(state, [SOUTH, EAST])
+	state.armies[1]["plan"] = [EAST, NORTH]  # as if South was taken and lost again, and North can't be reached
+	assert_false(_plan(state, [EAST, SOUTH]))
+	assert_true(_plan(state, [EAST]), "dropping the last target is always possible")
+
+
+func test_stop_keeps_the_plan_and_start_goes_on() -> void:
+	var state: GameState = _state(3)
+	_plan(state, [SOUTH, EAST])
+	_start(state)
+	while state.controller_of(SOUTH) != "NLD":
+		state.tick()
+	assert_true(_start(state, false))
+	assert_eq(_taken(_run(state, 6)), [])
+	assert_eq(state.armies[1]["plan"].back(), EAST)
+	assert_true(_start(state))
+	assert_eq(_taken(_run(state, 8)), [EAST])
+
+
+func test_too_weak_an_army_pauses_and_says_so() -> void:
+	var state: GameState = _state(1)
+	for i: int in 3:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_false(state.armies[1]["attacking"])
+	assert_eq(state.units[1]["route"], [], "no suicide attack")
+	assert_eq(state.armies[1]["plan"], [SOUTH], "the plan stays")
+
+
+func test_a_target_that_can_no_longer_be_reached_pauses_the_plan() -> void:
+	var state: GameState = _state(2)
+	_plan(state, [SOUTH, EAST])
+	_start(state)
+	state.armies[1]["plan"] = [EAST]  # as if South was taken and lost again
+	for id: int in [1, 2]:
+		state.units[id]["route"] = []
+	assert_eq(_halts(_run(state, 1)), [["unreachable", EAST]])
+	assert_false(state.armies[1]["attacking"])
+	assert_eq(state.armies[1]["plan"], [EAST])
+
+
+func test_a_finished_plan_says_so() -> void:
+	var state: GameState = _state(2)
+	_plan(state, [SOUTH])
+	_start(state)
+	assert_eq(_halts(_run(state, 5)), [["done", 0]])
+
+
+func test_bad_plans_are_refused() -> void:
+	var state: GameState = _state(2)
+	assert_false(_plan(state, [EAST]), "not next to own ground or an earlier target")
+	assert_true(_plan(state, [SOUTH, EAST]))
+	assert_false(_plan(state, [SOUTH, SOUTH]), "twice")
+	assert_false(_plan(state, [WEST]), "own ground")
+	assert_false(_plan(state, [ISLAND]), "not the enemy's")
+	assert_false(_plan(state, [99]), "unknown")
+	assert_false(SetPlanCommand.new("BEL", 1, [SOUTH]).apply(state), "not its army")
+	assert_eq(state.armies[1]["plan"], [SOUTH, EAST])
+	SetFrontCommand.new("NLD", 1, "").apply(state)
+	assert_eq(state.armies[1]["plan"], [], "no front, no plan")
+	assert_false(_plan(state, [SOUTH]))
+
+
+func test_a_plan_can_be_drawn_in_peace_but_not_started() -> void:
+	var state: GameState = _state(2, false)
+	assert_true(_plan(state, [SOUTH]))
+	assert_false(_start(state))
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	assert_true(_start(state))
+	assert_false(_start(state), "already running")
+
+
+func test_plans_survive_a_save() -> void:
+	var state: GameState = _state(4)
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	_plan(state, [SOUTH, EAST, NORTH])
+	_start(state)
+	_run(state, 3)
+	var loaded: GameState = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
+	assert_eq(loaded.armies, state.armies)
+	_run(state, 15)
+	_run(loaded, 15)
+	assert_eq(loaded.to_json(), state.to_json())
+
+
+## Two divisions attack South, which then gets four more defenders.
+func _hopeless_battle() -> GameState:
+	var state: GameState = _state(2)
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	_plan(state, [SOUTH, EAST])
+	_start(state)
+	while not state.attacking(1):
+		state.tick()
+	for i: int in 4:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	return state
+
+
+func test_hopeless_attacks_are_broken_off_after_the_plan_stops_too() -> void:
+	for how: String in ["stop", "drop", "unreachable"]:
+		var state: GameState = _hopeless_battle()
+		match how:
+			"stop":
+				assert_true(_start(state, false))
+			"drop":
+				assert_true(_plan(state, []))
+			"unreachable":
+				state.armies[1]["plan"] = [EAST]
+		_run(state, 5)
+		assert_eq([1, 2].filter(func(id: int) -> bool: return state.units.has(id)), [1, 2], how)
+		assert_eq(state.controller_of(SOUTH), "BEL")
+
+
+func test_a_division_moving_along_the_front_is_not_pulled_back() -> void:
+	var state: GameState = _state(4)
+	_give_north(state, [2, 3, 4])
+	MoveUnitCommand.new(1, NORTH).apply(state)
+	state.armies[1]["detached"] = []
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	MoveUnitCommand.new(5, WEST).apply(state)
+	while not state.attacking(1):
+		state.tick()
+	Fronts.run(state)
+	assert_eq(state.units[1]["route"], [NORTH])
+
+
+func test_armies_attacking_together_count_each_other() -> void:
+	var state: GameState = _state(4)
+	AssignArmyCommand.new("NLD", [3, 4]).apply(state)
+	SetFrontCommand.new("NLD", 2, "BEL").apply(state)
+	for i: int in 3:
+		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	for id: int in [1, 2, 3, 4]:
+		state.set_route(id, PackedInt32Array([WEST, SOUTH]))
+	while not state.attacking(1):
+		state.tick()
+	Fronts.run(state)
+	for id: int in [1, 2, 3, 4]:
+		assert_eq(state.units[id]["route"], [SOUTH])

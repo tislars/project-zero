@@ -22,7 +22,7 @@ func test_divisions_form_a_named_army() -> void:
 	var state: GameState = _state()
 	watch_signals(state)
 	assert_true(_assign(state, [2, 1]))
-	assert_eq(state.armies[1], {"id": 1, "owner": "NLD", "name": "1st Army", "units": [1, 2], "front": "", "detached": []})
+	assert_eq(state.armies[1], {"id": 1, "owner": "NLD", "name": "1st Army", "units": [1, 2], "front": "", "detached": [], "plan": [], "attacking": false})
 	assert_eq(state.army_of(1), 1)
 	assert_eq(state.army_of(3), 0)
 	assert_signal_emitted_with_parameters(state, "events", [[{"type": "armies_changed"}]])

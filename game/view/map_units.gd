@@ -5,7 +5,8 @@ extends Control
 ## share one counter with a number. A marching unit slides along its leg, interpolated between ticks.
 ## Labels give way to standing counters. A strength bar sits under each counter; units attacking a
 ## province stand at the front line part way along their leg, and crossed swords mark the province.
-## A destroyed unit's counter fades out.
+## A destroyed unit's counter fades out. Under the counters lie the attack plans of the player's armies: an
+## arrow in the army's colour to each target; the target's number sits on the corner of its counter.
 
 const COUNTER_SIZE := Vector2(34, 24)
 const INK := Color(0.09, 0.07, 0.05)
@@ -17,6 +18,12 @@ const BADGE_FONT_SIZE := 15
 ## How far from the attacked province's point an attacking counter stands, in counter diagonals.
 const FRONT_GAP := 1.3
 const FADE_SECONDS := 0.8
+const ARROW_WIDTH := 10.0
+const TARGET_FONT_SIZE := 18
+const TARGET_RADIUS := 13.0
+## Where a target's number stands from the province's point: the free corner of a counter there.
+const TARGET_OFFSET := Vector2(-24, -16)
+const UNSELECTED_PLAN_ALPHA := 0.6
 const BAR_LOW := Color(0.8, 0.15, 0.1)
 const BAR_HIGH := Color(0.25, 0.7, 0.2)
 
@@ -29,6 +36,12 @@ var selected_units: Array[int] = []:
 	set(value):
 		selected_units = value
 		queue_redraw()
+## The army whose plan stands out; 0 for none.
+var selected_army: int = 0:
+	set(value):
+		if value != selected_army:
+			selected_army = value
+			queue_redraw()
 var ui_scale: float = maxf(1.0, DisplayServer.screen_get_dpi() / 160.0)
 var _provinces: ProvinceIndex
 var _colours: Dictionary[String, Color] = {}
@@ -161,6 +174,7 @@ func _draw() -> void:
 	if state == null:
 		return
 	var fraction: float = clock.tick_fraction()
+	_draw_plans()
 	var drawn: Dictionary = {}
 	for id: int in selected_units:
 		if state.units.has(id):
@@ -183,9 +197,97 @@ func _draw() -> void:
 		if not counter["marching"]:
 			rects.append(counter["rect"])
 		_draw_counter(counter)
+	rects.append_array(_draw_targets())
 	for province: int in state.battle_provinces():
-		_draw_swords((_points[province] - camera.position) * camera.zoom.x + size / 2.0 - Vector2(0, COUNTER_SIZE.y * 1.3 * ui_scale))
+		_draw_swords(_on_screen(province) - Vector2(0, COUNTER_SIZE.y * 1.3 * ui_scale))
 	labels.blocked = rects
+
+
+func _on_screen(province: int) -> Vector2:
+	return (_points[province] - camera.position) * camera.zoom.x + size / 2.0
+
+
+## Where the attack on each target of a plan comes from: the last earlier target next to it, else the
+## nearest own province next to it, else 0.
+func plan_origins(army: int) -> Array[int]:
+	var plan: Array = state.armies[army]["plan"]
+	var result: Array[int] = []
+	for i: int in plan.size():
+		var next_to: Array = state.neighbours(plan[i])
+		var earlier: Array = plan.slice(0, i).filter(next_to.has)
+		var own: Array = next_to.filter(func(p: int) -> bool: return state.controller_of(p) == state.armies[army]["owner"])
+		own.sort_custom(func(a: int, b: int) -> bool: return state.distance_km(a, plan[i]) < state.distance_km(b, plan[i]))
+		result.append(earlier.back() if not earlier.is_empty() else own[0] if not own.is_empty() else 0)
+	return result
+
+
+## The armies whose plans show, the selected one on top.
+func _planning() -> Array:
+	var armies: Array = state.armies.keys().filter(func(a: int) -> bool: return a != selected_army and state.armies[a]["owner"] == state.player)
+	return armies + ([selected_army] if state.armies.has(selected_army) else [])
+
+
+func _plan_colour(army: int) -> Color:
+	return Color(ArmyBar.colour(army), 1.0 if army == selected_army else UNSELECTED_PLAN_ALPHA)
+
+
+func _plan_outline(army: int) -> Color:
+	var colour: Color = _plan_colour(army)
+	return Color(INK if colour.get_luminance() > 0.3 else PAPER, colour.a)
+
+
+func _draw_plans() -> void:
+	for army: int in _planning():
+		var plan: Array = state.armies[army]["plan"]
+		var origins: Array[int] = plan_origins(army)
+		for i: int in plan.size():
+			if origins[i] != 0:
+				_draw_arrow(_on_screen(origins[i]), _on_screen(plan[i]), army)
+
+
+## Returns where the numbers stand.
+func _draw_targets() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	var radius: float = TARGET_RADIUS * ui_scale
+	for army: int in _planning():
+		var plan: Array = state.armies[army]["plan"]
+		for i: int in plan.size():
+			var at: Vector2 = _on_screen(plan[i]) + TARGET_OFFSET * ui_scale
+			draw_circle(at, radius + 2.5 * ui_scale, _plan_outline(army))
+			draw_circle(at, radius, _plan_colour(army))
+			_draw_centred(str(i + 1), at, TARGET_FONT_SIZE, _plan_outline(army))
+			rects.append(Rect2(at, Vector2.ZERO).grow(radius))
+	return rects
+
+
+## A tapered arrow between two provinces' points, clear of the counters there and the target's number.
+func _draw_arrow(from: Vector2, to: Vector2, army: int) -> void:
+	var along: Vector2 = from.direction_to(to)
+	var edge: Vector2 = (COUNTER_SIZE / 2.0 + Vector2(7, 9)) * ui_scale / along.abs().max(Vector2(0.001, 0.001))
+	var gap: float = minf(edge.x, edge.y)
+	var tip: Vector2 = to - along * gap
+	while tip.distance_to(to + TARGET_OFFSET * ui_scale) < (TARGET_RADIUS + 5.0) * ui_scale:
+		tip -= along
+	from += along * gap
+	var length: float = (tip - from).dot(along)
+	var width: float = ARROW_WIDTH * ui_scale * (1.0 if army == selected_army else 0.7)
+	if length < width:
+		return  # zoomed out too far for an arrow
+	var neck: Vector2 = tip - along * minf(width * 1.8, length * 0.8)
+	var side: Vector2 = along.orthogonal() * width
+	var shape := PackedVector2Array([
+		from + side * 0.25, neck + side * 0.5, neck + side * 1.2, tip, neck - side * 1.2, neck - side * 0.5, from - side * 0.25,
+	])
+	draw_colored_polygon(shape, _plan_colour(army))
+	shape.append(shape[0])
+	draw_polyline(shape, _plan_outline(army), 2.0 * ui_scale, true)
+
+
+func _draw_centred(text: String, at: Vector2, font_size: int, colour: Color) -> void:
+	var font: Font = get_theme_default_font()
+	font_size = roundi(font_size * ui_scale)
+	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	draw_string(font, at + Vector2(-width / 2.0, (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
 
 
 func _draw_swords(at: Vector2) -> void:
@@ -233,12 +335,8 @@ func _draw_counter(counter: Dictionary, alpha: float = 1.0) -> void:
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * strength, bar.size.y)), BAR_LOW.lerp(BAR_HIGH, strength))
 	var count: int = counter["units"].size()
 	if count > 1:
-		var font: Font = get_theme_default_font()
-		var font_size: int = roundi(BADGE_FONT_SIZE * ui_scale)
-		var text := str(count)
 		var badge := Vector2(rect.end.x, rect.position.y)
-		var radius: float = font_size * 0.7
+		var radius: float = roundi(BADGE_FONT_SIZE * ui_scale) * 0.7
 		draw_circle(badge, radius + line * 0.5, INK)
 		draw_circle(badge, radius, PAPER)
-		var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		draw_string(font, badge + Vector2(-width / 2.0, (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, INK)
+		_draw_centred(str(count), badge, BADGE_FONT_SIZE, INK)

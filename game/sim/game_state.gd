@@ -6,7 +6,7 @@ extends RefCounted
 
 signal events(list: Array[Dictionary])
 
-const SAVE_VERSION := 11
+const SAVE_VERSION := 12
 const UNITS_PATH := "res://data/units.json"
 ## ADR-018: a unit recovers 1 strength per 6 hours on ground its country controls.
 const RECOVERY_PER_HOUR := 1.0 / 6.0
@@ -35,9 +35,9 @@ var _queues: Dictionary[int, Array] = {}
 ## progress_km along the leg to route[0], back_from}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack.
 var units: Dictionary[int, Dictionary] = {}
-## Army ID -> {id, owner, name, units, front, detached}: the unit IDs in order, the country its
-## front faces ("" for none), and its units ordered away from that front by hand (ADR-022). A unit is in one
-## army at most.
+## Army ID -> {id, owner, name, units, front, detached, plan, attacking}: the unit IDs in order, the
+## country its front faces ("" for none), its units ordered away from that front by hand, the provinces to
+## attack in order, and whether it is doing so (ADR-022). A unit is in one army at most.
 var armies: Dictionary[int, Dictionary] = {}
 var next_army_id: int = 1
 ## Unit type -> its fastest routes over the terrain (ADR-022).
@@ -219,15 +219,17 @@ func can_enter(country: String, province: int) -> bool:
 	return controller == country or at_war(country, controller)
 
 
-## The route a unit would take to a province, around ground it may not enter; empty if there is none.
-func route_for(unit: int, destination: int) -> PackedInt32Array:
+## The route a unit would take to a province, around ground it may not enter, or with own_ground
+## around everything its country doesn't control; empty if there is none.
+func route_for(unit: int, destination: int, own_ground: bool = false) -> PackedInt32Array:
 	var start: int = route_start(unit)
 	var country: String = units[unit]["owner"]
-	if not has_province(destination) or not can_enter(country, destination):
+	var passable: Callable = func(p: int) -> bool: return _controller[p] == country if own_ground else can_enter(country, p)
+	if not has_province(destination) or not passable.call(destination):
 		return PackedInt32Array()
 	var closed := PackedInt32Array()
 	for province: int in _controller:
-		if province != start and not can_enter(country, province):
+		if province != start and not passable.call(province):
 			closed.append(province)
 	return _routers[units[unit]["type"]].route(start, destination, closed)
 
@@ -349,6 +351,11 @@ func eta_hours(unit: int) -> int:
 		hours += distance_km(from, to) / _speed_into(data["type"], to)
 		from = to
 	return ceili(hours - 0.000001)
+
+
+## How long a unit standing in a province takes to march into the one next to it.
+func hours_to(unit: int, next: int) -> float:
+	return distance_km(units[unit]["province"], next) / _speed_into(units[unit]["type"], next)
 
 
 func distance_km(from: int, to: int) -> float:
@@ -503,7 +510,7 @@ func assign_army(country: String, ids: Array, army: int) -> void:
 	if army == AssignArmyCommand.NEW_ARMY:
 		army = next_army_id
 		next_army_id += 1
-		armies[army] = {"id": army, "owner": country, "name": _free_army_name(country), "units": [], "front": "", "detached": []}
+		armies[army] = {"id": army, "owner": country, "name": _free_army_name(country), "units": [], "front": "", "detached": [], "plan": [], "attacking": false}
 	if army != AssignArmyCommand.NO_ARMY:
 		for id: int in ids:
 			if not armies[army]["units"].has(id):
@@ -529,6 +536,9 @@ static func army_name(number: int) -> String:
 
 ## Gives an army a front, or none with ""; all its units belong to it again and take their places at once.
 func set_front(army: int, enemy: String) -> void:
+	if armies[army]["front"] != enemy:
+		armies[army]["plan"] = []
+		armies[army]["attacking"] = false
 	armies[army]["front"] = enemy
 	armies[army]["detached"] = []
 	_report({"type": "armies_changed"})
@@ -540,8 +550,37 @@ func end_front(army: int) -> void:
 	var enemy: String = armies[army]["front"]
 	armies[army]["front"] = ""
 	armies[army]["detached"] = []
+	armies[army]["plan"] = []
+	armies[army]["attacking"] = false
 	_report({"type": "armies_changed"})
 	_report({"type": "front_ended", "army": army, "enemy": enemy})
+
+
+## The provinces an army is to attack, in order; the caller checks them. Without any, it stops attacking.
+func set_plan(army: int, targets: Array) -> void:
+	armies[army]["plan"] = targets.duplicate()
+	armies[army]["attacking"] = armies[army]["attacking"] and not targets.is_empty()
+	_report({"type": "armies_changed"})
+
+
+func run_plan(army: int, start: bool) -> void:
+	armies[army]["attacking"] = start
+	_report({"type": "armies_changed"})
+	Fronts.run(self)
+
+
+## The first target of a plan is taken.
+func drop_target(army: int) -> void:
+	armies[army]["plan"].pop_front()
+	_report({"type": "armies_changed"})
+
+
+## An army stops attacking by itself: its plan is "done", or its next target is "unreachable" or it is "too_weak"
+## for it.
+func halt_plan(army: int, reason: String, target: int) -> void:
+	armies[army]["attacking"] = false
+	_report({"type": "armies_changed"})
+	_report({"type": "plan_halted", "army": army, "reason": reason, "province": target})
 
 
 ## An order by hand takes a unit off its army's front until the front is given again.
@@ -781,8 +820,8 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 	for key: Variant in data["armies"]:
 		var army: Dictionary = data["armies"][key]
 		army["id"] = int(army["id"])
-		for key_units: String in ["units", "detached"]:
-			army[key_units] = army[key_units].map(func(u: float) -> int: return int(u))
+		for list: String in ["units", "detached", "plan"]:
+			army[list] = army[list].map(func(u: float) -> int: return int(u))
 		state.armies[int(key)] = army
 	state.player = data["player"]
 	state.ai_enabled = data["ai_enabled"]
