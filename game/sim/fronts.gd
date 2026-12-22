@@ -99,7 +99,7 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int], by_han
 		state.halt_plan(army["id"], "done", 0)
 		return idle
 	var target: int = army["plan"][0]
-	var bases: Array = state.neighbours(target).filter(func(p: int) -> bool: return state.friendly(country, p))
+	var bases: Array = state.neighbours(target).filter(state.is_behind_front.bind(army))
 	if bases.is_empty() or not state.at_war(country, state.controller_of(target)):
 		state.halt_plan(army["id"], "unreachable", target)
 		return idle

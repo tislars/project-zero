@@ -385,6 +385,7 @@ func declare_war(attacker: String, target: String) -> void:
 	_wars[_war_key(attacker, target)] = true
 	_find_allies()
 	_report({"type": "war_declared", "attacker": attacker, "target": target})
+	_check_marches()  # an ally's ground closes to artillery
 
 
 static func _war_key(a: String, b: String) -> String:
@@ -1083,10 +1084,10 @@ func _pull_back_stretches(province: int, country: String) -> void:
 ## taken already keep their place in the drawn plan, unless this is another plan or they are what is dropped from its end.
 func set_plan(army: int, targets: Array) -> void:
 	var data: Dictionary = armies[army]
-	var finished: bool = data["plan"].all(is_taken.bind(data))
+	var finished: bool = data["plan"].all(is_behind_front.bind(data))
 	var shortened: bool = targets == data["plan"].slice(0, targets.size())
 	var drawn: Array = [] if finished else data["drawn"].filter(func(p: int) -> bool:
-		return targets.has(p) or not data["plan"].has(p) or not shortened and is_taken(p, data))
+		return targets.has(p) or not data["plan"].has(p) or not shortened and is_behind_front(p, data))
 	drawn.append_array(targets.filter(func(p: int) -> bool: return not drawn.has(p)))
 	data["drawn"] = drawn if not targets.is_empty() and drawn.filter(targets.has) == targets else targets.duplicate()
 	data["plan"] = targets.duplicate()
@@ -1101,9 +1102,10 @@ func run_plan(army: int, start: bool) -> void:
 		Fronts.run(self, true))
 
 
-## Whether an army has no more to do at a target: its country or an ally holds it, and that is not the one it faces.
-func is_taken(target: int, army: Dictionary) -> bool:
-	return friendly(army["owner"], target) and _controller[target] != army["front"]
+## Whether a province is on an army's side of its front: its country or an ally holds it, and that is not the one it faces.
+## The army can attack from there, and as a target it is taken.
+func is_behind_front(province: int, army: Dictionary) -> bool:
+	return friendly(army["owner"], province) and _controller[province] != army["front"]
 
 
 ## Taken targets leave an army's plan, and those the enemy took back return to their place in it (ADR-031). A plan
@@ -1111,7 +1113,7 @@ func is_taken(target: int, army: Dictionary) -> bool:
 func update_plan(army: int) -> void:
 	var data: Dictionary = armies[army]
 	var left: Array = data["drawn"].filter(func(p: int) -> bool:
-		return not is_taken(p, data) and (data["plan"].has(p) or _controller[p] == data["front"]))
+		return not is_behind_front(p, data) and (data["plan"].has(p) or _controller[p] == data["front"]))
 	if left != data["plan"]:
 		data["plan"] = left
 		if left.is_empty():

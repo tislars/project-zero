@@ -26,7 +26,7 @@ func apply(state: GameState) -> bool:
 	for target: int in targets:
 		if reached.has(target) or not state.has_province(target) or state.controller_of(target) != state.armies[army]["front"]:
 			return false
-		if not state.neighbours(target).any(func(n: int) -> bool: return reached.has(n) or state.friendly(country, n)):
+		if not state.neighbours(target).any(func(n: int) -> bool: return reached.has(n) or state.is_behind_front(n, state.armies[army])):
 			return false
 		reached[target] = true
 	state.set_plan(army, targets)

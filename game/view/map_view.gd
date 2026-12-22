@@ -502,6 +502,9 @@ func _choose_front(province: int) -> void:
 	var stretch: Array = [] if data["stretch"].is_empty() else Fronts.covered(state, data)
 	if stretch.has(province):
 		stretch.erase(province)
+	elif Fronts.faces(state, data["owner"], enemy, province) and Fronts.reachable(state, data["units"], [province]).is_empty():
+		_show_toast("No division of %s can get to %s" % [data["name"], place], 3.0)
+		return
 	else:
 		stretch.append(province)
 	if stretch.is_empty():  # before the command, whose own messages matter more
@@ -547,7 +550,7 @@ func _plan_target(province: int) -> void:
 		SetPlanCommand.new(country, army, plan.slice(0, -1)).apply(state)
 		return
 	# A target taken a moment ago stays in the plan until the army looks again.
-	plan = plan.filter(func(p: int) -> bool: return not state.is_taken(p, state.armies[army]))
+	plan = plan.filter(func(p: int) -> bool: return not state.is_behind_front(p, state.armies[army]))
 	if not SetPlanCommand.new(country, army, plan + [province]).apply(state):
 		_show_toast(_refused_text(army, plan, province), 3.0)
 
@@ -562,9 +565,9 @@ func _refused_text(army: int, plan: Array, province: int) -> String:
 		return "%s is held by %s, not %s" % [place, _country_name(holder), _country_name(state.armies[army]["front"])]
 	if plan.has(province):
 		return "%s is target %d already" % [place, plan.find(province) + 1]
-	if state.neighbours(province).any(func(p: int) -> bool: return plan.has(p) or state.friendly(state.armies[army]["owner"], p)):
+	if state.neighbours(province).any(func(p: int) -> bool: return plan.has(p) or state.is_behind_front(p, state.armies[army])):
 		for i: int in plan.size():
-			if not state.neighbours(plan[i]).any(func(p: int) -> bool: return plan.find(p) in range(i) or state.friendly(state.armies[army]["owner"], p)):
+			if not state.neighbours(plan[i]).any(func(p: int) -> bool: return plan.find(p) in range(i) or state.is_behind_front(p, state.armies[army])):
 				return "%s can't be reached any more, remove target %d first" % [_provinces.get_province(plan[i])["name"], i + 1]
 		return "Target %s was taken by another country" % ", ".join(plan.filter(func(p: int) -> bool: return state.controller_of(p) != state.armies[army]["front"]).map(func(p: int) -> String: return _provinces.get_province(p)["name"]))
 	return "%s isn't next to your land%s or a target" % [place, ", an ally's" if _has_allies(army) else ""]

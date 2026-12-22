@@ -1409,6 +1409,9 @@ func test_a_british_army_crosses_france_and_attacks_germany_by_taps() -> void:
 	var alsace: int = _city(view, "Strasbourg")
 	assert_eq([view.state.armies[1]["front"], view.state.armies[1]["stretch"]], ["DEU", [alsace]])
 	assert_gt(view.province_lut.get_pixel(alsace, MapView.FRONT_ROW).a, 0.0)
+	_tap_city(view, "Poznań")
+	assert_string_starts_with(view._toast.text, "No division of 1st Army can get to")
+	assert_eq(view.state.armies[1]["stretch"], [alsace])
 	view._front.button_pressed = false
 	view._plan.button_pressed = true
 	_tap_city(view, "Karlsruhe")

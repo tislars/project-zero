@@ -30,12 +30,23 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 	var all_defending: Array = defending.duplicate()
 	var start: int = maxi(1, ceili(attackers.values().min()))
 	var hour: int = start
+	# A war not declared yet will be with the holder of the province.
+	var foes: Callable = func(a: int, d: int) -> bool:
+		var tag: String = state.units[d]["owner"]
+		return tag == state.controller_of(province) or state.at_war(state.units[a]["owner"], tag)
+	var mixed: bool = attacking.any(func(a: int) -> bool: return not defending.all(func(d: int) -> bool: return foes.call(a, d)))
 	while not attacking.is_empty() and hour < start + MAX_HOURS:
 		var there: Array = defending.filter(func(id: int) -> bool: return defenders[id] <= hour)
+		if mixed:
+			there = there.filter(func(d: int) -> bool: return attacking.any(foes.bind(d)))
 		if there.is_empty():
 			break
 		var at_border: Array = attacking.filter(func(id: int) -> bool: return attackers[id] <= hour)
 		var firing: Array = shelling.filter(func(id: int) -> bool: return guns[id] <= hour)
+		if mixed:  # those without an enemy sit out, as in the battle itself
+			at_border = at_border.filter(func(a: int) -> bool: return there.any(func(d: int) -> bool: return foes.call(a, d)))
+			there = there.filter(func(d: int) -> bool: return at_border.is_empty() or at_border.any(foes.bind(d)))
+			firing = firing.filter(func(a: int) -> bool: return there.any(func(d: int) -> bool: return foes.call(a, d)))
 		if at_border.is_empty():
 			for id: int in there if firing.is_empty() else []:
 				strengths[id] = minf(100.0, strengths[id] + GameState.RECOVERY_PER_HOUR)
@@ -159,7 +170,7 @@ static func of_plan(state: GameState, army: int) -> Dictionary:
 	var result: Dictionary = {}
 	for province: int in data["plan"]:
 		var ids: Array = Fronts.assault(state, data)
-		var bases: Array = state.neighbours(province).filter(func(p: int) -> bool: return state.friendly(data["owner"], p))
+		var bases: Array = state.neighbours(province).filter(state.is_behind_front.bind(data))
 		if province != data["plan"][0]:
 			ids = ids.filter(data["units"].has)
 		elif not bases.is_empty():
@@ -169,7 +180,7 @@ static func of_plan(state: GameState, army: int) -> Dictionary:
 			attackers[id] = 0
 		if state.fights(data["owner"], province):
 			result[province] = at(state, province, data["owner"])
-		elif not attackers.is_empty() and not state.is_taken(province, data):
+		elif not attackers.is_empty() and not state.is_behind_front(province, data):
 			attackers.merge(allies(state, province, data["owner"]))
 			result[province] = forecast(state, province, attackers, standing(state, province, data["owner"]), ids, artillery_on(state, province, attackers.keys()[0], data["owner"]))
 	return result
