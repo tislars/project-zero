@@ -614,6 +614,11 @@ func shells(unit: int) -> int:
 	return target if target != 0 and _stands(unit) and neighbours(units[unit]["province"]).has(target) and enemies_in(units[unit]["owner"], target) else 0
 
 
+## Whether a unit's shells do only BLIND_SHELLING of their damage: nobody shows where to aim.
+func shells_blind(unit: int) -> bool:
+	return shells(unit) != 0 and not is_scouted(units[unit]["owner"], shells(unit)) and not _supports(unit, shells(unit))
+
+
 ## The artillery shelling a province now, in ID order.
 func guns_on(province: int) -> Array[int]:
 	var result: Array[int] = []

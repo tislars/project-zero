@@ -60,7 +60,10 @@ func place(province: int) -> Dictionary:
 	var terrain: String = state.terrain_of(province)
 	var why: String = terrain.capitalize()
 	if forecast["odds"] == "shell":
-		why = "Guns stay, down to %d%%" % roundi(GameState.SHELLING_LIMIT)
+		var gun: int = forecast["guns"].keys()[0]
+		why = ("Guns stay, down to %d%%" if state.is_scouted(state.units[gun]["owner"], province) else "Down to %d%%, half damage: no scouts") % roundi(GameState.SHELLING_LIMIT)
+	elif forecast["odds"] == "scout":
+		why = "Caught: %d%% a day" % roundi(forecast["caught"] * 100.0)
 	elif not forecast.get("defenders", {}).is_empty():
 		var guns: int = forecast["guns"].size()
 		why = "%d%s against %s, %s" % [forecast["attackers_in_time"], " + %s" % BattlePanel.guns(guns) if guns > 0 else "", BattlePanel.number_of(forecast["defenders"].keys()), terrain]

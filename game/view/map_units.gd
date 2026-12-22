@@ -37,7 +37,8 @@ const CELLS: Dictionary[String, Vector2] = {
 	"burst": Vector2(0, 2), "badge": Vector2(1, 2), "white": Vector2(2, 2), "motorised_small": Vector2(3, 2),
 	"motorised": Vector2(0, 3), "motorised_fire": Vector2(1, 3), "anti_tank": Vector2(2, 3), "anti_tank_small": Vector2(3, 3),
 	"motorised_paint": Vector2(0, 4), "motorised_fire_paint": Vector2(1, 4), "anti_tank_paint": Vector2(2, 4), "artillery_small": Vector2(3, 4),
-	"artillery": Vector2(0, 5), "artillery_paint": Vector2(1, 5),
+	"artillery": Vector2(0, 5), "artillery_paint": Vector2(1, 5), "eye": Vector2(2, 5), "armoured_car_small": Vector2(3, 5),
+	"armoured_car": Vector2(0, 6), "armoured_car_paint": Vector2(1, 6),
 }
 const FIGURE_SCALE := 0.9
 ## How far a figure's cloth or hull takes on the owner's colour.
@@ -45,9 +46,9 @@ const PAINT := 0.62
 ## Where the shot leaves the gun, from the middle of the ground line, facing right, and the flash's size.
 const MUZZLES: Dictionary[String, Vector2] = {
 	"infantry": Vector2(31, -31), "motorised": Vector2(27, -36), "anti_tank": Vector2(30, -21.5), "armour": Vector2(30, -23.5),
-	"artillery": Vector2(27, -42.5),
+	"artillery": Vector2(27, -42.5), "armoured_car": Vector2(23, -28.5),
 }
-const FLASH_SIZES: Dictionary[String, float] = {"infantry": 22.0, "motorised": 22.0, "anti_tank": 28.0, "armour": 34.0, "artillery": 38.0}
+const FLASH_SIZES: Dictionary[String, float] = {"infantry": 22.0, "motorised": 22.0, "anti_tank": 28.0, "armour": 34.0, "artillery": 38.0, "armoured_car": 18.0}
 const SHOT_EVERY := 0.9  # seconds
 const SHOT_SECONDS := 0.18
 ## Artillery fires more slowly, and its shells are this long in the air.
@@ -196,6 +197,7 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 	var counters: Array[Dictionary] = []
 	var ids: Array = state.units.keys()
 	ids.sort()
+	ids = ids.filter(func(id: int) -> bool: return not state.scouting(id)) + ids.filter(state.scouting)  # beside those that hold the province
 	var gap: float = size.length() * FRONT_GAP / cam_zoom
 	var fronts: Dictionary = {}
 	var abreast: Dictionary = {}  # point on the map -> the countries' counters on the road there
@@ -218,7 +220,7 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 			var origin: Vector2 = _points[unit["province"]]
 			at = _clear_of_border(at, id, beyond, gap / 2.0)
 			var stop: float = minf(gap, origin.distance_to(target))
-			if at.distance_to(target) < stop and state.enemies_in(unit["owner"], beyond):
+			if at.distance_to(target) < stop and state.is_stopped(id, beyond):
 				at = target + (origin - target).normalized() * stop
 				front = "%d>%d>%s%s" % [unit["province"], beyond, unit["owner"], "" if unit["progress_km"] > 0.0 else " back"]
 		var anchor: Vector2 = (at - center) * cam_zoom + view_size / 2.0
@@ -677,6 +679,9 @@ func _draw_counter(counter: Dictionary, figures: bool, alpha: float = 1.0) -> vo
 	var bar := Rect2(rect.position.x - line, rect.end.y + line * 2.0, rect.size.x + line * 2.0, line * 2.5)
 	_draw_box(bar.grow(line * 0.5), ink)
 	_draw_box(Rect2(bar.position, Vector2(bar.size.x * strength, bar.size.y)), Color(BAR_LOW.lerp(BAR_HIGH, strength), alpha))
+	if state.scouting(counter["units"][0]):
+		var sign_size: Vector2 = CELL * 22.0 * ui_scale / 52.0
+		_draw_cell("eye", Rect2(Vector2(rect.position.x if counter["left_facing"] else rect.end.x, rect.position.y) - sign_size / 2.0, sign_size), Color(1, 1, 1, alpha))
 	if count > 1:
 		var font: Font = get_theme_default_font()
 		var font_size: int = roundi(BADGE_FONT_SIZE * ui_scale)
