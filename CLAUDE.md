@@ -40,6 +40,7 @@ Project Zero (working title) is an offline single-player WW2 strategy game for A
 | `make image` | Builds the `project-zero-dev` Docker image with the toolchain |
 | `make check` | Opens the Godot project headless and quits |
 | `make map` | Runs `tools/build_map.py` and produces `game/data/provinces.png`, `provinces.json` and `out/preview.png` |
+| `make art` | Draws the unit and battle sprites into `game/data/unit_art.png` |
 | `make test` | pytest (tools) and GUT headless (game) |
 | `make shot` | Screenshot of the main scene under Xvfb to `out/shot.png`; `SCENE=res://...` for another scene |
 | `make web` | Web export to `out/web/`, served on the tailnet at `https://gemstone.tail5a1e12.ts.net/project-zero/` (docs/SETUP.md) |

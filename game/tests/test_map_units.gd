@@ -190,3 +190,59 @@ func test_divisions_attacking_along_one_leg_share_a_counter() -> void:
 	var attackers: Array[Dictionary] = units.layout(_point(1), 1.0, Vector2(800, 600), 0.5).filter(func(c: Dictionary) -> bool: return c["owner"] == "NLD")
 	assert_eq(attackers.size(), 1)
 	assert_eq(attackers[0]["units"], [1, 2])
+
+
+func test_a_stack_shows_the_type_with_the_most_attack_power() -> void:
+	var state: GameState = _state()
+	var units: MapUnits = _units(state)
+	state.add_unit("NLD", 1, "infantry")
+	state.add_unit("NLD", 1, "armour")
+	assert_eq(units.shown_type([1, 2]), "armour")
+	for i: int in 2:
+		state.add_unit("NLD", 1, "infantry")
+	assert_eq(units.shown_type([1, 2, 3, 4]), "infantry")
+
+
+func test_figures_face_where_they_go_or_fight() -> void:
+	var state: GameState = _state()
+	var units: MapUnits = _units(state)
+	state.set_owner(3, "BEL")
+	state.set_controller(3, "BEL")
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	SpawnUnitCommand.new("NLD", 1).apply(state)
+	SpawnUnitCommand.new("BEL", 3).apply(state)
+	var attackers: Dictionary[int, Vector2] = {3: _point(1)}
+	assert_lt(_point(1).x, _point(3).x)
+	assert_false(units.faces_left({"units": [1], "map": _point(1)}, {} as Dictionary[int, Vector2]), "standing")
+	MoveUnitCommand.new(1, 3).apply(state)
+	assert_false(units.faces_left({"units": [1], "map": _point(1)}, attackers), "to its target")
+	assert_true(units.faces_left({"units": [2], "map": _point(3)}, attackers), "to its attacker")
+	state.units[1]["route"] = []
+	state.units[1]["back_from"] = 3
+	state.units[1]["progress_km"] = -10.0
+	assert_true(units.faces_left({"units": [1], "map": _point(3)}, attackers), "on its way back")
+
+
+func test_every_unit_type_has_its_sprites() -> void:
+	var cells: Vector2 = MapUnits.ART.get_size() / (MapUnits.CELL * MapUnits.ART_SCALE)
+	for cell: String in MapUnits.CELLS:
+		assert_true(Rect2(Vector2.ZERO, cells).has_point(MapUnits.CELLS[cell]), cell)
+	for type: String in _state().unit_types:
+		assert_has(MapUnits.CELLS, type)
+		assert_has(MapUnits.CELLS, type + "_paint")
+		assert_has(MapUnits.MUZZLES, type)
+		assert_has(MapUnits.FLASH_SIZES, type)
+
+
+func test_battles_stand_still_while_paused() -> void:
+	var view: MapView = load("res://view/map_view.tscn").instantiate()
+	view.scenario = ""
+	add_child_autofree(view)
+	var units: MapUnits = view.get_node("Ui/Units")
+	units._process(0.5)
+	assert_eq(units._battle_time, 0.0)
+	for speed: int in [1, 5]:
+		view._clock.speed = speed
+		var before: float = units._battle_time
+		units._process(0.5)
+		assert_almost_eq(units._battle_time - before, 0.5, 0.001, "the same pace at every game speed")
