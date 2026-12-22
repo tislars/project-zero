@@ -114,6 +114,84 @@ func test_a_second_retreat_goes_on_from_where_the_division_is() -> void:
 		assert_true(state.is_idle(2))
 
 
+## A Belgian division from South, on the road to West at 30 km, that falls back on these provinces one after another.
+func _fallen_back(terrain: Dictionary[int, String], unit_type: String, refuges: Array[int]) -> GameState:
+	var state: GameState = _caught_on_the_road(0, WEST)
+	for province: int in terrain:
+		state._provinces.get_province(province)["terrain"] = terrain[province]
+	state.units[2]["type"] = unit_type
+	state.units.erase(1)  # nobody comes after it
+	for province: int in refuges:
+		state.fall_back(2, province)
+	return GameState.from_json(state.to_json(), state._provinces)
+
+
+func test_a_retreat_walks_each_part_of_its_road_at_the_speed_of_that_part() -> void:
+	for case: Array in [
+		[{SOUTH: "forest"}, "infantry", [EAST]],
+		[{EAST: "hills"}, "infantry", [EAST]],
+		[{SOUTH: "forest"}, "armour", [EAST, NORTH]],
+		[{SOUTH: "hills", EAST: "forest", NORTH: "mountains"}, "armour", [EAST, NORTH]],
+		[{SOUTH: "forest", EAST: "mountains"}, "infantry", [EAST, SOUTH]],
+	]:
+		var terrain: Dictionary[int, String] = {}
+		terrain.assign(case[0])
+		var refuges: Array[int] = []
+		refuges.assign(case[2])
+		var state: GameState = _fallen_back(terrain, case[1], refuges)
+		# [km, km an hour] of each part, with the speeds of ADR-022.
+		var parts: Array = [[30.0, state._speed_into(case[1], SOUTH)]]
+		if refuges.back() != SOUTH:
+			var from: int = SOUTH
+			for to: int in refuges:
+				parts.append([state.distance_km(from, to), state._speed_into(case[1], to)])
+				from = to
+		var hours: float = parts.reduce(func(sum: float, part: Array) -> float: return sum + part[0] / part[1], 0.0)
+		assert_eq(state.eta_hours(2), ceili(hours), "%s" % [case])
+		for hour: int in range(1, ceili(hours)):
+			state.tick()
+			var left: float = hours - hour
+			var km: float = 0.0
+			for i: int in range(parts.size() - 1, -1, -1):
+				km += minf(left, parts[i][0] / parts[i][1]) * parts[i][1]
+				left = maxf(0.0, left - parts[i][0] / parts[i][1])
+			assert_almost_eq(-state.units[2]["progress_km"], km, 0.001, "%s, hour %d" % [case, hour])
+			assert_eq(state.eta_hours(2), ceili(hours) - hour, "%s, hour %d" % [case, hour])
+		assert_false(state.is_idle(2), "%s: not there an hour early" % [case])
+		state.tick()
+		assert_true(state.is_idle(2), "%s" % [case])
+
+
+func test_a_retreat_is_drawn_and_marches_on_at_the_speed_of_the_road_it_is_on() -> void:
+	var state: GameState = _fallen_back({SOUTH: "forest"}, "infantry", [EAST])
+	var km: float = state.distance_km(SOUTH, WEST)
+	assert_almost_eq(state.unit_leg(2, 0.5)["fraction"] as float, (30.0 - 0.5 * 40.0 / 24.0 * 0.8) / km, 0.0001)
+	var back: float = 30.0 / (40.0 / 24.0 * 0.8) + state.route_hours("infantry", [SOUTH, EAST])
+	assert_almost_eq(state.hours_to(2, NORTH), back + state.attack_hours("infantry", [EAST, NORTH]), 0.0001)
+	state.set_route(2, PackedInt32Array([EAST, NORTH]))
+	var hours: int = ceili(back + state.route_hours("infantry", [EAST, NORTH]))
+	assert_eq(state.eta_hours(2), hours)
+	for i: int in hours - 1:
+		state.tick()
+	assert_eq(state.units[2]["province"], EAST, "not there an hour early")
+	state.tick()
+	assert_eq(state.units[2]["province"], NORTH)
+
+
+func test_breaking_off_walks_back_at_the_speed_of_the_province_it_goes_back_to() -> void:
+	var state: GameState = _battle(1, 1)
+	state._provinces.get_province(WEST)["terrain"] = "hills"
+	state._provinces.get_province(SOUTH)["terrain"] = "forest"
+	state.units[1]["progress_km"] = 60.0
+	assert_true(RetreatCommand.new("NLD", SOUTH).apply(state))
+	var old: Dictionary = JSON.parse_string(state.to_json())
+	old["units"]["1"].erase("back_over")
+	state = GameState.from_dict(old, state._provinces)  # a save from before ADR-030
+	assert_eq(state.eta_hours(1), 48, "60 km at 30 a day")
+	state.tick()
+	assert_almost_eq(state.units[1]["progress_km"] as float, -58.75, 0.0001)
+
+
 func test_no_retreat_without_an_own_province_next_door() -> void:
 	var state: GameState = _battle(1, 1)
 	state.set_controller(EAST, "NLD")
