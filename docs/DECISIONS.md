@@ -662,10 +662,28 @@ It is the same at war and at peace, and for the computer's countries.
 - **On the map** counters fade in and out of sight, so nothing seems to jump.
 - **Nothing is saved:** it all follows from where divisions stand. Saves keep version 14. Right after loading, a shelled province shows an estimate until the next hour.
 
-@@NUMBERS@@
+`make balance`, before and after, as days and strength lost in divisions, with other seeds (101 to 105) in brackets. All games were won unless noted.
+
+| Attack | Before | After |
+| --- | --- | --- |
+| Poland, one army | 66.3 days, 12.6 lost (64.4, 10.3) | 93.1 days, 14.0 lost (81.3, 10.6) |
+| Poland, four armies | 35.2 days, 7.3 lost (35.6, 7.7) | 36.8 days, 7.6 lost (36.2, 8.8) |
+| Poland, charge | 38.8 days, 16.4 lost (44.5, 18.7) | 39.2 days, 17.9 lost (39.6, 18.2) |
+| Antwerp, 5 divisions | 7.3 days, 1.1 lost (7.3, 1.1) | 9.1 days, 2.2 lost (9.1, 2.1) |
+| Antwerp, 7 divisions | 6.5 days, 1.6 lost (6.5, 1.6) | 7.0 days, 1.1 lost (7.0, 1.1) |
+| Liège, 5 divisions | 25.6 days, 3.5 lost (25.6, 3.4) | 23.5 days, 2.4 lost (23.5, 2.4) |
+| Liège, 7 divisions | 20.4 days, 5.2 lost (25.2, 6.6) | 28.4 days, 3.5 lost (28.5, 3.8) |
+| Belgium, 5 divisions charge from the border | never won | never won |
+| Belgium, 7 divisions charge from the border | 11.7 days, 2.8 lost (11.7, 2.8) | 11.3 days, 1.9 lost (11.3, 1.8) |
+| Belgium, 9 divisions charge from the border | 5.9 days, 1.3 lost (5.9, 1.4) | 10.9 days, 1.6 lost (10.9, 1.6) |
+
+One army against Poland, 16 more seeds (201 to 216): 68.8 days and 13.5 divisions before, 90.0 and 15.0 after, all won.
+
 **Consequences:**
 - Estimates are careful: 2 of your divisions against a single one count as 2 against 2. An attack that would win can say "poor odds".
+- One army against Poland takes about three weeks longer, as it waits for more divisions. Four armies take as long as before.
 - Good odds on an estimate can still turn out poor, when the few or many divisions are armour or more than 8.
 - The AI reacts to armour only where it sees it: on its own ground, in a battle, or under its guns.
 - News still says which provinces fall and who capitulates, also out of sight.
-- @@SPEED@@
+- With hidden types, the computer builds fewer anti-tank guns: 1 instead of 15 in one simulated war.
+- Speed on the server: laying out 200 divisions takes 0.1 ms per frame instead of 0.2, as fewer are drawn. An hour of game time costs the same, one in which the AI runs 1 to 2 ms more.
