@@ -42,6 +42,7 @@ var ai_enabled: bool = false
 var _queues: Dictionary[int, Array] = {}
 ## Unit ID -> {id, owner, type, strength (0–100), province, route (provinces still to enter),
 ## progress_km along the leg to route[0], back_from, back_over, by_plan (its route is an attack a plan ordered),
+## retaking (its front sent it to hold a province the enemy has taken since, and it goes on to take it back),
 ## shelling (the province artillery is to shell, once it stands next to it; 0 for none, ADR-035)}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack; before that over the road from back_from through back_over, as far as it is
 ## further away than back_from.
@@ -246,6 +247,7 @@ func tick() -> Array[Dictionary]:
 	if hour % 24 == 0:
 		_collect_income()
 	if hour % Ai.EVERY_HOURS == 0:
+		_review_marches()
 		Fronts.run(self)
 	if ai_enabled and hour % Ai.EVERY_HOURS == 0:
 		Ai.run(self)
@@ -291,13 +293,15 @@ func _may_march(unit: int, province: int) -> bool:
 
 
 ## After ground closed (ADR-026): a march stops before the first province it may no longer enter, and a unit left on
-## closed ground walks home. A march to hold a front stops before a province the enemy got.
+## closed ground walks home. A march to hold a front stops before a province the enemy got, unless those on their way can
+## take it back together.
 func _check_marches() -> void:
 	var ids: Array[int] = units.keys()
 	ids.sort()
 	var changed := false
 	var own: Dictionary[String, Array] = {}  # per country, for its divisions that walk home
 	var enemy_ground: Dictionary[String, Array] = {}
+	var can_take: Dictionary[Array, bool] = {}  # [country, province], for those that marched there to hold it
 	for id: int in ids:
 		var data: Dictionary = units[id]
 		var open: Callable = func(p: int) -> bool: return _may_march(id, p)
@@ -306,7 +310,7 @@ func _check_marches() -> void:
 		if not open.call(data["province"]):
 			while legs < route.size() and not open.call(route[legs]):
 				legs += 1  # on its way out
-		while legs < route.size() and open.call(route[legs]) and not _lost_on_march(id, route[legs]):
+		while legs < route.size() and open.call(route[legs]) and not _lost_on_march(id, route[legs], can_take):
 			legs += 1
 		if legs < route.size():
 			if legs == 0 and data["progress_km"] > 0.0:
@@ -329,13 +333,29 @@ func _check_marches() -> void:
 		_update_battles()
 
 
-## Whether the enemy just got a province on the route of a unit that its front sent to hold ground: not an attack by a
-## plan, and not an order by hand.
-func _lost_on_march(unit: int, province: int) -> bool:
-	if not _changed_hands.has(province) or not at_war(units[unit]["owner"], _controller[province]) or units[unit]["by_plan"]:
+## Whether the enemy just got a province on the route of a unit that its front sent to hold ground, and those on their way
+## can't take it back. Not for an attack by a plan or an order by hand.
+func _lost_on_march(unit: int, province: int, can_take: Dictionary[Array, bool]) -> bool:
+	var country: String = units[unit]["owner"]
+	if not _changed_hands.has(province) or not at_war(country, _controller[province]) or units[unit]["by_plan"]:
 		return false
 	var army: int = army_of(unit)
-	return army != 0 and not armies[army]["front"].is_empty() and not armies[army]["detached"].has(unit)
+	if army == 0 or armies[army]["front"].is_empty() or armies[army]["detached"].has(unit):
+		return false
+	if not can_take.has([country, province]):
+		can_take[[country, province]] = Odds.can_take(self, province, country)
+	units[unit]["retaking"] = can_take[[country, province]]
+	return not units[unit]["retaking"]
+
+
+## Weighs again whether divisions that march to take a province back are enough.
+func _review_marches() -> void:
+	for data: Dictionary in units.values():
+		if data["retaking"]:
+			for province: int in data["route"]:
+				_changed_hands[province] = true
+	if not _changed_hands.is_empty():
+		_check_marches()
 
 
 ## A unit's route towards the nearest province its country controls, up to the first one on the way; over any
@@ -412,7 +432,7 @@ static func _war_key(a: String, b: String) -> String:
 func add_unit(owner_tag: String, province: int, unit_type: String = "infantry") -> int:
 	var id: int = next_unit_id
 	next_unit_id += 1
-	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0, "back_from": 0, "back_over": [], "by_plan": false, "shelling": 0}
+	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0, "back_from": 0, "back_over": [], "by_plan": false, "retaking": false, "shelling": 0}
 	_report({"type": "unit_spawned", "unit": id})
 	return id
 
@@ -434,6 +454,7 @@ func set_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> voi
 func _give_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> void:
 	var data: Dictionary = units[unit]
 	data["by_plan"] = by_plan
+	data["retaking"] = false
 	data["shelling"] = 0
 	var legs: Array = Array(route)
 	var is_attacking: bool = attacking(unit)
@@ -1436,6 +1457,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["back_from"] = int(unit["back_from"])
 		unit["back_over"] = unit.get("back_over", []).map(func(p: float) -> int: return int(p))  # not in saves from before ADR-030
 		unit["shelling"] = int(unit.get("shelling", 0))  # nor from before ADR-035
+		unit["retaking"] = unit.get("retaking", false)
 		state.units[int(key)] = unit
 	state.next_army_id = int(data["next_army_id"])
 	for key: Variant in data["armies"]:

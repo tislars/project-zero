@@ -467,12 +467,14 @@ func test_the_british_stop_when_germany_takes_the_french_province_they_were_to_h
 	var state: GameState = _state()
 	_army(state, 3)
 	_run(state, 5)
+	for i: int in 4:
+		state.add_unit("DEU", SOUTH)
 	state.set_controller(SOUTH, "DEU")
 	for id: int in [1, 2, 3]:
 		assert_eq(state.units[id]["route"], [])
 	_run(state, 24 * 10)
 	assert_eq(state.controller_of(SOUTH), "DEU", "nobody attacks without an order")
-	assert_eq(state.units.size(), 3)
+	assert_eq(state.units.size(), 7)
 
 
 func test_the_british_stop_when_their_ally_capitulates_or_becomes_the_enemy() -> void:
@@ -482,6 +484,8 @@ func test_the_british_stop_when_their_ally_capitulates_or_becomes_the_enemy() ->
 		_army(state, 1)
 		var by_hand: int = state.add_unit("GBR", WEST)
 		MoveUnitCommand.new(by_hand, SOUTH).apply(state)
+		for i: int in 4:
+			state.add_unit("DEU" if falls else "FRA", SOUTH)
 		if falls:
 			state.set_controller(NORTH, "DEU")
 		else:
