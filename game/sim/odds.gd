@@ -21,11 +21,13 @@ const MAX_HOURS := 24 * 60
 
 static func forecast(state: GameState, province: int, attackers: Dictionary, defenders: Dictionary, planned: Array = [], guns: Dictionary = {}) -> Dictionary:
 	var strengths: Dictionary = {}
-	for id: int in attackers.keys() + defenders.keys() + guns.keys():
-		strengths[id] = state.units[id]["strength"]
+	var counts: Dictionary = {}
+	var attacking: Array = _alike(state, province, attackers, planned, strengths, counts)
+	var defending: Array = _alike(state, province, defenders, [], strengths, counts)
+	var shelling: Array = _alike(state, province, guns, planned, strengths, counts)
 	var before: Dictionary = strengths.duplicate()
-	var attacking: Array = attackers.keys()
-	var defending: Array = defenders.keys()
+	var all_attacking: Array = attacking.duplicate()
+	var all_defending: Array = defending.duplicate()
 	var start: int = maxi(1, ceili(attackers.values().min()))
 	var hour: int = start
 	while not attacking.is_empty() and hour < start + MAX_HOURS:
@@ -33,12 +35,12 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 		if there.is_empty():
 			break
 		var at_border: Array = attacking.filter(func(id: int) -> bool: return attackers[id] <= hour)
-		var firing: Array = guns.keys().filter(func(id: int) -> bool: return guns[id] <= hour)
+		var firing: Array = shelling.filter(func(id: int) -> bool: return guns[id] <= hour)
 		if at_border.is_empty():
 			for id: int in there if firing.is_empty() else []:
 				strengths[id] = minf(100.0, strengths[id] + GameState.RECOVERY_PER_HOUR)
 		else:
-			var damage: Dictionary = state.battle_damage(province, at_border, there, strengths, 1.0, 1.0, planned, firing)
+			var damage: Dictionary = state.battle_damage(province, at_border, there, strengths, 1.0, 1.0, planned, firing, counts)
 			for id: int in damage:
 				strengths[id] = maxf(0.0, strengths[id] - damage[id])
 			attacking = attacking.filter(func(id: int) -> bool: return strengths[id] > 0.0)
@@ -49,8 +51,8 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 	var in_time: Array = attackers.keys().filter(func(id: int) -> bool: return attackers[id] <= last)
 	var firing_in_time: Array = in_time + guns.keys().filter(func(id: int) -> bool: return guns[id] <= last)
 	var held: Array = defenders.keys().filter(func(id: int) -> bool: return defenders[id] <= last)
-	var attackers_left: float = _sum(strengths, in_time) / _sum(before, in_time)
-	var defenders_left: float = 0.0 if held.is_empty() else _sum(strengths, held) / _sum(before, held)
+	var attackers_left: float = _left(strengths, before, counts, all_attacking.filter(func(id: int) -> bool: return attackers[id] <= last))
+	var defenders_left: float = 0.0 if held.is_empty() else _left(strengths, before, counts, all_defending.filter(func(id: int) -> bool: return defenders[id] <= last))
 	var odds := "even"
 	if hour == start:
 		odds = "open"
@@ -215,5 +217,24 @@ static func _on_average(state: GameState, units: Array, targets: Dictionary, eff
 	return there / flat
 
 
-static func _sum(strengths: Dictionary, ids: Array) -> float:
-	return ids.reduce(func(sum: float, id: int) -> float: return sum + strengths[id], 0.0)
+## One unit for every group on a side that fares the same, so that a large battle costs no more than a small one: of one
+## type and strength, there at the same time. Adds its strength, and how many it stands for to counts.
+static func _alike(state: GameState, province: int, side: Dictionary, planned: Array, strengths: Dictionary, counts: Dictionary) -> Array:
+	var first: Dictionary = {}
+	for id: int in side:
+		var unit: Dictionary = state.units[id]
+		var key: Array = [unit["type"], unit["strength"], side[id], state.plan_effect(id, province, planned.has(id))]
+		if not first.has(key):
+			first[key] = id
+			strengths[id] = unit["strength"]
+		counts[first[key]] = counts.get(first[key], 0) + 1
+	return first.values()
+
+
+static func _left(strengths: Dictionary, before: Dictionary, counts: Dictionary, ids: Array) -> float:
+	var left := 0.0
+	var all := 0.0
+	for id: int in ids:
+		left += strengths[id] * counts[id]
+		all += before[id] * counts[id]
+	return left / all
