@@ -200,7 +200,7 @@ Factory provinces, where divisions are built, are those with a city of at least 
 **Decision:** the player commands armies, not only single divisions, and terrain decides where an attack pays off.
 - **Army:** a named group of one country's divisions. A division is in at most one army.
 - **Front:** an army plus a neighbouring country. The army spreads over its country's provinces along that border and shifts as the border moves. It ends when that country capitulates or the border is gone. An order by hand takes a division out of the front until the player puts it back.
-- **Plan:** an ordered list of target provinces for one army. Once started, the army attacks them one after another; the player can stop and change it at any time.
+- **Plan:** an ordered list of target provinces for one army. Once started, the army attacks them one after another; the player can stop and change it at any time. It attacks at 1.5 to 1, or at even odds when nobody else can come, breaks off below 0.75 to 1, and pauses with a message when it is too weak or can't reach the next target.
 - **Terrain:** each province is plains, forest, hills, mountains or city. Terrain multiplies an attacker's attack and a division's marching speed, per unit type, with the numbers in data. The province being entered sets the speed for the whole leg.
 
 Starting values (`data/units.yaml`), as the share of attack and speed that is left; plains change nothing:
@@ -220,3 +220,12 @@ Armies, fronts and plans live in GameState, and are saved. The player changes th
 - The AI still only defends (ADR-021). Its own offensives come in M7, so until then the player sets the pace of the war.
 - Charging straight at the capitals costs more: the scripted German attacker, which ignores terrain, needs 188 days for Poland, France and Britain instead of 131 (#124).
 - A bigger map, sea and air move from M6 to M8: more provinces with the same rules would not make the game more interesting.
+
+## ADR-023: Terrain is drawn as symbols placed at build time
+**Decision:** `tools/terrain_art.py`, run by `make map`, draws a small atlas of trees, hills, mountains, houses and fields and picks a place for every symbol. The game turns the list into one mesh above the map and below the names and counters. The drawings are our own, made by that script; no outside art is used.
+
+**Consequences:**
+- A symbol stands wholly inside its province, clear of the edge, so it never crosses a border line and the map shader stays as it was.
+- Symbols carry their own colours, partly see-through, and leave most of a province bare, so the country colour stays what you see first.
+- They fade out by their size on the screen: plains and trees first, mountains last. Far out the map is only country colours.
+- Changing a province's terrain means running `make map` again; terrain can't change during a game.

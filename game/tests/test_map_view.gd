@@ -651,8 +651,247 @@ func test_a_group_on_the_march_stays_one_counter() -> void:
 	assert_eq(groups, [[1, 2], [3]], "the armour is faster and pulls ahead")
 
 
+## Presses the item with this text in the army menu, as a tap would.
+func _choose_army(view: MapView, text: String) -> void:
+	var menu: MenuButton = view.get_node("Ui/ProvincePanel/Box/Army")
+	assert_true(menu.visible)
+	menu.about_to_popup.emit()
+	var items: Array = range(menu.get_popup().item_count).map(menu.get_popup().get_item_text)
+	assert_has(items, text)
+	menu.get_popup().index_pressed.emit(items.find(text))
+
+
+func test_the_selected_divisions_form_an_army_that_shows_in_the_bar() -> void:
+	var view: MapView = _view_with_stack()
+	var bar: ArmyBar = view.get_node("Ui/ArmyBar")
+	assert_false(bar.visible)
+	_choose_army(view, "New army")
+	assert_eq(view.state.armies[1]["units"], [1, 2, 3])
+	assert_true(bar.visible)
+	assert_eq(bar._buttons[1].text, "1st Army (3)")
+	assert_true(bar._buttons[1].button_pressed, "it is selected")
+	assert_gte(bar._buttons[1].custom_minimum_size.y, 64.0)
+	assert_string_starts_with(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "1st Army\n3 divisions")
+
+
+func test_an_army_is_selected_from_the_bar_and_marches_with_one_tap() -> void:
+	var view: MapView = _view_with_stack()
+	_choose_army(view, "New army")
+	var bar: ArmyBar = view.get_node("Ui/ArmyBar")
+	bar._buttons[1].pressed.emit()
+	assert_eq(view._units.selected_units, [] as Array[int], "a tap on the selected army lets go of it")
+	view.state.units[3]["province"] = _city(view, "Arnhem")
+	bar._buttons[1].pressed.emit()
+	assert_eq(view._units.selected_units, [1, 2, 3] as Array[int], "wherever its divisions are")
+	view._on_tapped(_province_point(view, _city(view, "Paris")))
+	for id: int in [1, 2, 3]:
+		assert_eq(view.state.units[id]["route"].back(), _city(view, "Paris"))
+
+
+func test_divisions_join_and_leave_an_army() -> void:
+	var view: MapView = _view_with_stack()
+	_choose_army(view, "New army")
+	view._units.selected_units = [3] as Array[int]
+	view._show_selected()
+	_choose_army(view, "Leave army")
+	assert_eq(view.state.armies[1]["units"], [1, 2])
+	_choose_army(view, "Join 1st Army")
+	assert_eq(view.state.armies[1]["units"], [1, 2, 3])
+
+
+func test_the_bar_shows_only_your_armies() -> void:
+	var view: MapView = _view_with_stack()
+	SpawnUnitCommand.new("BEL", _city(view, "Antwerp")).apply(view.state)
+	AssignArmyCommand.new("BEL", [4]).apply(view.state)
+	assert_false(view.get_node("Ui/ArmyBar").visible)
+
+
+## The Dutch stack as an army, selected, with its front chosen by a tap on Antwerp.
+func _view_with_front() -> MapView:
+	var view: MapView = _view_with_stack()
+	_choose_army(view, "New army")
+	var button: Button = view.get_node("Ui/ProvincePanel/Box/Front")
+	assert_true(button.visible)
+	assert_eq(button.text, "Front line")
+	button.button_pressed = true
+	var camera: MapCamera = view.get_node("Camera")
+	camera.focus(MapUnits.map_point(view._provinces.get_province(_city(view, "Antwerp"))), 0.8)
+	view._on_tapped(_province_point(view, _city(view, "Antwerp")))
+	return view
+
+
+func test_a_front_is_given_with_a_button_and_a_tap_on_the_neighbour() -> void:
+	var view: MapView = _view_with_front()
+	var button: Button = view.get_node("Ui/ProvincePanel/Box/Front")
+	assert_eq(view.state.armies[1]["front"], "BEL")
+	assert_eq(button.text, "Front: Belgium")
+	assert_false(button.button_pressed, "the next tap is an order again")
+	assert_eq(view._selected_army(), 1, "still selected")
+
+
+func test_the_front_is_drawn_on_the_players_border_provinces() -> void:
+	var view: MapView = _view_with_front()
+	var brabant: int = _city(view, "Eindhoven")
+	var texel: Color = view.province_lut.get_pixel(brabant, MapView.FRONT_ROW)
+	assert_eq(texel.to_html(false), ArmyBar.colour(1).to_html(false))
+	assert_almost_eq(texel.a, view._texel("BEL").a, 0.001)
+	assert_eq(view.province_lut.get_pixel(_city(view, "Amsterdam"), MapView.FRONT_ROW).a, 0.0, "not on the border")
+	view.get_node("Ui/ProvincePanel/Box/Front").button_pressed = true
+	view._on_tapped(_province_point(view, brabant))
+	assert_eq(view.state.armies[1]["front"], "", "a tap on your own country ends it")
+	assert_eq(view.province_lut.get_pixel(brabant, MapView.FRONT_ROW).a, 0.0)
+
+
+func test_a_country_without_a_border_is_refused_with_a_message() -> void:
+	var view: MapView = _view_with_front()
+	view._choosing_front = true
+	view._choose_front(_city(view, "Madrid"))
+	assert_eq(view.get_node("Ui/Toast").text, "No border with Spain")
+	assert_eq(view.state.armies[1]["front"], "BEL")
+
+
 func test_a_tap_on_the_panel_or_its_list_never_reaches_the_map() -> void:
 	var view: MapView = _view_with_stack()
 	assert_eq(view.get_node("Ui/ProvincePanel").mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_eq(view._stack_scroll.mouse_filter, Control.MOUSE_FILTER_STOP)
+	assert_eq(view.get_node("Ui/ArmyBar").mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_eq(view._stack_scroll.scroll_deadzone, int(MapCamera.TAP_SLOP), "a finger that moves a little still taps")
+
+
+## The Dutch army facing Belgium, with taps now adding targets.
+func _view_with_planning() -> MapView:
+	var view: MapView = _view_with_front()
+	assert_true(view._plan.is_visible_in_tree())
+	assert_false(view._attack.visible, "no plan yet")
+	view._plan.button_pressed = true
+	return view
+
+
+func _tap_city(view: MapView, name: String) -> void:
+	view._on_tapped(_province_point(view, _city(view, name)))
+
+
+func test_taps_while_planning_add_targets_and_remove_the_last() -> void:
+	var view: MapView = _view_with_planning()
+	var routes: Array = view.state.units.values().map(func(u: Dictionary) -> Array: return u["route"].duplicate())
+	var antwerp: int = _city(view, "Antwerp")
+	var brussels: int = _city(view, "Brussels")
+	_tap_city(view, "Antwerp")
+	_tap_city(view, "Brussels")
+	assert_eq(view.state.armies[1]["plan"], [antwerp, brussels])
+	assert_eq(view._units.plan_origins(1)[1], antwerp, "the second arrow starts at the first target")
+	assert_eq(view.state.controller_of(view._units.plan_origins(1)[0]), "NLD")
+	assert_true(view._attack.visible)
+	_tap_city(view, "Brussels")
+	assert_eq(view.state.armies[1]["plan"], [antwerp])
+	assert_eq(view.state.units.values().map(func(u: Dictionary) -> Array: return u["route"]), routes, "no division moved")
+	assert_eq(view._selected_army(), 1)
+	view._on_tapped(_screen_point(view, Vector2(1300, 1000)))
+	assert_false(view._plan.button_pressed, "the sea ends planning")
+	assert_eq(view._selected_army(), 1, "and keeps the army")
+
+
+func test_a_refused_target_says_why() -> void:
+	var view: MapView = _view_with_planning()
+	var said: Array = []
+	for name: String in ["Eindhoven", "Paris", "Brussels", "Antwerp", "Brussels", "Antwerp"]:
+		view._toast.text = ""
+		_tap_city(view, name)
+		said.append(view._toast.text)
+	assert_eq(said, ["North Brabant is yours already", "Paris is held by France, not Belgium",
+		"Brussels isn't next to your land or a target", "", "", "Antwerp is target 1 already"])
+
+
+func test_a_taken_target_does_not_stand_in_the_way_of_a_new_one() -> void:
+	var view: MapView = _view_with_planning()
+	_tap_city(view, "Antwerp")
+	view.state.set_controller(_city(view, "Antwerp"), "NLD")
+	_tap_city(view, "Brussels")
+	assert_eq(view.state.armies[1]["plan"], [_city(view, "Brussels")])
+
+
+func test_starting_in_peace_asks_first_and_then_declares_war() -> void:
+	var view: MapView = _view_with_planning()
+	view.state._wars.clear()
+	_tap_city(view, "Antwerp")
+	view._attack.pressed.emit()
+	assert_true(view._confirm.visible)
+	assert_false(view.state.at_war("NLD", "BEL"))
+	assert_false(view._plan.button_pressed, "planning is over")
+	var buttons: Node = view._confirm.get_node("Panel/Box/Buttons")
+	for button: Button in buttons.get_children():
+		assert_gte(button.custom_minimum_size.y, 72.0)
+	buttons.get_node("Cancel").pressed.emit()
+	assert_false(view._confirm.visible)
+	assert_false(view.state.at_war("NLD", "BEL"))
+	view._attack.pressed.emit()
+	buttons.get_node("Yes").pressed.emit()
+	assert_true(view.state.at_war("NLD", "BEL"))
+	assert_true(view.state.armies[1]["attacking"])
+	assert_eq(view._attack.text, "Stop attack")
+	view._attack.pressed.emit()
+	assert_false(view.state.armies[1]["attacking"])
+	assert_eq(view.state.armies[1]["plan"], [_city(view, "Antwerp")], "the plan stays")
+	view._attack.pressed.emit()
+	assert_false(view._confirm.visible, "at war already")
+	assert_true(view.state.armies[1]["attacking"])
+
+
+func test_a_halted_plan_says_why() -> void:
+	var view: MapView = _view_with_planning()
+	_tap_city(view, "Antwerp")
+	var antwerp: int = _city(view, "Antwerp")
+	var said: Array = []
+	for reason: String in ["done", "unreachable", "too_weak"]:
+		view.state.halt_plan(1, reason, 0 if reason == "done" else antwerp)
+		said.append(view._toast.text)
+	assert_eq(said, ["1st Army: all targets taken", "1st Army: can't reach Antwerp, attack stopped", "1st Army: too weak to take Antwerp, attack stopped"])
+
+
+func test_the_panel_of_a_big_army_fits_the_screen() -> void:
+	var view: MapView = _view_with_front()
+	var ids: Array = range(12).map(func(_i: int) -> int: return view.state.add_unit("NLD", _city(view, "Amsterdam")))
+	AssignArmyCommand.new("NLD", ids, 1).apply(view.state)
+	view._pick(view.state.armies[1]["units"])
+	SetPlanCommand.new("NLD", 1, [_city(view, "Antwerp")]).apply(view.state)
+	view.state.armies[1]["detached"] = [1]  # adds a line
+	view._show_selected()
+	await wait_process_frames(2)
+	assert_true(view._attack.is_visible_in_tree())
+	assert_lte(view._panel.get_rect().end.y, 800.0)
+
+
+func test_an_army_keeps_its_button_when_it_changes() -> void:
+	var view: MapView = _view_with_stack()
+	_choose_army(view, "New army")
+	var bar: ArmyBar = view.get_node("Ui/ArmyBar")
+	var button: Button = bar._buttons[1]
+	view.state._damage(3, 200.0)
+	assert_same(bar._buttons[1], button)
+	assert_eq(button.text, "1st Army (2)")
+	view.state._damage(2, 200.0)
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "1st Army\nInfantry division (NLD), 100% strength\nin Amsterdam")
+
+
+func test_tapping_an_army_ends_choosing_a_front() -> void:
+	var view: MapView = _view_with_front()
+	view._front.button_pressed = true
+	assert_true(view._choosing_front)
+	view._on_army_tapped(1)
+	view._on_army_tapped(1)
+	assert_eq(view._selected_army(), 1)
+	assert_false(view._choosing_front)
+
+
+func test_a_figure_can_be_tapped_on_its_head_too() -> void:
+	var view: MapView = _view_with_division("Amsterdam")
+	var units: MapUnits = view.get_node("Ui/Units")
+	var head: Vector2 = Vector2(0, -MapUnits.COUNTER_SIZE.y * 1.1 * units.ui_scale)
+	var camera: MapCamera = view.get_node("Camera")
+	var middle: Vector2 = MapUnits.map_point(view._provinces.get_province(_city(view, "Amsterdam")))
+	camera.focus(middle, 2.0)
+	assert_true(units.shows_figures(camera.zoom.x))
+	assert_eq(units.counter_at(_screen_point(view, middle) + head).get("units", []), [1])
+	camera.focus(middle, 0.4)
+	assert_false(units.shows_figures(camera.zoom.x))
+	assert_true(units.counter_at(_screen_point(view, middle) + head).is_empty(), "nothing rises above the plate")

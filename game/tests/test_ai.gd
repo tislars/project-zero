@@ -103,7 +103,7 @@ func test_the_ai_is_deterministic_and_survives_a_save() -> void:
 
 
 func _leg(state: GameState, from: int, to: int) -> float:
-	return state._leg_km(from, to)
+	return state.distance_km(from, to)
 
 
 func test_a_country_without_a_front_stays_put() -> void:

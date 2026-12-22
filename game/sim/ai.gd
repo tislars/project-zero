@@ -40,54 +40,84 @@ static func _at_war(state: GameState, country: String) -> bool:
 
 
 static func _defend(state: GameState, country: String) -> void:
-	var power: Dictionary = {}
+	var enemies: Array = state.country_tags().filter(func(other: String) -> bool: return state.at_war(country, other))
 	var guard: Dictionary = {}
 	for data: Dictionary in state.units.values():
-		if state.at_war(country, data["owner"]):
+		if enemies.has(data["owner"]):
 			var stats: Dictionary = state.unit_types[data["type"]]
-			power[data["province"]] = power.get(data["province"], 0.0) + stats["attack"] * data["strength"] / 100.0 / ATTACK_PER_THREAT
 			guard[data["province"]] = guard.get(data["province"], 0.0) + stats["defence"] * data["strength"] / 100.0 * GameState.DEFENDER_BONUS
-	var threat: Dictionary = {}
-	for province: int in state.provinces_controlled_by(country):
-		var value := 0.0
-		var front := false
-		for other: int in state.neighbours(province):
-			if state.at_war(country, state.controller_of(other)):
-				front = true
-				value += power.get(other, 0.0)
-		threat[province] = value + (FRONT_THREAT if front else 0.0)
-	var defenders: Dictionary = {}
 	var idle: Array[int] = []
 	var ids: Array = state.units.keys()
 	ids.sort()
 	for id: int in ids:
-		var data: Dictionary = state.units[id]
-		if data["owner"] != country:
-			continue
-		if data["route"].is_empty() and data["progress_km"] == 0.0 and not state.in_battle(id):
+		if state.units[id]["owner"] == country and state.is_idle(id):
 			idle.append(id)
-		var heading: int = data["route"].back() if not data["route"].is_empty() else data["province"]
-		defenders[heading] = defenders.get(heading, 0) + 1
 	var capital: int = state.capitals.get(country, 0)
+	var defenders: Dictionary = headings(state, country)
 	idle = _counterattack(state, country, idle, defenders, capital, guard)
-	var provinces: Array = threat.keys().filter(func(p: int) -> bool: return threat[p] > 0.0 or p == capital)
+	spread(state, country, idle, threat(state, country, enemies), defenders, capital)
+
+
+## How threatened each province a country controls is by these countries, at war or not: 0 away from their
+## ground, else FRONT_THREAT plus the strength they have next door.
+static func threat(state: GameState, country: String, enemies: Array) -> Dictionary:
+	var power: Dictionary = {}
+	for data: Dictionary in state.units.values():
+		if enemies.has(data["owner"]):
+			power[data["province"]] = power.get(data["province"], 0.0) + state.unit_types[data["type"]]["attack"] * data["strength"] / 100.0 / ATTACK_PER_THREAT
+	var result: Dictionary = {}
+	for province: int in state.provinces_controlled_by(country):
+		var value := 0.0
+		var front := false
+		for other: int in state.neighbours(province):
+			if enemies.has(state.controller_of(other)):
+				front = true
+				value += power.get(other, 0.0)
+		result[province] = value + (FRONT_THREAT if front else 0.0)
+	return result
+
+
+## What an attack on a province has to beat: the defence × strength, dug in, of these countries' divisions there.
+static func guard(state: GameState, province: int, enemies: Array) -> float:
+	var result := 0.0
+	for data: Dictionary in state.units.values():
+		if data["province"] == province and enemies.has(data["owner"]):
+			result += state.unit_types[data["type"]]["defence"] * data["strength"] / 100.0 * GameState.DEFENDER_BONUS
+	return result
+
+
+## How many of a country's divisions stand in, or are on their way to, each province.
+static func headings(state: GameState, country: String) -> Dictionary:
+	var result: Dictionary = {}
+	for data: Dictionary in state.units.values():
+		if data["owner"] == country:
+			var heading: int = data["route"].back() if not data["route"].is_empty() else data["province"]
+			result[heading] = result.get(heading, 0) + 1
+	return result
+
+
+## Sends each idle division to the threatened province that needs it most, the nearest one if several do.
+## With a capital, that province always keeps a division. Updates defenders, as from headings().
+static func spread(state: GameState, country: String, idle: Array[int], threats: Dictionary, defenders: Dictionary, capital: int = 0) -> void:
+	var provinces: Array = threats.keys().filter(func(p: int) -> bool: return threats[p] > 0.0 or p == capital)
 	provinces.sort()
 	for id: int in idle:
 		var here: int = state.units[id]["province"]
 		defenders[here] -= 1  # weigh where it stands without itself
 		var best: int = here
-		var best_need: float = _need(threat, defenders, here, capital)
+		var best_need: float = _need(threats, defenders, here, capital)
 		for province: int in provinces:
-			if _need(threat, defenders, province, capital) > best_need:
+			var need: float = _need(threats, defenders, province, capital)
+			if need > best_need or (need == best_need and best != here and state.distance_km(here, province) < state.distance_km(here, best)):
 				best = province
-				best_need = _need(threat, defenders, province, capital)
-		if best != here and _need(threat, defenders, here, capital) < STAY_RATIO * best_need:
+				best_need = need
+		if best != here and _need(threats, defenders, here, capital) < STAY_RATIO * best_need:
 			# Defending only: no route through ground the country doesn't hold.
-			var route: PackedInt32Array = state.route_for(id, best)
-			if route.is_empty() or Array(route).any(func(p: int) -> bool: return state.controller_of(p) != country):
+			var route: PackedInt32Array = state.route_for(id, best, true)
+			if route.is_empty():
 				best = here
 			else:
-				state.set_route(id, route)  # what MoveUnitCommand does, without routing twice
+				state.set_route(id, route)  # what MoveUnitCommand does, but an order by hand leaves the front
 		else:
 			best = here
 		defenders[best] = defenders.get(best, 0) + 1

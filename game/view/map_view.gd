@@ -9,8 +9,11 @@ const COUNTRIES_PATH := "res://data/countries.json"
 
 const OWNER_ROW := 0
 const CONTROLLER_ROW := 1
+const FRONT_ROW := 2
 ## The division list scrolls past this many rows.
 const STACK_ROWS := 5
+## …or this many with an army selected, whose buttons need the room on an 800-pixel-high screen.
+const ARMY_STACK_ROWS := 3
 const STACK_ROW_HEIGHT := 64.0
 
 ## The starting position for a new game; empty for a blank map (tests).
@@ -20,7 +23,7 @@ static var resume := false
 ## Reloads the scene; tests replace it.
 var restart: Callable = func() -> void: get_tree().reload_current_scene()
 var state: GameState
-## One column per province ID, one row for the owner and one for the controller: the country's colour,
+## One column per province ID, a row each for the owner, the controller and the front: the country's colour,
 ## and in alpha its number (0 for none), so the shader can tell countries apart for borders and stripes.
 ## A change rewrites one texel; provinces.png never changes.
 var province_lut: Image
@@ -34,6 +37,10 @@ var _selected: int = 0
 var _inspected: int = 0
 ## The divisions of the tapped counter, listed in the panel to pick from.
 var _stack: Array[int] = []
+## The next tap on the map chooses the country the selected army faces.
+var _choosing_front := false
+## Taps on the map add targets to the selected army's attack plan, or remove the last one.
+var _planning := false
 var _stack_buttons: Dictionary[int, Button] = {}
 var _capitals: Dictionary[String, int] = {}
 var _countries: Array = []
@@ -47,6 +54,12 @@ var _countries: Array = []
 @onready var _stack_all: Button = $Ui/ProvincePanel/Box/Stack/All
 @onready var _stack_scroll: ScrollContainer = $Ui/ProvincePanel/Box/Stack/Scroll
 @onready var _stack_list: Control = $Ui/ProvincePanel/Box/Stack/Scroll/List
+@onready var _army_menu: MenuButton = $Ui/ProvincePanel/Box/Army
+@onready var _front: Button = $Ui/ProvincePanel/Box/Front
+@onready var _plan_box: Control = $Ui/ProvincePanel/Box/Plan
+@onready var _plan: Button = $Ui/ProvincePanel/Box/Plan/Targets
+@onready var _attack: Button = $Ui/ProvincePanel/Box/Plan/Attack
+@onready var _army_bar: ArmyBar = $Ui/ArmyBar
 @onready var _labels: MapLabels = $Ui/Labels
 @onready var _units: MapUnits = $Ui/Units
 @onready var _toast: Label = $Ui/Toast
@@ -61,6 +74,7 @@ var _countries: Array = []
 var _build_buttons: Dictionary[String, Button] = {}
 @onready var _start_screen: StartScreen = $Ui/StartScreen
 @onready var _end_screen: EndScreen = $Ui/EndScreen
+@onready var _confirm: ConfirmScreen = $Ui/ConfirmScreen
 @onready var _debug_country: OptionButton = $Ui/DebugPanel/Country
 
 
@@ -80,6 +94,17 @@ func _ready() -> void:
 	_clock.state = state
 	_hud.clock = _clock
 	_resources.state = state
+	_army_bar.state = state
+	_army_bar.tapped.connect(_on_army_tapped)
+	_front.toggled.connect(_on_front_toggled)
+	_light_up_when_pressed(_front)
+	_plan.toggled.connect(_on_plan_toggled)
+	_light_up_when_pressed(_plan)
+	_attack.pressed.connect(_on_attack_pressed)
+	_army_menu.about_to_popup.connect(_fill_army_menu)
+	_army_menu.get_popup().index_pressed.connect(_on_army_menu_pressed)
+	_army_menu.get_popup().add_theme_font_size_override("font_size", 28)
+	_army_menu.get_popup().add_theme_constant_override("v_separation", 28)
 	for tag: String in _tags:
 		_debug_country.add_item(tag)
 	$Ui/DebugPanel/Give.pressed.connect(_on_give_pressed)
@@ -175,12 +200,25 @@ func _load_countries() -> void:
 
 func _build_province_lut() -> void:
 	# shortcut: one column per ID caps IDs at the GPU's max texture width (4096 or more); wrap into more rows past that.
-	province_lut = Image.create(_provinces.ids().max() + 1, 2, false, Image.FORMAT_RGBA8)
+	province_lut = Image.create(_provinces.ids().max() + 1, 3, false, Image.FORMAT_RGBA8)
 	for id: int in _provinces.ids():
 		province_lut.set_pixel(id, OWNER_ROW, _texel(state.owner_of(id)))
 		province_lut.set_pixel(id, CONTROLLER_ROW, _texel(state.controller_of(id)))
+	_draw_fronts()
 	_lut_texture = ImageTexture.create_from_image(province_lut)
 	(_map.material as ShaderMaterial).set_shader_parameter("province_lut", _lut_texture)
+
+
+## Marks the player's provinces along each front: the army's colour, and the number of the country it faces.
+## shortcut: a province shows one front, the newest army's; split the row when two armies often share one.
+func _draw_fronts() -> void:
+	for id: int in _provinces.ids():
+		province_lut.set_pixel(id, FRONT_ROW, Color.TRANSPARENT)
+	for army: int in state.armies:
+		var data: Dictionary = state.armies[army]
+		if not data["front"].is_empty() and data["owner"] == state.player:
+			for id: int in Fronts.border(state, data["owner"], data["front"]):
+				province_lut.set_pixel(id, FRONT_ROW, Color(ArmyBar.colour(army), _texel(data["front"]).a))
 
 
 func _texel(tag: String) -> Color:
@@ -189,6 +227,7 @@ func _texel(tag: String) -> Color:
 
 func _on_events(list: Array[Dictionary]) -> void:
 	var lut_changed := false
+	var fronts_changed := false
 	for event: Dictionary in list:
 		match event["type"]:
 			"owner_changed":
@@ -197,6 +236,15 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"controller_changed":
 				province_lut.set_pixel(event["province"], CONTROLLER_ROW, _texel(state.controller_of(event["province"])))
 				lut_changed = true
+				fronts_changed = true
+			"armies_changed":
+				fronts_changed = true
+			"front_ended":
+				if state.armies.has(event["army"]) and state.armies[event["army"]]["owner"] == state.player:
+					_show_toast("%s: no border with %s, front ended" % [state.armies[event["army"]]["name"], _country_name(event["enemy"])], 4.0)
+			"plan_halted":
+				if state.armies.has(event["army"]) and state.armies[event["army"]]["owner"] == state.player:
+					_show_toast(_halted_text(event), 5.0)
 			"time_changed":
 				if event["hour"] % 24 == 0 and not state.player.is_empty():
 					SaveFile.write(state)
@@ -204,6 +252,9 @@ func _on_events(list: Array[Dictionary]) -> void:
 				_on_game_over(event["outcome"])
 			"country_defeated":
 				_show_toast("%s capitulates" % _country_name(event["country"]), 3.0)
+	if fronts_changed:
+		_draw_fronts()
+		lut_changed = true
 	if lut_changed or not _stack.is_empty() or not _units.selected_units.is_empty() or _inspected != 0 or _selected != 0:
 		if lut_changed:
 			_lut_texture.update(province_lut)
@@ -243,6 +294,14 @@ func _on_tapped(screen_point: Vector2) -> void:
 	var id: int = province_at(screen_point)
 	var unit: int = 0 if counter.is_empty() else counter["units"][0]
 	var inspected: int = 0
+	if _choosing_front:
+		_choose_front(id)
+		return
+	if _planning:
+		if unit != 0 and not counter["marching"]:
+			id = state.units[unit]["province"]
+		_plan_target(id)
+		return
 	if not _units.selected_units.is_empty():
 		if unit != 0 and not (_commands(unit) and counter["marching"]):
 			id = state.units[unit]["province"]
@@ -265,6 +324,146 @@ func _on_tapped(screen_point: Vector2) -> void:
 	_inspected = inspected
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", _selected)
 	_show_selected()
+
+
+## The army whose divisions are exactly the selected ones; 0 if there is none.
+func _selected_army() -> int:
+	var picked: Array[int] = _units.selected_units
+	var army: int = 0 if picked.is_empty() else state.army_of(picked[0])
+	return army if army != 0 and state.armies[army]["units"] == Array(picked) else 0
+
+
+## A tap in the army bar selects that army, or clears the selection when it is selected already.
+func _on_army_tapped(army: int) -> void:
+	_planning = false
+	_choosing_front = false
+	_pick([] if army == _selected_army() else state.armies[army]["units"])
+	_selected = 0
+	_inspected = 0
+	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", 0)
+	_show_selected()
+
+
+func _on_front_toggled(on: bool) -> void:
+	_choosing_front = on
+	_planning = false
+	_plan.set_pressed_no_signal(false)
+	if on:
+		_show_toast("Tap a neighbouring country, or your own to end the front", 4.0)
+
+
+## Gives the selected army the country of the tapped province as its front; its own country ends the front,
+## the sea changes nothing.
+func _choose_front(province: int) -> void:
+	_choosing_front = false
+	var army: int = _selected_army()
+	if province != 0 and army != 0:
+		var country: String = state.armies[army]["owner"]
+		var enemy: String = state.controller_of(province)
+		if not SetFrontCommand.new(country, army, "" if enemy == country else enemy).apply(state):
+			_show_toast("No border with %s" % _country_name(enemy))
+	_show_selected()
+
+
+func _on_plan_toggled(on: bool) -> void:
+	_planning = on
+	_choosing_front = false
+	_front.set_pressed_no_signal(false)
+	if on:
+		_show_toast("Tap provinces in order to attack; tap the last again to undo", 4.0)
+
+
+## Adds a province to the selected army's plan, or removes it when it is the last target. The sea ends planning.
+func _plan_target(province: int) -> void:
+	var army: int = _selected_army()
+	if province == 0 or army == 0:
+		_planning = false
+		_show_selected()
+		return
+	var country: String = state.armies[army]["owner"]
+	var plan: Array = state.armies[army]["plan"]
+	if not plan.is_empty() and plan.back() == province:
+		SetPlanCommand.new(country, army, plan.slice(0, -1)).apply(state)
+		return
+	# A target taken a moment ago stays in the plan until the army looks again.
+	plan = plan.filter(func(p: int) -> bool: return state.controller_of(p) != country)
+	if not SetPlanCommand.new(country, army, plan + [province]).apply(state):
+		_show_toast(_refused_text(army, plan, province), 3.0)
+
+
+## Why a province can't be the next target.
+func _refused_text(army: int, plan: Array, province: int) -> String:
+	var place: String = _provinces.get_province(province)["name"]
+	var holder: String = state.controller_of(province)
+	if holder == state.armies[army]["owner"]:
+		return "%s is yours already" % place
+	if holder != state.armies[army]["front"]:
+		return "%s is held by %s, not %s" % [place, _country_name(holder), _country_name(state.armies[army]["front"])]
+	if plan.has(province):
+		return "%s is target %d already" % [place, plan.find(province) + 1]
+	if state.neighbours(province).any(func(p: int) -> bool: return plan.has(p) or state.controller_of(p) == state.armies[army]["owner"]):
+		for i: int in plan.size():
+			if not state.neighbours(plan[i]).any(func(p: int) -> bool: return plan.find(p) in range(i) or state.controller_of(p) == state.armies[army]["owner"]):
+				return "%s can't be reached any more, remove target %d first" % [_provinces.get_province(plan[i])["name"], i + 1]
+		return "Target %s was taken by another country" % ", ".join(plan.filter(func(p: int) -> bool: return state.controller_of(p) != state.armies[army]["front"]).map(func(p: int) -> String: return _provinces.get_province(p)["name"]))
+	return "%s isn't next to your land or a target" % place
+
+
+func _halted_text(event: Dictionary) -> String:
+	var army: String = state.armies[event["army"]]["name"]
+	if event["reason"] == "done":
+		return "%s: all targets taken" % army
+	var place: String = _provinces.get_province(event["province"])["name"]
+	return "%s: %s %s, attack stopped" % [army, "can't reach" if event["reason"] == "unreachable" else "too weak to take", place]
+
+
+## Starts or stops the selected army's plan. Against a country at peace it asks first, then declares war.
+func _on_attack_pressed() -> void:
+	var army: int = _selected_army()
+	var data: Dictionary = state.armies[army]
+	_planning = false
+	if data["attacking"] or state.at_war(data["owner"], data["front"]):
+		RunPlanCommand.new(data["owner"], army, not data["attacking"]).apply(state)
+	else:
+		var target: String = _provinces.get_province(data["plan"][0])["name"]
+		_confirm.open("Declare war on %s?" % _country_name(data["front"]), "%s attacks %s at once." % [data["name"], target], "Declare war", _declare_war_and_attack.bind(army, data["front"]))
+	_show_selected()
+
+
+func _declare_war_and_attack(army: int, enemy: String) -> void:
+	# The clock may have run on while the question was open.
+	if state.armies.has(army) and state.armies[army]["front"] == enemy and not state.armies[army]["plan"].is_empty():
+		DeclareWarCommand.new(state.armies[army]["owner"], enemy).apply(state)
+		RunPlanCommand.new(state.armies[army]["owner"], army, true).apply(state)
+		_show_selected()
+
+
+## New army, join each other army, or leave: whatever makes sense for the selected divisions. Each item
+## carries the army to give to AssignArmyCommand.
+func _fill_army_menu() -> void:
+	var menu: PopupMenu = _army_menu.get_popup()
+	menu.clear()
+	var picked: Array[int] = _units.selected_units
+	var country: String = state.units[picked[0]]["owner"]
+	_add_army_item("New army", AssignArmyCommand.NEW_ARMY)
+	for army: int in state.armies:
+		if state.armies[army]["owner"] == country and not picked.all(func(id: int) -> bool: return state.army_of(id) == army):
+			_add_army_item("Join %s" % state.armies[army]["name"], army)
+	if picked.any(func(id: int) -> bool: return state.army_of(id) != 0):
+		_add_army_item("Leave army", AssignArmyCommand.NO_ARMY)
+
+
+func _add_army_item(text: String, army: int) -> void:
+	var menu: PopupMenu = _army_menu.get_popup()
+	menu.add_item(text)
+	menu.set_item_metadata(menu.item_count - 1, army)
+
+
+func _on_army_menu_pressed(index: int) -> void:
+	var picked: Array[int] = _units.selected_units
+	if not picked.is_empty():
+		AssignArmyCommand.new(state.units[picked[0]]["owner"], picked, _army_menu.get_popup().get_item_metadata(index)).apply(state)
+		_show_selected()
 
 
 ## Selects these divisions and offers them in the list.
@@ -292,6 +491,7 @@ func _on_country_picked(tag: String) -> void:
 	state.ai_enabled = true
 	_start_screen.visible = false
 	_resources.refresh()
+	_army_bar.refresh()
 	_camera.focus(MapUnits.map_point(_provinces.get_province(_capitals[tag])), 1.0)
 
 
@@ -327,9 +527,24 @@ func _show_selected() -> void:
 	_debug.visible = _selected != 0 and OS.is_debug_build()
 	_declare_war.visible = false
 	_build.visible = false
+	_army_menu.visible = not picked.is_empty()
+	var army: int = _selected_army()
+	_army_bar.selected = army
+	_units.selected_army = army
+	_choosing_front = _choosing_front and army != 0
+	_front.visible = army != 0
+	_front.set_pressed_no_signal(_choosing_front)
+	if army != 0:
+		var enemy: String = state.armies[army]["front"]
+		_front.text = "Front line" if enemy.is_empty() else "Front: %s" % _country_name(enemy)
+		_attack.text = "Stop attack" if state.armies[army]["attacking"] else "Start attack"
+		_attack.visible = not state.armies[army]["plan"].is_empty()
+	_plan_box.visible = army != 0 and not state.armies[army]["front"].is_empty()
+	_planning = _planning and _plan_box.visible
+	_plan.set_pressed_no_signal(_planning)
 	_terrain.visible = _selected != 0
 	if unit != 0:
-		_name.text = _unit_text(unit)
+		_name.text = _unit_text(unit) if army == 0 else "%s\n%s" % [state.armies[army]["name"], _unit_text(unit)]
 		return
 	if picked.size() > 1 or _stack_box.visible:
 		_name.text = _group_text(picked)
@@ -360,6 +575,7 @@ func _show_stack() -> void:
 		var button: Button = _stack_buttons[id]
 		button.text = "%s, %d%%" % [state.units[id]["type"].capitalize(), ceili(state.units[id]["strength"])]
 		button.set_pressed_no_signal(_units.selected_units.has(id))
+	_stack_scroll.custom_minimum_size.y = mini(_stack.size(), STACK_ROWS if _selected_army() == 0 else ARMY_STACK_ROWS) * STACK_ROW_HEIGHT
 	_stack_all.set_pressed_no_signal(_units.selected_units.size() == _stack.size())
 
 
@@ -378,7 +594,6 @@ func _fill_stack_list() -> void:
 		_light_up_when_pressed(button)
 		_stack_list.add_child(button)
 		_stack_buttons[id] = button
-	_stack_scroll.custom_minimum_size.y = mini(_stack.size(), STACK_ROWS) * STACK_ROW_HEIGHT
 
 
 ## Picked rows get the colour that marks a selected counter on the map.
@@ -455,7 +670,12 @@ func _group_text(ids: Array[int]) -> String:
 		strength += state.units[id]["strength"]
 		counts[state.units[id]["type"]] = counts.get(state.units[id]["type"], 0) + 1
 	var types: Array = counts.keys().map(func(t: String) -> String: return "%d %s" % [counts[t], t])
-	return "%d divisions (%s), %d%% strength\n%s" % [ids.size(), state.units[ids[0]]["owner"], ceili(strength / ids.size()), ", ".join(types)]
+	var text := "%d divisions (%s), %d%% strength\n%s" % [ids.size(), state.units[ids[0]]["owner"], ceili(strength / ids.size()), ", ".join(types)]
+	var army: int = _selected_army()
+	if army == 0:
+		return text
+	var away: int = state.armies[army]["detached"].size()
+	return "%s\n%s%s" % [state.armies[army]["name"], text, "\n%d away from the front" % away if away > 0 else ""]
 
 
 func _unit_text(unit: int) -> String:

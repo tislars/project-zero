@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://view/map_view.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://data/provinces.png" id="2_ids"]
+[ext_resource type="Script" path="res://view/map_terrain.gd" id="terrain"]
+[ext_resource type="Texture2D" path="res://data/terrain_art.png" id="terrain_art"]
+[ext_resource type="Shader" path="res://view/map_terrain.gdshader" id="terrain_shader"]
 [ext_resource type="Shader" path="res://view/map.gdshader" id="3_shader"]
 [ext_resource type="Script" path="res://view/map_camera.gd" id="4_camera"]
 [ext_resource type="Script" path="res://view/map_labels.gd" id="5_labels"]
@@ -11,9 +14,14 @@
 [ext_resource type="PackedScene" path="res://ui/start_screen.tscn" id="9_start"]
 [ext_resource type="PackedScene" path="res://ui/resource_bar.tscn" id="10_resources"]
 [ext_resource type="PackedScene" path="res://ui/end_screen.tscn" id="11_end"]
+[ext_resource type="PackedScene" path="res://ui/army_bar.tscn" id="12_armies"]
+[ext_resource type="PackedScene" path="res://ui/confirm_screen.tscn" id="13_confirm"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_map"]
 shader = ExtResource("3_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_terrain"]
+shader = ExtResource("terrain_shader")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 16.0
@@ -34,6 +42,12 @@ texture_filter = 1
 material = SubResource("ShaderMaterial_map")
 texture = ExtResource("2_ids")
 centered = false
+
+[node name="Terrain" type="MeshInstance2D" parent="."]
+texture_filter = 4
+material = SubResource("ShaderMaterial_terrain")
+texture = ExtResource("terrain_art")
+script = ExtResource("terrain")
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("4_camera")
@@ -99,6 +113,37 @@ scroll_deadzone = 12
 size_flags_horizontal = 3
 theme_override_constants/separation = 0
 
+[node name="Army" type="MenuButton" parent="Ui/ProvincePanel/Box"]
+visible = false
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 22
+text = "Army…"
+flat = false
+
+[node name="Front" type="Button" parent="Ui/ProvincePanel/Box"]
+visible = false
+custom_minimum_size = Vector2(0, 64)
+theme_override_font_sizes/font_size = 22
+toggle_mode = true
+text = "Front line"
+
+[node name="Plan" type="HBoxContainer" parent="Ui/ProvincePanel/Box"]
+visible = false
+theme_override_constants/separation = 8
+
+[node name="Targets" type="Button" parent="Ui/ProvincePanel/Box/Plan"]
+custom_minimum_size = Vector2(0, 64)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+toggle_mode = true
+text = "Plan attack"
+
+[node name="Attack" type="Button" parent="Ui/ProvincePanel/Box/Plan"]
+custom_minimum_size = Vector2(0, 64)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Start attack"
+
 [node name="DeclareWar" type="Button" parent="Ui/ProvincePanel/Box"]
 visible = false
 custom_minimum_size = Vector2(0, 64)
@@ -114,13 +159,17 @@ theme_override_font_sizes/font_size = 22
 
 [node name="Toast" type="Label" parent="Ui"]
 visible = false
-anchors_preset = 5
+anchors_preset = 7
 anchor_left = 0.5
+anchor_top = 1.0
 anchor_right = 0.5
+anchor_bottom = 1.0
 offset_left = -120.0
-offset_top = 184.0
+offset_top = -52.0
 offset_right = 120.0
+offset_bottom = -8.0
 grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -163,6 +212,10 @@ text = "Declare war"
 [node name="Hud" parent="Ui" instance=ExtResource("7_hud")]
 
 [node name="ResourceBar" parent="Ui" instance=ExtResource("10_resources")]
+
+[node name="ArmyBar" parent="Ui" instance=ExtResource("12_armies")]
+
+[node name="ConfirmScreen" parent="Ui" instance=ExtResource("13_confirm")]
 
 [node name="StartScreen" parent="Ui" instance=ExtResource("9_start")]
 
