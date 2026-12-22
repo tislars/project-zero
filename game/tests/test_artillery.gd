@@ -439,6 +439,20 @@ func test_guns_wait_for_a_division_that_is_nearly_there_and_not_for_one_far_away
 		assert_eq(state.units[gun]["route"], [] if days < 1.0 else [WEST], "%.1f days" % days)
 
 
+func test_guns_set_out_for_a_target_when_a_division_is_there_before_them() -> void:
+	for from: int in [WEST, NORTH]:  # 2.5 and 5.7 days from South; the guns need 3.3 from West
+		var state: GameState = _state([], [])
+		state.set_controller(SOUTH, "NLD")
+		var gun: int = state.add_unit("NLD", WEST, "artillery")
+		state.add_unit("BEL", EAST)
+		for i: int in 3:
+			state.set_route(state.add_unit("NLD", from), PackedInt32Array([WEST, SOUTH] if from == WEST else [NORTH, WEST, SOUTH]))
+		_plan(state, [EAST])
+		state.armies[1]["attacking"] = true
+		Fronts.run(state)
+		assert_eq(state.units[gun]["route"], [SOUTH] if from == WEST else [], "from %d" % from)
+
+
 ## South is empty but not taken yet, and the next target lies behind it.
 func test_guns_stay_while_the_target_they_shelled_is_taken() -> void:
 	var state: GameState = _state(["infantry", "infantry", "artillery"], [])
