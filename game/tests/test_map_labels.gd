@@ -17,7 +17,7 @@ func test_every_name_has_a_place_and_is_not_upside_down() -> void:
 	var labels: Array = _provinces.ids().map(func(id: int) -> Dictionary: return _provinces.get_province(id)["label"])
 	labels.append_array(_countries.map(func(country: Dictionary) -> Dictionary: return country["label"]))
 	assert_eq(labels.size(), _provinces.ids().size() + _countries.size())
-	assert_true(labels.all(func(l: Dictionary) -> bool: return absf(l["angle"]) < 90.0 and l["size"] >= 10.0 and l["size"] <= MapLabels.MAX_SIZE))
+	assert_true(labels.all(func(l: Dictionary) -> bool: return absf(l["angle"]) < 90.0 and l["size"] >= 10.0))
 
 
 func test_letters_as_wide_as_the_game_draws_them_stay_in_their_province() -> void:
@@ -64,3 +64,19 @@ func test_the_smallest_names_show_at_the_largest_zoom_on_any_screen() -> void:
 	for dpi: int in [72, 160, 280, 480, 640]:
 		assert_gte(10.0 * MapCamera.MAX_ZOOM / MapLabels.text_scale(dpi, 10.0), MapLabels.PROVINCE_SIZES.y - 0.001)
 	assert_eq(MapLabels.text_scale(160, 10.0), 1.0)
+
+
+func test_the_shader_gets_every_province_name_at_its_own_size() -> void:
+	var labels: MapLabels = _view().get_node("Labels")
+	var sent: Dictionary[int, bool] = {}
+	for colour: Color in labels.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+		if colour.g < 0.5:
+			sent[roundi(colour.r * 255.0)] = true
+	var sizes: Dictionary[int, bool] = {}
+	for id: int in _provinces.ids():
+		sizes[int(_provinces.get_province(id)["label"]["size"]) * 5] = true
+	var expected: Array = sizes.keys()
+	var got: Array = sent.keys()
+	expected.sort()
+	got.sort()
+	assert_eq(got, expected)

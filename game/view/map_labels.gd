@@ -8,7 +8,9 @@ extends MeshInstance2D
 const FONT: FontFile = preload("res://fonts/CabinCondensed-SemiBold.ttf")
 ## Font size on the screen, in density-independent pixels, where a province name starts to show and where it is fully drawn.
 const PROVINCE_SIZES := Vector2(16.0, 21.0)
-const MAX_SIZE := 300.0  # the size travels to the shader in a colour channel
+## The size travels to the shader as a share of this, in an 8-bit colour channel: whole sizes are 5 steps apart.
+## Country names are larger, but the shader doesn't use their size.
+const MAX_SIZE := 51.0
 
 
 func setup(provinces: ProvinceIndex, countries: Array) -> void:
@@ -40,6 +42,7 @@ func setup(provinces: ProvinceIndex, countries: Array) -> void:
 	mesh = letters
 	var shader := material as ShaderMaterial
 	shader.set_shader_parameter("province_sizes", PROVINCE_SIZES)
+	shader.set_shader_parameter("max_size", MAX_SIZE)
 	shader.set_shader_parameter("field_range", float(FONT.msdf_pixel_range))
 	shader.set_shader_parameter("ui_scale", text_scale(DisplayServer.screen_get_dpi(), smallest))
 
@@ -56,7 +59,7 @@ func _print_name(text: String, label: Dictionary, country: float, points: Packed
 	var line := TextLine.new()
 	line.add_string(text, FONT, FONT.msdf_size)
 	var place := Transform2D(deg_to_rad(label["angle"]), Vector2.ONE * (label["size"] / FONT.msdf_size), 0.0, Vector2(label["at"][0], label["at"][1]))
-	var code := Color(label["size"] / MAX_SIZE, country, 0.0)
+	var code := Color(minf((label["size"] + 0.1) / MAX_SIZE, 1.0), country, 0.0)  # the channel rounds down
 	var pen := Vector2.ZERO
 	for glyph: Dictionary in TextServerManager.get_primary_interface().shaped_text_get_glyphs(line.get_rid()):
 		FONT.render_glyph(0, cache, glyph["index"])

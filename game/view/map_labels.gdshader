@@ -1,6 +1,7 @@
 shader_type canvas_item;
 
-uniform vec2 province_sizes; // set by MapLabels, as are the next two
+uniform vec2 province_sizes; // set by MapLabels, as are the next three
+uniform float max_size;
 uniform float ui_scale = 1.0;
 uniform float field_range; // font texture pixels between the farthest distances the field holds
 // Zoom, over the screen's density, where country names start to fade and where they are gone.
@@ -20,7 +21,7 @@ void vertex() {
 	float zoom = length(CANVAS_MATRIX[0].xy) / ui_scale;
 	country = COLOR.g;
 	shown = country > 0.5 ? 1.0 - smoothstep(country_zooms.x, country_zooms.y, zoom)
-			: smoothstep(province_sizes.x, province_sizes.y, COLOR.r * 300.0 * zoom);
+			: smoothstep(province_sizes.x, province_sizes.y, COLOR.r * max_size * zoom);
 	if (shown <= 0.0) {
 		VERTEX = vec2(0.0); // a hidden name shrinks to nothing, so it costs no pixels
 	}

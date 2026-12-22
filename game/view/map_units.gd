@@ -1,6 +1,6 @@
 class_name MapUnits
 extends Control
-## Unit counters, drawn in screen space like the labels: a plate in the owner's colour with a paper ring,
+## Unit counters, drawn in screen space: a plate in the owner's colour with a paper ring,
 ## standing on the province's city (or label point). Zoomed in, a soldier, gun, howitzer, truck or tank stands on the plate, turned to
 ## where it goes or fights; zoomed out it fits inside. Units standing in the same
 ## province share one counter with a number. A marching unit slides along its leg, interpolated between ticks.
