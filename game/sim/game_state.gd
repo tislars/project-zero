@@ -71,6 +71,8 @@ var _battles: Dictionary[int, Dictionary] = {}
 var _fighting: Dictionary[int, bool] = {}
 ## The units shelled this hour, which don't recover.
 var _shelled: Dictionary[int, bool] = {}
+## The provinces with another holder, or whose holder is in a new war, since the last _check_marches.
+var _changed_hands: Dictionary[int, bool] = {}
 ## Pairs of countries at war, keyed by _war_key.
 var _wars: Dictionary[String, bool] = {}
 ## Pairs of allied countries, keyed alike; follows from _wars, see _find_allies.
@@ -142,6 +144,7 @@ func set_controller(province: int, tag: String) -> void:
 	if _controller.get(province) != tag:
 		var before: String = controller_of(province)
 		_controller[province] = tag
+		_changed_hands[province] = true
 		_report({"type": "controller_changed", "province": province})
 		_extend_stretch(province, before)
 		_pull_back_stretches(province, before)
@@ -176,6 +179,7 @@ func _check_capitulation(country: String) -> void:
 		_report({"type": "owner_changed", "province": province})
 		if _controller[province] != taker:
 			_controller[province] = taker
+			_changed_hands[province] = true
 			_report({"type": "controller_changed", "province": province})
 		if _queues.erase(province):
 			_report({"type": "build_queued", "province": province})
@@ -287,7 +291,7 @@ func _may_march(unit: int, province: int) -> bool:
 
 
 ## After ground closed (ADR-026): a march stops before the first province it may no longer enter, and a unit left on
-## closed ground walks home.
+## closed ground walks home. A march to hold a front stops before a province the enemy got.
 func _check_marches() -> void:
 	var ids: Array[int] = units.keys()
 	ids.sort()
@@ -302,7 +306,7 @@ func _check_marches() -> void:
 		if not open.call(data["province"]):
 			while legs < route.size() and not open.call(route[legs]):
 				legs += 1  # on its way out
-		while legs < route.size() and open.call(route[legs]):
+		while legs < route.size() and open.call(route[legs]) and not _lost_on_march(id, route[legs]):
 			legs += 1
 		if legs < route.size():
 			if legs == 0 and data["progress_km"] > 0.0:
@@ -320,8 +324,18 @@ func _check_marches() -> void:
 			if not home.is_empty():
 				_give_route(id, home)
 				changed = true
+	_changed_hands.clear()
 	if changed:
 		_update_battles()
+
+
+## Whether the enemy just got a province on the route of a unit that its front sent to hold ground: not an attack by a
+## plan, and not an order by hand.
+func _lost_on_march(unit: int, province: int) -> bool:
+	if not _changed_hands.has(province) or not at_war(units[unit]["owner"], _controller[province]) or units[unit]["by_plan"]:
+		return false
+	var army: int = army_of(unit)
+	return army != 0 and not armies[army]["front"].is_empty() and not armies[army]["detached"].has(unit)
 
 
 ## A unit's route towards the nearest province its country controls, up to the first one on the way; over any
@@ -385,6 +399,9 @@ func declare_war(attacker: String, target: String) -> void:
 	_wars[_war_key(attacker, target)] = true
 	_find_allies()
 	_report({"type": "war_declared", "attacker": attacker, "target": target})
+	for province: int in _controller:
+		if _controller[province] in [attacker, target]:
+			_changed_hands[province] = true
 	_check_marches()  # an ally's ground closes to artillery
 
 

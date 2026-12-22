@@ -302,3 +302,42 @@ func test_a_stretch_survives_a_save() -> void:
 	_run(state, 4)
 	_run(loaded, 4)
 	assert_eq(loaded.to_json(), state.to_json())
+
+
+func test_divisions_on_their_way_to_hold_a_province_stop_when_the_enemy_takes_it() -> void:
+	var state: GameState = _state(4)
+	DeclareWarCommand.new("BEL", "NLD").apply(state)
+	_front(state)
+	for i: int in 10:
+		state.tick()
+	var there: Array = [1, 2, 3, 4].filter(func(id: int) -> bool: return state.units[id]["route"] == [SOUTH])
+	assert_eq(there.size(), 2)
+	state.set_controller(SOUTH, "BEL")
+	for id: int in there:
+		assert_eq(state.units[id]["route"], [])
+		assert_lt(state.units[id]["progress_km"], 0.0, "it walks back")
+	_run(state, 10)
+	assert_eq(state.controller_of(SOUTH), "BEL", "no attack without an order")
+	assert_eq(state.units.size(), 4)
+
+
+func test_orders_by_hand_go_on_when_the_enemy_takes_the_province() -> void:
+	for with_front: bool in [true, false]:
+		var state: GameState = _state(2)
+		DeclareWarCommand.new("BEL", "NLD").apply(state)
+		if with_front:
+			_front(state)
+		MoveUnitCommand.new(1, SOUTH).apply(state)
+		state.set_controller(SOUTH, "BEL")
+		assert_eq(state.units[1]["route"], [SOUTH])
+
+
+func test_an_attack_by_a_plan_goes_on_when_the_target_changes_hands() -> void:
+	var state: GameState = _state(4)
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	_front(state)
+	state.set_controller(SOUTH, "BEL")
+	state.set_route(1, PackedInt32Array([WEST, SOUTH]), true)
+	state.set_controller(SOUTH, "NLD")
+	state.set_controller(SOUTH, "BEL")
+	assert_eq(state.units[1]["route"], [SOUTH])
