@@ -593,8 +593,8 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 | Belgium, 7 divisions charge from the border | 6.6 days, 2.4 lost (6.7, 2.4) | 11.3 days, 2.7 lost (11.3, 2.7) |
 
 **Consequences:**
-- **Why the line comes first:** with the mix from the first division on, Poland and Belgium saved up for motorised divisions while the enemy was already marching. A charge then took Poland in 18 days with 7.8 divisions lost, faster and cheaper than a plan.
-- Against one in four armoured divisions, about a fifth to a third of what Poland, France and Britain build is anti-tank.
+- **Why the line comes first:** with the mix from the first division on, Poland and Belgium saved up for motorised divisions while the enemy was already marching. In a trial, a charge then took Poland in 18 days with 7.8 divisions lost, faster and cheaper than a plan.
+- When Germany attacks by plan with one in four divisions armoured, 18 to 24% of what Poland, France and Britain build is anti-tank. Against a charge it is 3 to 5%.
 - An army can draw anti-tank guns away by moving its armour, as they follow it.
 - Poland, the Netherlands and Belgium can build tanks, but only once 30 oil has piled up.
 - A run of the AI on the 1939 map takes about 6 ms instead of 5 on the server, once every 6 hours of game time.
