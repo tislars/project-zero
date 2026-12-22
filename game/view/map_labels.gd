@@ -14,6 +14,10 @@ const MAX_SIZE := 51.0
 
 
 func setup(provinces: ProvinceIndex, countries: Array) -> void:
+	var cache := Vector2i(FONT.msdf_size, 0)
+	# Text in the interface adds letters to the same font, which then no longer fit one texture.
+	FONT.clear_glyphs(0, cache)
+	FONT.clear_textures(0, cache)
 	var points := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var colours := PackedColorArray()
@@ -24,7 +28,6 @@ func setup(provinces: ProvinceIndex, countries: Array) -> void:
 		var province: Dictionary = provinces.get_province(id)
 		smallest = minf(smallest, province["label"]["size"])
 		_print_name(province["name"], province["label"], 0.0, points, uvs, colours)
-	var cache := Vector2i(FONT.msdf_size, 0)
 	assert(FONT.get_texture_count(0, cache) == 1, "the mesh draws from one font texture")
 	texture = ImageTexture.create_from_image(FONT.get_texture_image(0, cache, 0))
 	var indices := PackedInt32Array()

@@ -28,6 +28,9 @@ const PLAN_BONUS := 1.5
 ## ADR-032: an enemy nobody knows counts as this type.
 const UNKNOWN_TYPE := "infantry"
 
+## This many notes stay in the news; the oldest go first.
+const NEWS_KEPT := 300
+
 ## The events after which countries may see other things; battles, marches and shelling say so themselves.
 const SIGHT_EVENTS: Array[String] = ["unit_spawned", "unit_moved", "unit_destroyed", "controller_changed", "war_declared", "country_defeated"]
 
@@ -65,6 +68,11 @@ var units: Dictionary[int, Dictionary] = {}
 ## attack in order, those with the ones it has taken since the plan was drawn (ADR-031), and whether it is attacking (ADR-022). A unit is in one army at most.
 var armies: Dictionary[int, Dictionary] = {}
 var next_army_id: int = 1
+## What the player's country has heard, oldest first: its battles, the ground it took and lost and the scouts it lost,
+## and every war and capitulation. Each note is {hour, type} and what goes with the type.
+var news: Array[Dictionary] = []
+## The countries that capitulated while the player fought them; those that did as allies are not in it.
+var beaten: Array[String] = []
 ## Unit type -> its fastest routes over the terrain (ADR-022).
 var _routers: Dictionary[String, Router] = {}
 ## Country tag -> its capital province, from the map's capital cities.
@@ -177,6 +185,8 @@ func set_controller(province: int, tag: String) -> void:
 		_controller[province] = tag
 		_changed_hands[province] = true
 		_report({"type": "controller_changed", "province": province})
+		if player in [tag, before]:
+			_note({"type": "taken" if tag == player else "lost", "province": province, "country": before if tag == player else tag})
 		_extend_stretch(province, before)
 		_pull_back_stretches(province, before)
 		if _queues.erase(province):
@@ -222,12 +232,15 @@ func _check_capitulation(country: String) -> void:
 			_fighting.erase(id)
 			_leave_army(id)
 			_report({"type": "unit_destroyed", "unit": id})
+	if at_war(player, country):
+		beaten.append(country)
 	for key: String in _wars.keys():
 		if key.split("|").has(country):
 			_wars.erase(key)
 	_find_allies()
 	_hold_allied_ground(own)
 	_report({"type": "country_defeated", "country": country, "by": victor})
+	_note({"type": "defeated", "country": country, "by": victor})
 	if not player.is_empty() and (country == player or outcome(player) == "won"):
 		_report({"type": "game_over", "outcome": outcome(player)})
 	_update_battles()
@@ -464,6 +477,7 @@ func declare_war(attacker: String, target: String) -> void:
 	_wars[_war_key(attacker, target)] = true
 	_find_allies()
 	_report({"type": "war_declared", "attacker": attacker, "target": target})
+	_note({"type": "war", "attacker": attacker, "target": target})
 	for province: int in _controller:
 		if _controller[province] in [attacker, target]:
 			_changed_hands[province] = true
@@ -599,6 +613,8 @@ func _catch_scouts() -> void:
 			continue
 		_damage(id, CAUGHT_LOSS)
 		_report({"type": "scouts_caught", "unit": id, "country": country, "province": province, "lost": not units.has(id)})
+		if country == player and not units.has(id):
+			_note({"type": "scouts_lost", "province": province})
 		if units.has(id) and way_back(id) != 0:
 			fall_back(id, way_back(id))
 
@@ -990,7 +1006,9 @@ func _update_battles(report: bool = true) -> void:
 			var ended: Dictionary = before[province]
 			# Won by the attackers when the defenders are gone and one of their divisions is left to move in.
 			var won: bool = ended["attackers"].any(func(id: int) -> bool: return units.has(id) and not enemies_in(units[id]["owner"], province))
-			_report({"type": "battle_ended", "province": province, "attackers": ended["countries"], "won": won, "losses": ended["losses"]})
+			var event: Dictionary = {"type": "battle_ended", "province": province, "attackers": ended["countries"], "won": won, "losses": ended["losses"]}
+			_report(event)
+			_note_battle(event)
 
 
 ## The countries of these units, in the order of the units.
@@ -1534,6 +1552,26 @@ func _report(event: Dictionary) -> void:
 		events.emit([event] as Array[Dictionary])
 
 
+## Adds to the news, once the player has a country.
+func _note(note: Dictionary) -> void:
+	if player.is_empty():
+		return
+	note["hour"] = hour
+	news.append(note)
+	if news.size() > NEWS_KEPT:
+		news.pop_front()
+
+
+func _note_battle(event: Dictionary) -> void:
+	if event["losses"].has(player):
+		_note({"type": "battle", "province": event["province"], "attackers": event["attackers"], "won": event["won"], "losses": event["losses"], "enemies": enemies_among(event["losses"].keys())})
+
+
+## Which of these countries the player fights or has beaten.
+func enemies_among(countries: Array) -> Array:
+	return countries.filter(func(tag: String) -> bool: return at_war(player, tag) or beaten.has(tag))
+
+
 ## Calendar date of a game hour: year, month, day and hour.
 static func date_of(game_hour: int) -> Dictionary:
 	var date: Dictionary = Time.get_datetime_dict_from_unix_time(START_UNIX + game_hour * 3600)
@@ -1556,6 +1594,8 @@ func to_dict() -> Dictionary:
 		"wars": _wars.keys(),
 		"armies": armies.duplicate(true),
 		"next_army_id": next_army_id,
+		"news": news.duplicate(true),
+		"beaten": beaten.duplicate(),
 		"player": player,
 		"ai_enabled": ai_enabled,
 		"stockpiles": stockpiles.duplicate(true),
@@ -1611,6 +1651,12 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		for list: String in ["units", "stretch", "detached", "plan", "drawn", "waits"]:
 			army[list] = army[list].map(func(u: float) -> int: return int(u))
 		state.armies[int(key)] = army
+	for note: Dictionary in data.get("news", []):  # not in saves from before #199
+		for key: String in ["hour", "province"]:
+			if note.has(key):
+				note[key] = int(note[key])
+		state.news.append(note)
+	state.beaten.assign(data.get("beaten", []))  # nor this
 	state.player = data["player"]
 	state.ai_enabled = data["ai_enabled"]
 	for tag: String in data["stockpiles"]:

@@ -51,6 +51,8 @@ var _planning := false
 var _stack_buttons: Dictionary[int, Button] = {}
 var _capitals: Dictionary[String, int] = {}
 var _countries: Array = []
+## The clock's speed when the diary was opened; it stands still while you read.
+var _speed_before: int = 0
 
 @onready var _map: Sprite2D = $Map
 @onready var _camera: MapCamera = $Camera
@@ -87,6 +89,7 @@ var _countries: Array = []
 ## Unit type -> its build button in the panel.
 var _build_buttons: Dictionary[String, Button] = {}
 @onready var _start_screen: StartScreen = $Ui/StartScreen
+@onready var _news_log: NewsLog = $Ui/NewsLog
 @onready var _end_screen: EndScreen = $Ui/EndScreen
 @onready var _confirm: ConfirmScreen = $Ui/ConfirmScreen
 @onready var _debug_country: OptionButton = $Ui/DebugPanel/Country
@@ -140,6 +143,9 @@ func _ready() -> void:
 	_odds.state = state
 	_odds.camera = _camera
 	_odds.setup(_provinces)
+	_hud.date_pressed.connect(_on_date_pressed)
+	_news_log.picked.connect(_go_to)
+	_news_log.closed.connect(func() -> void: _clock.speed = _speed_before)
 	_battle.state = state
 	_battle.place = func(id: int) -> String: return _provinces.get_province(id)["name"]
 	_battle.country_name = _country_name
@@ -450,8 +456,10 @@ func _on_reinforce_pressed() -> void:
 
 
 ## "Battle of Antwerp won. Lost 0.8 divisions, the enemy 2.0, France 0.3", in whole divisions' worth of strength.
+## event: a battle_ended, or a battle in the news, which also says who the enemies were.
 func _battle_text(event: Dictionary) -> String:
-	var hostile: Callable = func(tag: String) -> bool: return tag != state.player and (state.at_war(state.player, tag) or state.is_defeated(tag))
+	var enemies: Array = event.get("enemies", state.enemies_among(event["losses"].keys()))
+	var hostile: Callable = func(tag: String) -> bool: return enemies.has(tag)
 	var enemy := 0.0
 	for tag: String in event["losses"]:
 		if hostile.call(tag):
@@ -462,6 +470,40 @@ func _battle_text(event: Dictionary) -> String:
 		if tag != state.player and not hostile.call(tag):
 			text += ", %s %.1f" % [_country_name(tag), event["losses"][tag] / 100.0]
 	return text
+
+
+func _on_date_pressed() -> void:
+	_speed_before = _clock.speed
+	_clock.speed = 0
+	var lines: Array[Dictionary] = []
+	for note: Dictionary in state.news:
+		lines.append({"date": Hud.format_day(note["hour"]), "text": _news_text(note), "province": _news_place(note)})
+	_news_log.open(lines)
+
+
+func _news_text(note: Dictionary) -> String:
+	match note["type"]:
+		"battle":
+			return _battle_text(note)
+		"taken":
+			return "%s taken from %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"])]
+		"lost":
+			return "%s lost to %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"])]
+		"scouts_lost":
+			return _caught_text({"province": note["province"], "lost": true})
+		"war":
+			return "%s declares war on %s" % [_country_name(note["attacker"]), _country_name(note["target"])]
+		_:
+			return "%s capitulates" % _country_name(note["country"])
+
+
+## Where the news happened; for a war or a capitulation the capital of the country it befell.
+func _news_place(note: Dictionary) -> int:
+	return note["province"] if note.has("province") else _capitals[note.get("target", note.get("country"))]
+
+
+func _go_to(province: int) -> void:
+	_camera.focus(MapUnits.map_point(_provinces.get_province(province)), maxf(_camera.zoom.x, 1.0))
 
 
 ## The army whose divisions are exactly the selected ones; 0 if there is none.

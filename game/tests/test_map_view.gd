@@ -149,7 +149,7 @@ func _number(view: MapView, tag: String) -> int:
 func test_starts_paused_and_the_hud_speeds_up_time() -> void:
 	var view: MapView = _view()
 	var clock: GameClock = view.get_node("Clock")
-	var date: Label = view.get_node("Ui/Hud/Bar/Date")
+	var date: Button = view.get_node("Ui/Hud/Bar/Date")
 	assert_eq(clock.speed, 0)
 	assert_eq(date.text, "1 Sep 1939, 00:00")
 	view.get_node("Ui/Hud/Bar/X5").pressed.emit()
@@ -1686,3 +1686,73 @@ func test_the_shells_are_at_full_strength_with_scouts_there() -> void:
 	_tap_city(view, "Antwerp")
 	assert_eq(view._toast.text, "Artillery shells Antwerp and stays where it is")
 	assert_string_ends_with(view._unit_text(3), "shelling Antwerp, defenders at 98%")
+
+
+func test_the_diary_lists_the_news_by_day_and_goes_to_the_place() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	var diary: NewsLog = view.get_node("Ui/NewsLog")
+	var button: Button = view.get_node("Ui/Hud/Bar/Date")
+	var rows: Callable = func() -> Array: return diary._list.get_children().map(func(row: Control) -> String: return row.text)
+	button.pressed.emit()
+	assert_true(diary.visible)
+	assert_true(diary.get_node("Paper/Box/Empty").visible)
+	diary.close()
+	view.state.set_controller(_city(view, "Poznań"), "DEU")
+	view.state.hour = 24
+	view.state._note_battle({"province": _city(view, "Warsaw"), "attackers": ["DEU"], "won": true, "losses": {"DEU": 40.0, "POL": 200.0}})
+	DeclareWarCommand.new("DEU", "BEL").apply(view.state)
+	view._clock.speed = 3
+	button.pressed.emit()
+	assert_eq(view._clock.speed, 0, "time stands still while you read")
+	assert_false(diary.get_node("Paper/Box/Empty").visible)
+	var names: Callable = func(city: String) -> String: return view._provinces.get_province(_city(view, city))["name"]
+	assert_eq(rows.call(), [
+		"2 Sep 1939", "Battle of %s won. Lost 0.4 divisions, the enemy 2.0" % names.call("Warsaw"), "Germany declares war on Belgium",
+		"1 Sep 1939", "%s taken from Poland" % names.call("Poznań"),
+	])
+	diary._list.get_child(1).pressed.emit()
+	assert_false(diary.visible)
+	assert_eq(view._clock.speed, 3)
+	assert_almost_eq(view._camera.position, MapUnits.map_point(view._provinces.get_province(_city(view, "Warsaw"))), Vector2.ONE)
+
+
+func test_a_tap_beside_the_diary_closes_it_and_stays_off_the_map() -> void:
+	var window_size: Vector2i = get_window().size
+	get_window().size = Vector2i(1280, 800)
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	await wait_process_frames(2)
+	view._on_date_pressed()
+	await _touch(Vector2(30, 300))
+	assert_false(view._news_log.visible)
+	assert_eq(view._selected, 0)
+	get_window().size = window_size
+
+
+func test_the_names_on_the_map_survive_the_letters_of_the_diary() -> void:
+	MapLabels.FONT.render_range(0, Vector2i(MapLabels.FONT.msdf_size, 0), 0x20, 0x17f)
+	assert_gt(MapLabels.FONT.get_texture_count(0, Vector2i(MapLabels.FONT.msdf_size, 0)), 1)
+	assert_not_null(_view()._labels.texture)
+
+
+func test_the_top_bar_keeps_its_width_whatever_the_date() -> void:
+	var view: MapView = _view()
+	var date: Button = view.get_node("Ui/Hud/Bar/Date")
+	var widest := 0.0
+	for month: int in 12:
+		for day: int in 28:
+			date.text = "%d %s 1940, 20:00" % [day + 1, Hud.MONTHS[month]]
+			widest = maxf(widest, date.get_minimum_size().x)
+	assert_between(widest, 200.0, date.custom_minimum_size.x)
+
+
+func test_an_ally_that_gave_up_is_not_counted_with_the_enemy_in_the_battle_message() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("GBR")
+	for id: int in view._provinces.ids():
+		if view.state.owner_of(id) == "FRA":
+			view.state.set_controller(id, "DEU")
+	assert_true(view.state.is_defeated("FRA"))
+	view._on_events([{"type": "battle_ended", "province": _city(view, "Karlsruhe"), "attackers": ["GBR"], "won": true, "losses": {"FRA": 40.0, "GBR": 80.0, "DEU": 200.0}}] as Array[Dictionary])
+	assert_string_ends_with(view._toast.text, "won. Lost 0.8 divisions, the enemy 2.0, France 0.4")

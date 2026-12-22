@@ -1,0 +1,99 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/news_log.gd" id="1_log"]
+[ext_resource type="FontFile" path="res://fonts/OldStandard-Bold.ttf" id="2_font"]
+
+[sub_resource type="Theme" id="Theme_paper"]
+default_font = ExtResource("2_font")
+Label/colors/font_color = Color(0.09, 0.07, 0.05, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_paper"]
+content_margin_left = 32.0
+content_margin_top = 16.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.93, 0.89, 0.79, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.09, 0.07, 0.05, 1)
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 8
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_rule"]
+color = Color(0.09, 0.07, 0.05, 1)
+thickness = 2
+
+[node name="NewsLog" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_paper")
+script = ExtResource("1_log")
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.45)
+
+[node name="Paper" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 13
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -380.0
+offset_top = 48.0
+offset_right = 380.0
+offset_bottom = -48.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_paper")
+
+[node name="Box" type="VBoxContainer" parent="Paper"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Head" type="HBoxContainer" parent="Paper/Box"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Paper/Box/Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 44
+text = "War diary"
+
+[node name="Close" type="Button" parent="Paper/Box/Head"]
+custom_minimum_size = Vector2(120, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Close"
+
+[node name="Rule" type="HSeparator" parent="Paper/Box"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("StyleBoxLine_rule")
+
+[node name="Empty" type="Label" parent="Paper/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Nothing to report yet."
+
+[node name="Scroll" type="ScrollContainer" parent="Paper/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+scroll_deadzone = 12
+
+[node name="List" type="VBoxContainer" parent="Paper/Box/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
