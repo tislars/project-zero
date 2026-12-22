@@ -42,7 +42,8 @@ func test_an_attacker_stops_at_the_border_and_a_battle_starts() -> void:
 	assert_true(state.battle_at(SOUTH))
 	assert_eq(_types(seen, "battle_started"), [{"type": "battle_started", "province": SOUTH}])
 	assert_eq(state.units[1]["province"], WEST, "it hasn't entered")
-	assert_eq(state.leg_fraction(1), 1.0, "it stands at the border")
+	assert_eq(state.leg_fraction(1), 0.5, "it stands at the border, halfway in this fixture")
+	assert_eq(state.leg_fraction(1, 0.9), 0.5, "also between two ticks")
 	assert_true(state.in_battle(1))
 	assert_true(state.in_battle(2))
 
@@ -83,9 +84,54 @@ func test_two_armour_divisions_break_through_and_move_in() -> void:
 	_tick_until(state, func() -> bool: return not state.battle_at(SOUTH))
 	assert_false(state.units.has(3))
 	assert_between(state.hour - start, 6, 14, "about 9 hours")
-	state.tick()
+	assert_eq(state.controller_of(SOUTH), "BEL", "won, but not there yet")
+	assert_eq(state.unit_leg(1), {"from": WEST, "to": SOUTH, "fraction": 0.5}, "it marches on from the border")
+	var rest: int = state.eta_hours(1)
+	assert_between(rest, 19, 21, "the other half of the leg at 60 km a day")
+	for i: int in rest:
+		assert_eq(state.controller_of(SOUTH), "BEL")
+		state.tick()
+	assert_eq(state.controller_of(SOUTH), "NLD")
 	assert_eq(state.units[1]["province"], SOUTH)
 	assert_eq(state.units[2]["province"], SOUTH)
+
+
+func test_the_border_lies_where_the_map_says() -> void:
+	var state: GameState = _battle(["infantry"], ["infantry"])
+	state._provinces.get_province(WEST)["borders"] = [0.5, 0.2]
+	_tick_until(state, func() -> bool: return state.battle_at(SOUTH))
+	assert_almost_eq(state.leg_fraction(1), 0.2, 0.001)
+	assert_eq(state.hour, ceili(state.distance_km(WEST, SOUTH) * 0.2 / (40.0 / 24.0)))
+
+
+func test_new_defenders_stop_the_winner_where_it_is() -> void:
+	var state: GameState = _battle(["armour", "armour"], ["infantry"])
+	_tick_until(state, func() -> bool: return state.battle_at(SOUTH))
+	_tick_until(state, func() -> bool: return not state.battle_at(SOUTH))
+	for i: int in 5:
+		state.tick()
+	var there: float = state.units[1]["progress_km"]
+	assert_gt(there, state.border_km(WEST, SOUTH), "past the border")
+	SpawnUnitCommand.new("BEL", SOUTH).apply(state)
+	state.tick()
+	assert_true(state.attacking(1))
+	assert_eq(state.units[1]["progress_km"], there)
+	MoveUnitCommand.new(1, WEST).apply(state)
+	assert_eq(state.units[1]["progress_km"], -there, "it walks back only what it walked")
+
+
+## Before ADR-030 an attacker fought at the far end of its leg, and saves hold it there.
+func test_a_battle_of_an_older_save_goes_on() -> void:
+	var state: GameState = _battle(["armour", "armour"], ["infantry"])
+	for id: int in [1, 2]:
+		state.units[id]["progress_km"] = state.distance_km(WEST, SOUTH)
+	state = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
+	assert_true(state.battle_at(SOUTH))
+	assert_eq(state.leg_fraction(1), 1.0)
+	_tick_until(state, func() -> bool: return not state.battle_at(SOUTH))
+	assert_false(state.units.has(3))
+	state.tick()
+	assert_eq(state.controller_of(SOUTH), "NLD", "it was there already")
 
 
 func test_no_recovery_in_battle() -> void:
@@ -103,7 +149,8 @@ func test_a_new_order_breaks_off_and_walks_back() -> void:
 	assert_true(MoveUnitCommand.new(1, WEST).apply(state))
 	assert_false(state.in_battle(1))
 	assert_false(state.battle_at(SOUTH))
-	assert_between(state.eta_hours(1), LEG_HOURS - 2, LEG_HOURS + 1, "it walks the whole leg back")
+	assert_eq(state.unit_leg(1), {"from": WEST, "to": SOUTH, "fraction": 0.5}, "it turns round where it fought")
+	assert_between(state.eta_hours(1), LEG_HOURS / 2, LEG_HOURS / 2 + 1, "it walks back only what it walked")
 	_tick_until(state, func() -> bool: return state.eta_hours(1) == 0)
 	assert_eq(state.units[1]["province"], WEST)
 	assert_eq(state.units[1]["progress_km"], 0.0)
@@ -114,7 +161,7 @@ func test_breaking_off_to_elsewhere_first_walks_back() -> void:
 	_tick_until(state, func() -> bool: return state.battle_at(SOUTH))
 	assert_true(MoveUnitCommand.new(1, NORTH).apply(state))
 	assert_eq(state.units[1]["route"], [NORTH])
-	assert_gt(state.eta_hours(1), LEG_HOURS, "back to West first, then on to North")
+	assert_gt(float(state.eta_hours(1)), state.route_hours("infantry", [WEST, NORTH]), "back to West first, then on to North")
 
 
 func test_battles_are_deterministic_and_survive_a_save() -> void:

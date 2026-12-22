@@ -123,7 +123,7 @@ static func _work_on(state: GameState, army: Dictionary, free: Array[int], targe
 		var strength: float = state.attack_power(id, target, not underway)
 		if underway:
 			committed = true
-			arrivals.append([float(state.eta_hours(id)), -strength, id])
+			arrivals.append([state.hours_to(id, target), -strength, id])
 			power += strength
 		elif free.has(id):
 			if bases.has(state.units[id]["province"]):
@@ -214,9 +214,12 @@ static func _hopeless(state: GameState, country: String, target: int) -> bool:
 
 
 static func _pull_back(state: GameState, army: Dictionary, target: int) -> void:
-	for id: int in army["units"]:
-		if state.attacking(id) and state.units[id]["route"][0] == target and not army["detached"].has(id):
-			state.set_route(id, PackedInt32Array([state.units[id]["province"]]))
+	var fighting: Array = army["units"].filter(func(id: int) -> bool:
+		return state.attacking(id) and state.units[id]["route"][0] == target and not army["detached"].has(id))
+	if not fighting.is_empty():
+		state.report_broken_off(army["id"], target)
+	for id: int in fighting:
+		state.set_route(id, PackedInt32Array([state.units[id]["province"]]))
 
 
 ## Sends a division over its own country's ground to the nearest province next to the target.

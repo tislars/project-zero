@@ -58,6 +58,37 @@ func test_defenders_retreat_out_of_the_fight_and_lose_the_province() -> void:
 	assert_gte(state.units[2]["strength"], strength, "nobody shoots at it on the way")
 
 
+## South is attacked while its defender is on the road, at 30 km from South.
+func _caught_on_the_road(walking_back_from: int, towards: int) -> GameState:
+	var state: GameState = _battle(1, 1)
+	state.units[2]["route"] = [] if towards == 0 else [towards]
+	state.units[2]["back_from"] = walking_back_from
+	state.units[2]["progress_km"] = -30.0 if towards == 0 else 30.0
+	return state
+
+
+func _place(state: GameState, unit: int) -> Vector2:
+	var at: Callable = func(p: int) -> Vector2: return state._provinces.get_province(p)["position_km"]
+	var leg: Dictionary = state.unit_leg(unit)
+	return at.call(leg["from"]).lerp(at.call(leg["to"]), leg["fraction"])
+
+
+func test_a_defender_on_the_road_retreats_from_where_it_is() -> void:
+	for road: Array in [[0, WEST], [WEST, 0], [EAST, 0], [0, EAST]]:
+		var state: GameState = _caught_on_the_road(road[0], road[1])
+		var before: Vector2 = _place(state, 2)
+		assert_true(RetreatCommand.new("BEL", SOUTH).apply(state))
+		assert_eq(state.units[2]["province"], EAST)
+		assert_lt(_place(state, 2).distance_to(before), 0.01, "road %s: no jump" % [road])
+		state = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
+		var hours: int = state.eta_hours(2)
+		for i: int in hours:
+			var last: Vector2 = _place(state, 2)
+			state.tick()
+			assert_lt(_place(state, 2).distance_to(last), 40.0 / 24.0 + 0.01, "road %s" % [road])
+		assert_true(state.is_idle(2))
+
+
 func test_no_retreat_without_an_own_province_next_door() -> void:
 	var state: GameState = _battle(1, 1)
 	state.set_controller(EAST, "NLD")

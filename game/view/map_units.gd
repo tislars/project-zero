@@ -150,14 +150,15 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 		var unit: Dictionary = state.units[id]
 		var at: Vector2 = unit_point(id, tick_fraction)
 		var front: String = ""
-		if unit["progress_km"] > 0.0:
-			# Attackers stop at the front, just short of the defenders' counter, whatever the zoom.
-			var target: Vector2 = _points[unit["route"][0]]
+		if unit["progress_km"] != 0.0:
+			# Zoomed out, the border may be so close to the defenders' counter that attackers would cover it.
+			var beyond: int = unit["route"][0] if unit["progress_km"] > 0.0 else unit["back_from"]
+			var target: Vector2 = _points[beyond]
 			var origin: Vector2 = _points[unit["province"]]
 			var stop: float = minf(gap, origin.distance_to(target))
-			if at.distance_to(target) < stop and state.enemies_in(unit["owner"], unit["route"][0]):
+			if at.distance_to(target) < stop and state.enemies_in(unit["owner"], beyond):
 				at = target + (origin - target).normalized() * stop
-				front = "%d>%d>%s" % [unit["province"], unit["route"][0], unit["owner"]]
+				front = "%d>%d>%s%s" % [unit["province"], beyond, unit["owner"], "" if unit["progress_km"] > 0.0 else " back"]
 		var anchor: Vector2 = (at - center) * cam_zoom + view_size / 2.0
 		if not screen.has_point(anchor):
 			continue

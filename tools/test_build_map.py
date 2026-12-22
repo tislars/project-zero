@@ -793,3 +793,47 @@ def test_the_shipped_map_has_the_expected_terrain():
     assert terrain["BEL", "Antwerp"] == "plains"
     dutch = [t for (tag, _), t in terrain.items() if tag == "NLD"]
     assert dutch.count("plains") > len(dutch) / 2
+
+
+def border_records(*points):
+    return [
+        {"id": i, "city": None, "centroid": list(point), "neighbours": [n for n in range(1, len(points) + 1) if n != i]}
+        for i, point in enumerate(points, 1)
+    ]
+
+
+def test_borders_lie_where_the_line_between_the_cities_changes_province():
+    ids = np.ones((5, 101), dtype=np.uint16)
+    ids[:, 70:] = 2
+    records = border_records((0, 2), (100, 2))
+    build_map.add_borders(records, ids)
+    assert records[0]["borders"] == [pytest.approx(0.7, abs=0.01)]
+    assert records[1]["borders"] == [pytest.approx(0.3, abs=0.01)]
+
+
+def test_the_border_between_provinces_that_do_not_touch_is_halfway_between_them():
+    ids = np.zeros((5, 101), dtype=np.uint16)
+    ids[:, :20] = 1
+    ids[:, 60:] = 2
+    records = border_records((0, 2), (100, 2))
+    build_map.add_borders(records, ids)
+    assert records[0]["borders"] == [pytest.approx(0.4, abs=0.01)]
+
+
+def test_a_city_at_the_border_still_leaves_room_to_stand_clear_of_it():
+    ids = np.full((5, 101), 2, dtype=np.uint16)
+    ids[:, 0] = 1
+    records = border_records((0, 2), (100, 2))
+    build_map.add_borders(records, ids)
+    assert records[0]["borders"] == [0.1]
+    assert records[1]["borders"] == [0.9]
+
+
+def test_borders_start_from_the_city_and_follow_the_order_of_the_neighbours():
+    ids = np.ones((101, 101), dtype=np.uint16)
+    ids[:, 60:] = 2
+    ids[80:, :60] = 3
+    records = border_records((50, 50), (100, 0), (0, 100))
+    records[0]["city"] = {"position": [0, 0]}
+    build_map.add_borders(records, ids)
+    assert records[0]["borders"] == [pytest.approx(0.6, abs=0.01), pytest.approx(0.8, abs=0.01)]

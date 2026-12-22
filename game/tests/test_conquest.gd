@@ -219,7 +219,7 @@ func test_an_attack_on_a_province_that_closes_breaks_off() -> void:
 	SpawnUnitCommand.new("BEL", NORTH).apply(state)
 	SpawnUnitCommand.new("NLD", EAST).apply(state)
 	MoveUnitCommand.new(1, EAST).apply(state)
-	for i: int in 80:
+	for i: int in 45:  # the border is halfway: 64 of 128 km
 		state.tick()
 	assert_true(state.attacking(1))
 	state.set_controller(EAST, "FRA")

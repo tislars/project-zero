@@ -156,6 +156,29 @@ func test_an_attacking_counter_stands_at_the_front_line() -> void:
 	assert_eq(state.battle_provinces(), [3] as Array[int])
 
 
+func test_an_attacker_never_jumps_at_the_enemy_when_it_breaks_off() -> void:
+	for zoom: float in [0.3, 1.0, 4.0]:
+		var state: GameState = _state()
+		var units: MapUnits = _units(state)
+		state.set_owner(3, "BEL")
+		state.set_controller(3, "BEL")
+		DeclareWarCommand.new("NLD", "BEL").apply(state)
+		SpawnUnitCommand.new("NLD", 1).apply(state)
+		SpawnUnitCommand.new("BEL", 3).apply(state)
+		MoveUnitCommand.new(1, 3).apply(state)
+		while not state.battle_at(3):
+			state.tick()
+		var away: Callable = func(fraction: float) -> float:
+			var mine: Array = units.layout(_point(1), zoom, Vector2(800, 600), fraction).filter(func(c: Dictionary) -> bool: return c["owner"] == "NLD")
+			return mine[0]["map"].distance_to(_point(3))
+		var fighting: float = away.call(0.9)
+		assert_gte(fighting + 0.01, _point(1).distance_to(_point(3)) / 2.0, "zoom %s: on its own side" % zoom)
+		MoveUnitCommand.new(1, 1).apply(state)
+		assert_almost_eq(away.call(0.0), fighting, 0.01, "zoom %s: it turns round on the spot" % zoom)
+		state.tick()
+		assert_gte(away.call(0.0) + 0.01, fighting, "zoom %s" % zoom)
+
+
 func test_divisions_attacking_along_one_leg_share_a_counter() -> void:
 	var state: GameState = _state()
 	var units: MapUnits = _units(state)
