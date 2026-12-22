@@ -53,6 +53,7 @@ func test_allies_share_an_enemy_and_are_at_peace() -> void:
 	assert_false(state.allied("GBR", "GBR"))
 	assert_false(state.allied("GBR", "DEU"))
 	assert_false(state.allied("GBR", "ITA"))
+	assert_eq(["GBR", "FRA", "DEU", "ITA"].map(state.has_allies), [true, true, false, false])
 	DeclareWarCommand.new("GBR", "FRA").apply(state)
 	assert_false(state.allied("GBR", "FRA"))
 
@@ -424,6 +425,15 @@ func test_divisions_go_where_they_can_when_the_neediest_province_is_cut_off() ->
 	Ai.spread(state, "GBR", ids, threats, Ai.headings(state, "GBR"), 0, GameState.Ground.FRIENDLY)
 	for id: int in ids:
 		assert_eq(state.units[id]["route"], [SOUTH])
+
+
+func test_without_allies_divisions_stay_when_the_neediest_province_is_cut_off() -> void:
+	var state: GameState = _state()
+	_give(state, WEST, "DEU")
+	_give(state, SOUTH, "DEU")
+	var ids: Array[int] = [state.add_unit("DEU", WEST), state.add_unit("DEU", WEST)]
+	Ai.spread(state, "DEU", ids, {WEST: 0.0, NORTH: 5.0, SOUTH: 1.0}, Ai.headings(state, "DEU"), 0, GameState.Ground.FRIENDLY)
+	assert_true(ids.all(state.is_idle))
 
 
 func test_artillery_on_its_way_to_an_ally_turns_back_when_war_is_declared() -> void:
