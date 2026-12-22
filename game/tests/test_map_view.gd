@@ -909,7 +909,8 @@ func test_the_battle_panel_shows_what_a_plan_adds() -> void:
 	SetFrontCommand.new("NLD", 1, "BEL").apply(view.state)
 	assert_true(SetPlanCommand.new("NLD", 1, [antwerp]).apply(view.state))
 	view._battle.open(antwerp, Odds.at(view.state, antwerp, "NLD"), "NLD")
-	assert_string_contains(view._battle._why.text, "Planned: attack +50%")
+	assert_string_contains(view._battle._why.text, "planned +50%")
+	assert_lte(view._battle.size.x, 480.0, "stays narrow")
 
 
 func test_a_tap_on_the_swords_opens_the_battle_panel_and_a_second_closes_it() -> void:
@@ -922,7 +923,7 @@ func test_a_tap_on_the_swords_opens_the_battle_panel_and_a_second_closes_it() ->
 	assert_string_starts_with(view._battle._attackers.text, "Netherlands attacks\n2 infantry, ")
 	assert_string_starts_with(view._battle._defenders.text, "Belgium defends\n1 infantry, ")
 	assert_string_contains(view._battle._why.text, "Dug in: defence +25%")
-	assert_false(view._battle._why.text.contains("Planned"))
+	assert_false(view._battle._why.text.contains("planned"))
 	assert_string_contains(view._battle._outcome.text, "you win in ")
 	assert_true(view._battle._retreat.is_visible_in_tree())
 	assert_false(view._battle._retreat.disabled)
