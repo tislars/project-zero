@@ -10,7 +10,7 @@ GODOT := $(RUN) godot --headless --path game
 SCENE ?= res://main.tscn
 SHOT_TIMEOUT := 60
 
-.PHONY: help image check map art test balance shot web apk
+.PHONY: help image check map art test balance simulate shot web apk
 
 help: ## List targets
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -38,6 +38,12 @@ test: image ## Run pytest (tools/) and GUT headless (game/tests/)
 balance: image ## Play NLD against BEL headless: planned attack against brute force (ARGS=--seeds=2)
 	$(GODOT) --import
 	$(GODOT) -s res://tools/campaign.gd -- $(ARGS)
+
+simulate: image ## Play 20 full games headless and check the rules every hour (ARGS="--player=NLD --seed=3 --days=60")
+	$(GODOT) --import
+	@mkdir -p out && rm -f out/simulate-*.log
+	@$(RUN) sh -c 'seq 20 | xargs -P 2 -I {} sh -c "godot --headless --path game -s res://tools/simulate.gd -- $(ARGS) --part={} > out/simulate-{}.log 2>&1"; status=$$?; \
+		grep -h "^|" out/simulate-*.log | LC_ALL=C sort -u; ! grep -hv "^|\|^Godot Engine\|^$$" out/simulate-*.log && exit $$status'
 
 shot: image ## Screenshot to out/shot.png (SCENE=res://... for another scene)
 	@mkdir -p out && rm -f out/shot.png
