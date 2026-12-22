@@ -225,6 +225,21 @@ func test_hidden_divisions_change_nothing_in_what_the_ai_does() -> void:
 	assert_eq(orders[0], orders[1])
 
 
+## An estimate stays at full strength, so a plan would wait for ever for shells it doesn't see the effect of.
+func test_a_plan_that_waits_for_its_guns_attacks_in_the_end() -> void:
+	var state: GameState = _state({WEST: _infantry(4) + ["artillery"]}, {SOUTH: _infantry(5)})
+	state.assign_army("NLD", range(1, 6), AssignArmyCommand.NEW_ARMY)
+	state.set_front(1, "BEL")
+	state.set_plan(1, [SOUTH])
+	assert_ne(Odds.of_plan(state, 1)[SOUTH]["odds"], "good")
+	state.run_plan(1, true)
+	assert_true(state.armies[1]["attacking"], "it waits for the guns")
+	for i: int in 24 * 10:
+		if not state.battle_at(SOUTH):
+			state.tick()
+	assert_true(state.battle_at(SOUTH))
+
+
 func _many(unit_type: String, number: int) -> Array:
 	return _infantry(number).map(func(_t: String) -> String: return unit_type)
 
