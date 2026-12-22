@@ -571,9 +571,9 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 - **Saving up:** it waits for a type only if it earns the price within 10 days. Otherwise it leaves that type out and builds infantry. So Denmark builds anti-tank guns (20 steel, at 2 a day) but no artillery.
 
 **Where they go**
-- **Anti-tank** divisions share the front provinces by the number of armoured divisions next door. Without armour they stand where infantry would.
+- **Anti-tank** divisions share the front provinces by the number of armoured divisions next door. Without armour they stand where infantry would. The last division in the capital stays there, whatever its type.
 - **Artillery** goes to the most threatened front province where another division stands, and one division always stays with it. Alone, it moves to such a province, or to the capital when there is none.
-- **Guns shell** the strongest enemy next door, and change target only when another is clearly stronger. When enemy guns shell them, they fire back at those guns first, until these are worn down to 70%.
+- **Guns shell** the strongest enemy next door, and change target only when another is clearly stronger. When enemy guns shell them, they fire back at those guns first, until these are worn down to 70%. They turn back to them only when these are above 75% again: a gun recovers 1% between two runs of the AI, so a narrower margin makes them turn every 6 hours.
 - **Counterattacks** count the guns that shell the target, like the odds on the map (ADR-034). The AI also pulls back when the odds are even only because of the guns. Guns take no losses, so such a battle would go on until every division is worn out.
 - **Shelled divisions stay.** Shelling is no reason to leave, and they go only where they would have gone anyway. Holding them where they are would let one gun pin down a whole stack.
 
@@ -583,8 +583,8 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 
 | Attack | Before | After |
 | --- | --- | --- |
-| Poland, one army | 62.6 days, 12.5 lost (69.9, 15.7) | 81.8 days, 23.5 lost (83.3, 24.4) |
-| Poland, four armies | 30.6 days, 7.7 lost (30.5, 7.6) | 28.3 days, 7.1 lost (32.2, 7.8) |
+| Poland, one army | 65.3 days, 9.9 lost (70.7, 12.6) | 66.5 days, 11.8 lost (73.6, 15.0) |
+| Poland, four armies | 31.1 days, 6.3 lost (32.2, 7.4) | 34.8 days, 7.4 lost (34.8, 8.0) |
 | Poland, charge | 42.1 days, 17.8 lost (41.7, 18.0) | 38.8 days, 16.4 lost (44.5, 18.6) |
 | Antwerp, 5 divisions | 7.8 days, 1.7 lost (7.9, 1.8) | 7.3 days, 1.1 lost (7.3, 1.1) |
 | Antwerp, 7 divisions | 6.5 days, 1.6 lost (6.6, 1.6) | the same |
@@ -594,7 +594,7 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 | Belgium, 5 divisions charge from home | 8.9 days, 3.7 lost (8.9, 3.8) | never won |
 | Belgium, 7 divisions charge from the border | 6.6 days, 2.4 lost (6.7, 2.4) | 11.3 days, 2.7 lost (11.3, 2.7) |
 
-One army against Poland varies a lot from game to game. Over 16 more seeds (201 to 216) it takes 82.0 days and 22.0 divisions instead of 75.9 and 17.9, and wins every time.
+One army against Poland varies a lot from game to game. Over 16 more seeds (201 to 216) it takes 76.2 days and 16.1 divisions instead of 68.7 and 11.5, and wins every time.
 
 **Consequences:**
 - **Why the line comes first:** with the mix from the first division on, Poland and Belgium saved up for motorised divisions while the enemy was already marching. In a trial, a charge then took Poland in 18 days with 7.8 divisions lost, faster and cheaper than a plan.
