@@ -6,7 +6,7 @@ extends RefCounted
 
 signal events(list: Array[Dictionary])
 
-const SAVE_VERSION := 12
+const SAVE_VERSION := 13
 const UNITS_PATH := "res://data/units.json"
 ## ADR-018: a unit recovers 1 strength per 6 hours on ground its country controls.
 const RECOVERY_PER_HOUR := 1.0 / 6.0
@@ -52,8 +52,10 @@ var _countries: Array[String] = []
 var _owner: Dictionary[int, String] = {}
 var _controller: Dictionary[int, String] = {}
 var _rng := RandomNumberGenerator.new()
-## Provinces under attack, and the units fighting in those battles; rebuilt from the units by _update_battles.
-var _battles: Dictionary[int, bool] = {}
+## Province under attack -> {attacker, attackers, defenders, losses}: the attacking country, the unit IDs on each
+## side, and the strength each country has lost there. All but the losses, and _fighting (the units in those battles),
+## are rebuilt from the units by _update_battles.
+var _battles: Dictionary[int, Dictionary] = {}
 var _fighting: Dictionary[int, bool] = {}
 ## Pairs of countries at war, keyed by _war_key.
 var _wars: Dictionary[String, bool] = {}
@@ -278,6 +280,19 @@ func set_route(unit: int, route: PackedInt32Array) -> void:
 	_update_battles()
 
 
+## Pulls a unit out of the province it defends: it counts as in the neighbouring one at once and walks back into it,
+## like an attacker that breaks off.
+func fall_back(unit: int, to: int) -> void:
+	var data: Dictionary = units[unit]
+	var done: float = data["progress_km"] if not data["route"].is_empty() and data["route"][0] == to else 0.0
+	data["back_from"] = data["province"]
+	data["province"] = to
+	data["progress_km"] = minf(done - distance_km(data["back_from"], to), -0.001)
+	data["route"] = []
+	_report({"type": "unit_ordered", "unit": unit})
+	_update_battles()
+
+
 func km_per_hour(unit: int) -> float:
 	var data: Dictionary = units[unit]
 	var walking_back: bool = data["progress_km"] < 0.0
@@ -332,6 +347,18 @@ func battle_at(province: int) -> bool:
 	return _battles.has(province)
 
 
+## A battle as in _battles; empty if there is none in the province.
+func battle(province: int) -> Dictionary:
+	return _battles.get(province, {})
+
+
+## The province a unit fights over; 0 when it isn't in battle.
+func battle_of(unit: int) -> int:
+	if not in_battle(unit):
+		return 0
+	return units[unit]["route"][0] if attacking(unit) else units[unit]["province"]
+
+
 func in_battle(unit: int) -> bool:
 	return _fighting.has(unit)
 
@@ -341,16 +368,21 @@ func attacking(unit: int) -> bool:
 	return _fighting.has(unit) and not units[unit]["route"].is_empty() and units[unit]["progress_km"] > 0.0
 
 
-func eta_hours(unit: int) -> int:
+## Hours until a unit reaches the end of its route, or a province on it.
+func eta_hours(unit: int, until: int = 0) -> int:
 	var data: Dictionary = units[unit]
 	if data["route"].is_empty() and data["progress_km"] >= 0.0:
 		return 0
-	var hours: float = -data["progress_km"] / km_per_hour(unit)
-	var from: int = data["province"]
-	for to: int in data["route"]:
-		hours += distance_km(from, to) / _speed_into(data["type"], to)
-		from = to
-	return ceili(hours - 0.000001)
+	var route: Array = data["route"].slice(0, data["route"].find(until) + 1) if data["route"].has(until) else data["route"]
+	return ceili(route_hours(data["type"], [data["province"]] + route) - data["progress_km"] / km_per_hour(unit) - 0.000001)
+
+
+## How long a unit type takes to march a whole route, its start included.
+func route_hours(unit_type: String, route: Array) -> float:
+	var hours := 0.0
+	for i: int in range(1, route.size()):
+		hours += distance_km(route[i - 1], route[i]) / _speed_into(unit_type, route[i])
+	return hours
 
 
 ## How long a unit standing in a province takes to march into the one next to it.
@@ -441,58 +473,76 @@ func _defenders(province: int, attacker: String) -> Array[int]:
 
 
 ## Rebuilds which provinces are under attack and which units fight, reporting battles that start or end.
-func _update_battles(report: bool = true) -> Dictionary:
+func _update_battles(report: bool = true) -> void:
 	var attackers: Dictionary = _attackers()
-	var battles: Dictionary[int, bool] = {}
+	var before: Dictionary[int, Dictionary] = _battles
+	_battles = {}
 	_fighting.clear()
 	for province: int in attackers:
-		battles[province] = true
-		for id: int in attackers[province]:
+		var country: String = units[attackers[province][0]]["owner"]
+		var defenders: Array[int] = _defenders(province, country)
+		var losses: Dictionary = before.get(province, {}).get("losses", {})
+		for id: int in attackers[province] + defenders:
 			_fighting[id] = true
-		for id: int in _defenders(province, units[attackers[province][0]]["owner"]):
-			_fighting[id] = true
-	if report:
-		var provinces: Array = battles.keys() + _battles.keys()
-		provinces.sort()
-		for province: int in provinces:
-			if battles.has(province) and not _battles.has(province):
-				_report({"type": "battle_started", "province": province})
-			elif _battles.has(province) and not battles.has(province):
-				_report({"type": "battle_ended", "province": province})
-	_battles = battles
-	return attackers
-
-
-## One hour of every battle (ADR-018): each side's damage, with one random draw per side, attackers
-## first, is spread evenly over the other side; a unit at 0 strength is destroyed.
-func _fight() -> void:
-	var attackers: Dictionary = _update_battles()
-	var provinces: Array = attackers.keys()
+			losses[units[id]["owner"]] = losses.get(units[id]["owner"], 0.0)
+		_battles[province] = {"attacker": country, "attackers": attackers[province], "defenders": defenders, "losses": losses}
+	if not report:
+		return
+	var battles: Dictionary[int, Dictionary] = _battles  # a listener may give orders, which rebuilds them
+	var provinces: Array = battles.keys() + before.keys()
 	provinces.sort()
 	for province: int in provinces:
+		if battles.has(province) and not before.has(province):
+			_report({"type": "battle_started", "province": province})
+		elif before.has(province) and not battles.has(province):
+			var ended: Dictionary = before[province]
+			# Won by the attacker when the defenders are gone and one of its divisions is left to move in.
+			var won: bool = ended["attackers"].any(func(id: int) -> bool: return units.has(id)) and not enemies_in(ended["attacker"], province)
+			_report({"type": "battle_ended", "province": province, "attacker": ended["attacker"], "won": won, "losses": ended["losses"]})
+
+
+## One hour of every battle (ADR-018), with one random draw per side, attackers first; a unit at 0
+## strength is destroyed.
+func _fight() -> void:
+	_update_battles()
+	var provinces: Array[int] = battle_provinces()
+	var alive: Callable = func(id: int) -> bool: return units.has(id)
+	for province: int in provinces:
 		# A unit can fight in two battles; one destroyed in an earlier battle this hour is gone.
-		var attacking: Array = attackers[province].filter(func(id: int) -> bool: return units.has(id))
-		if attacking.is_empty():
+		var attacking_units: Array = _battles[province]["attackers"].filter(alive)
+		var defending: Array = _battles[province]["defenders"].filter(alive)
+		if attacking_units.is_empty() or defending.is_empty():
 			continue
-		var defending: Array[int] = _defenders(province, units[attacking[0]]["owner"])
-		if defending.is_empty():
-			continue
-		var attack: float = attacking.reduce(func(sum: float, id: int) -> float: return sum + attack_power(id, province), 0.0)
-		var hit_defenders: float = attack * _rng.randf_range(0.8, 1.2) * DAMAGE_SCALE / defending.size()
-		var hit_attackers: float = _power(defending) * _rng.randf_range(0.8, 1.2) * DAMAGE_SCALE / attacking.size()
-		for id: int in defending:
-			_damage(id, hit_defenders / (_stat(id, "defence") * DEFENDER_BONUS))
-		for id: int in attacking:
-			_damage(id, hit_attackers / _stat(id, "defence"))
+		var strengths: Dictionary = {}
+		for id: int in attacking_units + defending:
+			strengths[id] = units[id]["strength"]
+		var attack_luck: float = _rng.randf_range(0.8, 1.2)
+		var damage: Dictionary = battle_damage(province, attacking_units, defending, strengths, attack_luck, _rng.randf_range(0.8, 1.2))
+		var losses: Dictionary = _battles[province]["losses"]
+		for id: int in damage:
+			losses[units[id]["owner"]] += minf(damage[id], strengths[id])
+			_damage(id, damage[id])
 	if not provinces.is_empty():
 		_update_battles()
 
 
-func _power(ids: Array) -> float:
-	var power := 0.0
-	for id: int in ids:
-		power += _stat(id, "attack") * units[id]["strength"] / 100.0
-	return power
+## What one hour of battle costs each unit, defenders first (ADR-018): each side's damage, times its luck, is
+## spread evenly over the other side. strengths: unit -> its strength.
+func battle_damage(province: int, attacking_units: Array, defending: Array, strengths: Dictionary, attack_luck: float = 1.0, defence_luck: float = 1.0) -> Dictionary:
+	var attack: float = attacking_units.reduce(func(sum: float, id: int) -> float: return sum + _power(id, strengths[id]) * terrain_effect(units[id]["type"], province, "attack"), 0.0)
+	var defence: float = defending.reduce(func(sum: float, id: int) -> float: return sum + _power(id, strengths[id]), 0.0)
+	var hit_defenders: float = attack * attack_luck * DAMAGE_SCALE / defending.size()
+	var hit_attackers: float = defence * defence_luck * DAMAGE_SCALE / attacking_units.size()
+	var result: Dictionary = {}
+	for id: int in defending:
+		result[id] = hit_defenders / (_stat(id, "defence") * DEFENDER_BONUS)
+	for id: int in attacking_units:
+		result[id] = hit_attackers / _stat(id, "defence")
+	return result
+
+
+func _power(unit: int, strength: float) -> float:
+	return _stat(unit, "attack") * strength / 100.0
 
 
 ## The army a unit is in; 0 for none.
@@ -616,7 +666,7 @@ func _drop_from_army(unit: int, keep: int = 0) -> void:
 
 ## A unit's attack when it attacks this province: its strength counts, and the terrain.
 func attack_power(unit: int, province: int) -> float:
-	return _power([unit]) * terrain_effect(units[unit]["type"], province, "attack")
+	return _power(unit, units[unit]["strength"]) * terrain_effect(units[unit]["type"], province, "attack")
 
 
 func _stat(unit: int, stat: String) -> float:
@@ -763,6 +813,9 @@ static func date_of(game_hour: int) -> Dictionary:
 
 
 func to_dict() -> Dictionary:
+	var battle_losses: Dictionary = {}
+	for province: int in _battles:
+		battle_losses[province] = _battles[province]["losses"].duplicate()
 	return {
 		"version": SAVE_VERSION,
 		"hour": hour,
@@ -781,7 +834,7 @@ func to_dict() -> Dictionary:
 		"imports": imports.duplicate(true),
 		"queues": _queues.duplicate(true),
 		"rng_state": str(_rng.state),
-		"battles": _battles.keys(),
+		"battles": battle_losses,
 	}
 
 
@@ -837,7 +890,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 	state._rng.seed = state.rng_seed
 	state._rng.state = int(data["rng_state"])
 	for key: Variant in data["battles"]:
-		state._battles[int(key)] = true
+		state._battles[int(key)] = {"losses": data["battles"][key]}
 	for key: Variant in data["wars"]:
 		state._wars[key] = true
 	assert(state._owner.size() == provinces.size(), "save does not match the map")

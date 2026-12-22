@@ -220,3 +220,15 @@ Armies, fronts and plans live in GameState, and are saved. The player changes th
 - The AI still only defends (ADR-021). Its own offensives come in M7, so until then the player sets the pace of the war.
 - Charging straight at the capitals costs more: the scripted German attacker, which ignores terrain, needs 188 days for Poland, France and Britain instead of 131 (#124).
 - A bigger map, sea and air move from M6 to M8: more provinces with the same rules would not make the game more interesting.
+
+## ADR-024: Odds from the combat rules, and orders in a battle
+**Decision:** the odds of an attack come from running the combat rule of ADR-018 forward with average luck (`Odds`), each division joining when it arrives, not from comparing strengths. An attack has good odds when it is won with at least 60% of its strength left, poor odds when it is lost and the defenders keep more than 30%, and even odds in between.
+- The odds show without an extra tap: on the map next to the selected divisions and on a plan's targets, and with the reasons in a panel while an attack is on its way. A tap still gives the order at once.
+- **Retreat** takes all your divisions out of a battle. Attackers walk back to where they came from. Defenders leave the fight at once and count as in the neighbouring own province they walk to; without one they can't retreat.
+- **Reinforce** sends the idle divisions outside armies with the shortest march, until the odds are good, at least one and at most three at a time.
+- A battle keeps what each country lost in it, for the message at its end. It is saved (save version 13).
+
+**Consequences:**
+- A change to the combat rules changes the odds with it. Against simulated battles the forecast is at most about 10% off in duration and 6 points in strength left.
+- The odds don't know what the enemy will do: reinforcements it sends change them on the way.
+- A plan still decides by its own ratios (ADR-022), so it may wait although the odds are called good.

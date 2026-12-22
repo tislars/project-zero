@@ -1,0 +1,133 @@
+extends GutTest
+
+const FIXTURE := "res://tests/fixtures/route_graph.json"
+const WEST := 1
+const NORTH := 2
+const SOUTH := 3
+const EAST := 4
+const TOGETHER := 0
+
+
+## Dutch divisions in West, Belgian ones in South, at war.
+func _state(attackers: Array, defenders: Array, terrain: Variant = null, p_seed: int = 1) -> GameState:
+	var index := ProvinceIndex.load_from(FIXTURE)
+	index.get_province(SOUTH)["terrain"] = terrain
+	var state := GameState.create(index, ["NLD", "BEL"] as Array[String], p_seed)
+	state.set_owner(SOUTH, "BEL")
+	state.set_controller(SOUTH, "BEL")
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	for unit_type: String in attackers:
+		state.add_unit("NLD", WEST, unit_type)
+	for unit_type: String in defenders:
+		state.add_unit("BEL", SOUTH, unit_type)
+	return state
+
+
+func _arrivals(ids: Array) -> Dictionary:
+	var result: Dictionary = {}
+	for id: int in ids:
+		result[id] = TOGETHER
+	return result
+
+
+func _of(state: GameState, tag: String) -> Array:
+	return state.units.keys().filter(func(id: int) -> bool: return state.units[id]["owner"] == tag)
+
+
+func _strength(state: GameState, tag: String) -> float:
+	return _of(state, tag).reduce(func(sum: float, id: int) -> float: return sum + state.units[id]["strength"], 0.0)
+
+
+## Fights it out with everyone at the border from the start: whether it is won, the hours it takes, and what is left of each side.
+func _fight(state: GameState) -> Dictionary:
+	for id: int in _of(state, "NLD"):
+		state.set_route(id, PackedInt32Array([WEST, SOUTH]))
+		state.units[id]["progress_km"] = state.distance_km(WEST, SOUTH)
+	var before: Array = [_strength(state, "NLD"), _strength(state, "BEL")]
+	for hours: int in range(1, 1000):
+		var ended: Array = state.tick().filter(func(e: Dictionary) -> bool: return e["type"] == "battle_ended")
+		if not ended.is_empty():
+			return {"won": ended[0]["won"], "hours": hours, "attackers_left": _strength(state, "NLD") / before[0], "defenders_left": _strength(state, "BEL") / before[1]}
+	return {}
+
+
+func test_the_forecast_matches_simulated_battles() -> void:
+	var cases: Array = [
+		[["infantry"], ["infantry"], null],
+		[["infantry", "infantry"], ["infantry"], null],
+		[["infantry", "infantry"], ["infantry"], "mountains"],
+		[["infantry", "infantry", "infantry"], ["infantry", "infantry"], null],
+		[["infantry", "infantry", "infantry"], ["infantry"], "city"],
+		[["armour"], ["infantry"], null],
+		[["armour", "armour"], ["infantry"], "forest"],
+		[["infantry", "armour"], ["infantry", "infantry"], "hills"],
+		[["infantry", "infantry", "infantry"], ["armour"], null],
+		[["armour", "infantry", "infantry", "infantry"], ["infantry", "armour"], "forest"],
+	]
+	var worst := {"hours": 0.0, "left": 0.0}
+	for case: Array in cases:
+		var ahead: GameState = _state(case[0], case[1], case[2])
+		var expected: Dictionary = Odds.forecast(ahead, SOUTH, _arrivals(_of(ahead, "NLD")), _arrivals(_of(ahead, "BEL")))
+		for p_seed: int in range(1, 11):
+			var real: Dictionary = _fight(_state(case[0], case[1], case[2], p_seed))
+			var hours_off: float = absf(real["hours"] - expected["hours"]) / expected["hours"]
+			var left_off: float = maxf(absf(real["attackers_left"] - expected["attackers_left"]), absf(real["defenders_left"] - expected["defenders_left"]))
+			if expected["odds"] != "even":
+				assert_eq(real["won"], expected["won"], "%s, seed %d" % [case, p_seed])
+			worst["hours"] = maxf(worst["hours"], hours_off)
+			worst["left"] = maxf(worst["left"], left_off)
+		gut.p("%s: %s, won %s in %d hours, left %.2f and %.2f" % [case, expected["odds"], expected["won"], expected["hours"], expected["attackers_left"], expected["defenders_left"]])
+	gut.p("worst: %s" % worst)
+	assert_lt(worst["hours"], 0.15, "share of the duration")
+	assert_lt(worst["left"], 0.1, "share of the strength")
+
+
+func test_odds_are_good_even_poor_or_open() -> void:
+	var odds: Callable = func(attackers: Array, defenders: Array, terrain: Variant) -> String:
+		var state: GameState = _state(attackers, defenders, terrain)
+		return Odds.choices(state, _of(state, "NLD"))[SOUTH]["odds"]
+	assert_eq(odds.call(["infantry", "infantry"], ["infantry"], null), "good")
+	assert_eq(odds.call(["infantry", "infantry"], ["infantry"], "mountains"), "even", "terrain counts")
+	assert_eq(odds.call(["infantry"], ["infantry"], null), "poor", "dug in")
+	assert_eq(odds.call(["infantry"], [], null), "open")
+
+
+func test_divisions_that_arrive_one_after_another_fight_one_after_another() -> void:
+	var state: GameState = _state(["infantry", "infantry"], ["infantry"])
+	var together: Dictionary = Odds.forecast(state, SOUTH, {1: 10, 2: 10}, {3: 0})
+	var apart: Dictionary = Odds.forecast(state, SOUTH, {1: 10, 2: 30}, {3: 0})
+	assert_eq(together["hours"], Odds.forecast(state, SOUTH, {1: 0, 2: 0}, {3: 0})["hours"], "counted from the first shot")
+	assert_lt(apart["attackers_left"], together["attackers_left"])
+	assert_gt(apart["hours"], together["hours"])
+
+
+func test_a_forecast_changes_nothing() -> void:
+	var state: GameState = _state(["infantry"], ["infantry"])
+	var before: String = state.to_json()
+	Odds.choices(state, [1])
+	Odds.at(state, SOUTH, "NLD")
+	assert_eq(state.to_json(), before)
+
+
+func test_the_forecast_of_a_march_counts_everyone_on_the_way() -> void:
+	var state: GameState = _state(["infantry", "infantry"], ["infantry"])
+	assert_eq(Odds.at(state, SOUTH, "NLD"), {}, "nobody attacks it")
+	MoveUnitCommand.new(1, SOUTH).apply(state)
+	assert_eq(Odds.battle_ahead(state, 1), SOUTH)
+	assert_eq(Odds.at(state, SOUTH, "NLD")["attackers"].keys(), [1])
+	assert_eq(Odds.choices(state, [2])[SOUTH]["odds"], "good", "with the one on its way")
+	MoveUnitCommand.new(2, SOUTH).apply(state)
+	assert_eq(Odds.at(state, SOUTH, "NLD")["odds"], "good")
+	assert_eq(Odds.at(state, SOUTH, "NLD")["attackers"], {1: state.eta_hours(1), 2: state.eta_hours(2)})
+
+
+func test_the_odds_of_a_plan_count_the_whole_army_even_in_peace() -> void:
+	var state: GameState = _state(["infantry", "infantry", "infantry"], ["infantry"])
+	AssignArmyCommand.new("NLD", [1, 2, 3]).apply(state)
+	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
+	assert_true(SetPlanCommand.new("NLD", 1, [SOUTH]).apply(state))
+	state._wars.clear()
+	assert_eq(Odds.of_plan(state, 1)[SOUTH]["attackers"].size(), 3)
+	assert_eq(Odds.of_plan(state, 1)[SOUTH]["defenders"].size(), 1)
+	state.armies[1]["detached"] = [1, 2]
+	assert_eq(Odds.of_plan(state, 1)[SOUTH]["odds"], "poor")

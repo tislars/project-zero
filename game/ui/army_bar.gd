@@ -24,6 +24,11 @@ var selected: int = 0:
 		selected = value
 		for army: int in _buttons:
 			_buttons[army].set_pressed_no_signal(army == selected)
+## How much of the screen's bottom to leave free.
+var bottom_margin: float = BOTTOM_MARGIN:
+	set(value):
+		bottom_margin = value
+		_fit()
 var _buttons: Dictionary[int, Button] = {}
 
 @onready var _list: Control = $List
@@ -76,7 +81,7 @@ func _add_button(army: int) -> void:
 
 ## As tall as its buttons, so the map under the rest stays tappable, and scrolling when they don't fit.
 func _fit() -> void:
-	size.y = minf(_buttons.size() * ROW_HEIGHT, get_viewport_rect().size.y - position.y - BOTTOM_MARGIN)
+	size.y = minf(_buttons.size() * ROW_HEIGHT, get_viewport_rect().size.y - position.y - bottom_margin)
 
 
 func _on_events(list: Array[Dictionary]) -> void:

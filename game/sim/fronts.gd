@@ -109,6 +109,15 @@ static func _rank(state: GameState, unit: int, target: int, bases: Array) -> Arr
 
 ## Sends a division over its own country's ground to the nearest province next to the target.
 static func _gather(state: GameState, unit: int, bases: Array) -> bool:
+	var route: PackedInt32Array = route_to_nearest(state, unit, bases)
+	if route.is_empty():
+		return false
+	state.set_route(unit, route)
+	return true
+
+
+## A division's route over its own country's ground to the nearest of these provinces it can reach; empty if none.
+static func route_to_nearest(state: GameState, unit: int, bases: Array) -> PackedInt32Array:
 	var here: int = state.units[unit]["province"]
 	var nearest: Array = bases.duplicate()
 	nearest.sort_custom(func(a: int, b: int) -> bool:
@@ -116,6 +125,5 @@ static func _gather(state: GameState, unit: int, bases: Array) -> bool:
 	for base: int in nearest:
 		var route: PackedInt32Array = state.route_for(unit, base, true)
 		if not route.is_empty():
-			state.set_route(unit, route)
-			return true
-	return false
+			return route
+	return PackedInt32Array()

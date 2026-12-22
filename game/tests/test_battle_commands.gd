@@ -1,0 +1,135 @@
+extends GutTest
+
+const FIXTURE := "res://tests/fixtures/route_graph.json"
+const WEST := 1
+const NORTH := 2
+const SOUTH := 3
+const EAST := 4
+
+
+## A battle for South, which is Belgian like East: Dutch divisions from West attack the Belgian ones there.
+func _battle(attackers: int, defenders: int) -> GameState:
+	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String], 1)
+	for province: int in [SOUTH, EAST]:
+		state.set_owner(province, "BEL")
+		state.set_controller(province, "BEL")
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	for i: int in attackers:
+		var id: int = state.add_unit("NLD", WEST)
+		state.set_route(id, PackedInt32Array([WEST, SOUTH]))
+		state.units[id]["progress_km"] = state.distance_km(WEST, SOUTH)
+	for i: int in defenders:
+		state.add_unit("BEL", SOUTH)
+	state.tick()
+	assert_true(state.battle_at(SOUTH))
+	return state
+
+
+func test_attackers_retreat_to_where_they_came_from() -> void:
+	var state: GameState = _battle(2, 1)
+	var seen: Array[Dictionary] = []
+	state.events.connect(func(list: Array[Dictionary]) -> void: seen.append_array(list))
+	assert_true(RetreatCommand.new("NLD", SOUTH).apply(state))
+	assert_false(state.battle_at(SOUTH))
+	var ended: Array = seen.filter(func(e: Dictionary) -> bool: return e["type"] == "battle_ended")
+	assert_eq(ended.size(), 1)
+	assert_false(ended[0]["won"])
+	assert_gt(ended[0]["losses"]["NLD"], 0.0)
+	for i: int in 24 * 4:
+		state.tick()
+	for id: int in [1, 2]:
+		assert_eq(state.units[id]["province"], WEST)
+		assert_true(state.is_idle(id))
+
+
+func test_defenders_retreat_out_of_the_fight_and_lose_the_province() -> void:
+	var state: GameState = _battle(1, 1)
+	assert_true(RetreatCommand.new("BEL", SOUTH).apply(state))
+	assert_false(state.in_battle(2))
+	assert_false(state.battle_at(SOUTH))
+	assert_eq(state.unit_leg(2), {"from": EAST, "to": SOUTH, "fraction": 1.0}, "it starts from South")
+	var strength: float = state.units[2]["strength"]
+	state.tick()
+	assert_eq(state.controller_of(SOUTH), "NLD")
+	for i: int in 24 * 4:
+		state.tick()
+	assert_eq(state.units[2]["province"], EAST)
+	assert_true(state.is_idle(2))
+	assert_gte(state.units[2]["strength"], strength, "nobody shoots at it on the way")
+
+
+func test_no_retreat_without_an_own_province_next_door() -> void:
+	var state: GameState = _battle(1, 1)
+	state.set_controller(EAST, "NLD")
+	assert_false(RetreatCommand.new("BEL", SOUTH).apply(state))
+	assert_true(state.in_battle(2))
+	assert_false(RetreatCommand.new("NLD", EAST).apply(state), "no battle there")
+
+
+func test_a_retreat_leaves_the_front_and_the_plan_pauses_without_anyone_left() -> void:
+	var state: GameState = _battle(2, 1)
+	AssignArmyCommand.new("NLD", [1, 2]).apply(state)
+	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
+	SetPlanCommand.new("NLD", 1, [SOUTH]).apply(state)
+	RunPlanCommand.new("NLD", 1, true).apply(state)
+	assert_true(RetreatCommand.new("NLD", SOUTH).apply(state))
+	assert_eq(state.armies[1]["detached"], [1, 2])
+	for i: int in Ai.EVERY_HOURS:
+		state.tick()
+	assert_false(state.armies[1]["attacking"], "nobody left to attack")
+	assert_eq(state.armies[1]["plan"], [SOUTH], "it can go on later")
+
+
+func test_a_plan_goes_on_with_the_divisions_it_has_left() -> void:
+	var state: GameState = _battle(1, 1)
+	for i: int in 3:
+		state.add_unit("NLD", WEST)
+	AssignArmyCommand.new("NLD", [1, 3, 4, 5]).apply(state)
+	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
+	SetPlanCommand.new("NLD", 1, [SOUTH]).apply(state)
+	RunPlanCommand.new("NLD", 1, true).apply(state)
+	assert_true(RetreatCommand.new("NLD", SOUTH).apply(state))
+	for i: int in 24 * 6:
+		state.tick()
+	assert_eq(state.controller_of(SOUTH), "NLD")
+	assert_eq(state.armies[1]["detached"], [1])
+
+
+func test_reinforce_sends_the_nearest_idle_divisions_outside_armies() -> void:
+	var state: GameState = _battle(1, 1)
+	var far: int = state.add_unit("NLD", NORTH)
+	var in_army: int = state.add_unit("NLD", WEST)
+	var near: int = state.add_unit("NLD", WEST)
+	AssignArmyCommand.new("NLD", [in_army]).apply(state)
+	assert_eq(ReinforceCommand.choose(state, "NLD", SOUTH).keys(), [near, far], "the shortest march first")
+	assert_true(ReinforceCommand.new("NLD", SOUTH).apply(state))
+	assert_eq(state.units[near]["route"], [SOUTH])
+	assert_eq(state.units[far]["route"], [WEST, SOUTH], "over own ground")
+	assert_eq(state.units[in_army]["route"], [])
+	assert_false(ReinforceCommand.new("NLD", SOUTH).apply(state), "nobody left to send")
+
+
+func test_defenders_are_reinforced_over_own_ground() -> void:
+	var state: GameState = _battle(3, 1)
+	var helper: int = state.add_unit("BEL", EAST)
+	assert_true(ReinforceCommand.new("BEL", SOUTH).apply(state))
+	assert_eq(state.units[helper]["route"], [SOUTH])
+	assert_eq(Odds.at(state, SOUTH, "BEL")["defenders"].keys(), [4, helper], "it counts from when it arrives")
+
+
+func test_reinforce_stops_at_good_odds() -> void:
+	var state: GameState = _battle(3, 1)
+	for i: int in 5:
+		state.add_unit("NLD", WEST)
+	assert_eq(ReinforceCommand.choose(state, "NLD", SOUTH).size(), 1, "good already")
+	state = _battle(1, 4)
+	for i: int in 5:
+		state.add_unit("NLD", WEST)
+	assert_eq(ReinforceCommand.choose(state, "NLD", SOUTH).size(), ReinforceCommand.MAX_SENT)
+
+
+func test_the_losses_of_a_battle_survive_a_save() -> void:
+	var state: GameState = _battle(1, 1)
+	var loaded: GameState = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
+	assert_eq(loaded.battle(SOUTH), state.battle(SOUTH))
+	assert_gt(loaded.battle(SOUTH)["losses"]["NLD"], 0.0)

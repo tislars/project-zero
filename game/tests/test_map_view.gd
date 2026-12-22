@@ -871,3 +871,142 @@ func test_an_army_keeps_its_button_when_it_changes() -> void:
 	assert_eq(button.text, "1st Army (2)")
 	view.state._damage(2, 200.0)
 	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "1st Army\nInfantry division (NLD), 100% strength\nin Amsterdam")
+
+
+## Dutch divisions in Amsterdam attack the Belgian one in Antwerp, from the border.
+func _view_with_battle(attackers: int = 2) -> MapView:
+	var view: MapView = _view_with_division("Amsterdam")
+	view.state.player = "NLD"
+	var antwerp: int = _city(view, "Antwerp")
+	var base: int = view.state.neighbours(antwerp).filter(func(p: int) -> bool: return view.state.controller_of(p) == "NLD")[0]
+	SpawnUnitCommand.new("BEL", antwerp).apply(view.state)
+	for i: int in attackers - 1:
+		SpawnUnitCommand.new("NLD", base).apply(view.state)
+	for id: int in view.state.units:
+		if view.state.units[id]["owner"] == "NLD":
+			view.state.units[id]["province"] = base
+			view.state.set_route(id, PackedInt32Array([base, antwerp]))
+			view.state.units[id]["progress_km"] = view.state.distance_km(base, antwerp)
+	view.state.tick()
+	view._camera.focus(MapUnits.map_point(view._provinces.get_province(antwerp)), 1.5)
+	return view
+
+
+func test_a_tap_on_the_swords_opens_the_battle_panel_and_a_second_closes_it() -> void:
+	var view: MapView = _view_with_battle()
+	var swords: Vector2 = _province_point(view, _city(view, "Antwerp")) - Vector2(0, MapUnits.COUNTER_SIZE.y * 1.3 * view._units.ui_scale)
+	view._on_tapped(swords)
+	assert_true(view._battle.visible)
+	assert_eq(view._battle._title.text, "Battle for Antwerp")
+	assert_eq(view._battle._odds.text, "Good odds")
+	assert_string_starts_with(view._battle._attackers.text, "Netherlands attacks\n2 infantry, ")
+	assert_string_starts_with(view._battle._defenders.text, "Belgium defends\n1 infantry, ")
+	assert_string_contains(view._battle._why.text, "Dug in: defence +25%")
+	assert_string_contains(view._battle._outcome.text, "you win in ")
+	assert_true(view._battle._retreat.is_visible_in_tree())
+	assert_false(view._battle._retreat.disabled)
+	assert_true(view._battle._reinforce.disabled, "nobody to send")
+	assert_eq(view._battle._reinforce.text, "Reinforce\nno idle divisions")
+	view._on_tapped(swords)
+	assert_false(view._battle.visible)
+
+
+func test_divisions_in_battle_can_be_selected_and_ordered_with_the_panel_open() -> void:
+	var view: MapView = _view_with_battle()
+	var counter: Dictionary = view._units.layout(view._camera.position, view._camera.zoom.x, view._units.size, 0.0).filter(func(c: Dictionary) -> bool: return c["owner"] == "NLD")[0]
+	view._on_tapped(counter["rect"].get_center())
+	assert_eq(view._units.selected_units.size(), 2)
+	assert_true(view._battle.visible)
+	_tap_city(view, "Amsterdam")
+	assert_eq(view.state.units[1]["route"].back(), _city(view, "Amsterdam"))
+	assert_false(view._battle.visible, "they left the battle")
+
+
+func test_the_defender_sees_the_odds_from_its_own_side() -> void:
+	var view: MapView = _view_with_battle()
+	view.state.player = "BEL"
+	view._selected = _city(view, "Antwerp")
+	view._show_selected()
+	assert_eq(view._battle._odds.text, "Poor odds")
+	assert_string_contains(view._battle._outcome.text, "you lose in ")
+
+
+func test_retreat_and_reinforce_from_the_panel() -> void:
+	var view: MapView = _view_with_battle()
+	var antwerp: int = _city(view, "Antwerp")
+	SpawnUnitCommand.new("NLD", _city(view, "Amsterdam")).apply(view.state)
+	view._selected = antwerp
+	view._show_selected()
+	assert_string_starts_with(view._battle._reinforce.text, "Reinforce\n1 division, ")
+	watch_signals(view._battle)
+	view._battle._reinforce.pressed.emit()
+	assert_signal_not_emitted(view._battle, "visibility_changed", "a refresh doesn't let go of a button under a finger")
+	assert_eq(view._toast.text, "1 division on the way to Antwerp")
+	assert_eq(view.state.units.values().back()["route"].back(), antwerp)
+	assert_string_contains(view._battle._attackers.text, "\n+1 in ")
+	view._battle._retreat.pressed.emit()
+	assert_false(view.state.battle_at(antwerp))
+	assert_false(view._battle.visible)
+	assert_string_starts_with(view._toast.text, "Battle of Antwerp lost. Lost 0.")
+
+
+func test_a_message_says_who_won_and_the_cost() -> void:
+	var view: MapView = _view_with_battle(3)
+	for i: int in 24 * 3:
+		view.state.tick()
+		if not view.state.battle_at(_city(view, "Antwerp")):
+			break
+	assert_string_starts_with(view._toast.text, "Battle of Antwerp won. Lost 0.")
+	assert_string_ends_with(view._toast.text, "divisions, the enemy 1.0")
+
+
+func test_messages_of_the_same_hour_all_show() -> void:
+	var view: MapView = _view_with_battle()
+	view._on_events([{"type": "country_defeated", "country": "BEL"}, {"type": "country_defeated", "country": "FRA"}] as Array[Dictionary])
+	assert_eq(view._toast.text, "Belgium capitulates\nFrance capitulates")
+
+
+func test_selected_divisions_see_the_odds_next_door_and_on_the_march() -> void:
+	var view: MapView = _view_with_battle(1)
+	var antwerp: int = _city(view, "Antwerp")
+	var base: int = view.state.units[1]["province"]
+	RetreatCommand.new("NLD", antwerp).apply(view.state)
+	SpawnUnitCommand.new("NLD", base).apply(view.state)
+	view._pick([3])
+	view._show_selected()
+	assert_eq(view._odds.marks[antwerp]["odds"], "poor")
+	assert_false(view._battle.visible, "nothing is under way")
+	assert_eq(view._odds.lines(antwerp), ["Poor odds", "1 against 1, %s" % view.state.terrain_of(antwerp)] as Array[String])
+	_tap_city(view, "Antwerp")
+	assert_eq(view._battle._title.text, "Attack on Antwerp")
+	assert_eq(view._battle._odds.text, "Poor odds")
+	assert_false(view._battle._buttons.visible, "no battle yet")
+
+
+func test_a_plan_shows_the_odds_at_its_targets() -> void:
+	var view: MapView = _view_with_planning()
+	SpawnUnitCommand.new("BEL", _city(view, "Antwerp")).apply(view.state)
+	_tap_city(view, "Antwerp")
+	assert_true(view._odds.marks.has(_city(view, "Antwerp")))
+	assert_eq(view._battle._title.text, "Attack on Antwerp")
+
+
+func test_the_battle_panel_fits_and_keeps_taps_off_the_map() -> void:
+	var view: MapView = _view_with_battle()
+	SpawnUnitCommand.new("NLD", view.state.units[1]["province"], "armour").apply(view.state)
+	SpawnUnitCommand.new("BEL", _city(view, "Antwerp"), "armour").apply(view.state)
+	view.state.tick()
+	view._selected = _city(view, "Antwerp")
+	view._show_selected()
+	view._battle.reinforce.emit()
+	await wait_process_frames(2)
+	# The panel hangs from the bottom right corner, which is not at 1280x800 in a headless run.
+	var corner: Vector2 = Vector2(1280, 800) - view.get_viewport_rect().size
+	var rect := Rect2(view._battle.get_global_rect().position + corner, view._battle.size)
+	assert_gte(rect.position.x, view._panel.get_global_rect().end.x)
+	assert_gt(rect.position.y, view.get_node("Ui/ResourceBar").get_global_rect().end.y)
+	assert_lte(rect.end.x, 1280.0)
+	assert_gte(view.get_node("Ui/ArmyBar").bottom_margin, 800.0 - rect.position.y, "the armies stay clear of it")
+	assert_eq(view._battle.mouse_filter, Control.MOUSE_FILTER_STOP)
+	for button: Button in [view._battle._retreat, view._battle._reinforce]:
+		assert_gte(button.size.y, 64.0)
