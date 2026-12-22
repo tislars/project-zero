@@ -70,13 +70,14 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int]) -> Arr
 	for id: int in army["units"]:
 		if army["detached"].has(id):
 			continue
-		var strength: float = state.attack_power(id, target)
 		var route: Array = state.units[id]["route"]
+		var underway: bool = not route.is_empty() and route.back() == target
+		var strength: float = state.attack_power(id, target, not underway)
 		if idle.has(id):
 			if bases.has(state.units[id]["province"]):
 				arrivals.append([state.hours_to(id, target), -strength, id])
 				power += strength
-		elif not route.is_empty() and route.back() == target:
+		elif underway:
 			committed = true
 			arrivals.append([float(state.eta_hours(id)), -strength, id])
 			power += strength
@@ -113,12 +114,12 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int]) -> Arr
 	for entry: Array in away:
 		if (power + gathering == 0.0 or power + gathering < enough) and _gather(state, entry[1], bases):
 			sent.append(entry[1])
-			gathering += state.attack_power(entry[1], target)
+			gathering += state.attack_power(entry[1], target, true)
 	coming = coming or not sent.is_empty()
 	if power > 0.0 and power >= (Ai.BREAK_OFF_ODDS * guard if committed or not coming else enough):
 		for id: int in ready:
 			if state.hours_to(id, target) > longest - Ai.EVERY_HOURS:
-				state.set_route(id, PackedInt32Array([state.units[id]["province"], target]))
+				state.set_route(id, PackedInt32Array([state.units[id]["province"], target]), true)
 	elif committed and power < RETREAT_ODDS * guard and _hopeless(state, country, target):
 		_pull_back(state, army, target)
 	elif not committed and not coming and not busy:

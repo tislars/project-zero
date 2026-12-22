@@ -3,8 +3,9 @@ extends SceneTree
 ## `make balance`). Every way has the same army and gets no new divisions; its days count from the declaration of war.
 ## - planned: SetFront, SetPlan and RunPlan, as a player would do it.
 ## - brute, from the front: the same start, spread along the border, then every division at the capital by hand.
+## - brute, with a plan: from the front as well, by an army with a plan that is drawn but never started.
 ## - brute, from home: the same, but straight from the factories, without a front first.
-## Options: --seeds=N --sizes=5,7,9,12 --only=campaign|world --trace (the events of the first seed).
+## Options: --seeds=N --first=N (the first seed) --sizes=5,7,9,12 --only=campaign|world --trace (the events of the first seed).
 
 const ME := "NLD"
 const ENEMY := "BEL"
@@ -14,6 +15,7 @@ const WORLD_DAYS := 180
 const FACTORIES: Array[String] = ["The Hague", "Amsterdam", "Flevoland"]
 const PLANNED := "planned"
 const FROM_FRONT := "brute, from the front"
+const WITH_PLAN := "brute, with a plan"
 const FROM_HOME := "brute, from home"
 const PLAN: Array[String] = ["Antwerp", "Brussels", "West Flanders"]
 ## What a player adds when the plan is carried out and Belgium still stands.
@@ -25,7 +27,7 @@ var _trace := false
 
 
 func _initialize() -> void:
-	var args: Dictionary = {"seeds": "5", "sizes": "5,7,9,12", "only": ""}
+	var args: Dictionary = {"seeds": "5", "first": "1", "sizes": "5,7,9,12", "only": ""}
 	for arg: String in OS.get_cmdline_user_args():
 		var parts: PackedStringArray = arg.trim_prefix("--").split("=", true, 1)
 		args[parts[0]] = parts[1] if parts.size() > 1 else ""
@@ -34,14 +36,15 @@ func _initialize() -> void:
 		var record: Dictionary = _provinces.get_province(id)
 		_names[[record["country_1939"], record["name"]]] = id
 	var seeds := int(args["seeds"])
+	var first := int(args["first"])
 	if args["only"] != "world":
 		print("| Divisions | Way | Won | Days (min-max) | Divisions destroyed | Strength lost, in divisions |")
 		print("| --- | --- | --- | --- | --- | --- |")
 		for size: String in args["sizes"].split(","):
-			for way: String in [PLANNED, FROM_FRONT, FROM_HOME]:
+			for way: String in [PLANNED, FROM_FRONT, WITH_PLAN, FROM_HOME]:
 				var results: Array = []
-				for p_seed: int in range(1, seeds + 1):
-					_trace = args.has("trace") and p_seed == 1
+				for p_seed: int in range(first, first + seeds):
+					_trace = args.has("trace") and p_seed == first
 					results.append(_campaign(p_seed, int(size), way))
 				_print_row(int(size), way, results)
 	if args["only"] != "campaign":
@@ -74,10 +77,11 @@ func _campaign(p_seed: int, size: int, way: String) -> Dictionary:
 		state.tick()
 	DeclareWarCommand.new(ME, ENEMY).apply(state)
 	var began: int = state.hour
-	if way == PLANNED:
+	if way in [PLANNED, WITH_PLAN]:
 		SetPlanCommand.new(ME, army, PLAN.map(func(n: String) -> int: return _names[[ENEMY, n]])).apply(state)
+	if way == PLANNED:
 		RunPlanCommand.new(ME, army, true).apply(state)
-	else:
+	elif way != WITH_PLAN:
 		AssignArmyCommand.new(ME, mine, AssignArmyCommand.NO_ARMY).apply(state)
 	var losses := 0.0
 	while not state.is_defeated(ENEMY) and state.hour < began + MAX_DAYS * 24 and not _units(state, ME).is_empty():

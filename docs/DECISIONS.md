@@ -247,7 +247,7 @@ Armies, fronts and plans live in GameState, and are saved. The player changes th
 ## ADR-025: Planning beats brute force
 **Decision:** the balance pass of M6 (#130) compares a planned attack with sending every division straight at the capital, as the Netherlands against Belgium (`make balance`). A plan has to win with clearly fewer losses, and a bigger army must not be slower. Three changes do that:
 - **A plan attacks with everyone at hand.** It used to send only what 1.5 to 1 asks for, often the divisions furthest away, while the rest waited at the old border and Belgium built up. Now all divisions next to the target go, timed so that the first ones that are enough together arrive together, and the others follow. Divisions elsewhere still come only when they are needed. As many as there are empty taken provinces stay behind, and a front puts twice the weight on taken ground, because that is where the enemy counterattacks (ADR-021). A plan waits only for divisions on their way to the attack, not for those moving along the front.
-- **A planned attack is 50% stronger.** The bonus (`GameState.PLAN_BONUS`) holds for every division of an army attacking a province in its plan, also when ordered by hand. The odds count it and the battle panel shows it. Without it, a plan and a charge through the same provinces cost about the same.
+- **A planned attack is 50% stronger.** The bonus (`GameState.PLAN_BONUS`) holds only for divisions a running plan sends to its target, until that march or battle is over. An order by hand never gets it, whatever plan is drawn or started afterwards; each division remembers which it was (save version 14). The odds count it and the battle panel shows it. Without it, a plan and a charge through the same provinces cost about the same.
 - **Cities are harder to attack:** infantry keeps 40% of its attack (was 60%), armour 30% (was 40%). A small army that charges at Brussels now risks losing the war.
 
 | Divisions | Planned before | Planned after | Charge before | Charge after |
@@ -257,7 +257,7 @@ Armies, fronts and plans live in GameState, and are saved. The player changes th
 | 9 | 11.9 days, 1.9 lost | 6.2 days, 1.1 lost | 5.8 days, 1.0 lost | 6.1 days, 1.4 lost |
 | 12 | 13.1 days, 2.6 lost | 6.0 days, 0.8 lost | 5.5 days, 0.7 lost | 5.8 days, 1.0 lost |
 
-Averages of 5 seeds; "lost" is the strength lost in battle, in full divisions. The charge starts spread along the border, like the plan. Straight from the factories it does worse: 1.5 to 2.9 lost and 6.4 to 8.1 days.
+Averages of 5 seeds; "lost" is the strength lost in battle, in full divisions. The charge starts spread along the border, like the plan. With a plan drawn but never started, the charge does exactly the same. Straight from the factories it does worse: 1.5 to 2.9 lost and 6.4 to 8.1 days. Eight other seeds (101 to 108) give the plan the same results within 0.1, and the charge 4.9 lost and 3 of 8 won with 5 divisions, and 7.6 days and 2.0 lost with 7.
 
 **Consequences:**
 - The gain is in losses, not in days: marching takes most of the time, and a charge through Antwerp marches the same way. A charge by 7 or more divisions is at most 0.2 days faster than a plan.

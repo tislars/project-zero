@@ -7,6 +7,7 @@ extends RefCounted
 ## won, hours (from the first one to fight), attackers and defenders (unit -> hours until it arrives),
 ## attackers_in_time (how many arrive before the end), the share of their strength that those in time have left at the
 ## end (attackers_left, defenders_left), and what the terrain and a plan do to the attack.
+## planned names attackers that a plan would send, for a forecast before it does.
 
 ## An attack has good odds when it wins with at least this share of its strength left…
 const GOOD_LEFT := 0.6
@@ -15,7 +16,7 @@ const EVEN_LEFT := 0.3
 const MAX_HOURS := 24 * 60
 
 
-static func forecast(state: GameState, province: int, attackers: Dictionary, defenders: Dictionary) -> Dictionary:
+static func forecast(state: GameState, province: int, attackers: Dictionary, defenders: Dictionary, planned: Array = []) -> Dictionary:
 	var strengths: Dictionary = {}
 	for id: int in attackers.keys() + defenders.keys():
 		strengths[id] = state.units[id]["strength"]
@@ -33,7 +34,7 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 			for id: int in there:
 				strengths[id] = minf(100.0, strengths[id] + GameState.RECOVERY_PER_HOUR)
 		else:
-			var damage: Dictionary = state.battle_damage(province, at_border, there, strengths)
+			var damage: Dictionary = state.battle_damage(province, at_border, there, strengths, 1.0, 1.0, planned)
 			for id: int in damage:
 				strengths[id] = maxf(0.0, strengths[id] - damage[id])
 			attacking = attacking.filter(func(id: int) -> bool: return strengths[id] > 0.0)
@@ -56,7 +57,7 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 		"odds": odds, "won": won, "hours": hour - start, "attackers": attackers, "defenders": defenders,
 		"attackers_in_time": in_time.size(), "attackers_left": attackers_left, "defenders_left": defenders_left,
 		"terrain": _on_average(state, in_time, func(id: int) -> float: return state.terrain_effect(state.units[id]["type"], province, "attack")),
-		"plan": _on_average(state, in_time, func(id: int) -> float: return state.plan_effect(id, province)),
+		"plan": _on_average(state, in_time, func(id: int) -> float: return state.plan_effect(id, province, planned.has(id))),
 	}
 
 
@@ -127,7 +128,7 @@ static func of_plan(state: GameState, army: int) -> Dictionary:
 		if state.battle_at(province):
 			result[province] = at(state, province, data["owner"])
 		elif not attackers.is_empty() and state.controller_of(province) != data["owner"]:
-			result[province] = forecast(state, province, attackers, _standing(state, province, data["owner"]))
+			result[province] = forecast(state, province, attackers, _standing(state, province, data["owner"]), attackers.keys())
 	return result
 
 

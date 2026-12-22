@@ -106,7 +106,7 @@ func test_an_attack_does_not_wait_for_a_division_moving_along_the_front() -> voi
 	for i: int in 2:
 		SpawnUnitCommand.new("BEL", SOUTH).apply(state)
 	_plan(state, [SOUTH])
-	assert_between((state.attack_power(1, SOUTH) + state.attack_power(2, SOUTH)) / Ai.guard(state, SOUTH, ["BEL"]), Ai.BREAK_OFF_ODDS, Ai.ATTACK_ODDS - 0.01)
+	assert_between((state.attack_power(1, SOUTH, true) + state.attack_power(2, SOUTH, true)) / Ai.guard(state, SOUTH, ["BEL"]), Ai.BREAK_OFF_ODDS, Ai.ATTACK_ODDS - 0.01)
 	_start(state)
 	assert_eq(_sent_to(state, SOUTH), [1, 2])
 
