@@ -69,18 +69,6 @@ func test_counters_off_screen_are_skipped() -> void:
 	assert_eq(units.layout(_point(1) + Vector2(5000, 0), 1.0, Vector2(800, 600), 0.0).size(), 0)
 
 
-func test_labels_keep_clear_of_blocked_rects() -> void:
-	var labels := MapLabels.new()
-	add_child_autofree(labels)
-	labels.setup(ProvinceIndex.load_from("res://data/provinces.json"))
-	var center := Vector2(2048, 1400)
-	var before: Array[Dictionary] = labels.place(center, 1.0, Vector2(1280, 800))
-	assert_gt(before.size(), 0)
-	labels.blocked = [before[0]["rect"]] as Array[Rect2]
-	var after: Array[Dictionary] = labels.place(center, 1.0, Vector2(1280, 800))
-	assert_false(after.any(func(l: Dictionary) -> bool: return l["text"] == before[0]["text"]))
-
-
 func test_placing_a_hundred_counters_is_fast() -> void:
 	var provinces: ProvinceIndex = ProvinceIndex.load_from("res://data/provinces.json")
 	var state := GameState.create(provinces, ["NLD", "FRA"] as Array[String])
@@ -93,48 +81,16 @@ func test_placing_a_hundred_counters_is_fast() -> void:
 		SpawnUnitCommand.new("NLD" if i % 2 else "FRA", ids[i * 3]).apply(state)
 	for id: int in range(1, 101, 2):
 		MoveUnitCommand.new(id, ids[(id * 7) % ids.size()]).apply(state)
-	var labels := MapLabels.new()
-	add_child_autofree(labels)
-	labels.ui_scale = 1.0
-	labels.setup(provinces)
 	# The fastest of several runs: the code's cost, without the noise of a busy host.
 	var best_us := 1 << 30
-	var layout_us := 0
 	for i: int in 30:
 		var start: int = Time.get_ticks_usec()
-		var rects: Array[Rect2] = []
-		for counter: Dictionary in units.layout(Vector2(2048, 1400), 0.5, Vector2(1280, 800), 0.5):
-			if not counter["marching"]:
-				rects.append(counter["rect"])
-		var laid: int = Time.get_ticks_usec()
-		labels.blocked = rects
-		labels.place(Vector2(2048, 1400), 0.5, Vector2(1280, 800))
-		if Time.get_ticks_usec() - start < best_us:
-			best_us = Time.get_ticks_usec() - start
-			layout_us = laid - start
+		units.layout(Vector2(2048, 1400), 0.5, Vector2(1280, 800), 0.5)
+		best_us = mini(best_us, Time.get_ticks_usec() - start)
 	# The budget is 1 ms on an idle gemstone; a busy host slows the reference work just as much.
 	var load_factor: float = HostLoad.factor()
-	gut.p("100 counters and the labels around them: %.3f ms (counters %.3f ms), host load x%.2f" % [best_us / 1000.0, layout_us / 1000.0, load_factor])
+	gut.p("100 counters: %.3f ms, host load x%.2f" % [best_us / 1000.0, load_factor])
 	assert_lt(best_us / 1000.0, 1.0 * load_factor)
-
-
-func test_a_city_under_a_counter_keeps_its_name_beside_it() -> void:
-	var labels := MapLabels.new()
-	add_child_autofree(labels)
-	labels.ui_scale = 1.0
-	var provinces: ProvinceIndex = ProvinceIndex.load_from("res://data/provinces.json")
-	labels.setup(provinces)
-	var center := Vector2.ZERO
-	for id: int in provinces.ids():
-		var city: Variant = provinces.get_province(id)["city"]
-		if city is Dictionary and city["name"] == "Paris":
-			center = MapUnits.map_point(provinces.get_province(id))
-	var counter := Rect2(Vector2(640, 400) - Vector2(17, 12), Vector2(34, 24))
-	labels.blocked = [counter] as Array[Rect2]
-	var paris: Array = labels.place(center, 1.0, Vector2(1280, 800)).filter(func(l: Dictionary) -> bool: return l["text"] == "Paris")
-	assert_eq(paris.size(), 1)
-	assert_gt(paris[0]["rect"].position.x, counter.end.x)
-	assert_false(paris[0]["rect"].intersects(counter))
 
 
 func test_an_attacking_counter_stands_at_the_front_line() -> void:

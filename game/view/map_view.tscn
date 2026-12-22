@@ -8,6 +8,7 @@
 [ext_resource type="Shader" path="res://view/map.gdshader" id="3_shader"]
 [ext_resource type="Script" path="res://view/map_camera.gd" id="4_camera"]
 [ext_resource type="Script" path="res://view/map_labels.gd" id="5_labels"]
+[ext_resource type="Shader" path="res://view/map_labels.gdshader" id="labels_shader"]
 [ext_resource type="Script" path="res://view/game_clock.gd" id="6_clock"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="7_hud"]
 [ext_resource type="Script" path="res://view/map_units.gd" id="8_units"]
@@ -24,6 +25,9 @@ shader = ExtResource("3_shader")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_terrain"]
 shader = ExtResource("terrain_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_labels"]
+shader = ExtResource("labels_shader")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 16.0
@@ -51,6 +55,10 @@ material = SubResource("ShaderMaterial_terrain")
 texture = ExtResource("terrain_art")
 script = ExtResource("terrain")
 
+[node name="Labels" type="MeshInstance2D" parent="."]
+material = SubResource("ShaderMaterial_labels")
+script = ExtResource("5_labels")
+
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("4_camera")
 
@@ -58,16 +66,6 @@ script = ExtResource("4_camera")
 script = ExtResource("6_clock")
 
 [node name="Ui" type="CanvasLayer" parent="."]
-
-[node name="Labels" type="Control" parent="Ui"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("5_labels")
 
 [node name="Units" type="Control" parent="Ui"]
 layout_mode = 3

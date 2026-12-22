@@ -104,9 +104,9 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 **Consequences:** the front line is not drawn by the map; units will show it later. This matches Call of War.
 
 ## ADR-013: Cities and labels
-**Decision:** each province's city in `provinces.json` comes from Natural Earth populated places (public domain, pinned by checksum), with English names (`name_en`), as are province names (admin-1 `name_en`, fixed where wrong in `overrides.yaml` `names`): in a capital province the owner's capital, elsewhere the largest city inside. Province names sit at the province's centroid when it lies well inside, else at the point furthest from the edges. Labels are drawn in screen space by `MapLabels`: capitals always, other cities from zoom 0.45 and province names from zoom 1.1, both scaled by screen density. Labels are placed greedily (capitals, then cities by population, then province names) and skipped when they would overlap.
+**Decision:** each province's city in `provinces.json` comes from Natural Earth populated places (public domain, pinned by checksum), with English names (`name_en`), as are province names (admin-1 `name_en`, fixed where wrong in `overrides.yaml` `names`): in a capital province the owner's capital, elsewhere the largest city inside. Province names sit at the province's centroid when it lies well inside, else at the point furthest from the edges. How names are drawn is ADR-040; city names no longer show.
 
-**Consequences:** about a third of the provinces have no Natural Earth city, so no city label. A coastal city whose point falls just outside the land polygon is missed too.
+**Consequences:** about a third of the provinces have no Natural Earth city. A coastal city whose point falls just outside the land polygon is missed too.
 
 ## ADR-014: Real time with pause
 **Decision:** the game runs in real time with pause, like Call of War and Hearts of Iron. One tick is one game hour, starting 1 September 1939, 00:00. Speeds are pause and ×1 to ×5, where ×1 is one game day per real minute. Infantry marches 40 km per game day.
@@ -559,3 +559,19 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 - Wars alone make allies, so two countries that share an enemy by chance are allies too, such as the Netherlands and France once both fight Germany.
 - Saves keep version 14.
 - Not in this decision: landings, and allies that agree on plans with each other.
+
+## ADR-040: Names are printed on the map
+**Decision:** province and country names are part of the map (#76). `tools/map_names.py`, run by `make map`, gives each a `label` in `provinces.json` and `countries.json`: where its baseline starts, its angle and its font size, in map pixels. The game only draws them.
+
+- **Fit:** the largest straight name whose letters stay inside the shape, 2 map pixels clear of its border, over angles of up to 80 degrees either way, so never upside down. A slanted name must be clearly larger than a level one to win, so round provinces read level and long ones follow their long side. Province names are 10 to 30 map pixels, country names 10 to 260. If 10 doesn't fit, the name is 10 and sticks out.
+- **Units** stand on top of names and nothing moves out of the way. Where there is room, a name is placed beside the spot where a counter stands, if that costs it at most 30% of its size.
+- **Countries** cover their 1939 provinces (ADR-012), so their names don't move with conquests.
+- **Zoom:** country names show far out and fade between zoom 0.5 and 0.68; a province name appears once its letters are 16 to 21 pixels on the screen, both scaled by the screen's density.
+- **Drawing:** all letters are one mesh that reads a distance field of the font, so they are sharp at every zoom, cost one draw call, and need no work while panning. Drawing them as normal text cost about 8,000 separate rectangles a frame.
+- **Cities:** city names and dots are gone; messages always used province names. A star marks each capital, under the counters.
+- **Font:** Cabin Condensed SemiBold, after the Gill and Johnston lettering of British maps of the time. SIL Open Font License 1.1, from https://github.com/google/fonts (`ofl/cabincondensed`, commit ba5b6e57), unchanged. The licence is `game/fonts/OFL.txt` and ships in the APK.
+
+**Consequences:**
+- A new font, province or name means running `make map` again, as the fit depends on the letters' widths. The build stops if the font lacks a letter.
+- `provinces.png` and the IDs are unchanged, so saves keep loading.
+- Straight names leave long, bent countries partly empty. Curved names are #77.
