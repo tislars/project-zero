@@ -246,3 +246,9 @@ func test_battles_stand_still_while_paused() -> void:
 		var before: float = units._battle_time
 		units._process(0.5)
 		assert_almost_eq(units._battle_time - before, 0.5, 0.001, "the same pace at every game speed")
+
+
+func test_a_targets_number_leaves_the_stack_badge_free() -> void:
+	var badge: Vector2 = -MapUnits.COUNTER_SIZE / 2.0  # behind a figure that faces right
+	var radii: float = MapUnits.BADGE_FONT_SIZE * 0.7 + 1.0 + MapUnits.TARGET_RADIUS + 2.5
+	assert_gt(MapUnits.TARGET_OFFSET.distance_to(badge), radii)

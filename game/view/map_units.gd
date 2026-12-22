@@ -7,7 +7,7 @@ extends Control
 ## Labels give way to standing counters. A strength bar sits under each counter; units attacking a
 ## province stand at the front line part way along their leg, and the province smokes and flashes, with crossed
 ## swords when zoomed out. A destroyed unit's counter fades out. Under the counters lie the attack plans of the
-## player's armies: an arrow in the army's colour to each target; the target's number sits on the corner of its counter.
+## player's armies: an arrow in the army's colour to each target; the target's number sits beside its counter.
 ## All but the numbers, swords, routes and plans comes from one atlas, so the renderer can batch it.
 
 const COUNTER_SIZE := Vector2(34, 24)
@@ -46,8 +46,8 @@ const BURSTS := 3
 const ARROW_WIDTH := 10.0
 const TARGET_FONT_SIZE := 18
 const TARGET_RADIUS := 13.0
-## Where a target's number stands from the province's point: the free corner of a counter there.
-const TARGET_OFFSET := Vector2(-24, -16)
+## Where a target's number stands from the province's point: left of a counter there, clear of its badge.
+const TARGET_OFFSET := Vector2(-38, 5)
 const UNSELECTED_PLAN_ALPHA := 0.6
 const BAR_LOW := Color(0.8, 0.15, 0.1)
 const BAR_HIGH := Color(0.25, 0.7, 0.2)
