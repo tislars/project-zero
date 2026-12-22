@@ -484,6 +484,7 @@ func test_guns_beside_the_target_stay_alone_only_for_an_attack_now_or_once_they_
 		Fronts.run(state)
 		assert_eq(state.attacking(2) or state.units[2]["route"].slice(-1) == [EAST], defenders == 1)
 		assert_eq([state.units[gun]["shelling"], state.units[gun]["route"].is_empty()], [EAST if defenders < 9 else 0, defenders < 9], "%d defenders" % defenders)
+		assert_eq(state.armies[1]["waits"], [gun] if defenders == 4 else [])
 		if defenders < 9:
 			Fronts.run(state)
 			assert_eq([state.units[gun]["shelling"], state.units[gun]["route"]], [EAST, []], "also at the next look")
