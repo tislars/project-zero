@@ -1809,6 +1809,39 @@ func test_a_page_waits_for_the_diary_and_keeps_what_you_were_doing() -> void:
 	assert_true(view._planning)
 
 
+func test_a_capital_you_take_is_in_your_hands() -> void:
+	var view: MapView = _view_with_news()
+	view.state.set_controller(_city(view, "Warsaw"), "DEU")
+	await wait_process_frames(2)
+	assert_eq(_page_text(view, "Headline"), "Warsaw falls to Germany")
+	assert_string_starts_with(_page_text(view, "Story/Text"), "The capital of Poland is in the hands of Germany.")
+
+
+func test_a_page_that_had_to_wait_tells_how_it_was_then() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("NLD")
+	view._on_date_pressed()
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	await wait_process_frames(2)
+	_netherlands_falls(view)
+	await wait_process_frames(2)
+	var war: Array = view._headlines.filter(func(note: Dictionary) -> bool: return note["type"] == "war")
+	assert_eq(view._press.stories(war)[0]["lines"][1], "The Netherlands is on the side of France, the United Kingdom and Poland.")
+
+
+func test_turning_front_pages_off_also_drops_the_one_that_waits() -> void:
+	var view: MapView = _view_with_news()
+	view._on_date_pressed()
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	await wait_process_frames(2)
+	assert_eq(view._headlines.size(), 1)
+	view._news_log.get_node("Paper/Box/Head/FrontPages").pressed.emit()
+	view._news_log.close()
+	await wait_process_frames(2)
+	assert_false(view._front_page.visible)
+	assert_eq(view._clock.speed, 3)
+
+
 func test_front_pages_can_be_turned_off_for_good() -> void:
 	var view: MapView = _view_with_news()
 	view._on_date_pressed()

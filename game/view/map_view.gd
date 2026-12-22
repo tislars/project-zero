@@ -331,7 +331,7 @@ func _on_events(list: Array[Dictionary]) -> void:
 				_on_game_over(event["outcome"])
 			"headline":
 				if FrontPage.wanted():
-					_headlines.append(event["note"])
+					_headlines.append(event["note"].merged({"story": _press.story(event["note"])}))
 			"country_defeated":
 				messages.append("%s capitulates" % _country_name(event["country"]))
 	if not messages.is_empty():
@@ -494,6 +494,8 @@ func _on_date_pressed() -> void:
 ## Puts the oldest hour with headlines on a front page, once no finger, menu or other sheet is in the way. What the
 ## player was doing on the map stays as it is under the page.
 func _print_front_page() -> void:
+	if not _headlines.is_empty() and not FrontPage.wanted():
+		_headlines.clear()
 	if _headlines.is_empty() or _front_page.visible or _news_log.visible or _confirm.visible or _start_screen.visible \
 			or _army_menu.get_popup().visible or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		return

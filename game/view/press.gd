@@ -20,7 +20,7 @@ func _init(state: GameState, provinces: ProvinceIndex, countries: Array) -> void
 		_names[country["tag"]] = country["name"]
 
 
-## The stories of these notes from the news, each {headline, lines, drawing}: first what befell the player's own
+## The stories that came with these notes, each {headline, lines, drawing}: first what befell the player's own
 ## country, then capitulations, capitals and wars.
 func stories(notes: Array) -> Array[Dictionary]:
 	var order: Array[String] = ["defeated", "capital", "war"]
@@ -30,16 +30,17 @@ func stories(notes: Array) -> Array[Dictionary]:
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return [rank.call(a), notes.find(a)] < [rank.call(b), notes.find(b)])
 	var result: Array[Dictionary] = []
 	for note: Dictionary in sorted:
-		result.append(_story(note))
+		result.append(note["story"])
 	return result
 
 
-func _story(note: Dictionary) -> Dictionary:
+## What the paper writes about a note from the news, as things stand now.
+func story(note: Dictionary) -> Dictionary:
 	match note["type"]:
 		"capital":
 			return {
 				"headline": "%s falls to %s" % [_city(note["country"]), _name(note["by"])],
-				"lines": ["The capital of %s is in enemy hands." % _name(note["country"]),
+				"lines": ["The capital of %s is in the hands of %s." % [_name(note["country"]), _name(note["by"])],
 					"The country can fight on while it holds more than half of its provinces."],
 				"drawing": _cut(TOWN, TOWN_CELL, Vector2.ONE * MapTerrain.CELL),
 			}
