@@ -57,14 +57,103 @@ func _halts(seen: Array[Dictionary]) -> Array:
 	return seen.filter(func(e: Dictionary) -> bool: return e["type"] == "plan_halted").map(func(e: Dictionary) -> Array: return [e["reason"], e["province"]])
 
 
-func test_targets_are_taken_in_order() -> void:
-	var state: GameState = _state(3)
+func test_one_division_takes_the_targets_in_order() -> void:
+	var state: GameState = _state(1)
 	assert_true(_plan(state, [SOUTH, EAST, NORTH]))
 	assert_true(_start(state))
 	var seen: Array[Dictionary] = _run(state, 25)
 	assert_eq(_taken(seen), [SOUTH, EAST, NORTH])
 	assert_eq(state.armies[1]["plan"], [])
 	assert_false(state.armies[1]["attacking"])
+
+
+func _belgian(state: GameState, province: int, count: int) -> void:
+	for i: int in count:
+		SpawnUnitCommand.new("BEL", province).apply(state)
+
+
+func test_divisions_the_first_target_can_spare_attack_the_next() -> void:
+	var state: GameState = _state(4)
+	_belgian(state, SOUTH, 1)
+	_belgian(state, NORTH, 1)
+	_plan(state, [SOUTH, EAST, NORTH])
+	_start(state)
+	assert_eq([_sent_to(state, SOUTH).size(), _sent_to(state, NORTH).size()], [2, 2], "East is out of reach")
+
+
+func test_later_targets_do_not_call_in_divisions_from_elsewhere() -> void:
+	var state: GameState = _state(4)
+	_give_north(state, [])
+	state.set_owner(EAST, "NLD")
+	state.set_controller(EAST, "NLD")
+	state.set_controller(NORTH, "BEL")
+	_belgian(state, NORTH, 1)
+	for id: int in [2, 3, 4]:
+		state.units[id]["province"] = EAST
+	_plan(state, [SOUTH, NORTH])
+	_start(state)
+	assert_eq(range(1, 5).filter(func(id: int) -> bool: return state.units[id]["route"].back() == WEST), [], "nobody gathers")
+
+
+func test_the_first_target_comes_first() -> void:
+	var state: GameState = _state(4)
+	_belgian(state, SOUTH, 2)
+	_belgian(state, NORTH, 1)
+	_plan(state, [SOUTH, NORTH])
+	_start(state)
+	assert_eq([_sent_to(state, SOUTH).size(), _sent_to(state, NORTH).size()], [4, 0], "one to spare is too weak, so it joins")
+
+
+func test_a_plan_goes_on_past_a_first_target_that_is_too_strong() -> void:
+	var state: GameState = _state(2)
+	_belgian(state, SOUTH, 5)
+	_belgian(state, NORTH, 1)
+	_plan(state, [SOUTH, NORTH])
+	_start(state)
+	assert_eq(_sent_to(state, NORTH).size(), 2)
+	assert_true(state.armies[1]["attacking"])
+	var seen: Array[Dictionary] = _run(state, 10)
+	assert_eq(_taken(seen), [NORTH])
+	assert_eq(state.armies[1]["plan"], [SOUTH], "taken targets leave the plan")
+	assert_eq(_halts(seen), [["too_weak", SOUTH]])
+
+
+func test_a_first_target_too_strong_for_the_whole_army_calls_nobody_in() -> void:
+	var state: GameState = _state(2)
+	_give_north(state, [1, 2])
+	_belgian(state, SOUTH, 5)
+	_belgian(state, EAST, 1)
+	_plan(state, [SOUTH, EAST])
+	_start(state)
+	assert_eq(_sent_to(state, EAST), [1, 2], "they take the target next to them")
+
+
+func test_the_last_division_in_a_province_does_not_leave_it_for_an_empty_one() -> void:
+	var state: GameState = _state(2)
+	_give_north(state, [2])
+	_plan(state, [EAST])
+	_start(state)
+	assert_eq(_sent_to(state, EAST), [2], "which leaves North empty")
+	assert_eq(state.units[1]["route"], [], "West would be empty instead")
+
+
+func test_two_divisions_do_not_leave_a_province_empty_together() -> void:
+	var provinces := ProvinceIndex.load_from("res://data/provinces.json")
+	var by_name: Dictionary = {}
+	for id: int in provinces.ids():
+		by_name[provinces.get_province(id)["name"]] = id
+	var state := GameState.create(provinces, ["NLD", "BEL"] as Array[String])
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	for province: String in ["Gelderland", "North Brabant", "North Brabant"]:
+		state.add_unit("NLD", by_name[province])
+	AssignArmyCommand.new("NLD", [1, 2, 3]).apply(state)
+	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
+	for id: int in state.units:
+		state.units[id]["route"] = []
+	_plan(state, [by_name["Liège"]])
+	_start(state)
+	assert_eq(_sent_to(state, by_name["Liège"]), [1], "which leaves Gelderland empty, and The Hague is empty too")
+	assert_eq([2, 3].filter(func(id: int) -> bool: return state.is_idle(id)).size(), 1)
 
 
 func test_a_plan_only_runs_when_started() -> void:

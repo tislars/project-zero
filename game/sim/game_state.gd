@@ -703,9 +703,9 @@ func run_plan(army: int, start: bool) -> void:
 		Fronts.run(self))
 
 
-## The first target of a plan is taken.
-func drop_target(army: int) -> void:
-	armies[army]["plan"].pop_front()
+## A target of a plan is taken.
+func drop_target(army: int, target: int) -> void:
+	armies[army]["plan"].erase(target)
 	_report({"type": "armies_changed"})
 
 
