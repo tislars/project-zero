@@ -227,6 +227,61 @@ func test_a_division_on_its_way_does_not_guard_the_capital() -> void:
 	assert_eq(state.units[1]["route"], [], "the only division standing in the capital stays")
 
 
+func _in(state: GameState, province: int) -> Array:
+	return state.units.keys().filter(func(id: int) -> bool: return state.units[id]["province"] == province)
+
+
+func test_a_front_province_is_not_empty_while_its_replacement_is_on_the_way() -> void:
+	var state: GameState = _state(3)
+	SpawnUnitCommand.new("BEL", EAST).apply(state)
+	state.units[2]["province"] = NORTH
+	state.units[3]["province"] = SOUTH
+	state.set_route(3, PackedInt32Array([SOUTH, WEST, NORTH]))
+	var left := false
+	for i: int in 24 * 14:
+		state.tick()
+		assert_false(_in(state, NORTH).is_empty(), "hour %d" % state.hour)
+		left = left or _in(state, SOUTH).has(2)
+	assert_true(left, "once relieved, the first one goes to the empty South")
+
+
+## The last division of North, with South in more danger, and possibly others in South and West.
+func _spread_from_north(in_south: int, spare: int, ground: GameState.Ground = GameState.Ground.OWN) -> GameState:
+	var state: GameState = _state(1 + spare + in_south)
+	state.units[1]["province"] = NORTH
+	var idle: Array[int] = [1]
+	if spare:
+		idle.append(2)
+	if in_south:
+		state.units[state.units.size()]["province"] = SOUTH
+	Ai.spread(state, "NLD", idle, {NORTH: 1.0, SOUTH: 10.0}, Ai.headings(state, "NLD"), 0, ground)
+	return state
+
+
+func test_the_last_division_only_leaves_for_a_province_without_any() -> void:
+	assert_eq(_spread_from_north(1, 0).units[1]["route"], [], "South is held")
+	assert_eq(_spread_from_north(0, 0).units[1]["route"], [WEST, SOUTH], "South is empty and in more danger")
+
+
+func test_the_last_division_does_not_leave_for_a_province_without_its_own_type() -> void:
+	var state: GameState = _state(2)
+	state.units[1]["province"] = NORTH
+	state.units[2]["province"] = SOUTH
+	# As for the anti-tank divisions: the infantry in South is not among the defenders.
+	Ai.spread(state, "NLD", [1] as Array[int], {NORTH: 1.0, SOUTH: 10.0}, {NORTH: 1})
+	assert_eq(state.units[1]["route"], [])
+
+
+func test_spare_divisions_go_before_the_last_one_of_a_front_province() -> void:
+	var state: GameState = _spread_from_north(0, 1)
+	assert_eq(state.units[1]["route"], [])
+	assert_eq(state.units[2]["route"], [SOUTH])
+
+
+func test_the_fronts_of_the_player_still_send_the_last_division() -> void:
+	assert_eq(_spread_from_north(1, 0, GameState.Ground.FRIENDLY).units[1]["route"], [WEST, SOUTH])
+
+
 ## West is a Dutch factory; the Netherlands has plenty in stock.
 func _with_factory(state: GameState, stock: Dictionary = {"manpower": 100.0, "steel": 100.0, "oil": 100.0}) -> GameState:
 	for id: int in state._provinces.ids():
