@@ -559,7 +559,7 @@ Before and after, as days and strength lost in divisions, 10 games each on seeds
 - Guns get no bonus for a planned attack.
 - A run of all armies takes about 1 ms longer on the server, once every 6 hours of game time.
 - When the ally whose ground they stand on capitulates, guns without another division walk home (ADR-037).
-- `make simulate` builds artillery too, and checks that a front leaves no guns alone on taken ground for more than 36 hours, or longer than the way to another division takes. For the check only divisions that are there count.
+- `make simulate` builds artillery too, and checks that a front leaves no guns alone on taken ground for more than 36 hours, or longer than the way to another division took at the start. For the check only divisions that are there count.
 - **The price of company:** the numbers above are from before the rule on who is company. Since then armies of 5 and 7 divisions take about a day longer over Liège (22.0 to 23.2 and 19.1 to 20.2 days, 9 orders of guns, 3 games each), all still won. When Brussels falls, the guns in Liège walk three days to the infantry there instead of shelling Antwerp alone. Against Poland guns were alone next to the enemy for 209 hours in 16 games instead of 782, at most 39 hours instead of 259.
 - The start decides more than the seed: a fair comparison needs several orders of guns.
 
