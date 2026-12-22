@@ -528,27 +528,27 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 - **Waiting:** a plan attacks at good odds without waiting for guns more than 48 hours away. When the odds aren't good yet, it waits only if they will be once the guns have shelled every defender down to 70%, the limit of shelling, with the allies that attack already. It never waits for a gun more than a week away (about 200 km): neither the plan nor the map counts it. If all that isn't enough, it stops as too weak: guns that shell already go on, others are not sent.
 - **Breaking off:** guns take no losses, so with them the forecast can promise a win until every division is worn out. When the odds of a battle under way are no longer good, and would be poor without the guns, the army pulls back, and the message says "too weak without its guns". An army whose plan was stopped and the AI (ADR-038) follow the same rule. The same goes for guns of an ally, and allied divisions that fight along count in both.
 
-Before and after, as days and strength lost in divisions, 10 games each on seeds not used before (801 to 810; 701 to 710 look the same). Every third Dutch division and every fourth new German one is artillery, with half guns every second. "Other order" starts the count elsewhere. An army without guns plays exactly as before.
+Before and after, as days and strength lost in divisions, 10 games each on seeds not used before (1101 to 1110), with the AI of ADR-038. Every third Dutch division and every fourth new German one is artillery, with half guns every second. "Other order" starts the count elsewhere. An army without guns plays exactly as before.
 
 | Attack | Before | After | Infantry in place of the guns |
 | --- | --- | --- | --- |
-| Liège, 5 divisions, 2 guns | never won in 60 days | 27.8 days, 2.6 lost | 27.4 days, 3.7 lost |
-| Liège, 5, other order | never won | 27.3 days, 2.5 lost | 27.4 days, 3.7 lost |
-| Liège, 5, half guns | never won | 40.4 days, 5.0 lost, 4 won | 27.4 days, 3.7 lost |
-| Liège, 7 | 34.5 days, 3.2 lost | 25.1 days, 1.9 lost | 24.8 days, 2.0 lost, 9 won |
-| Liège, 7, other order | 22.2 days, 2.0 lost | 21.0 days, 2.5 lost | 24.8 days, 2.0 lost, 9 won |
-| Liège, 7, half guns | never won | 21.6 days, 2.0 lost | 24.8 days, 2.0 lost, 9 won |
-| Liège, 12 | 14.8 days, 1.6 lost | 15.5 days, 1.6 lost | 14.8 days, 1.6 lost |
-| Liège, 12, other order | 16.5 days, 4.1 lost | 16.5 days, 2.6 lost | 14.8 days, 1.6 lost |
-| Liège, 12, half guns | 24.5 days, 6.7 lost | 16.5 days, 2.7 lost | 14.8 days, 1.6 lost |
-| Poland, four armies | 35.3 days, 6.6 lost | 35.4 days, 6.6 lost | 32.8 days, 7.0 lost |
-| Poland, four armies, other order | 31.6 days, 7.5 lost | 33.8 days, 7.0 lost | 32.8 days, 7.0 lost |
-| Poland, one army | 77.7 days, 15.4 lost | 71.1 days, 11.5 lost | 65.5 days, 10.6 lost |
-| Poland, one army, other order | 84.0 days, 18.7 lost, 9 won | 78.0 days, 15.3 lost | 65.5 days, 10.6 lost |
+| Liège, 5 divisions, 2 guns | never won in 60 days | 22.9 days, 3.1 lost | 25.7 days, 3.5 lost |
+| Liège, 5, other order | never won | 23.9 days, 3.4 lost | 25.7 days, 3.5 lost |
+| Liège, 5, half guns | never won | 27.1 days, 1.6 lost | 25.7 days, 3.5 lost |
+| Liège, 7 | 56.2 days, 8.4 lost, 2 won | 19.2 days, 2.3 lost | 30.0 days, 6.8 lost, 7 won |
+| Liège, 7, other order | 25.9 days, 4.9 lost, 8 won | 20.9 days, 1.5 lost | 30.0 days, 6.8 lost, 7 won |
+| Liège, 7, half guns | never won | 17.5 days, 2.5 lost | 30.0 days, 6.8 lost, 7 won |
+| Liège, 12 | 13.8 days, 1.7 lost | 14.8 days, 2.1 lost | 13.4 days, 2.2 lost |
+| Liège, 12, other order | 17.1 days, 4.5 lost | 15.0 days, 1.7 lost | 13.4 days, 2.2 lost |
+| Liège, 12, half guns | 23.1 days, 5.2 lost | 18.9 days, 0.9 lost | 13.4 days, 2.2 lost |
+| Poland, four armies | 37.9 days, 8.0 lost | 35.7 days, 6.5 lost | 35.3 days, 7.9 lost |
+| Poland, four armies, other order | 34.4 days, 8.2 lost | 34.2 days, 7.9 lost | 35.3 days, 7.9 lost |
+| Poland, one army | 72.9 days, 14.8 lost | 66.6 days, 12.6 lost | 67.4 days, 14.7 lost |
+| Poland, one army, other order | 67.5 days, 14.3 lost | 67.6 days, 11.7 lost | 67.4 days, 14.7 lost |
 
 **Consequences:**
-- **Belgium:** small armies with guns win where they got stuck, and do about as well as with infantry instead. Only 5 divisions with half of them guns do clearly worse: that leaves too few divisions to attack with.
-- **Poland:** the guns are hardly used. With four armies they fired 0 to 123 hours in a whole game, as the front moves faster than they march (30 km a day). They bring no gain there, and one army alone is slower with guns than with infantry. #169 is the balance pass.
+- **Belgium:** armies of 5 and 7 with guns win where they got stuck, mostly sooner than with infantry instead. With 12 divisions infantry is up to 5 days faster.
+- **Poland:** the guns are hardly used. With four armies they fired 0 to 123 hours in a whole game, as the front moves faster than they march (30 km a day). They bring no clear gain there. #169 is the balance pass.
 - **Why no holders:** when guns counted as holding a province, the infantry marched off and left them alone next to the enemy. Help for the next attack was then up to 158 hours away.
 - **Why break off:** Belgium brings new divisions into Brussels during the attack, which the odds can't foresee (ADR-024). Without guns the odds then turn poor and the army leaves unharmed; with them it won the battle and had nothing left for the next one.
 - The map can show even odds for a battle that a plan breaks off.
