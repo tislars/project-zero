@@ -434,9 +434,8 @@ func test_every_type_has_a_build_button_in_two_columns() -> void:
 	assert_eq(view._build_buttons.keys(), view.state.unit_types.keys())
 	assert_eq(view._build_buttons["anti_tank"].text, "Anti-tank, 3 days\n20 manpower, 20 steel\nStops tanks, weak in attack")
 	assert_eq(view._build_buttons["motorised"].text, "Motorised, 4 days\n30 manpower, 20 steel, 10 oil\nInfantry that gets there first")
-	# As full as it gets: six types, which the coming ones make it.
-	for i: int in 2:
-		view._build_list.add_child(view._build_buttons["armour"].duplicate())
+	# As full as it gets: six types, which the coming one makes it.
+	view._build_list.add_child(view._build_buttons["armour"].duplicate())
 	view._build_buttons["anti_tank"].pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(view._queue.text, "Building Anti-tank, 3 days left")
@@ -1287,3 +1286,69 @@ func test_a_repeated_message_stays_up_for_its_full_time() -> void:
 	assert_true(view._toast.visible, "the first timer is up, the second isn't")
 	await wait_seconds(0.4)
 	assert_false(view._toast.visible)
+
+
+## Dutch artillery and infantry next to the Belgian division in Antwerp.
+func _view_with_guns() -> MapView:
+	var view: MapView = _view_with_battle(1)
+	RetreatCommand.new("NLD", _city(view, "Antwerp")).apply(view.state)
+	var base: int = view.state.units[1]["province"]
+	view.state.units[1]["progress_km"] = 0.0
+	view.state.add_unit("NLD", base, "artillery")
+	return view
+
+
+func test_a_tap_makes_the_guns_shell_and_says_they_stay() -> void:
+	var view: MapView = _view_with_guns()
+	var antwerp: int = _city(view, "Antwerp")
+	view._pick([3])
+	view._show_selected()
+	assert_eq(view._odds.place(antwerp)["text"], ["Shell", "Guns stay, down to 70%"] as Array[String])
+	_tap_city(view, "Antwerp")
+	assert_eq(view._toast.text, "Artillery shells Antwerp and stays where it is")
+	view.state.units[2]["strength"] = 81.5
+	view._show_selected()
+	assert_eq(view._name.text, "Artillery (NLD), 100% strength\nshelling Antwerp, defenders at 82%")
+	assert_false(view._battle.visible, "no battle")
+	view.state.tick()
+	view._pick([1, 3])
+	view._show_selected()
+	assert_string_contains(view._name.text, "shelling Antwerp, defenders at ")
+
+
+func test_the_battle_panel_and_the_mark_count_the_guns() -> void:
+	var view: MapView = _view_with_guns()
+	var antwerp: int = _city(view, "Antwerp")
+	view._pick([1, 3])
+	view._show_selected()
+	assert_eq(view._odds.place(antwerp)["text"][1], "1 + 1 artillery against 1, %s" % view.state.terrain_of(antwerp))
+	_tap_city(view, "Antwerp")
+	assert_true(view._battle.visible)
+	assert_string_contains(view._battle._attackers.text, "1 artillery next door")
+	view._pick([3])
+	view._show_selected()
+	assert_true(view._battle.visible, "also with only the guns selected")
+
+
+func test_guns_that_have_to_march_first_or_have_no_enemy_say_so() -> void:
+	var view: MapView = _view_with_guns()
+	view.state.units[3]["province"] = _city(view, "Amsterdam")
+	view._pick([3])
+	_tap_city(view, "Antwerp")
+	assert_eq(view._toast.text, "Artillery moves up to shell Antwerp")
+	assert_true(view._name.text.ends_with("\nto shell Antwerp"))
+	view.state.units[3]["province"] = view.state.units[1]["province"]
+	view.state.set_route(3, PackedInt32Array([view.state.units[1]["province"]]))
+	view.state.units.erase(2)
+	view.state.units[3]["route"] = []
+	_tap_city(view, "Antwerp")
+	assert_eq(view._toast.text, "Artillery can't take ground: no enemy to shell in Antwerp")
+
+
+func test_a_shelled_division_says_so() -> void:
+	var view: MapView = _view_with_guns()
+	MoveUnitCommand.new(3, _city(view, "Antwerp")).apply(view.state)
+	view._pick([])
+	view._inspected = 2
+	view._show_selected()
+	assert_true(view._name.text.ends_with("in Antwerp, under artillery fire"))

@@ -58,8 +58,12 @@ func mark_under(screen_point: Vector2) -> int:
 func place(province: int) -> Dictionary:
 	var forecast: Dictionary = marks[province]
 	var terrain: String = state.terrain_of(province)
-	var why: String = terrain.capitalize() if forecast["defenders"].is_empty() \
-		else "%d against %d, %s" % [forecast["attackers_in_time"], forecast["defenders"].size(), terrain]
+	var why: String = terrain.capitalize()
+	if forecast["odds"] == "shell":
+		why = "Guns stay, down to %d%%" % roundi(GameState.SHELLING_LIMIT)
+	elif not forecast["defenders"].is_empty():
+		var guns: int = forecast["guns"].size()
+		why = "%d%s against %d, %s" % [forecast["attackers_in_time"], " + %s" % BattlePanel.guns(guns) if guns > 0 else "", forecast["defenders"].size(), terrain]
 	var odds: String = BattlePanel.VERDICTS[forecast["odds"]][0]
 	var short: Array[String] = [odds]
 	var full: Array[String] = [odds, why]

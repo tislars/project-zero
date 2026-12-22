@@ -48,7 +48,12 @@ static func _hold(state: GameState, army: Dictionary) -> void:
 		if state.is_idle(id) and not army["detached"].has(id):
 			idle.append(id)
 	if army["attacking"]:
-		idle = _attack(state, army, idle)
+		# Artillery stays out of plans and holds the front (ADR-035).
+		var attackers: Dictionary = army.duplicate()
+		attackers["units"] = army["units"].filter(func(id: int) -> bool: return not state.is_artillery(id))
+		var guns: Array[int] = idle.filter(state.is_artillery)
+		idle = _attack(state, attackers, idle.filter(attackers["units"].has))
+		idle.append_array(guns)
 	_break_off(state, army)
 	var threat: Dictionary = Ai.threat(state, country, [army["front"]], army["units"])
 	var ground: Array[int] = covered(state, army)

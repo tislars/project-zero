@@ -131,7 +131,7 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 	var in_capital: int = state.units.values().filter(func(u: Dictionary) -> bool: return u["owner"] == country and u["province"] == capital and u["route"].is_empty()).size()
 	for target: int in targets:
 		_break_off_if_outmatched(state, country, target)
-		var nearby: Array = free.filter(func(id: int) -> bool: return state.neighbours(state.units[id]["province"]).has(target))
+		var nearby: Array = free.filter(func(id: int) -> bool: return not state.is_artillery(id) and state.neighbours(state.units[id]["province"]).has(target))
 		if nearby.is_empty():
 			continue
 		var against: Dictionary = state.opposition(standing.get(target, []))
