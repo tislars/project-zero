@@ -381,10 +381,11 @@ func _show_selected() -> void:
 	_declare_war.visible = false
 	_build.visible = false
 	_army_menu.visible = not picked.is_empty()
-	_army_bar.selected = _selected_army()
+	var army: int = _selected_army()
+	_army_bar.selected = army
 	_terrain.visible = _selected != 0
 	if unit != 0:
-		_name.text = _unit_text(unit)
+		_name.text = _unit_text(unit) if army == 0 else "%s\n%s" % [state.armies[army]["name"], _unit_text(unit)]
 		return
 	if picked.size() > 1 or _stack_box.visible:
 		_name.text = _group_text(picked)

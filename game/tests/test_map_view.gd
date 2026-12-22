@@ -712,3 +712,15 @@ func test_a_tap_on_the_panel_or_its_list_never_reaches_the_map() -> void:
 	assert_eq(view._stack_scroll.mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_eq(view.get_node("Ui/ArmyBar").mouse_filter, Control.MOUSE_FILTER_STOP)
 	assert_eq(view._stack_scroll.scroll_deadzone, int(MapCamera.TAP_SLOP), "a finger that moves a little still taps")
+
+
+func test_an_army_keeps_its_button_when_it_changes() -> void:
+	var view: MapView = _view_with_stack()
+	_choose_army(view, "New army")
+	var bar: ArmyBar = view.get_node("Ui/ArmyBar")
+	var button: Button = bar._buttons[1]
+	view.state._damage(3, 200.0)
+	assert_same(bar._buttons[1], button)
+	assert_eq(button.text, "1st Army (2)")
+	view.state._damage(2, 200.0)
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "1st Army\nInfantry division (NLD), 100% strength\nin Amsterdam")

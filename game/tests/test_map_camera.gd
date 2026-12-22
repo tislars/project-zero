@@ -215,3 +215,12 @@ func test_mouse_click_is_a_tap_and_mouse_drag_is_not() -> void:
 	camera._unhandled_input(_mouse_motion(Vector2(350, 300), Vector2(50, 0)))
 	camera._unhandled_input(_mouse_button(Vector2(350, 300), false))
 	assert_signal_emit_count(camera, "tapped", 1)
+
+
+func test_a_tap_counts_after_a_popup_swallowed_the_last_release() -> void:
+	var camera: MapCamera = _camera()
+	watch_signals(camera)
+	camera._unhandled_input(_touch(0, Vector2(600, 400)))  # closes a popup, which takes the release
+	camera._unhandled_input(_touch(0, Vector2(300, 300)))
+	camera._unhandled_input(_touch(0, Vector2(300, 300), false))
+	assert_signal_emitted_with_parameters(camera, "tapped", [Vector2(300, 300)])
