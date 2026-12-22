@@ -1516,9 +1516,10 @@ func test_the_odds_say_that_they_are_an_estimate() -> void:
 func test_divisions_fade_out_of_sight_and_the_grey_counter_in() -> void:
 	var view: MapView = _view_with_hidden_enemies(2)
 	var antwerp: int = _city(view, "Antwerp")
-	view.state.player = ""
+	view.state.set_controller(antwerp, "NLD")
 	await wait_frames(3)
-	view.state.player = "NLD"
+	view._units._appearing.clear()
+	view.state.set_controller(antwerp, "BEL")
 	await wait_frames(3)
 	assert_true(view._units._fading.has(2))
 	assert_true(view._units._appearing.has(-antwerp))
@@ -1529,6 +1530,16 @@ func test_divisions_fade_out_of_sight_and_the_grey_counter_in() -> void:
 	await wait_frames(3)
 	assert_true(view._units._fading.has(-antwerp))
 	assert_true(view._units._appearing.has(2))
+
+
+func test_picking_a_country_doesnt_show_what_it_hides() -> void:
+	var view: MapView = _view_with_hidden_enemies(2)
+	view.state.player = ""
+	await wait_frames(3)
+	assert_true(view._units._last_seen.has(2), "the start screen shows every division")
+	view.state.player = "NLD"
+	await wait_frames(3)
+	assert_true(view._units._fading.is_empty())
 
 
 func test_an_inspected_division_that_goes_out_of_sight_is_let_go() -> void:

@@ -171,7 +171,8 @@ func _watch_sight() -> void:
 	var now: Sight = state.sight(state.player)
 	if now == _sight:
 		return
-	if _sight != null:
+	# Before a country is picked everything shows; fading that out would tell where the enemy stands.
+	if _sight != null and not _sight.friends.is_empty():
 		for id: int in _last_seen:
 			if now.size(-id) == 0 if id < 0 else state.units.has(id) and not now.sees(id):
 				_fading[id] = _last_seen[id].merged({"left": FADE_SECONDS})
@@ -692,7 +693,7 @@ func _draw_counter(counter: Dictionary, figures: bool, alpha: float = 1.0) -> vo
 ## On a grey counter: a question mark, and how many divisions there may be on a label at its corner.
 func _draw_size(counter: Dictionary, alpha: float) -> void:
 	var rect: Rect2 = counter["rect"]
-	_draw_centred("?", rect.get_center(), 20, Color(PAPER, alpha))
+	_draw_centred("?", rect.get_center(), 20, Color(INK, alpha))
 	var text: String = SIZE_NUMBERS[counter["size"]]
 	var width: float = get_theme_default_font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(BADGE_FONT_SIZE * ui_scale)).x
 	var label := Rect2(Vector2(rect.end.x, rect.position.y), Vector2.ZERO).grow_individual(width / 2.0 + 4.0 * ui_scale, 9.0 * ui_scale, width / 2.0 + 4.0 * ui_scale, 9.0 * ui_scale)

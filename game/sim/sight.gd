@@ -1,8 +1,9 @@
 class_name Sight
 extends RefCounted
-## What one country sees of the divisions of others (ADR-039): all of them on ground it or an ally controls or fights
-## over and those that fire at it, roughly how many next to that, and nothing further away. Allies share what they see. The map, the panels, the
-## odds, the plans and the computer all ask here. Get it from GameState.sight, which keeps it until something moves.
+## What one country sees of the divisions of others (ADR-039): all of them on ground it controls, fights over or has
+## shelled this hour, and those that shell it; roughly how many next to that, and nothing further away. Allies share what
+## they see. The map, the panels, the odds, the plans and the computer all ask here. Get it from GameState.sight, which
+## keeps it until something moves.
 
 enum {NONE, ROUGH, FULL}
 
@@ -27,12 +28,11 @@ func _init(state: GameState, p_friends: Array) -> void:
 	_everything = friends.is_empty()
 	if not _everything:
 		_look(state)
-	var fire: Dictionary[int, int] = state.gunfire()
 	var ids: Array[int] = state.units.keys()
 	ids.sort()
 	for id: int in ids:
 		var province: int = state.units[id]["province"]
-		if _everything or friends.has(state.units[id]["owner"]) or level(state.ground_under(id)) == FULL or level(province) == FULL or level(fire.get(id, 0)) == FULL:
+		if _everything or friends.has(state.units[id]["owner"]) or level(state.ground_under(id)) == FULL or level(province) == FULL or level(state.shells(id)) == FULL:
 			_seen[id] = true
 			_divisions.get_or_add(province, []).append(id)
 		elif _levels.has(province):
@@ -50,9 +50,11 @@ func _look(state: GameState) -> void:
 	var ground: Dictionary[int, bool] = {}
 	for province: int in state.provinces_controlled_by_any(friends):
 		ground[province] = true
-	for data: Dictionary in state.units.values():
-		if friends.has(data["owner"]):
-			ground[data["province"]] = true
+	for id: int in state.units:
+		if friends.has(state.units[id]["owner"]):
+			ground[state.units[id]["province"]] = true
+			if state.was_shelled(state.shells(id)):
+				_levels[state.shells(id)] = FULL
 	for province: int in ground:
 		_levels[province] = FULL
 	for province: int in ground:

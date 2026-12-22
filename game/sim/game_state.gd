@@ -542,6 +542,11 @@ func shells(unit: int) -> int:
 	return target if target != 0 and _stands(unit) and neighbours(units[unit]["province"]).has(target) and enemies_in(units[unit]["owner"], target) else 0
 
 
+## Whether shells fell on a province this hour.
+func was_shelled(province: int) -> bool:
+	return _shelled.keys().any(func(id: int) -> bool: return units.has(id) and units[id]["province"] == province)
+
+
 ## The artillery shelling a province now, in ID order.
 func guns_on(province: int) -> Array[int]:
 	var result: Array[int] = []
@@ -557,7 +562,7 @@ func guns_on(province: int) -> Array[int]:
 func gunfire() -> Dictionary[int, int]:
 	var result: Dictionary[int, int] = {}
 	var guns: Array = units.keys().filter(is_artillery)
-	if not guns.any(func(id: int) -> bool: return units[id]["shelling"] != 0):
+	if guns.is_empty():
 		return result
 	guns.sort()
 	var standing: Dictionary[int, Array] = _by_province()
@@ -964,6 +969,8 @@ func _fight() -> void:
 
 ## One hour of artillery fire outside battles (ADR-035), with one random draw per gun, in ID order. All fire at once.
 func _shell() -> void:
+	if not _shelled.is_empty():
+		_sights.clear()
 	_shelled.clear()
 	var ids: Array = units.keys().filter(is_artillery)
 	if ids.is_empty():
@@ -991,6 +998,7 @@ func _shell() -> void:
 		var damage: Dictionary = battle_damage(target, [], hit, strengths, _rng.randf_range(0.8, 1.2), 1.0, [], [id])
 		for unit: int in hit:
 			_shelled[unit] = true
+			_sights.clear()
 			var spare: float = units[unit]["strength"] - SHELLING_LIMIT
 			if spare > 0.0:
 				_damage(unit, minf(damage[unit], spare))

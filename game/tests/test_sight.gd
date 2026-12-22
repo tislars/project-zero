@@ -129,11 +129,14 @@ func test_guns_that_fire_at_a_country_are_seen() -> void:
 	assert_eq(state.sight("NLD").divisions(SOUTH).size(), 3)
 
 
-func test_shelling_does_not_show_who_is_there() -> void:
-	var state: GameState = _state({WEST: ["artillery"]}, {SOUTH: ["infantry"]})
+func test_guns_see_what_they_shell_once_they_have_fired() -> void:
+	var state: GameState = _state({WEST: ["artillery"]}, {SOUTH: ["infantry", "artillery"]})
 	MoveUnitCommand.new(1, SOUTH).apply(state)
-	state.tick()
 	assert_eq(state.shells(1), SOUTH)
+	assert_false(state.sight("NLD").sees(2) or state.sight("NLD").sees(3), "an order shows nothing yet")
+	state.tick()
+	assert_eq(state.sight("NLD").divisions(SOUTH), [2, 3])
+	MoveUnitCommand.new(1, WEST).apply(state)
 	assert_false(state.sight("NLD").sees(2))
 
 
@@ -209,11 +212,10 @@ func test_hidden_divisions_change_nothing_in_a_plan() -> void:
 	assert_eq(orders[0], orders[1])
 
 
-## Without guns among them, which would fire back at the Dutch ones and be seen.
 func test_hidden_divisions_change_nothing_in_what_the_ai_does() -> void:
 	var orders: Array = []
 	var dutch: Array = _infantry(4) + ["anti_tank", "artillery"]
-	for state: GameState in _twins({WEST: dutch}, {SOUTH: _infantry(6), NORTH: _infantry(1), EAST: []}, {SOUTH: _many("armour", 5) + _many("anti_tank", 4), NORTH: ["armour", "armour"], EAST: _infantry(4)}):
+	for state: GameState in _twins({WEST: dutch}, {SOUTH: _infantry(6), NORTH: _infantry(1), EAST: []}, {SOUTH: _many("armour", 5) + _many("artillery", 4), NORTH: ["armour", "armour"], EAST: _infantry(4)}):
 		state.capitals["NLD"] = WEST
 		state._provinces.get_province(WEST)["factory"] = true
 		state.set_owner(SOUTH, "NLD")  # to be taken back
