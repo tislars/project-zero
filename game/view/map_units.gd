@@ -197,7 +197,9 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 	var counters: Array[Dictionary] = []
 	var ids: Array = state.units.keys()
 	ids.sort()
-	ids = ids.filter(func(id: int) -> bool: return not state.scouting(id)) + ids.filter(state.scouting)  # beside those that hold the province
+	for id: int in ids.filter(state.scouting):  # last, so that they stand beside those that hold the province
+		ids.erase(id)
+		ids.append(id)
 	var gap: float = size.length() * FRONT_GAP / cam_zoom
 	var fronts: Dictionary = {}
 	var abreast: Dictionary = {}  # point on the map -> the countries' counters on the road there
