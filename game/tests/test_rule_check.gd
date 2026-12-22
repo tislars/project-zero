@@ -244,19 +244,15 @@ func test_catches_guns_left_alone_on_taken_ground() -> void:
 	_state.hour += RuleCheck.MAX_ALONE_HOURS - 1
 	_rules.check(_state)
 	assert_eq(_rules.broken, [] as Array[String])
-	_state.units[gun]["shelling"] = EAST
-	SpawnUnitCommand.new("NLD", WEST).apply(_state)
-	var attacker: int = _state.units.keys().max()
-	_state.set_route(attacker, PackedInt32Array([WEST, SOUTH, EAST]), true)
-	_state.hour += 1
-	_rules.check(_state)
-	assert_false("".join(_rules.broken).contains("alone"), "they may stay for an attack on the target they shell")
-	_state.units.erase(attacker)
-	_rules = RuleCheck.new(_provinces)
-	_rules.check(_state)
-	_state.hour += 80  # as long as the way to West takes
+	_state.hour += 80 - RuleCheck.MAX_ALONE_HOURS + 1  # as long as the way to West takes
 	_rules.check(_state)
 	assert_false("".join(_rules.broken).contains("alone"))
-	_state.hour += 12
+	_state.units[gun]["shelling"] = EAST
+	_state.armies[2]["plan"] = [EAST]
+	_state.armies[2]["attacking"] = true
+	_state.hour += 20
+	_rules.check(_state)
+	assert_false("".join(_rules.broken).contains("alone"), "they may stay for the attack")
+	_state.hour += 20
 	_rules.check(_state)
 	assert_string_contains("".join(_rules.broken), "division %d (NLD) is alone on taken ground in South (3)" % gun)

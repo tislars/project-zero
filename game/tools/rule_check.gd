@@ -14,6 +14,8 @@ const STALL_CHECK_HOURS := 6
 ## That one may move on when the next is near. It may wait longer when the way to another division took longer
 ## at the start.
 const MAX_ALONE_HOURS := 36
+## Guns that shell the target of their running plan may stay for the attack.
+const MAX_ALONE_SHELLING_HOURS := 5 * 24
 ## Rounding in positions, in km.
 const SLACK_KM := 0.01
 
@@ -169,8 +171,7 @@ func _check_armies(state: GameState) -> void:
 				_break(state, "army", who, "has an unknown province in its %s: %s" % [list, data[list]])
 
 
-## The artillery of an army with a front goes back to another division if it can, unless it shells a target that
-## is attacked (ADR-036).
+## The artillery of an army with a front goes back to another division if it can (ADR-036).
 func _check_guns(state: GameState) -> void:
 	var alone: Dictionary = {}
 	for army: Dictionary in state.armies.values().filter(func(a: Dictionary) -> bool: return not a["front"].is_empty()):
@@ -178,13 +179,12 @@ func _check_guns(state: GameState) -> void:
 			var here: int = state.units[id]["province"]
 			if not state.is_artillery(id) or not state.units[id]["route"].is_empty() or state.in_battle(id) or army["detached"].has(id) or not state.at_war(army["owner"], state.owner_of(here)):
 				continue
-			var target: int = state.units[id]["shelling"]
-			if target != 0 and state.units.values().any(func(u: Dictionary) -> bool: return u["owner"] == army["owner"] and state.holds_ground(u["id"]) and u["route"].slice(-1) == [target]):
-				continue
 			var posts: Array = Fronts.posts(state, army["owner"])
 			var way: PackedInt32Array = Fronts.route_to_nearest(state, id, posts)
 			if not posts.has(here) and not way.is_empty():
 				alone[id] = _alone.get(id, [state.hour, maxf(MAX_ALONE_HOURS, state.route_hours(state.units[id]["type"], way) + STALL_CHECK_HOURS)])
+				if army["attacking"] and army["plan"].slice(0, 1) == [state.units[id]["shelling"]]:
+					alone[id][1] = maxf(alone[id][1], MAX_ALONE_SHELLING_HOURS)
 				if state.hour - alone[id][0] >= alone[id][1]:
 					_break(state, "alone", _who(state, id), "is alone on taken ground in %s for %d hours" % [_province(here), state.hour - alone[id][0]])
 	_alone = alone
