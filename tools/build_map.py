@@ -19,6 +19,7 @@ import shapely.geometry
 from shapely.geometry import MultiPolygon, box
 from shapely.ops import nearest_points, polylabel
 
+import map_names
 import terrain_art
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -812,13 +813,15 @@ def main() -> None:
     province_terrain = terrain(provinces, main_cities, overrides["terrain"])
     records = province_records(provinces, neighbours, extent, args.width, main_cities, province_economy, province_terrain, crossings)
     add_borders(records, ids)
+    country_list = country_records(countries, capital_ids)
+    map_names.add_labels(records, country_list, ids)
     write_json(records, PROVINCES_JSON)
     log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
     terrain_art.atlas().save(TERRAIN_ART_PNG, optimize=True)
     symbols = terrain_art.place(ids, records)
     TERRAIN_ART_JSON.write_text(json.dumps(symbols, separators=(",", ":")) + "\n")
     log.info("wrote %s (%d symbols)", TERRAIN_ART_JSON.relative_to(ROOT), len(symbols))
-    write_json(country_records(countries, capital_ids), COUNTRIES_JSON)
+    write_json(country_list, COUNTRIES_JSON)
     log.info("wrote %s", COUNTRIES_JSON.relative_to(ROOT))
     units = unit_records(yaml.safe_load(UNITS_FILE.read_text())["units"])
     write_json(units, UNITS_JSON)

@@ -1,60 +1,66 @@
 extends GutTest
 
-const VIEW := Vector2(1280, 800)
+var _provinces: ProvinceIndex
+var _countries: Array
 
 
-func _labels() -> MapLabels:
-	var view: MapView = add_child_autofree(load("res://view/map_view.tscn").instantiate())
-	var labels: MapLabels = view.get_node("Ui/Labels")
-	labels.ui_scale = 1.0
-	return labels
+func before_all() -> void:
+	_provinces = ProvinceIndex.load_from(MapView.PROVINCES_PATH)
+	_countries = JSON.parse_string(FileAccess.get_file_as_string(MapView.COUNTRIES_PATH))
 
 
-func _kinds(placed: Array[Dictionary]) -> Dictionary:
-	var kinds := {}
-	for label: Dictionary in placed:
-		kinds[label["kind"]] = true
-	return kinds
+func _view() -> MapView:
+	return add_child_autofree(load("res://view/map_view.tscn").instantiate())
 
 
-func test_zoomed_out_shows_only_capitals() -> void:
-	var labels: MapLabels = _labels()
-	var camera: MapCamera = labels.camera
-	var placed: Array[Dictionary] = labels.place(camera.position, MapCamera.min_zoom(VIEW, camera.map_size), VIEW)
-	assert_eq(_kinds(placed).keys(), [MapLabels.Kind.CAPITAL])
-	assert_true(placed.any(func(l: Dictionary) -> bool: return l["text"] == "Paris"))
+func test_every_name_has_a_place_and_is_not_upside_down() -> void:
+	var labels: Array = _provinces.ids().map(func(id: int) -> Dictionary: return _provinces.get_province(id)["label"])
+	labels.append_array(_countries.map(func(country: Dictionary) -> Dictionary: return country["label"]))
+	assert_eq(labels.size(), _provinces.ids().size() + _countries.size())
+	assert_true(labels.all(func(l: Dictionary) -> bool: return absf(l["angle"]) < 90.0 and l["size"] >= 10.0 and l["size"] <= MapLabels.MAX_SIZE))
 
 
-func test_zoomed_in_shows_cities_and_province_names() -> void:
-	var labels: MapLabels = _labels()
-	var placed: Array[Dictionary] = labels.place(labels.camera.map_size / 2.0, 2.0, VIEW)
-	var kinds: Dictionary = _kinds(placed)
-	assert_true(kinds.has(MapLabels.Kind.CITY))
-	assert_true(kinds.has(MapLabels.Kind.NAME))
+func test_letters_as_wide_as_the_game_draws_them_stay_in_their_province() -> void:
+	var ids: Image = _view().get_node("Map").texture.get_image()
+	var outside: Array[String] = []
+	for id: int in _provinces.ids():
+		var province: Dictionary = _provinces.get_province(id)
+		var label: Dictionary = province["label"]
+		if label["size"] <= 10.0:
+			continue  # too small a province for the smallest size
+		var font_size: int = int(label["size"])
+		var width: float = MapLabels.FONT.get_string_size(province["name"], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var at := Vector2(label["at"][0], label["at"][1])
+		var along: Vector2 = Vector2.RIGHT.rotated(deg_to_rad(label["angle"]))
+		for point: Vector2 in [at, at + along * width, at + along.orthogonal() * font_size * 0.6, at + along * width + along.orthogonal() * font_size * 0.6]:
+			var pixel: Color = ids.get_pixelv(Vector2i(point))
+			if pixel.r8 + pixel.g8 * 256 != id:
+				outside.append(province["name"])
+				break
+	assert_eq(outside, [] as Array[String])
 
 
-func test_placed_labels_never_overlap_and_touch_the_screen() -> void:
-	var labels: MapLabels = _labels()
-	for zoom: float in [0.3, 0.6, 1.2, 2.5, MapCamera.MAX_ZOOM]:
-		var placed: Array[Dictionary] = labels.place(labels.camera.map_size * Vector2(0.55, 0.45), zoom, VIEW)
-		for i: int in placed.size():
-			assert_true(Rect2(Vector2.ZERO, VIEW).intersects(placed[i]["rect"]))
-			for j: int in range(i + 1, placed.size()):
-				assert_false(placed[i]["rect"].intersects(placed[j]["rect"]), "zoom %s: %s / %s" % [zoom, placed[i]["text"], placed[j]["text"]])
+func test_the_font_stays_sharp_and_has_every_letter() -> void:
+	assert_true(MapLabels.FONT.multichannel_signed_distance_field)
+	for id: int in _provinces.ids():
+		for letter: String in _provinces.get_province(id)["name"]:
+			assert_true(MapLabels.FONT.has_char(letter.unicode_at(0)), letter)
 
 
-func test_province_names_still_show_on_very_dense_screens() -> void:
-	var labels: MapLabels = _labels()
-	labels.ui_scale = 4.0
-	var placed: Array[Dictionary] = labels.place(labels.camera.map_size / 2.0, MapCamera.MAX_ZOOM, VIEW)
-	assert_true(_kinds(placed).has(MapLabels.Kind.NAME))
+func test_panning_and_zooming_do_not_draw_the_names_again() -> void:
+	var view: MapView = _view()
+	var camera: MapCamera = view.get_node("Camera")
+	await wait_process_frames(3)
+	watch_signals(view.get_node("Labels"))
+	watch_signals(view.get_node("Ui/Units"))
+	for i: int in 5:
+		camera.focus(Vector2(1800 + i * 40, 1700), 0.5 + i * 0.3)
+		await wait_process_frames(1)
+	assert_signal_emitted(view.get_node("Ui/Units"), "draw")
+	assert_signal_not_emitted(view.get_node("Labels"), "draw")
 
 
-func test_layout_is_cheap_enough_to_run_every_frame() -> void:
-	var labels: MapLabels = _labels()
-	var start: int = Time.get_ticks_usec()
-	for i: int in 20:
-		labels.place(labels.camera.map_size / 2.0, 1.5, VIEW)
-	var each_ms: float = (Time.get_ticks_usec() - start) / 20.0 / 1000.0
-	gut.p("place() %.2f ms" % each_ms)
-	assert_lt(each_ms, 3.0)
+func test_the_smallest_names_show_at_the_largest_zoom_on_any_screen() -> void:
+	for dpi: int in [72, 160, 280, 480, 640]:
+		assert_gte(10.0 * MapCamera.MAX_ZOOM / MapLabels.text_scale(dpi, 10.0), MapLabels.PROVINCE_SIZES.y - 0.001)
+	assert_eq(MapLabels.text_scale(160, 10.0), 1.0)

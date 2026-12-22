@@ -1,148 +1,69 @@
 class_name MapLabels
-extends Control
-## City and province names, drawn in screen space so they stay the same size at every zoom. Capitals always
-## show; other cities from CITY_ZOOM and province names from NAME_ZOOM. Labels are placed in priority order
-## (capitals, cities by population, province names) and a label that would overlap a placed one is skipped.
+extends MeshInstance2D
+## The names of provinces and countries, printed on the map under the counters. tools/map_names.py picks each name's
+## place, angle and size; here all letters become one mesh, so they cost one draw call and nothing while panning. The
+## shader fades them with the zoom: country names far out, province names closer in, the largest first.
 
-enum Kind { CAPITAL, CITY, NAME }
-
-const CITY_ZOOM := 0.45
-const NAME_ZOOM := 1.1
-const FONT_SIZES: Array[int] = [26, 20, 17]
-const TEXT_COLOURS: Array[Color] = [Color(0.06, 0.06, 0.06), Color(0.1, 0.1, 0.1), Color(0.15, 0.15, 0.15, 0.7)]
-const OUTLINE_COLOUR := Color(1, 1, 1, 0.75)
-const OUTLINE_SIZE := 5
-const DOT_RADIUS := 4.0
-const GAP := 6.0  # screen pixels kept free around each label
-const STRIP := 64.0  # height of the screen strips that keep the overlap check to nearby rects
-
-var camera: MapCamera
-## Android reports about 160 dpi per density step; larger screens get larger text and the same layout.
-var ui_scale: float = maxf(1.0, DisplayServer.screen_get_dpi() / 160.0):
-	set(value):
-		ui_scale = value
-		_measure()
-var _items: Array[Dictionary] = []
-var _widest: float = 0.0
-var _last_view := Vector3.INF
-## Screen rects labels must keep clear of, such as unit counters.
-var blocked: Array[Rect2] = []:
-	set(value):
-		if value != blocked:
-			blocked = value
-			queue_redraw()
+## Drawn from a distance field, so the letters are sharp at every zoom.
+const FONT: FontFile = preload("res://fonts/CabinCondensed-SemiBold.ttf")
+## Font size on the screen, in density-independent pixels, where a province name starts to show and where it is fully drawn.
+const PROVINCE_SIZES := Vector2(16.0, 21.0)
+const MAX_SIZE := 300.0  # the size travels to the shader in a colour channel
 
 
-func setup(provinces: ProvinceIndex) -> void:
-	_items.clear()
+func setup(provinces: ProvinceIndex, countries: Array) -> void:
+	var points := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var colours := PackedColorArray()
+	for country: Dictionary in countries:
+		_print_name(String(country["name"]).to_upper(), country["label"], 1.0, points, uvs, colours)
+	var smallest := INF
 	for id: int in provinces.ids():
 		var province: Dictionary = provinces.get_province(id)
-		var city: Variant = province["city"]
-		if city is Dictionary:
-			_items.append({
-				"text": city["name"], "kind": Kind.CAPITAL if city["capital"] else Kind.CITY,
-				"world": Vector2(city["position"][0], city["position"][1]) + Vector2(0.5, 0.5), "rank": city["population"],
-			})
-		_items.append({
-			"text": String(province["name"]).to_upper(), "kind": Kind.NAME,
-			"world": Vector2(province["centroid"][0], province["centroid"][1]) + Vector2(0.5, 0.5), "rank": 0,
-		})
-	_items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return a["kind"] < b["kind"] or (a["kind"] == b["kind"] and (a["rank"] > b["rank"] or (a["rank"] == b["rank"] and a["text"] < b["text"]))))
-	_measure()
+		smallest = minf(smallest, province["label"]["size"])
+		_print_name(province["name"], province["label"], 0.0, points, uvs, colours)
+	var cache := Vector2i(FONT.msdf_size, 0)
+	assert(FONT.get_texture_count(0, cache) == 1, "the mesh draws from one font texture")
+	texture = ImageTexture.create_from_image(FONT.get_texture_image(0, cache, 0))
+	var indices := PackedInt32Array()
+	for first: int in range(0, points.size(), 4):
+		for corner: int in [0, 1, 2, 0, 2, 3]:
+			indices.append(first + corner)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colours
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var letters := ArrayMesh.new()
+	letters.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh = letters
+	var shader := material as ShaderMaterial
+	shader.set_shader_parameter("province_sizes", PROVINCE_SIZES)
+	shader.set_shader_parameter("field_range", float(FONT.msdf_pixel_range))
+	shader.set_shader_parameter("ui_scale", text_scale(DisplayServer.screen_get_dpi(), smallest))
 
 
-## Text sizes don't depend on the view, so they're measured once rather than on every pan.
-func _measure() -> void:
-	var font: Font = get_theme_default_font()
-	_widest = 0.0
-	for item: Dictionary in _items:
-		item["size"] = font.get_string_size(item["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size(item["kind"]))
-		_widest = maxf(_widest, item["size"].x + DOT_RADIUS * ui_scale * 3.0)
-	queue_redraw()
+## Screen pixels per density-independent pixel; Android reports about 160 dpi per density step. Very dense screens show
+## names at a smaller size than others do, or the smallest name would not show even at the largest zoom.
+static func text_scale(dpi: int, smallest: float) -> float:
+	return clampf(dpi / 160.0, 1.0, smallest * MapCamera.MAX_ZOOM / PROVINCE_SIZES.y)
 
 
-func _process(_delta: float) -> void:
-	var view := Vector3(camera.position.x, camera.position.y, camera.zoom.x)
-	if view != _last_view:
-		_last_view = view
-		queue_redraw()
-
-
-## The labels that fit at this view: text, kind, anchor (the city dot or the name's centre) and rect, in screen pixels.
-func place(center: Vector2, cam_zoom: float, view_size: Vector2) -> Array[Dictionary]:
-	# A label that only partly fits stays, so labels at the edge don't flicker in and out while panning.
-	var screen := Rect2(Vector2.ZERO, view_size)
-	var reach: Rect2 = screen.grow(_widest)
-	# Past MAX_ZOOM a threshold would never be reached; keep it at most half way on very dense screens.
-	var city_zoom: float = minf(CITY_ZOOM * ui_scale, MapCamera.MAX_ZOOM / 2.0)
-	var name_zoom: float = minf(NAME_ZOOM * ui_scale, MapCamera.MAX_ZOOM / 2.0)
-	var dot: float = DOT_RADIUS * ui_scale
-	var placed: Array[Dictionary] = []
-	var taken: Dictionary[int, Array] = {}
-	# Counters are centred on their province's point, which is also its city's anchor.
-	var on_point: Dictionary[Vector2i, Rect2] = {}
-	for counter: Rect2 in blocked:
-		_take(counter, taken)
-		on_point[Vector2i(counter.get_center().round())] = counter
-	for item: Dictionary in _items:
-		var kind: int = item["kind"]
-		if (kind == Kind.CITY and cam_zoom < city_zoom) or (kind == Kind.NAME and cam_zoom < name_zoom):
-			break  # sorted by kind, and names need at least the zoom that cities do
-		var anchor: Vector2 = (item["world"] - center) * cam_zoom + view_size / 2.0
-		if not reach.has_point(anchor):
-			continue
-		var size: Vector2 = item["size"]
-		var rect := Rect2(anchor - size / 2.0, size) if kind == Kind.NAME \
-			else Rect2(anchor + Vector2(dot * 2.0, -size.y / 2.0), size).merge(Rect2(anchor - Vector2.ONE * dot, Vector2.ONE * dot * 2.0))
-		if not screen.intersects(rect):
-			continue
-		# A counter standing on the city: the name sits to its right instead of disappearing.
-		if kind != Kind.NAME:
-			var point := Vector2i(anchor.round())
-			if on_point.has(point):
-				rect = Rect2(Vector2(on_point[point].end.x + GAP * ui_scale + 1.0, anchor.y - size.y / 2.0), size)
-		if _fits(rect, taken):
-			_take(rect, taken)
-			placed.append({"text": item["text"], "kind": kind, "anchor": anchor, "rect": rect, "size": size})
-	return placed
-
-
-## Files a rect under every strip it touches.
-func _take(rect: Rect2, taken: Dictionary[int, Array]) -> void:
-	for strip: int in range(floori(rect.position.y / STRIP), floori(rect.end.y / STRIP) + 1):
-		if not taken.has(strip):
-			taken[strip] = []
-		taken[strip].append(rect)
-
-
-func _fits(rect: Rect2, taken: Dictionary[int, Array]) -> bool:
-	var padded: Rect2 = rect.grow(GAP * ui_scale)
-	for strip: int in range(floori(padded.position.y / STRIP), floori(padded.end.y / STRIP) + 1):
-		if taken.has(strip):
-			for other: Rect2 in taken[strip]:
-				if padded.intersects(other):
-					return false
-	return true
-
-
-func _font_size(kind: int) -> int:
-	return roundi(FONT_SIZES[kind] * ui_scale)
-
-
-func _draw() -> void:
-	if camera == null:
-		return
-	var font: Font = get_theme_default_font()
-	for label: Dictionary in place(camera.position, camera.zoom.x, size):
-		var kind: int = label["kind"]
-		var rect: Rect2 = label["rect"]
-		var font_size: int = _font_size(kind)
-		var baseline := Vector2(rect.end.x - label["size"].x,
-			rect.get_center().y + (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0)
-		if kind != Kind.NAME:
-			var radius: float = DOT_RADIUS * ui_scale * (1.4 if kind == Kind.CAPITAL else 1.0)
-			draw_circle(label["anchor"], radius + 1.5 * ui_scale, OUTLINE_COLOUR)
-			draw_circle(label["anchor"], radius, TEXT_COLOURS[kind])
-		draw_string_outline(font, baseline, label["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, roundi(OUTLINE_SIZE * ui_scale), OUTLINE_COLOUR)
-		draw_string(font, baseline, label["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, TEXT_COLOURS[kind])
+## Adds four corners per letter. The colour tells the shader the font size (red) and whether it is a country (green).
+func _print_name(text: String, label: Dictionary, country: float, points: PackedVector2Array, uvs: PackedVector2Array, colours: PackedColorArray) -> void:
+	var cache := Vector2i(FONT.msdf_size, 0)
+	var line := TextLine.new()
+	line.add_string(text, FONT, FONT.msdf_size)
+	var place := Transform2D(deg_to_rad(label["angle"]), Vector2.ONE * (label["size"] / FONT.msdf_size), 0.0, Vector2(label["at"][0], label["at"][1]))
+	var code := Color(label["size"] / MAX_SIZE, country, 0.0)
+	var pen := Vector2.ZERO
+	for glyph: Dictionary in TextServerManager.get_primary_interface().shaped_text_get_glyphs(line.get_rid()):
+		FONT.render_glyph(0, cache, glyph["index"])
+		var box := Rect2(pen + glyph["offset"] + FONT.get_glyph_offset(0, cache, glyph["index"]), FONT.get_glyph_size(0, cache, glyph["index"]))
+		var uv: Rect2 = FONT.get_glyph_uv_rect(0, cache, glyph["index"])
+		for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]:
+			points.append(place * (box.position + corner * box.size))
+			uvs.append(uv.position + corner * uv.size)
+			colours.append(code)
+		pen.x += glyph["advance"]
