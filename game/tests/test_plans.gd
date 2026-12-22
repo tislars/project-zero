@@ -664,7 +664,17 @@ func test_an_army_does_not_count_on_divisions_that_cannot_come() -> void:
 		state.units[id]["province"] = ISLAND
 	state.armies[1]["attacking"] = true
 	state.armies[2]["attacking"] = true
+	for army: int in [1, 2]:
+		assert_eq(Odds.of_plan(state, army)[SOUTH]["attackers"].keys(), [1, 2, 3], "nor do the odds on the map")
+		assert_ne(Odds.of_plan(state, army)[SOUTH]["odds"], "good")
 	assert_eq(_halts(_run(state, 1)), [["too_weak", SOUTH], ["too_weak", SOUTH]])
+
+
+func test_the_odds_on_the_map_count_a_division_on_the_march() -> void:
+	var state: GameState = _two_armies()
+	state.units[3]["province"] = NORTH
+	state.set_route(3, PackedInt32Array([NORTH, WEST]))
+	assert_eq(Odds.of_plan(state, 1)[SOUTH]["attackers"].keys(), [1, 2, 3])
 
 
 func test_an_army_helps_only_with_its_own_first_target() -> void:

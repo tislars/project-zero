@@ -173,7 +173,7 @@ static func _work_on(state: GameState, army: Dictionary, free: Array[int], targe
 	var good: bool = Odds.is_good(expected)
 	var needed: Array = _fewest(ready, enough) if good else ready
 	if not Odds.is_strong(expected) and (not good or sent.is_empty()):
-		var called: Array = _reachable(state, away.map(func(entry: Array) -> int: return entry[1]), bases)
+		var called: Array = reachable(state, away.map(func(entry: Array) -> int: return entry[1]), bases)
 		var before: Array = ready + gathering
 		if not called.is_empty() and (gathering.is_empty() or not strong.call(before)) and (enough.call(before + called) or good_after_shelling.call(before + called)):
 			for id: int in _fewest(called, func(ids: Array) -> bool: return strong.call(before + ids)):
@@ -279,11 +279,11 @@ static func _pull_back(state: GameState, army: Dictionary, target: int) -> void:
 		state.set_route(id, PackedInt32Array([state.units[id]["province"]]))
 
 
-## Those of these standing divisions that can march to one of these provinces over their own country's ground.
-static func _reachable(state: GameState, ids: Array, bases: Array) -> Array:
+## Those of these divisions that can march to one of these provinces over their own country's ground.
+static func reachable(state: GameState, ids: Array, bases: Array) -> Array:
 	var from: Dictionary = {}  # province -> whether there is a way
 	return ids.filter(func(id: int) -> bool:
-		var here: int = state.units[id]["province"]
+		var here: int = state.route_start(id)
 		if not from.has(here):
 			from[here] = not route_to_nearest(state, id, bases).is_empty()
 		return from[here])
