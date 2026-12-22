@@ -11,6 +11,7 @@ uniform vec4 halo : source_color = vec4(0.95, 0.92, 0.84, 0.7);
 // Country names are paler, so the counters and borders on top stand out.
 uniform float country_ink = 0.8;
 uniform float country_halo = 0.25;
+const float STROKE_GAIN = 0.35; // screen pixels every edge moves out, so thin strokes don't fade in small letters
 const float HALO_WIDTH = 0.4; // how far the halo fades out, as a share of field_range; at most half
 
 varying flat float country;
@@ -31,7 +32,7 @@ void fragment() {
 	vec4 field = texture(TEXTURE, UV * TEXTURE_PIXEL_SIZE); // UV is in texture pixels
 	float letter = max(min(field.r, field.g), min(max(field.r, field.g), field.b)) - 0.5;
 	float sharpness = max(field_range / (0.7071 * length(fwidth(UV))), 1.0);
-	float ink_share = clamp(letter * sharpness + 0.5, 0.0, 1.0);
+	float ink_share = clamp(letter * sharpness + 0.5 + STROKE_GAIN, 0.0, 1.0);
 	float halo_share = smoothstep(-HALO_WIDTH, 0.0, min(letter, field.a - 0.5));
 	float ink_alpha = ink_share * ink.a * mix(1.0, country_ink, country);
 	float halo_alpha = halo_share * (1.0 - ink_share) * mix(halo.a, country_halo, country);

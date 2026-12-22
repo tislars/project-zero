@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dsbqmcblxi3ey"
-path="res://.godot/imported/CabinCondensed-SemiBold.ttf-a65739e6f9fbb0dfb36069354ae7a5c6.fontdata"
+uid="uid://byavdccfidno7"
+path="res://.godot/imported/OldStandard-Bold.ttf-88c81bab0cf9373ac7d367c4fc9f408b.fontdata"
 
 [deps]
 
-source_file="res://fonts/CabinCondensed-SemiBold.ttf"
-dest_files=["res://.godot/imported/CabinCondensed-SemiBold.ttf-a65739e6f9fbb0dfb36069354ae7a5c6.fontdata"]
+source_file="res://fonts/OldStandard-Bold.ttf"
+dest_files=["res://.godot/imported/OldStandard-Bold.ttf-88c81bab0cf9373ac7d367c4fc9f408b.fontdata"]
 
 [params]
 

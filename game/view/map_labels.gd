@@ -5,7 +5,7 @@ extends MeshInstance2D
 ## shader fades them with the zoom: country names far out, province names closer in, the largest first.
 
 ## Drawn from a distance field, so the letters are sharp at every zoom.
-const FONT: FontFile = preload("res://fonts/CabinCondensed-SemiBold.ttf")
+const FONT: FontFile = preload("res://fonts/OldStandard-Bold.ttf")
 ## Font size on the screen, in density-independent pixels, where a province name starts to show and where it is fully drawn.
 const PROVINCE_SIZES := Vector2(16.0, 21.0)
 ## The size travels to the shader as a share of this, in an 8-bit colour channel: whole sizes are 5 steps apart.

@@ -699,7 +699,7 @@ One army against Poland, 16 more seeds (201 to 216): 68.8 days and 13.5 division
 - **Zoom:** country names show far out and fade between zoom 0.5 and 0.68; a province name appears once its letters are 16 to 21 pixels on the screen, both scaled by the screen's density.
 - **Drawing:** all letters are one mesh that reads a distance field of the font, so they are sharp at every zoom, cost one draw call, and need no work while panning. Drawing them as normal text cost about 8,000 separate rectangles a frame.
 - **Cities:** city names and dots are gone; messages always used province names. A star marks each capital, under the counters.
-- **Font:** Cabin Condensed SemiBold, after the Gill and Johnston lettering of British maps of the time. SIL Open Font License 1.1, from https://github.com/google/fonts (`ofl/cabincondensed`, commit ba5b6e57), unchanged. The licence is `game/fonts/OFL.txt` and ships in the APK.
+- **Font:** Old Standard Bold, after the book and atlas type of around 1900. Lars chose it over Cabin Condensed and Barlow Condensed for its old look (#205). Its thin strokes faded in small letters, so the shader draws every edge a third of a screen pixel wider. SIL Open Font License 1.1, from https://github.com/google/fonts (`ofl/oldstandardtt`, commit ba5b6e57), unchanged. The licence is `game/fonts/OFL.txt` and ships in the APK.
 
 **Consequences:**
 - A new font, province or name means running `make map` again, as the fit depends on the letters' widths. The build stops if the font lacks a letter.

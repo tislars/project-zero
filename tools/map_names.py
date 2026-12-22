@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageFilter, ImageFont
 
-FONT_FILE = Path(__file__).resolve().parent.parent / "game" / "fonts" / "CabinCondensed-SemiBold.ttf"
+FONT_FILE = Path(__file__).resolve().parent.parent / "game" / "fonts" / "OldStandard-Bold.ttf"
 EM = 1000
 # Degrees, clockwise on the screen, level first; within a quarter turn, so never upside down.
 ANGLES = sorted(range(-80, 81, 5), key=abs)

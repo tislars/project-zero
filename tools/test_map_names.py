@@ -74,7 +74,7 @@ def test_a_name_keeps_off_the_spot_where_units_stand_if_it_can():
     box = corners("Kielce", label)
     assert box[:, 1].max() <= 150 - map_names.UNIT_BOX[1] or box[:, 1].min() >= 150 + map_names.UNIT_BOX[3]
     # No room beside it: the name goes under the units rather than shrink away.
-    assert map_names.fit(bar(0), "Kielce", 10, 30, (150, 150))["size"] == map_names.fit(bar(0), "Kielce", 10, 30)["size"]
+    assert map_names.fit(bar(0), "Düsseldorf", 10, 30, (150, 150)) == map_names.fit(bar(0), "Düsseldorf", 10, 30)
 
 
 @pytest.fixture(scope="module")
@@ -85,7 +85,7 @@ def built():
 
 def test_the_font_has_every_letter(built):
     _, provinces, countries = built
-    assert map_names.missing_letters("Ж") == {"Ж"}
+    assert map_names.missing_letters("漢") == {"漢"}
     assert map_names.missing_letters("".join(r["name"] + r["name"].upper() for r in provinces + countries)) == set()
 
 
