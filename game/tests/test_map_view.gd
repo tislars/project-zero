@@ -1393,3 +1393,64 @@ func test_guns_that_cannot_get_there_have_no_route() -> void:
 	view._pick([3])
 	_tap_city(view, "Antwerp")
 	assert_eq(view._toast.text, "No route", "there is an enemy to shell")
+
+
+func test_a_british_army_crosses_france_and_attacks_germany_by_taps() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("GBR")
+	var mine: Array = view.state.units.keys().filter(func(id: int) -> bool: return view.state.units[id]["owner"] == "GBR")
+	AssignArmyCommand.new("GBR", mine).apply(view.state)
+	view._on_army_tapped(1)
+	view._front.button_pressed = true
+	assert_string_contains(view._front_hint.text, "own or allied provinces")
+	_tap_city(view, "Düsseldorf")
+	assert_eq(view._toast.text, "No border with Germany, tap an ally's province next to it")
+	_tap_city(view, "Strasbourg")
+	var alsace: int = _city(view, "Strasbourg")
+	assert_eq([view.state.armies[1]["front"], view.state.armies[1]["stretch"]], ["DEU", [alsace]])
+	assert_gt(view.province_lut.get_pixel(alsace, MapView.FRONT_ROW).a, 0.0)
+	view._front.button_pressed = false
+	view._plan.button_pressed = true
+	_tap_city(view, "Karlsruhe")
+	assert_eq(view.state.armies[1]["plan"], [_city(view, "Karlsruhe")])
+	view._attack.pressed.emit()
+	assert_true(view.state.armies[1]["attacking"])
+
+
+func test_no_war_on_an_ally_while_divisions_are_there() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("GBR")
+	var guest: int = view.state.add_unit("GBR", _city(view, "Paris"))
+	view._selected = _city(view, "Paris")
+	view._show_selected()
+	assert_string_contains(view._name.text, "ally, your divisions may cross")
+	view._on_declare_war_pressed()
+	assert_string_starts_with(view._toast.text, "Not while divisions stand on each other's land")
+	assert_false(view.state.at_war("GBR", "FRA"))
+	view.state.units[guest]["province"] = _city(view, "London")
+	view._on_declare_war_pressed()
+	assert_true(view.state.at_war("GBR", "FRA"))
+
+
+func test_a_battle_with_an_ally_names_both() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("GBR")
+	var state: GameState = view.state
+	var alsace: int = _city(view, "Strasbourg")
+	var target: int = _city(view, "Karlsruhe")
+	for country: String in ["FRA", "GBR", "GBR"]:
+		var id: int = state.add_unit(country, alsace)
+		state.set_route(id, PackedInt32Array([alsace, target]))
+		state.units[id]["progress_km"] = state.border_km(alsace, target)
+	state._update_battles()
+	view._selected = target
+	view._show_selected()
+	assert_string_starts_with(view._battle._attackers.text, "France and United Kingdom attack\n")
+	view._camera.focus(MapUnits.map_point(view._provinces.get_province(alsace)), 3.0)
+	var there: Array = view._units.layout(view._camera.position, 3.0, view._units.size, 0.0).filter(func(c: Dictionary) -> bool: return c["marching"])
+	assert_eq(there.size(), 2)
+	assert_false(there[0]["rect"].intersects(there[1]["rect"]), "neither covers the other")
+	var event := {"type": "battle_ended", "province": target, "attackers": ["FRA", "GBR"], "won": true, "losses": {"FRA": 40.0, "GBR": 80.0, "DEU": 200.0}}
+	assert_eq(view._battle_text(event), "Battle of Karlsruhe won. Lost 0.8 divisions, the enemy 2.0, France 0.4")
+	event["attackers"] = ["DEU"]
+	assert_string_starts_with(view._battle_text(event), "Battle of Karlsruhe lost.")

@@ -42,19 +42,19 @@ func _ready() -> void:
 ## Shows an Odds forecast for a province, seen by this country.
 func open(p_province: int, forecast: Dictionary, country: String) -> void:
 	province = p_province
-	var attacker: String = _owner_of(forecast["attackers"])
-	var defender: String = _owner_of(forecast["defenders"])
-	var defending: bool = country == defender
+	var attackers: Array[String] = _owners_of(forecast["attackers"])
+	var defenders: Array[String] = _owners_of(forecast["defenders"])
+	var defending: bool = not attackers.has(country) and defenders.any(func(tag: String) -> bool: return tag == country or state.allied(country, tag))
 	var verdict: String = forecast["odds"]
 	if defending:
 		verdict = {"good": "poor", "poor": "good"}.get(verdict, verdict)
 	_title.text = ("Battle for %s" if state.battle_at(province) else "Attack on %s") % place.call(province)
 	_odds.text = VERDICTS[verdict][0]
 	_odds.add_theme_color_override("font_color", VERDICTS[verdict][1])
-	_attackers.text = "%s attacks\n%s" % [country_name.call(attacker), _divisions(forecast["attackers"], state.battle_at(province))]
+	_attackers.text = "%s\n%s" % [_names(attackers, "attack"), _divisions(forecast["attackers"], state.battle_at(province))]
 	if not forecast["guns"].is_empty():
 		_attackers.text += "\n" + _guns_text(forecast["guns"])
-	_defenders.text = "%s defends\n%s" % [country_name.call(defender), _divisions(forecast["defenders"], true)]
+	_defenders.text = "%s\n%s" % [_names(defenders, "defend"), _divisions(forecast["defenders"], true)]
 	var why: Array[String] = []
 	if forecast["terrain"] < 1.0:
 		# On plains only guns that are made to defend lose anything.
@@ -63,8 +63,8 @@ func open(p_province: int, forecast: Dictionary, country: String) -> void:
 	if forecast["plan"] > 1.0:
 		why.append("planned +%d%%" % roundi((forecast["plan"] - 1.0) * 100))
 	_why.text = ("" if why.is_empty() else "Attack: %s\n" % ", ".join(why)) + "Dug in: defence +%d%%" % roundi((GameState.DEFENDER_BONUS - 1.0) * 100)
-	_outcome.text = _outcome_text(forecast, attacker, defender, country)
-	_buttons.visible = state.battle(province).get("losses", {}).has(country)
+	_outcome.text = _outcome_text(forecast, attackers, defenders, country)
+	_buttons.visible = state.fights(country, province)
 	if _buttons.visible:
 		_show_orders(country)
 	reset_size()
@@ -76,7 +76,7 @@ func _show_orders(country: String) -> void:
 	_retreat.disabled = refuges.is_empty()
 	_retreat.text = "Retreat\n"
 	if refuges.is_empty():
-		_retreat.text += "no own land next to it"
+		_retreat.text += "no friendly land next to it"
 	else:
 		_retreat.text += "to %s" % place.call(refuges[0]) if refuges.count(refuges[0]) == refuges.size() else "to where they came from"
 	var sent: Dictionary = ReinforceCommand.choose(state, country, province)
@@ -115,20 +115,29 @@ func _guns_text(arrivals: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-func _outcome_text(forecast: Dictionary, attacker: String, defender: String, country: String) -> String:
+func _outcome_text(forecast: Dictionary, attackers: Array[String], defenders: Array[String], country: String) -> String:
 	var now: String = "At this rate" if state.battle_at(province) else "Expected:"
 	var time: String = duration.call(forecast["hours"])
-	var winner: String = attacker if forecast["won"] else defender
+	var winners: Array[String] = attackers if forecast["won"] else defenders
 	var left: int = roundi((forecast["attackers_left"] if forecast["won"] else forecast["defenders_left"]) * 100)
-	if winner == country:
+	if winners.has(country):
 		return "%s you win in %s\nand keep %d%% of your strength" % [now, time, left]
-	if country in [attacker, defender]:
+	if country in attackers + defenders:
 		return "%s you lose in %s\nand they keep %d%% of their strength" % [now, time, left]
-	return "%s %s wins in %s\nand keeps %d%% of its strength" % [now, country_name.call(winner), time, left]
+	return "%s %s in %s\nwith %d%% of the strength left" % [now, _names(winners, "win"), time, left]
 
 
-func _owner_of(ids: Dictionary) -> String:
-	return state.units[ids.keys()[0]]["owner"]
+func _owners_of(ids: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	for id: int in ids:
+		if not result.has(state.units[id]["owner"]):
+			result.append(state.units[id]["owner"])
+	return result
+
+
+## "France attacks", or "France and Britain attack".
+func _names(countries: Array[String], verb: String) -> String:
+	return " and ".join(countries.map(country_name)) + " " + verb + ("s" if countries.size() == 1 else "")
 
 
 static func guns(number: int) -> String:

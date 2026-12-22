@@ -30,18 +30,18 @@ func apply(state: GameState) -> bool:
 
 func _is_target(state: GameState) -> bool:
 	var country: String = state.units[unit]["owner"]
-	return state.can_enter(country, destination) and (state.controller_of(destination) != country or state.enemies_in(country, destination))
+	return state.can_enter(country, destination) and (not state.friendly(country, destination) or state.enemies_in(country, destination))
 
 
 func _shell(state: GameState) -> bool:
 	var country: String = state.units[unit]["owner"]
 	var start: int = state.route_start(unit)
 	var route := PackedInt32Array([start])
-	if state.neighbours(destination).has(start) and state.controller_of(start) == country:
+	if state.neighbours(destination).has(start) and state.friendly(country, start):
 		if not state.enemies_in(country, destination):
 			return false
 	else:
-		route = Fronts.route_to_nearest(state, unit, state.neighbours(destination).filter(func(p: int) -> bool: return state.controller_of(p) == country))
+		route = Fronts.route_to_nearest(state, unit, state.neighbours(destination).filter(func(p: int) -> bool: return state.friendly(country, p)))
 	if route.is_empty():
 		return false
 	state.detach(unit)

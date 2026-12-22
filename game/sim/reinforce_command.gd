@@ -23,26 +23,26 @@ func apply(state: GameState) -> bool:
 	return not sent.is_empty()
 
 
-## The divisions that would go, shortest march first, and their routes: over own ground until they are in the province,
-## or next to it when another country controls it.
+## The divisions that would go, shortest march first, and their routes: over friendly ground until they are in the province,
+## or next to it when an enemy controls it.
 static func choose(state: GameState, p_country: String, p_province: int) -> Dictionary:
 	var result: Dictionary = {}
-	if not state.battle(p_province).get("losses", {}).has(p_country):
+	if not state.fights(p_country, p_province):
 		return result
-	var own: bool = state.controller_of(p_province) == p_country
-	var bases: Array = state.neighbours(p_province).filter(func(p: int) -> bool: return state.controller_of(p) == p_country)
+	var ours: bool = state.friendly(p_country, p_province)
+	var bases: Array = state.neighbours(p_province).filter(func(p: int) -> bool: return state.friendly(p_country, p))
 	# No route is shorter than the straight line at full speed, so those further off than the best routes need none.
 	var at_least: Dictionary = {}
 	for id: int in state.units:
-		if state.units[id]["owner"] == p_country and state.is_idle(id) and state.army_of(id) == 0 and (own or not state.is_artillery(id)):
+		if state.units[id]["owner"] == p_country and state.is_idle(id) and state.army_of(id) == 0 and (ours or not state.is_artillery(id)):
 			at_least[id] = state.distance_km(state.units[id]["province"], p_province) * 24.0 / state.unit_types[state.units[id]["type"]]["speed_km_day"]
 	var nearest: Array = []  # [hours, division, route]
 	for id: int in _by_value(at_least):
 		if nearest.size() == MAX_SENT and at_least[id] > nearest.back()[0]:
 			break
-		var route: PackedInt32Array = state.route_for(id, p_province, true) if own else Fronts.route_to_nearest(state, id, bases)
+		var route: PackedInt32Array = state.route_for(id, p_province, GameState.Ground.FRIENDLY) if ours else Fronts.route_to_nearest(state, id, bases)
 		if not route.is_empty():
-			if not own:
+			if not ours:
 				route.append(p_province)
 			nearest.append([state.route_hours(state.units[id]["type"], Array(route)), id, route])
 			nearest.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))

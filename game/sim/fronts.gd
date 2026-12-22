@@ -18,10 +18,11 @@ static func run(state: GameState) -> void:
 		var data: Dictionary = state.armies[army]
 		if data["front"].is_empty():
 			continue
-		if state.is_defeated(data["front"]) or border(state, data["owner"], data["front"]).is_empty():
+		var gone: bool = covered(state, data).is_empty()
+		if state.is_defeated(data["front"]) or gone and border(state, data["owner"], data["front"]).is_empty():
 			state.end_front(army)
 		else:
-			if covered(state, data).is_empty():
+			if gone:
 				state.end_stretch(army)
 			state.update_plan(army)
 			_hold(state, data)
@@ -33,11 +34,21 @@ static func border(state: GameState, country: String, enemy: String) -> Array[in
 		return state.neighbours(p).any(func(n: int) -> bool: return state.controller_of(n) == enemy))
 
 
-## The provinces an army's front covers: those of its stretch that are on the border now, or without a stretch the
-## whole border (ADR-028).
+## Whether a province is friendly to a country and next to ground an enemy controls.
+static func faces(state: GameState, country: String, enemy: String, province: int) -> bool:
+	return state.controller_of(province) != enemy and state.friendly(country, province) \
+		and state.neighbours(province).any(func(n: int) -> bool: return state.controller_of(n) == enemy)
+
+
+## The provinces an army's front covers: those of its stretch that are on the border now, an ally's too (ADR-037), or
+## without a stretch the whole border of its own country (ADR-028).
 static func covered(state: GameState, army: Dictionary) -> Array[int]:
-	var whole: Array[int] = border(state, army["owner"], army["front"])
-	return whole if army["stretch"].is_empty() else whole.filter(army["stretch"].has)
+	if army["stretch"].is_empty():
+		return border(state, army["owner"], army["front"])
+	var result: Array[int] = []
+	result.assign(army["stretch"].filter(func(p: int) -> bool: return faces(state, army["owner"], army["front"], p)))
+	result.sort()
+	return result
 
 
 ## Attacks when a plan is running, and spreads the divisions that aren't needed for it over the front.
@@ -55,14 +66,11 @@ static func _hold(state: GameState, army: Dictionary) -> void:
 		idle = _attack(state, attackers, idle.filter(attackers["units"].has))
 		idle.append_array(guns)
 	_break_off(state, army)
-	var threat: Dictionary = Ai.threat(state, country, [army["front"]], army["units"])
-	var ground: Array[int] = covered(state, army)
+	var threat: Dictionary = Ai.threat(state, country, [army["front"]], army["units"], covered(state, army))
 	for province: int in threat:
-		if not ground.has(province):
-			threat[province] = 0.0
-		elif state.owner_of(province) == army["front"]:
+		if state.owner_of(province) == army["front"]:
 			threat[province] *= TAKEN_THREAT
-	Ai.spread(state, country, idle, threat, Ai.headings(state, country))
+	Ai.spread(state, country, idle, threat, Ai.headings(state, country), 0, GameState.Ground.FRIENDLY)
 
 
 ## Works on the first target not taken yet, never on a later one. Returns the divisions it doesn't need.
@@ -72,7 +80,7 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int]) -> Arr
 		state.halt_plan(army["id"], "done", 0)
 		return idle
 	var target: int = army["plan"][0]
-	var bases: Array = state.neighbours(target).filter(func(p: int) -> bool: return state.controller_of(p) == country)
+	var bases: Array = state.neighbours(target).filter(func(p: int) -> bool: return state.friendly(country, p))
 	if bases.is_empty() or not state.at_war(country, state.controller_of(target)):
 		state.halt_plan(army["id"], "unreachable", target)
 		return idle
@@ -113,9 +121,10 @@ static func _work_on(state: GameState, army: Dictionary, free: Array[int], targe
 	there.sort()
 	away.sort()
 	var ready: Array = there.map(func(entry: Array) -> int: return entry[2])
-	# The forecast for these divisions: they wait for each other, unless the attack is under way.
+	var allies: Dictionary = Odds.allies(state, target, army["owner"])
+	# The forecast for these divisions, with the allies that attack already: they wait for each other, unless the attack is under way.
 	var odds: Callable = func(ids: Array) -> Dictionary:
-		var arrivals: Dictionary = {}
+		var arrivals: Dictionary = allies.duplicate()
 		for id: int in ids:
 			arrivals[id] = 0 if sent.is_empty() else _hours(state, id, target)
 		return Odds.forecast(state, target, arrivals, defenders, ids.filter(func(id: int) -> bool: return not sent.has(id)))
@@ -214,7 +223,7 @@ static func _pull_back(state: GameState, army: Dictionary, target: int) -> void:
 		state.set_route(id, PackedInt32Array([state.units[id]["province"]]))
 
 
-## Sends a division over its own country's ground to the nearest province next to the target.
+## Sends a division over friendly ground to the nearest province next to the target.
 static func _gather(state: GameState, unit: int, bases: Array) -> bool:
 	var route: PackedInt32Array = route_to_nearest(state, unit, bases)
 	if route.is_empty():
@@ -223,14 +232,14 @@ static func _gather(state: GameState, unit: int, bases: Array) -> bool:
 	return true
 
 
-## A division's route over its own country's ground to the nearest of these provinces it can reach; empty if none.
+## A division's route over friendly ground to the nearest of these provinces it can reach; empty if none.
 static func route_to_nearest(state: GameState, unit: int, bases: Array) -> PackedInt32Array:
 	var here: int = state.units[unit]["province"]
 	var nearest: Array = bases.duplicate()
 	nearest.sort_custom(func(a: int, b: int) -> bool:
 		return state.distance_km(here, a) < state.distance_km(here, b) or (state.distance_km(here, a) == state.distance_km(here, b) and a < b))
 	for base: int in nearest:
-		var route: PackedInt32Array = state.route_for(unit, base, true)
+		var route: PackedInt32Array = state.route_for(unit, base, GameState.Ground.FRIENDLY)
 		if not route.is_empty():
 			return route
 	return PackedInt32Array()
