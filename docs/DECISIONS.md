@@ -145,12 +145,12 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 
 Starting values, to be tuned on the tablet:
 
-| Type | Speed | Attack | Defence | Strength |
-| --- | --- | --- | --- | --- |
-| Infantry | 40 km/day | 4 per hour | 4 | 100 |
-| Armour | 60 km/day | 8 per hour | 3 | 100 |
+| Type | Speed | Target (ADR-032) | Attack per hour: soft / armoured | Defence | Strength |
+| --- | --- | --- | --- | --- | --- |
+| Infantry | 40 km/day | soft | 4 / 3 | 4 | 100 |
+| Armour | 60 km/day | armoured | 8 / 6 | 3 | 100 |
 
-Damage one unit deals per hour = attack × strength/100 × random factor × 4 ÷ the target's defence (× 1.25 when the target defends). Two full infantry divisions: the defender loses about 3.2 strength per hour and the attacker 4, so the attacker is worn out after about 1.5–2 days while the defender keeps about 40 strength, and an attack needs more or stronger divisions. Two armour divisions take a province held by one infantry division in about 9 hours. Units recover 1 strength per 6 hours in their own controlled ground when not in battle. Starting divisions per country (`data/scenario_1939.yaml`) are 1939 armies scaled down to a playable handful, roughly one counter per 5–10 real divisions.
+Damage one unit deals per hour = attack against the target's kind × strength/100 × random factor × 4 ÷ the target's defence (× 1.25 when the target defends). Two full infantry divisions: the defender loses about 3.2 strength per hour and the attacker 4, so the attacker is worn out after about 1.5–2 days while the defender keeps about 40 strength, and an attack needs more or stronger divisions. Two armour divisions take a province held by one infantry division in about 9 hours. Units recover 1 strength per 6 hours in their own controlled ground when not in battle. Starting divisions per country (`data/scenario_1939.yaml`) are 1939 armies scaled down to a playable handful, roughly one counter per 5–10 real divisions.
 
 **Consequences:**
 - Battles take hours to days, so the player can react, reinforce or break off, which is the core of Call of War.
@@ -384,3 +384,42 @@ The scripted player draws the Polish plans a bit differently now than for the AD
 - Over Liège, the first divisions attack Brussels while the others are still in the hills, and Belgium reinforces. A small army pays for that: 7 divisions need longer than 9, and 5 get stuck. Over Antwerp 5 win.
 - Letting the rest only fill empty provinces, or move up behind the target, was tried and dropped, before ADR-030. Over Liège 9 divisions then took 13 days, but with three or four armies Poland took longer, and with three it was not always won.
 - Targets that share a number and are attacked together would help: in a prototype, one army took Poland in 54 days with 3 targets per step and 43 with 6. That needs a new control, so it waits until several armies turn out not to be enough.
+
+## ADR-032: Soft and armoured targets
+**Decision:** every unit type is a soft or an armoured target, and has one attack number against each. Damage is still spread evenly over the other side (ADR-018); each division takes it at the number for its own kind. The numbers are in `data/units.yaml` and the table of ADR-018, so a new type needs no new combat code. This is how it was in 1939 (ADR-029): a rifle did little to a tank, and an anti-tank gun little to infantry.
+
+On plains, with average luck, against a dug-in division:
+
+| Attack | Before | After |
+| --- | --- | --- |
+| Armour on infantry | wins, 39% left | wins, 60% left |
+| 2 infantry on armour | wins, 71% left | wins, 60% left |
+| Armour on armour | loses in 16 hours | loses in 21 hours |
+| Infantry on infantry | loses in 41 hours | the same |
+
+**Ratings look at the other side.** The AI and plans compare the worth of the attackers (`GameState.attack_power`) with the dug-in defence × strength they meet. Counting only the damage an attacker does would send tanks into anti-tank guns, so its worth is the mean of two things: the damage it does to these defenders, and how long it lasts against their fire:
+
+worth = √(attack against them × own defence × their defence ÷ their attack against its kind) × strength × terrain × plan
+
+- For infantry against infantry this is the attack number, 4, so the ratios of ADR-021 and ADR-022 keep their meaning.
+- **Mixed defenders:** the attack is the average over their divisions, as damage is spread evenly. Their defence and fire are added up by strength.
+- **Unknown or no defenders** count as infantry, by far the most common type.
+- **Threat** along a front uses the enemy's attack against the mix of divisions that hold it: the army's, or for the AI all of the country's.
+- **A stack on the map** shows the type with the most attack against those it fights, and outside a battle against infantry.
+- The odds need no rating: they run the combat rule itself (ADR-024).
+
+`make balance`, before and after, as in ADR-031: Poland and every attack on Belgium over Antwerp or by charge give the same numbers; Poland has no oil to build armour, and Belgium has little. Over Liège:
+
+| Divisions | Before | After |
+| --- | --- | --- |
+| 5 | not won in 60 days, 1.4 lost | not won in 60 days, 0.4 lost |
+| 7 | 19.1 days, 3.3 lost | 19.2 days, 3.6 lost |
+| 9 | 12.3 days, 3.1 lost | the same |
+| 12 | 11.7 days, 1.0 lost | the same |
+
+**Consequences:**
+- The AI and plans are more careful against armour, whose fire the old rating ignored: one armour division alone no longer counts as good odds against one infantry division (1.1 to 1, was 1.6).
+- With 5 divisions over Liège the difference comes from the rating, with 7 from the stronger armour.
+- A mix of attackers is rated a little too high: tried with anti-tank guns (2 / 10, defence 3), some mixes rated up to 1.2 to 1 still lose. Attacks at 1.5 to 1 all win.
+- The odds always named the winner for infantry and armour, at most 19% off in duration (armour on armour) and 8 points in strength left, over 40 battles each. With anti-tank guns, battles that hang in the balance can go the other way: 2 armour against infantry and anti-tank has poor odds, and won 2 of 40 simulated battles.
+- Saves keep version 14: they hold the type of a division, not its numbers.

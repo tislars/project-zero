@@ -53,11 +53,12 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 		odds = "good"
 	elif not won and defenders_left > EVEN_LEFT:
 		odds = "poor"
+	var targets: Dictionary = state.opposition(held)["targets"]
 	return {
 		"odds": odds, "won": won, "hours": hour - start, "attackers": attackers, "defenders": defenders,
 		"attackers_in_time": in_time.size(), "attackers_left": attackers_left, "defenders_left": defenders_left,
-		"terrain": _on_average(state, in_time, func(id: int) -> float: return state.terrain_effect(state.units[id]["type"], province, "attack")),
-		"plan": _on_average(state, in_time, func(id: int) -> float: return state.plan_effect(id, province, planned.has(id))),
+		"terrain": _on_average(state, in_time, targets, func(id: int) -> float: return state.terrain_effect(state.units[id]["type"], province, "attack")),
+		"plan": _on_average(state, in_time, targets, func(id: int) -> float: return state.plan_effect(id, province, planned.has(id))),
 	}
 
 
@@ -156,12 +157,12 @@ static func _coming(state: GameState, province: int, country: String) -> Diction
 	return result
 
 
-## An effect on the attack of these divisions together.
-static func _on_average(state: GameState, units: Array, effect: Callable) -> float:
+## An effect on the attack of these divisions together, against a mix of targets.
+static func _on_average(state: GameState, units: Array, targets: Dictionary, effect: Callable) -> float:
 	var flat := 0.0
 	var there := 0.0
 	for id: int in units:
-		var power: float = state.unit_types[state.units[id]["type"]]["attack"] * state.units[id]["strength"]
+		var power: float = state.attack_against(state.units[id]["type"], targets) * state.units[id]["strength"]
 		flat += power
 		there += power * effect.call(id)
 	return there / flat

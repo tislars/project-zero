@@ -242,8 +242,10 @@ func test_the_same_attack_wins_on_plains_and_fails_in_mountains() -> void:
 
 func test_rough_terrain_weakens_every_attacker_and_armour_most() -> void:
 	var state: GameState = _battle(["infantry", "armour"], [])
-	assert_eq(state.attack_power(1, SOUTH), 4.0, "a province without terrain counts as plains")
+	var unknown: Dictionary = state.opposition([])
+	var armour: float = state.attack_power(2, SOUTH, unknown)
+	assert_eq(state.attack_power(1, SOUTH, unknown), 4.0, "a province without terrain counts as plains")
 	for terrain: String in ["forest", "hills", "mountains", "city"]:
 		state._provinces.get_province(SOUTH)["terrain"] = terrain
-		assert_lt(state.attack_power(1, SOUTH), 4.0, terrain)
-		assert_lt(state.attack_power(2, SOUTH) / 8.0, state.attack_power(1, SOUTH) / 4.0, terrain)
+		assert_lt(state.attack_power(1, SOUTH, unknown), 4.0, terrain)
+		assert_lt(state.attack_power(2, SOUTH, unknown) / armour, state.attack_power(1, SOUTH, unknown) / 4.0, terrain)
