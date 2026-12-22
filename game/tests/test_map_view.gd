@@ -1567,6 +1567,23 @@ func test_picking_a_country_doesnt_show_what_it_hides() -> void:
 	assert_true(view._units._fading.is_empty())
 
 
+func test_ground_out_of_sight_lies_under_a_veil() -> void:
+	var view: MapView = _view_with_hidden_enemies(1)
+	var veiled: Callable = func(city: String) -> bool: return view.province_lut.get_pixel(_city(view, city), MapView.VEIL_ROW).a8 == 255
+	view.state.player = ""
+	await wait_process_frames(2)
+	assert_false(veiled.call("Paris"), "the start screen shows everything")
+	view.state.player = "NLD"
+	await wait_process_frames(2)
+	assert_eq(["Amsterdam", "Antwerp", "Paris"].map(veiled), [false, false, true], "own, next door, further away")
+	view.state.set_controller(_city(view, "Paris"), "NLD")
+	await wait_process_frames(2)
+	assert_false(veiled.call("Paris"))
+	view.state.set_controller(_city(view, "Paris"), "FRA")
+	await wait_process_frames(2)
+	assert_true(veiled.call("Paris"))
+
+
 func test_an_inspected_division_that_goes_out_of_sight_is_let_go() -> void:
 	var view: MapView = _view_with_hidden_enemies(1)
 	view.state.player = ""

@@ -7,12 +7,14 @@ const vec2 PAPER_OCTAVES[3] = vec2[](vec2(96.0, 0.5), vec2(20.0, 0.3), vec2(4.0,
 
 // One column per province ID; row 0 is the owner, row 1 the controller: rgb is the country's colour,
 // alpha its number (MapView). Row 2 is the front: rgb the army's colour, alpha the number of the country faced.
+// Row 3 is the veil: alpha is 1 over ground the player doesn't see.
 uniform sampler2D province_lut : filter_nearest;
 uniform float stripe_period = 14.0; // in screen pixels, so stripes look the same at every zoom
 uniform int selected_id = 0;
 uniform float selected_outline_width = 2.5; // in screen pixels, inside the selected province
 uniform vec4 selected_outline_colour : source_color = vec4(1.0, 0.93, 0.55, 1.0);
 uniform float selected_brighten = 0.3;
+uniform vec4 veil_colour : source_color = vec4(0.12, 0.13, 0.17, 0.2);
 uniform float border_width = 1.0; // in screen pixels, at every zoom level
 uniform float country_border_width = 1.5; // reach to each side, so the line is about twice this wide
 uniform float front_width = 5.0; // in screen pixels, on the army's side of the border; MapView scales it with the density
@@ -121,6 +123,9 @@ void fragment() {
 				front = front || (other != 0 && int(round(controller_texel(other).a * 255.0)) == enemy);
 			}
 		}
+	}
+	if (id != 0) {
+		colour = mix(colour, veil_colour.rgb, veil_colour.a * texelFetch(province_lut, ivec2(id, 3), 0).a);
 	}
 	if (selected) {
 		colour = mix(colour, vec3(1.0), selected_brighten);
