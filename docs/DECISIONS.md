@@ -754,7 +754,7 @@ In five simulated wars of Germany against Poland, France and Britain:
 | Charge, 23 | won on day 145 | won on day 152 | 2 of 48 | 8 of 46 |
 
 **Consequences:**
-- **The infantry division from Vienna is missed.** A charge into Poland now fails in 3 of 10 games, as Poland has time to build. With the old starting divisions and all else the same it wins 10 of 10. Four armies by plan take longer too. Plans still win every time.
+- **The infantry division from Vienna is missed.** A charge into Poland now fails in 3 of 10 games, as Poland has time to build. Four armies by plan take 12 days longer. With the old starting divisions and all else the same, the charge wins 10 of 10 and four armies take 38 days, as before. Plans win every time.
 - Scouts pay off most for a plan: they replace estimates by real numbers, so it attacks sooner.
 - The AI builds as many anti-tank guns against a plan as before enemies were hidden: 16 to 19% of its divisions, against 18 to 24% then. Without the change in how it counts, scouts alone gave 0 to 6%.
 - An AI run on the 1939 map takes about 1 ms longer, mostly for the route of a scout that sets out. Its budget in the tests is 9 ms instead of 8.
