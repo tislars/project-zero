@@ -243,3 +243,14 @@ Armies, fronts and plans live in GameState, and are saved. The player changes th
 - Known limit: the odds use the strength of now. A weakened defender that recovers while the attack marches is stronger than they say.
 - `GameState.together` sends the events of several orders out as one list, so ordering a large group refreshes the odds once.
 - A plan still decides by its own ratios (ADR-022), so it may wait although the odds are called good.
+
+## ADR-026: Marches stop at ground that closes
+**Decision:** whenever a province changes hands, which is also when a capitulation ends wars, every division's march is checked against where it may go: ground its country controls or is at war with.
+- A march stops at the last province before the closed ground. A division already on the leg into it turns round and walks back the way it came, like an attack that breaks off. Its goal is dropped; it isn't re-planned.
+- A division left standing on closed ground walks home at once, towards the nearest province its country controls and no further than the first one on the way. Only this walk may cross neutral ground, and it goes around enemies when it can. It takes nothing it crosses. The player can redirect it to any province it can reach over open ground, but can't stop it on closed ground.
+
+**Consequences:**
+- The rule is in `GameState` and holds for orders by hand, fronts, plans and the AI alike. A division that stopped is idle again, so its front or the AI gives it a new task within 6 hours.
+- No division gets stuck behind a neutral country. The exception is one with no way home at all, such as when its country controls nothing; it stands still until it has one or its orders open up.
+- Turning back in the middle of a leg is an exception to ADR-017, which finishes the leg first: that would end on neutral ground.
+- The save holds nothing extra: the walk home is an ordinary route. Divisions stranded in an older save set off at the next change of hands.

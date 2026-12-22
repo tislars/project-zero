@@ -199,6 +199,21 @@ func test_a_target_that_can_no_longer_be_reached_pauses_the_plan() -> void:
 	assert_eq(state.armies[1]["plan"], [EAST])
 
 
+func test_a_target_that_becomes_neutral_calls_the_attack_back() -> void:
+	var state: GameState = _state(2)
+	_plan(state, [SOUTH])
+	_start(state)
+	for i: int in 10:
+		state.tick()
+	assert_eq(state.units[1]["route"], [SOUTH])
+	state.set_controller(SOUTH, "FRA")
+	assert_eq(_halts(_run(state, 5)), [["unreachable", SOUTH]])
+	assert_eq(state.controller_of(SOUTH), "FRA")
+	for id: int in [1, 2]:
+		assert_eq(state.units[id]["province"], WEST)
+		assert_true(state.is_idle(id), "back on the front")
+
+
 func test_a_finished_plan_says_so() -> void:
 	var state: GameState = _state(2)
 	_plan(state, [SOUTH])

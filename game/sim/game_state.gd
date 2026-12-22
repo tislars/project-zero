@@ -129,6 +129,7 @@ func set_controller(province: int, tag: String) -> void:
 		if _queues.erase(province):
 			_report({"type": "build_queued", "province": province})
 		_check_capitulation(_owner[province])
+		_check_marches()
 
 
 ## A country that has lost its capital and at least half of its provinces to its enemies capitulates
@@ -237,6 +238,54 @@ func _emit_collected() -> Array[Dictionary]:
 func can_enter(country: String, province: int) -> bool:
 	var controller: String = _controller[province]
 	return controller == country or at_war(country, controller)
+
+
+## After ground closed (ADR-026): a march stops before the first province it may no longer enter, and a unit left on
+## closed ground walks home.
+func _check_marches() -> void:
+	var ids: Array[int] = units.keys()
+	ids.sort()
+	var changed := false
+	for id: int in ids:
+		var data: Dictionary = units[id]
+		var open: Callable = func(p: int) -> bool: return can_enter(data["owner"], p)
+		var route: Array = data["route"]
+		var legs := 0
+		if not open.call(data["province"]):
+			while legs < route.size() and not open.call(route[legs]):
+				legs += 1  # on its way out
+		while legs < route.size() and open.call(route[legs]):
+			legs += 1
+		if legs < route.size():
+			if legs == 0 and data["progress_km"] > 0.0:
+				data["back_from"] = route[0]
+				data["progress_km"] = -data["progress_km"]
+			data["route"] = route.slice(0, legs)
+			changed = true
+			_report({"type": "unit_ordered", "unit": id})
+		if not open.call(data["province"] if data["route"].is_empty() else data["route"].back()):
+			var home: PackedInt32Array = _route_home(id)
+			if not home.is_empty():
+				set_route(id, home)
+	if changed:
+		_update_battles()
+
+
+## A unit's route towards the nearest province its country controls, up to the first one on the way; over any
+## ground, but around enemies if it can. Empty if there is none.
+func _route_home(unit: int) -> PackedInt32Array:
+	var start: int = route_start(unit)
+	var country: String = units[unit]["owner"]
+	var own: Array[int] = provinces_controlled_by(country)
+	own.sort_custom(func(a: int, b: int) -> bool: return [distance_km(start, a), a] < [distance_km(start, b), b])
+	var enemy_ground: Array = _controller.keys().filter(func(p: int) -> bool: return p != start and at_war(country, _controller[p]))
+	for closed: PackedInt32Array in [PackedInt32Array(enemy_ground), PackedInt32Array()]:
+		for province: int in own:
+			var route: PackedInt32Array = _routers[units[unit]["type"]].route(start, province, closed)
+			for i: int in route.size():
+				if _controller[route[i]] == country:
+					return route.slice(0, i + 1)
+	return PackedInt32Array()
 
 
 ## The route a unit would take to a province, around ground it may not enter, or with own_ground
