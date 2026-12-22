@@ -341,7 +341,9 @@ func test_a_forecast_keeps_equal_divisions_of_several_countries_apart() -> void:
 	var hours := 0
 	while hours < expected["hours"]:
 		var alive: Callable = func(id: int) -> bool: return strengths[id] > 0.0
-		var damage: Dictionary = state.battle_damage(EAST, attackers.keys().filter(alive), defenders.keys().filter(alive), strengths)
+		var there: Array = defenders.keys().filter(alive)
+		var fighting: Array = attackers.keys().filter(func(id: int) -> bool: return alive.call(id) and not state._hostile(there, state.units[id]["owner"]).is_empty())
+		var damage: Dictionary = state.battle_damage(EAST, fighting, there, strengths)
 		for id: int in damage:
 			strengths[id] = maxf(0.0, strengths[id] - damage[id])
 		hours += 1
@@ -396,3 +398,66 @@ func test_the_map_and_the_plan_both_count_an_ally_that_fights_at_the_target() ->
 	assert_eq(Odds.of_plan(state, 1)[EAST]["odds"], "good")
 	RunPlanCommand.new("GBR", 1, true).apply(state)
 	assert_eq(state.units[1]["route"], [EAST], "the plan goes by the same odds")
+
+
+func test_a_plan_needs_a_base_the_enemy_does_not_hold() -> void:
+	# A front against an ally, before the war: North is next to the British West, East only to French ground.
+	var state: GameState = _state()
+	_give(state, EAST, "FRA")
+	state.add_unit("GBR", WEST)
+	AssignArmyCommand.new("GBR", [1]).apply(state)
+	assert_true(SetFrontCommand.new("GBR", 1, "FRA").apply(state))
+	assert_false(SetPlanCommand.new("GBR", 1, [EAST]).apply(state))
+	assert_true(SetPlanCommand.new("GBR", 1, [NORTH, EAST]).apply(state))
+
+
+func test_divisions_go_where_they_can_when_the_neediest_province_is_cut_off() -> void:
+	# North is Italian and neutral.
+	var state: GameState = _state()
+	var ids: Array[int] = []
+	for i: int in 4:
+		ids.append(state.add_unit("GBR", WEST))
+	_give(state, NORTH, "ITA")
+	var threats: Dictionary = {WEST: 0.0, NORTH: 5.0, SOUTH: 1.0}
+	Ai.spread(state, "GBR", ids, threats, Ai.headings(state, "GBR"))
+	assert_true(ids.all(state.is_idle), "the computer waits at home")
+	Ai.spread(state, "GBR", ids, threats, Ai.headings(state, "GBR"), 0, GameState.Ground.FRIENDLY)
+	for id: int in ids:
+		assert_eq(state.units[id]["route"], [SOUTH])
+
+
+func test_artillery_on_its_way_to_an_ally_turns_back_when_war_is_declared() -> void:
+	for declares: Array in [["GBR", "FRA"], ["FRA", "GBR"]]:
+		var state: GameState = _state()
+		var gun: int = state.add_unit("GBR", WEST, "artillery")
+		var division: int = state.add_unit("GBR", WEST)
+		for id: int in [gun, division]:
+			MoveUnitCommand.new(id, SOUTH).apply(state)
+		_run(state, 1)
+		assert_true(DeclareWarCommand.new(declares[0], declares[1]).apply(state))
+		assert_eq(state.units[gun]["route"], [])
+		assert_lt(state.units[gun]["progress_km"], 0.0, "back to West")
+		assert_eq(state.units[division]["route"], [SOUTH], "its order was to go there")
+		state.units.erase(division)
+		_run(state, 100)
+		assert_eq(state.controller_of(SOUTH), "FRA")
+		assert_eq(state.units[gun]["province"], WEST)
+
+
+func test_a_forecast_leaves_out_who_has_no_enemy_left() -> void:
+	# A weak German and two fresh Italians, whom only France fights: once the German is gone the British are done.
+	var state: GameState = _state()
+	DeclareWarCommand.new("FRA", "ITA").apply(state)
+	var attackers: Dictionary = {}
+	for country: String in ["GBR", "GBR", "GBR", "FRA"]:
+		attackers[_attacker(state, country, SOUTH, EAST)] = 0
+	var defenders: Dictionary = {}
+	for country: String in ["DEU", "ITA", "ITA"]:
+		defenders[state.add_unit(country, EAST)] = 0
+	state.units[defenders.keys()[0]]["strength"] = 10.0
+	state._update_battles()
+	var expected: Dictionary = Odds.at(state, EAST, "GBR")
+	assert_eq(expected["defenders"].size(), 3)
+	assert_gt(expected["defenders_left"], 0.5, "one French division alone doesn't beat two Italian ones")
+	_run(state, expected["hours"] + 1)
+	assert_true(state.units.has(defenders.keys()[1]) and state.units.has(defenders.keys()[2]), "as in the battle itself")

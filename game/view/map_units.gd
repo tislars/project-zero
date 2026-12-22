@@ -483,7 +483,7 @@ func plan_origins(army: int) -> Array[int]:
 	for i: int in plan.size():
 		var next_to: Array = state.neighbours(plan[i])
 		var earlier: Array = plan.slice(0, i).filter(next_to.has)
-		var own: Array = next_to.filter(func(p: int) -> bool: return state.friendly(state.armies[army]["owner"], p))
+		var own: Array = next_to.filter(state.is_behind_front.bind(state.armies[army]))
 		own.sort_custom(func(a: int, b: int) -> bool: return state.distance_km(a, plan[i]) < state.distance_km(b, plan[i]))
 		result.append(earlier.back() if not earlier.is_empty() else own[0] if not own.is_empty() else 0)
 	return result
