@@ -514,7 +514,7 @@ It keeps 80% of its attack into hills, 70% into forest, 60% into cities and 30% 
 With average luck: one gun brings one infantry division on plains down to 70% in about 9 hours, two in 19. Two infantry divisions and a gun beat two dug-in ones with 48% left; without the gun they lose. One infantry division that reaches a gun beats it and keeps 60%.
 
 **Consequences:**
-- Plans use the guns of their army (ADR-036). Without a running plan they hold the front like other divisions.
+- Plans use the guns of their army. On a front, guns stand where another division does, also without a running plan (ADR-036).
 - The AI builds guns and shells by itself (ADR-038).
 - The odds use the strength of now, so they don't foresee what the guns do before the attackers arrive.
 - Saves keep version 14; older ones load with guns that have no target. A game without artillery plays exactly as before.
