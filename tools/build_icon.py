@@ -1,7 +1,4 @@
-"""Draw the app icon in the style of the map and its units: the project icon and the layers of Android's adaptive icon.
-
-DESIGNS holds the candidates and DESIGN the one the game ships. Everything is our own drawing.
-"""
+"""Draw the app icon in the style of the map: the project icon and the layers of Android's adaptive icon. All our own."""
 
 import math
 from pathlib import Path
@@ -10,21 +7,14 @@ from PIL import Image, ImageDraw
 
 import build_unit_art as art
 
-DESIGN = "A"
-ROOT = Path(__file__).resolve().parent.parent
-ICON_DIR = ROOT / "game" / "icon"
-SHEET_PNG = ROOT / "out" / "icons.png"
+ICON_DIR = Path(__file__).resolve().parent.parent / "game" / "icon"
 FULL = 432  # an adaptive layer is 108 dp, of which a launcher shows at most the middle 72 and always the circle of 66
 SEEN = 288
 SAFE = 264
 SMOOTH = 4
-OUTLINE_DIRECTIONS = 64
 
 GREY = (95, 101, 92)  # the countries' colours on the map, from data/countries.yaml
 RED = (181, 71, 60)
-ORANGE = (224, 120, 46)
-BLUE = (63, 109, 176)
-YELLOW = (216, 183, 67)
 
 
 class Layer:
@@ -68,45 +58,8 @@ def _two_countries(left, right, start, end, sway):
     return layer.done()
 
 
-def _placed(figure, scale, x, y):
-    """An outlined unit drawing with its cell's corner at (x, y), at `scale` pixels per cell unit."""
-    image = Image.new("RGBA", (FULL, FULL))
-    size = (round(art.CELL[0] * scale), round(art.CELL[1] * scale))
-    image.alpha_composite(figure.resize(size, Image.Resampling.LANCZOS), (round(x), round(y)))
-    return image
-
-
-def soldier():
-    """The helmeted soldier of the counters, looking across a border."""
-    pen = art.Pen()
-    pen.poly(art.CLOTH, (7, 52), (10, 43), (23, 36), (41, 36), (54, 43), (57, 52))
-    pen.poly(art.CLOTH_LIGHT, (26, 36), (39, 36), (34, 46))
-    pen.limb(art.STRAP, 3.4, (18, 39), (23, 51))
-    pen.limb(art.STRAP, 3.4, (46, 39), (42, 51))
-    art._head(pen, 31, 22, 2.5)
-    return _placed(pen.outlined(OUTLINE_DIRECTIONS), 5.5, 216 - 31.4 * 5.5, 110), _two_countries(ORANGE, BLUE, (262, 0), (190, FULL), 34)
-
-
-def tank():
-    """A tank rolling over a border: the counters' tank with fewer and larger parts."""
-    pen = art.Pen()
-    pen.limb(art.STEEL, 4.4, (38, 20), (58, 18.6))
-    pen.limb(art.STEEL, 6.4, (55, 18.8), (58, 18.6))
-    pen.poly(art.HULL_DARK, (18, 13), (21, 8), (31, 8), (34, 13))
-    pen.poly(art.HULL, (11, 28), (13, 16), (18, 12), (35, 12), (43, 20), (44, 28))
-    pen.poly(art.HULL_LIGHT, (12.6, 17), (18, 12), (35, 12), (39, 16.4))
-    pen.poly(art.HULL, (3, 36), (6, 27), (49, 27), (60, 34), (60, 38))
-    pen.poly(art.HULL_LIGHT, (5.2, 29.6), (6, 27), (49, 27), (53, 29.6))
-    pen.poly(art.TRACK, (3, 39), (7, 34), (56, 34), (61, 39), (60, 44), (52, 51), (12, 51), (4, 44))
-    for x in (13.6, 32, 50.4):
-        pen.oval(art.INK, x, 42.4, 7.6)
-        pen.oval(art.WHEEL, x, 42.4, 6)
-        pen.oval(art.INK, x, 42.4, 2)
-    return _placed(pen.outlined(OUTLINE_DIRECTIONS), 3.75, 216 - 32 * 3.75, 216 - 29.6 * 3.75), _two_countries(YELLOW, RED, (250, 0), (176, FULL), 34)
-
-
-def arrow():
-    """A staff map: an attack arrow over the border, to the star of the next country's capital."""
+def layers():
+    """The foreground and background. A staff map: an attack arrow over the border, to the star of the next country's capital."""
     layer = Layer()
     curve = [(118 + 114 * t + 14 * t * t, 306 - 150 * t * t - 6 * t) for t in (i / 40 for i in range(41))]
     end, before = curve[-1], curve[-6]
@@ -140,12 +93,9 @@ def arrow():
     return layer.done(), _two_countries(GREY, RED, (96, 0), (300, FULL), 40)
 
 
-DESIGNS = {"A": soldier, "B": tank, "C": arrow}
-
-
-def build(design=DESIGN):
+def build():
     """File name -> image."""
-    foreground, background = DESIGNS[design]()
+    foreground, background = layers()
     edge = (FULL - SEEN) // 2
     whole = Image.alpha_composite(background, foreground).crop((edge, edge, FULL - edge, FULL - edge)).resize((512, 512), Image.Resampling.LANCZOS)
     icon = Image.new("RGBA", whole.size)
@@ -169,33 +119,7 @@ def _mask(size, radius):
     return big.resize((size, size), Image.Resampling.LANCZOS)
 
 
-def sheet():
-    """The designs side by side: large, and at 96 and 48 pixels in both common masks on light and dark."""
-    image = Image.new("RGB", (1200, 330 * len(DESIGNS)), (128, 128, 128))
-    draw = ImageDraw.Draw(image)
-    edge = (FULL - SEEN) // 2
-    for row, design in enumerate(DESIGNS):
-        top = row * 330
-        foreground, background = DESIGNS[design]()
-        whole = Image.alpha_composite(background, foreground).crop((edge, edge, FULL - edge, FULL - edge))
-        draw.text((14, top + 6), design, fill=(255, 255, 255), font_size=40)
-        image.paste(whole, (60, top + 21), _mask(SEEN, 64))
-        for column, ground in enumerate(((244, 244, 244), (24, 26, 30))):
-            left = 380 + column * 310
-            draw.rectangle([left, top + 10, left + 300, top + 320], fill=ground)
-            for line, round_share in enumerate((0.5, 0.22)):
-                for x, size in ((30, 96), (170, 48), (240, 36)):
-                    small = whole.resize((size, size), Image.Resampling.LANCZOS)
-                    image.paste(small, (left + x, top + 40 + line * 140 + (96 - size) // 2), _mask(size, round(size * round_share)))
-        mono = build(design)["monochrome.png"].crop((edge, edge, FULL - edge, FULL - edge)).resize((144, 144), Image.Resampling.LANCZOS)
-        image.paste((60, 72, 96), (1010, top + 90, 1154, top + 234), _mask(144, 72))
-        image.paste((206, 220, 250), (1010, top + 90, 1154, top + 234), mono.getchannel("A"))
-    return image
-
-
 if __name__ == "__main__":
     ICON_DIR.mkdir(exist_ok=True)
     for name, image in build().items():
         image.save(ICON_DIR / name, optimize=True)
-    SHEET_PNG.parent.mkdir(exist_ok=True)
-    sheet().save(SHEET_PNG)
