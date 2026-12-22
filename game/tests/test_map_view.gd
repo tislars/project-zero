@@ -1581,6 +1581,10 @@ func test_the_mark_tells_how_soon_scouts_would_be_caught() -> void:
 	view.state._sights.clear()
 	view._show_selected()
 	assert_eq(view._odds.place(antwerp)["text"], ["Scout", "Caught: 34% a day"] as Array[String])
+	view.state.units[2]["province"] = _city(view, "Brussels")
+	view.state._sights.clear()
+	view._show_selected()
+	assert_eq(view._odds.place(antwerp)["text"], ["Scout", "No enemies there"] as Array[String])
 
 
 func test_a_tap_sends_scouts_in_and_the_panel_says_what_they_do() -> void:

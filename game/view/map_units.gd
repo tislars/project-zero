@@ -248,7 +248,7 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 		if here.has(unit["owner"]):
 			here[unit["owner"]]["units"].append(id)
 			continue
-		var shift: float = here.size() * (size.x + 8.0 * ui_scale)
+		var shift: float = here.size() * (size.x + (22.0 if state.scouting(id) else 8.0) * ui_scale)  # clear of the figure that holds the province
 		var counter := {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor + Vector2(shift - size.x / 2.0, -size.y / 2.0), size), "marching": false}
 		here[unit["owner"]] = counter
 		stacks[unit["province"]] = here
