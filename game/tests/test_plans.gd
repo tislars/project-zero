@@ -57,14 +57,65 @@ func _halts(seen: Array[Dictionary]) -> Array:
 	return seen.filter(func(e: Dictionary) -> bool: return e["type"] == "plan_halted").map(func(e: Dictionary) -> Array: return [e["reason"], e["province"]])
 
 
-func test_targets_are_taken_in_order() -> void:
-	var state: GameState = _state(3)
+func test_one_division_takes_the_targets_in_order() -> void:
+	var state: GameState = _state(1)
 	assert_true(_plan(state, [SOUTH, EAST, NORTH]))
 	assert_true(_start(state))
 	var seen: Array[Dictionary] = _run(state, 25)
 	assert_eq(_taken(seen), [SOUTH, EAST, NORTH])
 	assert_eq(state.armies[1]["plan"], [])
 	assert_false(state.armies[1]["attacking"])
+
+
+func _belgian(state: GameState, province: int, count: int) -> void:
+	for i: int in count:
+		SpawnUnitCommand.new("BEL", province).apply(state)
+
+
+func test_divisions_the_first_target_can_spare_attack_the_next() -> void:
+	var state: GameState = _state(4)
+	_belgian(state, SOUTH, 1)
+	_belgian(state, NORTH, 1)
+	_plan(state, [SOUTH, EAST, NORTH])
+	_start(state)
+	assert_eq([_sent_to(state, SOUTH).size(), _sent_to(state, NORTH).size()], [2, 2], "East is out of reach")
+
+
+func test_later_targets_do_not_call_in_divisions_from_elsewhere() -> void:
+	var state: GameState = _state(4)
+	_give_north(state, [])
+	state.set_owner(EAST, "NLD")
+	state.set_controller(EAST, "NLD")
+	state.set_controller(NORTH, "BEL")
+	_belgian(state, NORTH, 1)
+	for id: int in [2, 3, 4]:
+		state.units[id]["province"] = EAST
+	_plan(state, [SOUTH, NORTH])
+	_start(state)
+	assert_eq(range(1, 5).filter(func(id: int) -> bool: return state.units[id]["route"].back() == WEST), [], "nobody gathers")
+
+
+func test_the_first_target_comes_first() -> void:
+	var state: GameState = _state(4)
+	_belgian(state, SOUTH, 2)
+	_belgian(state, NORTH, 1)
+	_plan(state, [SOUTH, NORTH])
+	_start(state)
+	assert_eq([_sent_to(state, SOUTH).size(), _sent_to(state, NORTH).size()], [4, 0], "one to spare is too weak, so it joins")
+
+
+func test_a_plan_goes_on_past_a_first_target_that_is_too_strong() -> void:
+	var state: GameState = _state(2)
+	_belgian(state, SOUTH, 5)
+	_belgian(state, NORTH, 1)
+	_plan(state, [SOUTH, NORTH])
+	_start(state)
+	assert_eq(_sent_to(state, NORTH).size(), 2)
+	assert_true(state.armies[1]["attacking"])
+	var seen: Array[Dictionary] = _run(state, 10)
+	assert_eq(_taken(seen), [NORTH])
+	assert_eq(state.armies[1]["plan"], [SOUTH], "taken targets leave the plan")
+	assert_eq(_halts(seen), [["too_weak", SOUTH]])
 
 
 func test_a_plan_only_runs_when_started() -> void:

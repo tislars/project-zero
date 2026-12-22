@@ -1,7 +1,8 @@
 extends SceneTree
-## Plays the Netherlands against Belgium without a screen, to see whether planning beats brute force (ADR-025,
+## Plays the Netherlands against Belgium without a screen, to see whether planning beats brute force (ADR-025, ADR-026,
 ## `make balance`). Every way has the same army and gets no new divisions; its days count from the declaration of war.
 ## - planned: SetFront, SetPlan and RunPlan, as a player would do it.
+## - planned over Liège: the same with another plan, through the hills.
 ## - brute, from the front: the same start, spread along the border, then every division at the capital by hand.
 ## - brute, with a plan: from the front as well, by an army with a plan that is drawn but never started.
 ## - brute, from home: the same, but straight from the factories, without a front first.
@@ -11,15 +12,22 @@ const ME := "NLD"
 const ENEMY := "BEL"
 const MAX_DAYS := 60
 const WORLD_DAYS := 180
+## Targets in the German plan. A longer plan lets more of the front attack at once.
+const PLAN_SIZE := 20
 ## Where the divisions beyond the 1939 ones start: the Dutch factories.
 const FACTORIES: Array[String] = ["The Hague", "Amsterdam", "Flevoland"]
 const PLANNED := "planned"
+const OVER_LIEGE := "planned over Liège"
 const FROM_FRONT := "brute, from the front"
 const WITH_PLAN := "brute, with a plan"
 const FROM_HOME := "brute, from home"
-const PLAN: Array[String] = ["Antwerp", "Brussels", "West Flanders"]
+const PLANS: Dictionary[String, Array] = {
+	PLANNED: ["Antwerp", "Brussels", "West Flanders"],
+	OVER_LIEGE: ["Liège", "Brussels", "Antwerp"],
+	WITH_PLAN: ["Antwerp", "Brussels", "West Flanders"],
+}
 ## What a player adds when the plan is carried out and Belgium still stands.
-const AFTERWARDS: Array[String] = ["Hainaut", "Liège", "Luxembourg"]
+const AFTERWARDS: Array[String] = ["Antwerp", "Brussels", "West Flanders", "Hainaut", "Liège", "Luxembourg"]
 
 var _provinces: ProvinceIndex
 var _names: Dictionary = {}
@@ -41,14 +49,15 @@ func _initialize() -> void:
 		print("| Divisions | Way | Won | Days (min-max) | Divisions destroyed | Strength lost, in divisions |")
 		print("| --- | --- | --- | --- | --- | --- |")
 		for size: String in args["sizes"].split(","):
-			for way: String in [PLANNED, FROM_FRONT, WITH_PLAN, FROM_HOME]:
+			for way: String in [PLANNED, OVER_LIEGE, FROM_FRONT, WITH_PLAN, FROM_HOME]:
 				var results: Array = []
 				for p_seed: int in range(first, first + seeds):
 					_trace = args.has("trace") and p_seed == first
 					results.append(_campaign(p_seed, int(size), way))
 				_print_row(int(size), way, results)
 	if args["only"] != "campaign":
-		_poland()
+		for planned: bool in [true, false]:
+			_print_row("DEU-POL", PLANNED if planned else "brute", range(first, first + seeds).map(func(p_seed: int) -> Dictionary: return _poland(p_seed, planned)))
 		_idle()
 	quit()
 
@@ -77,24 +86,21 @@ func _campaign(p_seed: int, size: int, way: String) -> Dictionary:
 		state.tick()
 	DeclareWarCommand.new(ME, ENEMY).apply(state)
 	var began: int = state.hour
-	if way in [PLANNED, WITH_PLAN]:
-		SetPlanCommand.new(ME, army, PLAN.map(func(n: String) -> int: return _names[[ENEMY, n]])).apply(state)
-	if way == PLANNED:
+	if PLANS.has(way):
+		SetPlanCommand.new(ME, army, PLANS[way].map(func(n: String) -> int: return _names[[ENEMY, n]])).apply(state)
+	if way in [PLANNED, OVER_LIEGE]:
 		RunPlanCommand.new(ME, army, true).apply(state)
 	elif way != WITH_PLAN:
 		AssignArmyCommand.new(ME, mine, AssignArmyCommand.NO_ARMY).apply(state)
 	var losses := 0.0
 	while not state.is_defeated(ENEMY) and state.hour < began + MAX_DAYS * 24 and not _units(state, ME).is_empty():
-		if way == PLANNED:
+		if way in [PLANNED, OVER_LIEGE]:
 			_steer(state, army)
 		else:
 			_charge(state)
-		var before: Dictionary = {}
-		for id: int in _units(state, ME):
-			before[id] = state.units[id]["strength"]
+		var before: Dictionary = _strengths(state, ME)
 		var happened: Array = state.tick()
-		for id: int in before:
-			losses += maxf(0.0, before[id] - (state.units[id]["strength"] if state.units.has(id) else 0.0)) / 100.0
+		losses += _lost(state, before)
 		if _trace:
 			_log(state, happened, began)
 	var left: Array = _units(state, ME)
@@ -110,7 +116,7 @@ func _steer(state: GameState, army: int) -> void:
 		return
 	var plan: Array = state.armies[army]["plan"]
 	if plan.is_empty() or not state.neighbours(plan[0]).any(func(n: int) -> bool: return state.controller_of(n) == ME):
-		for place: String in PLAN + AFTERWARDS:
+		for place: String in AFTERWARDS:
 			if SetPlanCommand.new(ME, army, [_names[[ENEMY, place]]]).apply(state):
 				break
 	elif state.hour % 24 != 0:
@@ -134,15 +140,50 @@ func _advance(state: GameState, country: String, targets: Array) -> void:
 			MoveUnitCommand.new(id, targets[0]).apply(state)
 
 
-## Germany with a player who builds infantry and sends every division at the nearest Polish province.
-func _poland() -> void:
-	var state: GameState = _new_state(1, "DEU")
+## Germany against Poland, with every division and every new infantry division: by plan, or each at the nearest
+## Polish province.
+func _poland(p_seed: int, planned: bool) -> Dictionary:
+	var state: GameState = _new_state(p_seed, "DEU")
+	var army := AssignArmyCommand.NEW_ARMY
+	var losses := 0.0
+	var destroyed := 0
 	while not state.is_defeated("POL") and state.hour < WORLD_DAYS * 24:
 		if state.hour % 24 == 0:
 			BuildUnitCommand.new("DEU", state.capitals["DEU"], "infantry").apply(state)
-		_advance(state, "DEU", state.provinces_controlled_by("POL"))
+			if planned:
+				army = _command(state, army)
+		if not planned:
+			_advance(state, "DEU", state.provinces_controlled_by("POL"))
+		var before: Dictionary = _strengths(state, "DEU")
 		state.tick()
-	print("Germany against Poland: %s on day %d, %d German divisions" % ["won" if state.is_defeated("POL") else "not won", state.hour / 24, _units(state, "DEU").size()])
+		losses += _lost(state, before)
+		destroyed += before.keys().filter(func(id: int) -> bool: return not state.units.has(id)).size()
+	return {"won": state.is_defeated("POL"), "days": state.hour / 24.0, "lost": destroyed, "losses": losses}
+
+
+## Once a day the player adds new divisions to the army and keeps its plan filled up: the way to Warsaw first,
+## then the provinces around it.
+func _command(state: GameState, army: int) -> int:
+	var new: Array = _units(state, "DEU").filter(func(id: int) -> bool: return state.army_of(id) == 0)
+	if not new.is_empty():
+		AssignArmyCommand.new("DEU", new, army).apply(state)
+		army = state.army_of(new[0])
+	if state.armies[army]["front"].is_empty():
+		SetFrontCommand.new("DEU", army, "POL").apply(state)
+	var plan: Array = state.armies[army]["plan"].duplicate()
+	var start: int = _names[["DEU", "Wrocław"]]
+	var capital: int = state.capitals["POL"]
+	var detour: Callable = func(p: int) -> float: return state.distance_km(start, p) + state.distance_km(p, capital)
+	while plan.size() < PLAN_SIZE:
+		var next: Array = state.provinces_controlled_by("POL").filter(func(p: int) -> bool:
+			return not plan.has(p) and state.neighbours(p).any(func(n: int) -> bool: return plan.has(n) or state.controller_of(n) == "DEU"))
+		if next.is_empty():
+			break
+		next.sort_custom(func(a: int, b: int) -> bool: return detour.call(a) < detour.call(b))
+		plan.append(next[0])
+	SetPlanCommand.new("DEU", army, plan).apply(state)
+	RunPlanCommand.new("DEU", army, true).apply(state)
+	return army
 
 
 ## The Netherlands declares war on Belgium and then does nothing.
@@ -157,16 +198,31 @@ func _idle() -> void:
 	print("Dutch stock after %d days: %s; income a day: %s" % [WORLD_DAYS, stock, state.daily_income(ME)])
 
 
+func _strengths(state: GameState, country: String) -> Dictionary:
+	var result: Dictionary = {}
+	for id: int in _units(state, country):
+		result[id] = state.units[id]["strength"]
+	return result
+
+
+## The strength lost since then, in full divisions.
+func _lost(state: GameState, before: Dictionary) -> float:
+	var result := 0.0
+	for id: int in before:
+		result += maxf(0.0, before[id] - (state.units[id]["strength"] if state.units.has(id) else 0.0)) / 100.0
+	return result
+
+
 func _units(state: GameState, country: String) -> Array:
 	return state.units.keys().filter(func(id: int) -> bool: return state.units[id]["owner"] == country)
 
 
-func _print_row(size: int, way: String, results: Array) -> void:
+func _print_row(size: Variant, way: String, results: Array) -> void:
 	var row: Array = [size, way, results.filter(func(r: Dictionary) -> bool: return r["won"]).size(), results.size()]
 	for key: String in ["days", "lost", "losses"]:
 		var values: Array = results.map(func(r: Dictionary) -> float: return r[key])
 		row += [values.reduce(func(a: float, b: float) -> float: return a + b) / values.size(), values.min(), values.max()]
-	print("| %d | %s | %d/%d | %.1f (%.1f-%.1f) | %.1f (%.0f-%.0f) | %.1f (%.1f-%.1f) |" % row)
+	print("| %s | %s | %d/%d | %.1f (%.1f-%.1f) | %.1f (%.0f-%.0f) | %.1f (%.1f-%.1f) |" % row)
 
 
 func _log(state: GameState, happened: Array, began: int) -> void:
