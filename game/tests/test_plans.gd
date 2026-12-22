@@ -171,6 +171,39 @@ func test_an_old_plan_is_forgotten() -> void:
 		assert_eq(state.armies[1]["plan"], [NORTH], how)
 
 
+func test_a_plan_that_finishes_while_stopped_is_forgotten() -> void:
+	for how: String in ["stopped", "stopped, before the next look", "another army"]:
+		var state: GameState = _state(3)
+		_plan(state, [SOUTH, EAST])
+		_start(state)
+		while state.armies[1]["plan"] != [EAST]:
+			state.tick()
+		while _sent_to(state, EAST).is_empty():
+			state.tick()
+		_start(state, false)
+		if how == "another army":
+			state.set_controller(EAST, "NLD")
+		while state.controller_of(EAST) != "NLD":
+			state.tick()
+		if how != "stopped, before the next look":
+			state.update_plan(1)
+			assert_eq(state.armies[1]["plan"], [], how)
+		assert_true(_plan(state, [NORTH]), how)
+		state.set_controller(SOUTH, "BEL")
+		state.update_plan(1)
+		assert_eq(state.armies[1]["plan"], [NORTH], how)
+
+
+func test_a_target_dropped_right_after_it_was_taken_stays_out() -> void:
+	var state: GameState = _state(3)
+	_plan(state, [SOUTH, NORTH])
+	state.set_controller(NORTH, "NLD")
+	assert_true(_plan(state, [SOUTH]))
+	state.set_controller(NORTH, "BEL")
+	state.update_plan(1)
+	assert_eq(state.armies[1]["plan"], [SOUTH])
+
+
 func test_two_armies_attack_at_the_same_time() -> void:
 	var state: GameState = _state(4)
 	AssignArmyCommand.new("NLD", [3, 4]).apply(state)

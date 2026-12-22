@@ -740,11 +740,13 @@ func _pull_back_stretches(province: int, country: String) -> void:
 
 
 ## The provinces an army is to attack, in order; the caller checks them. Without any, it stops attacking. Those it has
-## taken already keep their place in the drawn plan, unless this is another plan.
+## taken already keep their place in the drawn plan, unless this is another plan or they are what is dropped from its end.
 func set_plan(army: int, targets: Array) -> void:
 	var data: Dictionary = armies[army]
-	var drawn: Array = data["drawn"].filter(func(p: int) -> bool:
-		return targets.has(p) or not data["plan"].has(p) or _controller[p] == data["owner"])
+	var finished: bool = data["plan"].all(func(p: int) -> bool: return _controller[p] == data["owner"])
+	var shortened: bool = targets == data["plan"].slice(0, targets.size())
+	var drawn: Array = [] if finished else data["drawn"].filter(func(p: int) -> bool:
+		return targets.has(p) or not data["plan"].has(p) or not shortened and _controller[p] == data["owner"])
 	drawn.append_array(targets.filter(func(p: int) -> bool: return not drawn.has(p)))
 	data["drawn"] = drawn if not targets.is_empty() and drawn.filter(targets.has) == targets else targets.duplicate()
 	data["plan"] = targets.duplicate()
@@ -759,13 +761,16 @@ func run_plan(army: int, start: bool) -> void:
 		Fronts.run(self))
 
 
-## Taken targets leave an army's plan, and those the enemy took back return to their place in it (ADR-031).
+## Taken targets leave an army's plan, and those the enemy took back return to their place in it (ADR-031). A plan
+## with nothing left is forgotten.
 func update_plan(army: int) -> void:
 	var data: Dictionary = armies[army]
 	var left: Array = data["drawn"].filter(func(p: int) -> bool:
 		return _controller[p] != data["owner"] and (data["plan"].has(p) or _controller[p] == data["front"]))
 	if left != data["plan"]:
 		data["plan"] = left
+		if left.is_empty():
+			data["drawn"] = []
 		_report({"type": "armies_changed"})
 
 
@@ -773,8 +778,6 @@ func update_plan(army: int) -> void:
 ## for it.
 func halt_plan(army: int, reason: String, target: int) -> void:
 	armies[army]["attacking"] = false
-	if reason == "done":
-		armies[army]["drawn"] = []
 	_report({"type": "armies_changed"})
 	_report({"type": "plan_halted", "army": army, "reason": reason, "province": target})
 
