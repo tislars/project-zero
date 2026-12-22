@@ -830,7 +830,7 @@ When the tanks stand still for 90 days, front provinces next to them are empty f
 - A counterattack may still empty a province: taking ground back goes first.
 - Divisions don't turn back and forth: in 60 days with tanks next door, Poland, the Netherlands and France gave 31 marching orders instead of 37, none of them back to where the division came from.
 - **A quiet border holds new divisions, also while the capital is falling.** A new Belgian division in West Flanders, next to the Netherlands, now stays there instead of leaving for the front.
-- **Seven divisions over Liège were slower than five** with this rule alone, about 40 days against 23, which goes against ADR-025. Because of that division, Brussels fell sooner, to a worn army with Liège empty behind it, and Belgium took both back. Since divisions on taken ground stay ahead (#218, ADR-034), seven need 18.9 days and five 24.8 (10 seeds). The tables above are from before that.
+- **Seven divisions over Liège were slower than five** with this rule alone, about 40 days against 23, which goes against ADR-025. Because of that division, Brussels fell sooner, to a worn army with Liège empty behind it, and Belgium took both back. Since divisions on taken ground stay ahead (#218, ADR-034), seven need 18.9 days and five 24.8 (10 seeds). With the starting divisions in 25 other places, seven still need about 2 days more than five (23.3 against 21.3), 3 on main before both changes. The tables above are from before that.
 - A run of the AI takes 5 to 8% longer on the 1939 map, and about 14% longer on day 40 of a war against five countries.
 
 The notes on Moselle, Gdynia, marching orders, speed and the lost game were measured before the armoured cars came in.
