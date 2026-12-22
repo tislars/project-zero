@@ -102,13 +102,15 @@ static func battle_ahead(state: GameState, unit: int) -> int:
 
 
 ## The odds in each enemy province next to these divisions if those standing still next to it attack, together
-## with the ones on their way there already. Where only artillery would come, the odds are "shell".
+## with the ones on their way there already. Where only artillery would come, the odds are "shell"; it may be shelling
+## another province now.
 static func choices(state: GameState, units: Array) -> Dictionary:
 	var groups: Dictionary = {}
 	for id: int in units:
-		if state.is_idle(id):
+		var shelled: int = state.shells(id)
+		if state.is_idle(id) or shelled != 0:
 			for province: int in state.neighbours(state.units[id]["province"]):
-				if state.at_war(state.units[id]["owner"], state.controller_of(province)):
+				if province != shelled and state.at_war(state.units[id]["owner"], state.controller_of(province)):
 					if not groups.has(province):
 						groups[province] = {"attackers": {}, "guns": {}}
 					if state.is_artillery(id):
