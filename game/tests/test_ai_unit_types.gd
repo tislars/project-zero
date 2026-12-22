@@ -14,6 +14,7 @@ const PLENTY: Dictionary = {"manpower": 1000.0, "steel": 1000.0, "oil": 1000.0}
 ## last two. Province -> unit types, per side.
 func _state(dutch: Dictionary = {}, belgian: Dictionary = {}) -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
+	state.fog = false
 	for id: int in state._provinces.ids():
 		state._provinces.get_province(id)["factory"] = id == WEST
 	state.capitals["NLD"] = WEST

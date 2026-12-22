@@ -13,6 +13,7 @@ func _state(attackers: Array, defenders: Array, terrain: Variant = null, p_seed:
 	var index := ProvinceIndex.load_from(FIXTURE)
 	index.get_province(SOUTH)["terrain"] = terrain
 	var state := GameState.create(index, ["NLD", "BEL"] as Array[String], p_seed)
+	state.fog = false
 	state.set_owner(SOUTH, "BEL")
 	state.set_controller(SOUTH, "BEL")
 	DeclareWarCommand.new("NLD", "BEL").apply(state)

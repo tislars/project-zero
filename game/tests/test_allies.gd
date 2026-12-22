@@ -484,6 +484,7 @@ func _british_plan(state: GameState, divisions: Array) -> Array:
 
 func test_the_guns_of_a_plan_shell_from_allied_ground_where_an_own_division_stands() -> void:
 	var state: GameState = _state()
+	state.fog = false
 	for i: int in 3:
 		state.add_unit("DEU", EAST)
 	state.add_unit("FRA", NORTH)

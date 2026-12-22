@@ -7,6 +7,7 @@ extends RefCounted
 ## won, hours (from the first one to fight), attackers and defenders (unit -> hours until it arrives),
 ## attackers_in_time (how many arrive before the end), the share of their strength that those in time have left at the
 ## end (attackers_left, defenders_left), and what the terrain and a plan do to the attack.
+## estimate says that some of the defenders are only estimated (Sight).
 ## planned names attackers that a plan would send, for a forecast before it does. guns (unit -> hours) is the artillery
 ## that shells the province from next door (ADR-035). most is the strength no defender has more of, for a forecast of an
 ## attack after shelling.
@@ -33,7 +34,7 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 	var hour: int = start
 	# A war not declared yet will be with the holder of the province.
 	var foes: Callable = func(a: int, d: int) -> bool:
-		var tag: String = state.units[d]["owner"]
+		var tag: String = state.unit(d)["owner"]
 		return tag == state.controller_of(province) or state.at_war(state.units[a]["owner"], tag)
 	var mixed: bool = attacking.any(func(a: int) -> bool: return not defending.all(func(d: int) -> bool: return foes.call(a, d)))
 	while not attacking.is_empty() and hour < start + MAX_HOURS:
@@ -74,7 +75,7 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 		odds = "poor"
 	var targets: Dictionary = state.opposition(held)["targets"]
 	return {
-		"odds": odds, "won": won, "hours": hour - start, "attackers": attackers, "defenders": defenders, "guns": guns,
+		"odds": odds, "estimate": defenders.keys().any(func(id: int) -> bool: return id < 0), "won": won, "hours": hour - start, "attackers": attackers, "defenders": defenders, "guns": guns,
 		"attackers_in_time": in_time.size(), "attackers_left": attackers_left, "defenders_left": defenders_left,
 		"terrain": _on_average(state, firing_in_time, targets, func(id: int) -> float: return state.terrain_effect(state.units[id]["type"], province, "attack")),
 		"plan": _on_average(state, firing_in_time, targets, func(id: int) -> float: return state.plan_effect(id, province, planned.has(id))),
@@ -109,7 +110,7 @@ static func can_take(state: GameState, province: int, country: String) -> bool:
 ## The battle for a province, under way or still to come: everyone fighting there, and this country's divisions on
 ## their way to it. Empty when nobody attacks it.
 static func at(state: GameState, province: int, country: String) -> Dictionary:
-	var battle: Dictionary = state.battle(province)
+	var battle: Dictionary = state.battle(province) if state.sight(country).level(province) == Sight.FULL else {}
 	var attackers: Dictionary = {}
 	var defenders: Dictionary = {}
 	for id: int in battle.get("attackers", []):
@@ -133,10 +134,11 @@ static func defends(state: GameState, province: int, country: String) -> bool:
 	return state.friendly(country, province)
 
 
-## The first province on a unit's route where enemies stand; 0 if there is none.
+## The first province on a unit's route where its country knows of enemies; 0 if there is none.
 static func battle_ahead(state: GameState, unit: int) -> int:
 	for province: int in state.units[unit]["route"]:
-		if state.enemies_in(state.units[unit]["owner"], province):
+		var country: String = state.units[unit]["owner"]
+		if state.sight(country).divisions(province).any(func(id: int) -> bool: return state.at_war(country, state.unit(id)["owner"])):
 			return province
 	return 0
 
@@ -173,7 +175,7 @@ static func choices(state: GameState, units: Array) -> Dictionary:
 
 
 ## The odds at each target of an army's plan if all its divisions but the detached ones attack it together, as
-## Fronts lets them gather first; for a target its country attacks already, those of that battle. Allies that
+## Fronts lets them gather first; for a target its country attacks already, those of that battle. A target it can't see has "unknown" odds. Allies that
 ## attack it count, and at the first target the armies that do so too, but not divisions that can't march to it.
 static func of_plan(state: GameState, army: int) -> Dictionary:
 	var data: Dictionary = state.armies[army]
@@ -193,7 +195,9 @@ static func of_plan(state: GameState, army: int) -> Dictionary:
 			guns = Fronts.support(state, data, province, Fronts.routes_of_guns(state, data, province, bases))
 			for id: int in guns:
 				guns[id] = 0
-		if state.fights(data["owner"], province):
+		if state.sight(data["owner"]).level(province) == Sight.NONE:
+			result[province] = {"odds": "unknown"}
+		elif state.fights(data["owner"], province):
 			result[province] = at(state, province, data["owner"])
 		elif not attackers.is_empty() and not state.is_behind_front(province, data):
 			var planned: Array = attackers.keys()
@@ -204,11 +208,11 @@ static func of_plan(state: GameState, army: int) -> Dictionary:
 	return result
 
 
-## The divisions an attack by this country meets in a province, at war already or not.
+## The divisions an attack by this country meets in a province, as far as it knows (Sight), at war already or not.
 static func garrison(state: GameState, province: int, country: String) -> Array:
-	return state.units.keys().filter(func(id: int) -> bool:
-		var data: Dictionary = state.units[id]
-		return data["province"] == province and data["owner"] != country \
+	return state.sight(country).divisions(province).filter(func(id: int) -> bool:
+		var data: Dictionary = state.unit(id)
+		return data["owner"] != country \
 			and (data["owner"] == state.controller_of(province) or state.at_war(country, data["owner"])))
 
 
@@ -242,7 +246,7 @@ static func artillery_on(state: GameState, province: int, attacker: int, country
 	var result: Dictionary = {}
 	for id: int in state.units:
 		var data: Dictionary = state.units[id]
-		if data["shelling"] == province and not state.at_war(data["owner"], state.units[attacker]["owner"]):
+		if data["shelling"] == province and state.sight(country).sees(id) and not state.at_war(data["owner"], state.units[attacker]["owner"]):
 			if state.shells(id) == province:
 				result[id] = 0
 			elif data["owner"] == country and not state.in_battle(id):
@@ -266,7 +270,7 @@ static func _on_average(state: GameState, units: Array, targets: Dictionary, eff
 static func _alike(state: GameState, province: int, side: Dictionary, planned: Array, strengths: Dictionary, counts: Dictionary, most: float = 100.0) -> Array:
 	var first: Dictionary = {}
 	for id: int in side:
-		var unit: Dictionary = state.units[id]
+		var unit: Dictionary = state.unit(id)
 		var strength: float = minf(unit["strength"], most)
 		var key: Array = [unit["owner"], unit["type"], strength, side[id], state.plan_effect(id, province, planned.has(id))]
 		if not first.has(key):

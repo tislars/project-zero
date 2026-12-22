@@ -338,6 +338,9 @@ func province_at(screen_point: Vector2) -> int:
 func _on_tapped(screen_point: Vector2) -> void:
 	var counter: Dictionary = _units.counter_at(screen_point)
 	var id: int = province_at(screen_point)
+	if counter.has("size"):  # divisions the player can't make out: a tap on their province
+		id = counter["province"]
+		counter = {}
 	var unit: int = 0 if counter.is_empty() else counter["units"][0]
 	if _odds.mark_under(screen_point) != 0:
 		counter = {}
@@ -405,7 +408,7 @@ func _show_battle() -> void:
 		province = plan.keys()[0]
 		forecast = plan[province]
 	_odds.marks = marks
-	_battle.visible = not forecast.is_empty() and forecast["odds"] != "open"
+	_battle.visible = not forecast.is_empty() and not forecast["odds"] in ["open", "unknown"]
 	if _battle.visible:
 		_battle.open(province, forecast, country)
 	_army_bar.bottom_margin = ArmyBar.BOTTOM_MARGIN if not _battle.visible else _battle.size.y - _battle.offset_bottom + 8.0
@@ -642,7 +645,7 @@ func _order_selected(province: int) -> void:
 		_show_toast("Artillery shells %s and stays where it is" % place, 3.0)
 	elif guns.any(func(id: int) -> bool: return state.units[id]["shelling"] == province):
 		_show_toast("Artillery moves up to shell %s" % place, 3.0)
-	elif stuck > 0 and stuck == guns.size() and state.at_war(state.units[guns[0]]["owner"], state.controller_of(province)) and not state.enemies_in(state.units[guns[0]]["owner"], province):
+	elif stuck > 0 and stuck == guns.size() and state.at_war(state.units[guns[0]]["owner"], state.controller_of(province)) and state.sight(state.player).level(province) != Sight.NONE and not state.enemies_in(state.units[guns[0]]["owner"], province):
 		_show_toast("Artillery can't take ground: no enemy to shell in %s" % place, 3.0)
 	elif stuck == total:
 		_show_toast("No route")
@@ -693,7 +696,7 @@ func _show_selected() -> void:
 	if not _units.selected_units.all(alive):
 		_units.selected_units = _units.selected_units.filter(alive)
 	var picked: Array[int] = _units.selected_units
-	if not state.units.has(_inspected):
+	if not state.sight(state.player).sees(_inspected):
 		_inspected = 0
 	_show_stack()
 	_show_battle()
@@ -740,11 +743,22 @@ func _show_selected() -> void:
 		_name.text += " (held by %s)" % controller
 	if state.allied(state.player, controller):
 		_name.text += "\nally, your divisions may cross"
+	_name.text += _sight_text(_selected)
 	var enemies: Array[String] = _tags.filter(func(tag: String) -> bool: return state.at_war(owner_tag, tag))
 	if not enemies.is_empty():
 		_name.text += "\nat war with " + ", ".join(enemies)
 	_terrain.text = _terrain_text(_selected)
 	_show_factory()
+
+
+## What the player knows of the divisions in a province that it doesn't see fully.
+func _sight_text(province: int) -> String:
+	var sight: Sight = state.sight(state.player)
+	if sight.level(province) == Sight.NONE:
+		return "\nNot visible"
+	if sight.size(province) > 0:
+		return "\n" + BattlePanel.unknown_text(sight.size(province))
+	return "\nNo divisions seen" if sight.level(province) == Sight.ROUGH and sight.divisions(province).is_empty() else ""
 
 
 ## The list to pick divisions from, when the tapped counter holds more than one.
@@ -872,10 +886,12 @@ func _group_text(ids: Array[int]) -> String:
 	return "%s\n%s%s" % [state.armies[army]["name"], text, "\n%d away from the front" % away if away > 0 else ""]
 
 
-## "shelling Antwerp, defenders at 82%", on average.
+## "shelling Antwerp", with ", defenders at 82%" on average when the player sees them all.
 func _shelling_text(unit: int) -> String:
 	var province: int = state.shells(unit)
 	var hit: Array = Odds.garrison(state, province, state.units[unit]["owner"])
+	if hit.any(func(id: int) -> bool: return id < 0):
+		return "shelling %s" % _provinces.get_province(province)["name"]
 	var strength: float = hit.reduce(func(sum: float, id: int) -> float: return sum + state.units[id]["strength"], 0.0) / hit.size()
 	return "shelling %s, defenders at %d%%" % [_provinces.get_province(province)["name"], ceili(strength)]
 
