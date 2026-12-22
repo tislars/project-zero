@@ -72,69 +72,147 @@ func _belgian(state: GameState, province: int, count: int) -> void:
 		SpawnUnitCommand.new("BEL", province).apply(state)
 
 
-func test_divisions_the_first_target_can_spare_attack_the_next() -> void:
-	var state: GameState = _state(4)
+## The provinces the Dutch divisions march to that are not Dutch.
+func _attacked(state: GameState) -> Array:
+	var result: Array = []
+	for unit: Dictionary in state.units.values():
+		if unit["owner"] == "NLD" and not unit["route"].is_empty() and state.controller_of(unit["route"].back()) != "NLD" and not result.has(unit["route"].back()):
+			result.append(unit["route"].back())
+	return result
+
+
+func test_only_the_first_target_left_is_attacked() -> void:
+	var state: GameState = _state(6)
 	_belgian(state, SOUTH, 1)
-	_belgian(state, NORTH, 1)
 	_plan(state, [SOUTH, EAST, NORTH])
 	_start(state)
-	assert_eq([_sent_to(state, SOUTH).size(), _sent_to(state, NORTH).size()], [2, 2], "East is out of reach")
+	assert_eq(_sent_to(state, SOUTH).size(), 6, "nobody goes to North, next door and undefended")
+	var order: Array = []
+	for i: int in 24 * 20:
+		var next: Array = state.armies[1]["plan"].slice(0, 1)
+		order.append_array(next.filter(func(p: int) -> bool: return not order.has(p)))
+		for target: int in _attacked(state):
+			assert_true(order.has(target), "%d is attacked in its turn" % target)
+		state.tick()
+	assert_eq(order, [SOUTH, EAST, NORTH])
+	assert_eq(state.provinces_controlled_by("BEL"), [])
 
 
-func test_later_targets_do_not_call_in_divisions_from_elsewhere() -> void:
-	var state: GameState = _state(4)
-	_give_north(state, [])
-	state.set_owner(EAST, "NLD")
-	state.set_controller(EAST, "NLD")
-	state.set_controller(NORTH, "BEL")
-	_belgian(state, NORTH, 1)
-	for id: int in [2, 3, 4]:
-		state.units[id]["province"] = EAST
-	_plan(state, [SOUTH, NORTH])
-	_start(state)
-	assert_eq(range(1, 5).filter(func(id: int) -> bool: return state.units[id]["route"].back() == WEST), [], "nobody gathers")
-
-
-func test_the_first_target_comes_first() -> void:
-	var state: GameState = _state(4)
-	_belgian(state, SOUTH, 2)
-	_belgian(state, NORTH, 1)
-	_plan(state, [SOUTH, NORTH])
-	_start(state)
-	assert_eq([_sent_to(state, SOUTH).size(), _sent_to(state, NORTH).size()], [4, 0], "one to spare is too weak, so it joins")
-
-
-func test_a_plan_goes_on_past_a_first_target_that_is_too_strong() -> void:
+func test_a_first_target_that_is_too_strong_stops_the_plan() -> void:
 	var state: GameState = _state(2)
 	_belgian(state, SOUTH, 5)
-	_belgian(state, NORTH, 1)
 	_plan(state, [SOUTH, NORTH])
 	_start(state)
-	assert_eq(_sent_to(state, NORTH).size(), 2)
-	assert_true(state.armies[1]["attacking"])
-	var seen: Array[Dictionary] = _run(state, 10)
-	assert_eq(_taken(seen), [NORTH])
-	assert_eq(state.armies[1]["plan"], [SOUTH], "taken targets leave the plan")
-	assert_eq(_halts(seen), [["too_weak", SOUTH]])
+	assert_eq(_attacked(state), [], "North is free to take, but it isn't its turn")
+	assert_false(state.armies[1]["attacking"])
+	assert_eq(state.armies[1]["plan"], [SOUTH, NORTH])
 
 
-func test_a_first_target_too_strong_for_the_whole_army_calls_nobody_in() -> void:
+func test_a_target_out_of_reach_stops_the_plan() -> void:
 	var state: GameState = _state(2)
-	_give_north(state, [1, 2])
-	_belgian(state, SOUTH, 5)
-	_belgian(state, EAST, 1)
+	_plan(state, [SOUTH, NORTH])
+	state.set_controller(SOUTH, "FRA")
+	_start(state)
+	assert_eq(_attacked(state), [], "North is next door, but it isn't its turn")
+	assert_false(state.armies[1]["attacking"])
+
+
+func test_a_target_the_enemy_takes_back_comes_first_again() -> void:
+	var state: GameState = _state(3)
+	_plan(state, [SOUTH, EAST, NORTH])
+	_start(state)
+	while state.controller_of(EAST) != "NLD":
+		state.tick()
+	for id: int in state.units:
+		state.units[id]["province"] = WEST
+		state.units[id]["route"] = []
+		state.units[id]["progress_km"] = 0.0
+	state.set_controller(EAST, "BEL")
+	state.set_controller(SOUTH, "BEL")
+	Fronts.run(state)
+	assert_eq(state.armies[1]["plan"], [SOUTH, EAST, NORTH], "in the order drawn")
+	assert_eq(_attacked(state), [SOUTH])
+	assert_eq(_taken(_run(state, 25)), [SOUTH, EAST, NORTH])
+
+
+func test_changing_the_plan_keeps_what_was_taken_in_its_place() -> void:
+	var state: GameState = _state(3)
 	_plan(state, [SOUTH, EAST])
 	_start(state)
-	assert_eq(_sent_to(state, EAST), [1, 2], "they take the target next to them")
+	while state.controller_of(SOUTH) != "NLD":
+		state.tick()
+	Fronts.run(state)
+	assert_true(_plan(state, [EAST, NORTH]))
+	state.set_controller(SOUTH, "BEL")
+	state.update_plan(1)
+	assert_eq(state.armies[1]["plan"], [SOUTH, EAST, NORTH])
+	assert_true(_plan(state, [SOUTH, EAST]))
+	state.update_plan(1)
+	assert_eq(state.armies[1]["plan"], [SOUTH, EAST], "a dropped target stays out")
 
 
-func test_the_last_division_in_a_province_does_not_leave_it_for_an_empty_one() -> void:
-	var state: GameState = _state(2)
-	_give_north(state, [2])
-	_plan(state, [EAST])
+func test_an_old_plan_is_forgotten() -> void:
+	for how: String in ["done", "cleared", "front"]:
+		var state: GameState = _state(3)
+		_plan(state, [SOUTH] if how == "done" else [SOUTH, EAST])
+		_start(state)
+		while state.controller_of(SOUTH) != "NLD":
+			state.tick()
+		Fronts.run(state)
+		match how:
+			"cleared":
+				_plan(state, [])
+			"front":
+				SetFrontCommand.new("NLD", 1, "").apply(state)
+				SetFrontCommand.new("NLD", 1, "BEL").apply(state)
+		state.set_controller(SOUTH, "BEL")
+		assert_true(_plan(state, [NORTH]), how)
+		state.update_plan(1)
+		assert_eq(state.armies[1]["plan"], [NORTH], how)
+
+
+func test_a_plan_that_finishes_while_stopped_is_forgotten() -> void:
+	for how: String in ["stopped", "stopped, before the next look", "another army"]:
+		var state: GameState = _state(3)
+		_plan(state, [SOUTH, EAST])
+		_start(state)
+		while state.armies[1]["plan"] != [EAST]:
+			state.tick()
+		while _sent_to(state, EAST).is_empty():
+			state.tick()
+		_start(state, false)
+		if how == "another army":
+			state.set_controller(EAST, "NLD")
+		while state.controller_of(EAST) != "NLD":
+			state.tick()
+		if how != "stopped, before the next look":
+			state.update_plan(1)
+			assert_eq(state.armies[1]["plan"], [], how)
+		assert_true(_plan(state, [NORTH]), how)
+		state.set_controller(SOUTH, "BEL")
+		state.update_plan(1)
+		assert_eq(state.armies[1]["plan"], [NORTH], how)
+
+
+func test_a_target_dropped_right_after_it_was_taken_stays_out() -> void:
+	var state: GameState = _state(3)
+	_plan(state, [SOUTH, NORTH])
+	state.set_controller(NORTH, "NLD")
+	assert_true(_plan(state, [SOUTH]))
+	state.set_controller(NORTH, "BEL")
+	state.update_plan(1)
+	assert_eq(state.armies[1]["plan"], [SOUTH])
+
+
+func test_two_armies_attack_at_the_same_time() -> void:
+	var state: GameState = _state(4)
+	AssignArmyCommand.new("NLD", [3, 4]).apply(state)
+	SetFrontCommand.new("NLD", 2, "BEL").apply(state)
+	_plan(state, [SOUTH])
+	SetPlanCommand.new("NLD", 2, [NORTH]).apply(state)
 	_start(state)
-	assert_eq(_sent_to(state, EAST), [2], "which leaves North empty")
-	assert_eq(state.units[1]["route"], [], "West would be empty instead")
+	RunPlanCommand.new("NLD", 2, true).apply(state)
+	assert_eq([_sent_to(state, SOUTH), _sent_to(state, NORTH)], [[1, 2], [3, 4]])
 
 
 func test_two_divisions_do_not_leave_a_province_empty_together() -> void:
@@ -267,7 +345,7 @@ func test_an_attack_that_turns_hopeless_is_broken_off() -> void:
 func test_a_plan_with_a_lost_link_can_still_be_shortened() -> void:
 	var state: GameState = _state(2)
 	_plan(state, [SOUTH, EAST])
-	state.armies[1]["plan"] = [EAST, NORTH]  # as if South was taken and lost again, and North can't be reached
+	state.armies[1]["plan"] = [EAST, NORTH]  # as if another army took South and lost it again, and North can't be reached
 	assert_false(_plan(state, [EAST, SOUTH]))
 	assert_true(_plan(state, [EAST]), "dropping the last target is always possible")
 
@@ -300,7 +378,8 @@ func test_a_target_that_can_no_longer_be_reached_pauses_the_plan() -> void:
 	var state: GameState = _state(2)
 	_plan(state, [SOUTH, EAST])
 	_start(state)
-	state.armies[1]["plan"] = [EAST]  # as if South was taken and lost again
+	for list: String in ["plan", "drawn"]:
+		state.armies[1][list] = [EAST]  # as if another army took South and lost it again
 	for id: int in [1, 2]:
 		state.units[id]["route"] = []
 	assert_eq(_halts(_run(state, 1)), [["unreachable", EAST]])
@@ -367,6 +446,17 @@ func test_plans_survive_a_save() -> void:
 	assert_eq(loaded.to_json(), state.to_json())
 
 
+func test_a_plan_from_a_save_without_drawn_targets_goes_on() -> void:
+	var state: GameState = _state(3)
+	_plan(state, [SOUTH, EAST])
+	_start(state)
+	var old: Dictionary = JSON.parse_string(state.to_json())
+	old["armies"]["1"].erase("drawn")
+	var loaded: GameState = GameState.from_json(JSON.stringify(old), ProvinceIndex.load_from(FIXTURE))
+	assert_eq(loaded.armies, state.armies)
+	assert_eq(_taken(_run(loaded, 20)), [SOUTH, EAST])
+
+
 ## Two divisions attack South, which then gets four more defenders.
 func _hopeless_battle() -> GameState:
 	var state: GameState = _state(2)
@@ -389,7 +479,8 @@ func test_hopeless_attacks_are_broken_off_after_the_plan_stops_too() -> void:
 			"drop":
 				assert_true(_plan(state, []))
 			"unreachable":
-				state.armies[1]["plan"] = [EAST]
+				for list: String in ["plan", "drawn"]:
+					state.armies[1][list] = [EAST]
 		_run(state, 5)
 		assert_eq([1, 2].filter(func(id: int) -> bool: return state.units.has(id)), [1, 2], how)
 		assert_eq(state.controller_of(SOUTH), "BEL")
