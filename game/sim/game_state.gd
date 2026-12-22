@@ -709,8 +709,6 @@ func unit_leg(unit: int, extra_hours: float = 0.0) -> Dictionary:
 ## The province whose ground a unit is on: past the border on a leg it is on the other side, though it still counts in the
 ## province it came from.
 func ground_under(unit: int) -> int:
-	if units[unit]["progress_km"] == 0.0:
-		return units[unit]["province"]
 	var leg: Dictionary = unit_leg(unit)
 	var km: float = leg["fraction"] * distance_km(leg["from"], leg["to"])
 	return leg["to"] if km >= border_km(leg["from"], leg["to"]) - 0.001 else leg["from"]

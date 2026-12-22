@@ -184,7 +184,11 @@ static func threat(state: GameState, country: String, enemies: Array, holding: A
 
 ## The attack of these divisions against a mix of targets, by their strength.
 static func _power(state: GameState, ids: Array, targets: Dictionary) -> float:
-	return ids.reduce(func(sum: float, id: int) -> float: return sum + state.attack_against(state.unit(id)["type"], targets) * state.unit(id)["strength"] / 100.0, 0.0)
+	var result := 0.0
+	for id: int in ids:
+		var data: Dictionary = state.unit(id)
+		result += state.attack_against(data["type"], targets) * data["strength"] / 100.0
+	return result
 
 
 ## How many of a country's divisions, or of these, stand in, or are on their way to, each province.

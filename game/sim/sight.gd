@@ -31,8 +31,10 @@ func _init(state: GameState, p_friends: Array) -> void:
 	var ids: Array[int] = state.units.keys()
 	ids.sort()
 	for id: int in ids:
-		var province: int = state.units[id]["province"]
-		if _everything or friends.has(state.units[id]["owner"]) or level(state.ground_under(id)) == FULL or level(province) == FULL or level(state.shells(id)) == FULL:
+		var data: Dictionary = state.units[id]
+		var province: int = data["province"]
+		if level(province) == FULL or friends.has(data["owner"]) or data["progress_km"] != 0.0 and level(state.ground_under(id)) == FULL \
+				or data["shelling"] != 0 and level(state.shells(id)) == FULL:
 			_seen[id] = true
 			_divisions.get_or_add(province, []).append(id)
 		elif _levels.has(province):
@@ -51,9 +53,10 @@ func _look(state: GameState) -> void:
 	for province: int in state.provinces_controlled_by_any(friends):
 		ground[province] = true
 	for id: int in state.units:
-		if friends.has(state.units[id]["owner"]):
-			ground[state.units[id]["province"]] = true
-			if state.was_shelled(state.shells(id)):
+		var data: Dictionary = state.units[id]
+		if friends.has(data["owner"]):
+			ground[data["province"]] = true
+			if data["shelling"] != 0 and state.was_shelled(state.shells(id)):
 				_levels[state.shells(id)] = FULL
 	for province: int in ground:
 		_levels[province] = FULL

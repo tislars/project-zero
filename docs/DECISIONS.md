@@ -577,7 +577,7 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 - **Counterattacks** count the guns that shell the target, like the odds on the map (ADR-034). The AI also pulls back when the odds are even only because of the guns. Guns take no losses, so such a battle would go on until every division is worn out.
 - **Shelled divisions stay.** Shelling is no reason to leave, and they go only where they would have gone anyway. Holding them where they are would let one gun pin down a whole stack.
 
-**What it sees:** `Ai.seen` gives the enemy divisions in and next to a country's own ground. What the AI builds, where its divisions go, what its guns shell and whom it counterattacks all follow from that. Once a battle has begun it uses the odds of that battle, as the player does. #167 can limit what a country knows in that one function. Fronts use it too, through `Ai.threat`.
+**What it sees:** `Ai.seen` gives the enemy divisions in and next to a country's own ground. What the AI builds, where its divisions go, what its guns shell and whom it counterattacks all follow from that. Once a battle has begun it uses the odds of that battle, as the player does. Hidden divisions limit it (ADR-039). Fronts use it too, through `Ai.threat`.
 
 `make balance`, before and after, as days and strength lost in divisions, with unseen seeds (101 to 105) in brackets. All games were won unless noted.
 
@@ -603,3 +603,32 @@ One army against Poland varies a lot from game to game. Over 16 more seeds (201 
 - Poland, the Netherlands and Belgium can build tanks, but only once 30 oil has piled up.
 - A run of the AI on the 1939 map takes about 6 ms instead of 5 on the server, once every 6 hours of game time.
 - Saves keep version 14, as nothing new is stored.
+
+## ADR-039: You don't see every enemy
+**Decision:** what a country knows of the divisions of others depends on where it and its allies stand (#167).
+
+| Province | What you see |
+| --- | --- |
+| Held by you or an ally, or with your divisions in it | everything |
+| Where you or an ally fight, or shell | everything |
+| Next to your ground or divisions | roughly how many: a few (1–2), several (3–5) or many (6 or more) |
+| Further away | nothing |
+
+It is the same at war and at peace, and for the computer's countries.
+
+- **One place:** `Sight` answers what a country sees. The counters, panels, odds, plans, fronts and the AI all ask it. Tests change a hidden division and find no difference in the odds, a plan or the AI's orders.
+- **Odds** on divisions you can't make out count the most the size allows (many counts as 8), as full-strength infantry, and say "estimate". From the first shot they are exact.
+- **Plans** work with the same estimate. A target out of sight shows "Not visible" instead of odds.
+- **Allies share** what they see. Otherwise an ally's battle next to you would be hidden while your divisions may join it.
+- **Shelling shows** who is there, but only once the shells have fallen. An order alone shows nothing, or you could order, look and cancel. A plan that waits for its guns needs this: an estimate stays at full strength, so the odds would never get better.
+- **Enemy guns** that shell you are seen, and so is a division that has crossed onto your ground.
+- **On the map** counters fade in and out of sight, so nothing seems to jump.
+- **Nothing is saved:** it all follows from where divisions stand. Saves keep version 14. Right after loading, a shelled province shows an estimate until the next hour.
+
+@@NUMBERS@@
+**Consequences:**
+- Estimates are careful: 2 of your divisions against a single one count as 2 against 2. An attack that would win can say "poor odds".
+- Good odds on an estimate can still turn out poor, when the few or many divisions are armour or more than 8.
+- The AI reacts to armour only where it sees it: on its own ground, in a battle, or under its guns.
+- News still says which provinces fall and who capitulates, also out of sight.
+- @@SPEED@@
