@@ -175,5 +175,37 @@
     "speed": 0.8
    }
   }
+ },
+ "armoured_car": {
+  "name": "Armoured cars",
+  "use": "Scouts the next province",
+  "speed_km_day": 80,
+  "target": "armoured",
+  "attack": {
+   "soft": 2,
+   "armoured": 1
+  },
+  "defence": 2,
+  "scouts": true,
+  "cost": {
+   "manpower": 10,
+   "steel": 15,
+   "oil": 10
+  },
+  "build_days": 3,
+  "terrain": {
+   "forest": {
+    "attack": 1,
+    "speed": 0.5
+   },
+   "hills": {
+    "attack": 1,
+    "speed": 0.6
+   },
+   "mountains": {
+    "attack": 1,
+    "speed": 0.35
+   }
+  }
  }
 }

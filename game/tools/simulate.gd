@@ -174,6 +174,8 @@ func _order(state: GameState, me: String, style: String, rng: RandomNumberGenera
 		_spend(state, me)
 	if enemies.is_empty():
 		return
+	if state.hour % Ai.EVERY_HOURS == 0:
+		Ai._scout(state, me, _units(state, me).filter(state.is_scout))
 	if style == "charge":
 		if state.hour % Ai.EVERY_HOURS == 0:
 			_charge(state, me, enemies[0])
@@ -195,6 +197,8 @@ func _spend(state: GameState, me: String) -> void:
 		var unit_type := "infantry"
 		if types.count("armour") * ARMOUR_SHARE < types.size() and state.stockpile(me)["oil"] >= state.unit_types["armour"]["cost"]["oil"]:
 			unit_type = "armour"
+		elif types.count("armoured_car") == 0 and state.can_build(me, factories[0], "armoured_car"):
+			unit_type = "armoured_car"
 		elif types.count("artillery") * GUNS_SHARE < types.size():
 			unit_type = "artillery"
 		if not BuildUnitCommand.new(me, factories[0], unit_type).apply(state):

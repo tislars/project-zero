@@ -134,9 +134,9 @@ static func defends(state: GameState, province: int, country: String) -> bool:
 	return state.friendly(country, province)
 
 
-## The first province on a unit's route where its country knows of enemies; 0 if there is none.
+## The first province on a unit's route where its country knows of enemies; 0 if there is none, or for scouts.
 static func battle_ahead(state: GameState, unit: int) -> int:
-	for province: int in state.units[unit]["route"]:
+	for province: int in state.units[unit]["route"] if not state.is_scout(unit) else []:
 		var country: String = state.units[unit]["owner"]
 		if state.sight(country).divisions(province).any(func(id: int) -> bool: return state.at_war(country, state.unit(id)["owner"])):
 			return province
@@ -145,12 +145,12 @@ static func battle_ahead(state: GameState, unit: int) -> int:
 
 ## The odds in each enemy province next to these divisions if those standing still next to it attack, together
 ## with the ones on their way there already and the allies that attack it. Where only artillery would come, the odds are "shell"; it may be shelling
-## another province now.
+## another province now. Where only scouts would, they are "scout", with the chance that they are caught within a day.
 static func choices(state: GameState, units: Array) -> Dictionary:
 	var groups: Dictionary = {}
 	for id: int in units:
 		var shelled: int = state.shells(id)
-		if state.is_idle(id) or shelled != 0:
+		if (state.is_idle(id) or shelled != 0) and not state.is_scout(id):
 			for province: int in state.neighbours(state.units[id]["province"]):
 				if province != shelled and state.at_war(state.units[id]["owner"], state.controller_of(province)):
 					if not groups.has(province):
@@ -160,6 +160,12 @@ static func choices(state: GameState, units: Array) -> Dictionary:
 					else:
 						groups[province]["attackers"][id] = state.hours_to(id, province)
 	var result: Dictionary = {}
+	for id: int in units.filter(func(unit: int) -> bool: return state.is_scout(unit) and state.is_idle(unit)):
+		var country: String = state.units[id]["owner"]
+		for province: int in state.neighbours(state.units[id]["province"]):
+			if not groups.has(province) and state.at_war(country, state.controller_of(province)) and not state.route_for(id, province).is_empty():
+				var there: Array = garrison(state, province, country)
+				result[province] = {"odds": "scout", "caught": caught_in_a_day(state, there), "estimate": there.any(func(d: int) -> bool: return d < 0)}
 	for province: int in groups:
 		var guns: Dictionary = groups[province]["guns"]
 		var first: int = (groups[province]["attackers"].keys() + guns.keys())[0]
@@ -172,6 +178,11 @@ static func choices(state: GameState, units: Array) -> Dictionary:
 		elif not defenders.is_empty():
 			result[province] = {"odds": "shell", "guns": guns, "defenders": defenders}
 	return result
+
+
+## The chance that these divisions catch scouts in their province within a day.
+static func caught_in_a_day(state: GameState, divisions: Array) -> float:
+	return 1.0 - pow(1.0 - state.catch_chance(divisions), 24.0 / GameState.CATCH_HOURS)
 
 
 ## The odds at each target of an army's plan if all its divisions but the detached ones attack it together, as

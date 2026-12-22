@@ -66,15 +66,15 @@ func _many(unit_type: String, count: int) -> Array:
 	return result
 
 
-func test_without_enemy_armour_three_in_four_are_infantry() -> void:
+func test_without_enemy_armour_three_in_four_are_infantry_after_one_armoured_car() -> void:
 	var orders: Array = _orders(_many("infantry", 14), PLENTY)
 	assert_eq(orders.size(), 8)
-	assert_eq(orders, ["infantry", "infantry", "infantry", "armour", "infantry", "infantry", "infantry", "motorised"])
+	assert_eq(orders, ["infantry", "infantry", "infantry", "armoured_car", "armour", "infantry", "infantry", "motorised"])
 
 
 func test_against_armour_one_in_four_is_anti_tank() -> void:
 	var orders: Array = _orders(_many("infantry", 9) + _many("armour", 5), PLENTY)
-	assert_eq(orders, ["anti_tank", "infantry", "infantry", "armour", "anti_tank", "infantry", "infantry", "motorised"])
+	assert_eq(orders, ["anti_tank", "infantry", "infantry", "armoured_car", "anti_tank", "armour", "infantry", "motorised"])
 
 
 func test_a_quarter_of_the_enemies_is_what_counts_as_armour() -> void:
@@ -92,8 +92,8 @@ func test_only_armour_at_the_front_counts() -> void:
 
 func test_the_fourth_is_the_type_it_has_least_of() -> void:
 	var enemies: Array = _many("infantry", 22)
-	assert_eq(_orders(enemies, PLENTY, _many("infantry", 9) + ["armour", "motorised"]), ["artillery"])
-	assert_eq(_orders(enemies, PLENTY, _many("infantry", 9) + ["armour", "artillery"]), ["motorised"])
+	assert_eq(_orders(enemies, PLENTY, _many("infantry", 8) + ["armoured_car", "armour", "motorised"]), ["artillery"])
+	assert_eq(_orders(enemies, PLENTY, _many("infantry", 8) + ["armoured_car", "armour", "artillery"]), ["motorised"])
 
 
 func test_without_oil_the_fourth_is_artillery() -> void:
@@ -105,7 +105,8 @@ func test_the_line_is_held_before_the_fourth_type_comes() -> void:
 	var state: GameState = _state()
 	state.stockpiles["NLD"] = PLENTY.duplicate()
 	assert_eq(Ai.next_type(state, "NLD", {"infantry": 7}, PLENTY, false, 8), "infantry")
-	assert_eq(Ai.next_type(state, "NLD", {"infantry": 8}, PLENTY, false, 8), "armour")
+	assert_eq(Ai.next_type(state, "NLD", {"infantry": 8}, PLENTY, false, 8), "armoured_car")
+	assert_eq(Ai.next_type(state, "NLD", {"infantry": 7, "armoured_car": 1}, PLENTY, false, 8), "armour")
 	assert_eq(Ai.next_type(state, "NLD", {"infantry": 7}, PLENTY, true, 8), "anti_tank", "armour can't wait")
 
 
@@ -365,3 +366,67 @@ func test_guns_shelled_from_two_provinces_dont_fire_back_for_ever() -> void:
 	gut.p("%d of 80 runs firing back" % orders.count(0))
 	assert_true(orders.has(0), "it fires back")
 	assert_gt(orders.count(WEST), 40, "but mostly shells the strongest enemy")
+
+
+func test_the_ai_sends_its_scouts_to_the_largest_unknown_enemy() -> void:
+	var state: GameState = _state({WEST: ["armoured_car", "infantry"], NORTH: ["infantry"], SOUTH: ["infantry"]}, {EAST: ["infantry", "infantry"]})
+	state.fog = true
+	Ai.run(state)
+	assert_eq(state.units[1]["route"].back(), EAST)
+
+
+func _car_in_east(belgian: Array, strength: float = 100.0) -> GameState:
+	var state: GameState = _state({EAST: ["armoured_car"], NORTH: ["infantry"], SOUTH: ["infantry"], WEST: ["infantry"]}, {EAST: belgian})
+	state.fog = true
+	state.units[1]["back_from"] = NORTH
+	state.units[1]["strength"] = strength
+	Ai.run(state)
+	return state
+
+
+func test_ai_scouts_stay_where_they_find_armour_and_go_home_worn() -> void:
+	assert_true(_car_in_east(["armour"]).units[1]["route"].is_empty())
+	assert_eq(_car_in_east(["armour"], 40.0).units[1]["route"], [NORTH])
+
+
+func test_ai_scouts_at_home_wait_until_they_can_be_caught_twice() -> void:
+	for strength: float in [80.0, 81.0]:
+		var state: GameState = _state({NORTH: ["armoured_car", "infantry"], SOUTH: ["infantry"], WEST: ["infantry"]}, {EAST: ["infantry"]})
+		state.fog = true
+		state.units[1]["strength"] = strength
+		Ai.run(state)
+		assert_eq(state.units[1]["route"], [] if strength == 80.0 else [EAST])
+
+
+func test_ai_scouts_hunt_enemy_scouts() -> void:
+	var state: GameState = _state({NORTH: ["armoured_car", "infantry"], SOUTH: ["infantry", "armoured_car"], WEST: ["infantry"]}, {EAST: ["infantry"]})
+	state.units[4]["owner"] = "BEL"
+	state.fog = true
+	Ai.run(state)
+	assert_true(state.scouting(4))
+	assert_eq(state.units[1]["route"], [WEST, SOUTH])
+	assert_true(state.is_idle(3), "the infantry doesn't mind them")
+
+
+func test_the_ai_builds_one_armoured_car_division_once_the_line_is_held() -> void:
+	assert_eq(_orders(_many("infantry", 10), PLENTY, ["infantry", "infantry", "infantry"]).count("armoured_car"), 1)
+	assert_eq(_orders(_many("infantry", 10), PLENTY, ["infantry", "infantry", "infantry", "armoured_car"]).count("armoured_car"), 0)
+
+
+func test_armoured_cars_count_as_no_armour() -> void:
+	assert_eq(_orders(_many("armoured_car", 10), PLENTY).count("anti_tank"), 0)
+
+
+func test_the_armour_its_scouts_find_counts_among_those_it_sees() -> void:
+	for found: String in ["armour", "infantry"]:
+		var state: GameState = _state({EAST: ["armoured_car"], WEST: ["infantry"]}, {EAST: [found]})
+		state.set_controller(NORTH, "BEL")
+		state.set_owner(NORTH, "BEL")
+		for i: int in 6:
+			state.add_unit("BEL", NORTH)
+		state.fog = true
+		state._sights.clear()
+		state.stockpiles["NLD"] = PLENTY.duplicate()
+		assert_eq(state.sight("NLD").size(NORTH), 8, "many it can't make out")
+		Ai._produce(state, "NLD")
+		assert_eq(state.queue(WEST)[0]["type"], "anti_tank" if found == "armour" else "infantry")

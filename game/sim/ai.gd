@@ -7,7 +7,7 @@ extends RefCounted
 ## invade enemy soil. Once a day, after income, each country orders new divisions from its factories,
 ## nearest the front first, up to an army size set by the length of its front or the enemy divisions at it.
 ## Anti-tank guns go where the enemy's armour is, and artillery shells the enemy from a front province that another
-## division holds (ADR-038).
+## division holds (ADR-038). Its armoured cars hunt enemy ones and look for armour (ADR-041).
 
 const EVERY_HOURS := 6
 ## A division moves only if the best province needs it clearly more than where it stands.
@@ -21,7 +21,8 @@ const DIVISIONS_PER_FRONT := 1.5
 const ENEMY_SHARE := 0.5
 ## Stock the AI never spends.
 const RESERVE: Dictionary = {"manpower": 10.0, "steel": 5.0, "oil": 0.0}
-## One division in this many is anti-tank, if at least one enemy in this many at the front is armoured, and one of SPECIAL.
+## One division in this many is anti-tank, if at least one in this many of the enemies it sees at the front is armoured, and one
+## of SPECIAL.
 const MIX := 4
 const SPECIAL: Array[String] = ["armour", "motorised", "artillery"]
 ## The AI saves up for a type only if it earns the price within this many days.
@@ -69,12 +70,13 @@ static func _defend(state: GameState, country: String) -> void:
 	var mine: Array[int] = []
 	var guns: Array[int] = []
 	var others: Array[int] = []
+	var scouts: Array[int] = []
 	var ids: Array = state.units.keys()
 	ids.sort()
 	for id: int in ids:
 		if state.units[id]["owner"] == country:
 			mine.append(id)
-			(guns if state.is_artillery(id) else others).append(id)
+			(guns if state.is_artillery(id) else others if state.holds_ground(id) else scouts).append(id)
 	var enemies: Array = _enemies(state, country)
 	var ground: Array[int] = state.provinces_controlled_by(country)
 	var standing: Dictionary = seen(state, country, enemies, ground)
@@ -91,6 +93,7 @@ static func _defend(state: GameState, country: String) -> void:
 	idle = _counterattack(state, country, idle, defenders, capital, standing)
 	idle = _stop_armour(state, country, idle, others, threats, defenders, standing)
 	spread(state, country, idle, threats, defenders, capital)
+	_scout(state, country, scouts)
 	_place_guns(state, country, guns, others, threats, capital)
 	_shell(state, country, guns, standing, state.opposition(mine)["targets"])
 
@@ -121,8 +124,36 @@ static func _stop_armour(state: GameState, country: String, idle: Array[int], ot
 	return idle.filter(func(id: int) -> bool: return not sent.has(id))
 
 
+## Scouts are no reason to bring up guns: they never attack.
 static func _is_armoured(unit: int, state: GameState) -> bool:
-	return state.unit_types[state.unit(unit)["type"]]["target"] == "armoured"
+	var stats: Dictionary = state.unit_types[state.unit(unit)["type"]]
+	return stats["target"] == "armoured" and not stats.get("scouts", false)
+
+
+## Scouts go where enemy scouts are on the country's own ground, as they double the chance to catch those. Else they look
+## for armour in the enemy province next door with the most divisions they can't make out, stay where they find it, and
+## move on where they don't. They set out only when they can be caught twice, and go home before the catch that ends them.
+static func _scout(state: GameState, country: String, scouts: Array[int]) -> void:
+	if scouts.is_empty():
+		return
+	var sight: Sight = state.sight(country)
+	var hunted: Array = state.units.keys().filter(func(id: int) -> bool: return state.scouting(id) and state.controller_of(state.units[id]["province"]) == country and state.at_war(country, state.units[id]["owner"])) \
+		.map(func(id: int) -> int: return state.units[id]["province"])
+	var unknown: Array = sight.rough_provinces().filter(func(p: int) -> bool: return state.at_war(country, state.controller_of(p)) and state.neighbours(p).any(func(n: int) -> bool: return state.controller_of(n) == country))
+	for id: int in scouts.filter(state.is_idle):
+		var here: int = state.units[id]["province"]
+		var away: bool = state.scouting(id)
+		var worn: bool = state.units[id]["strength"] <= GameState.CAUGHT_LOSS * (1.0 if away else 2.0)
+		if hunted.has(here) or away and not worn and sight.divisions(here).any(_is_armoured.bind(state)):
+			continue
+		var targets: Array = hunted if not hunted.is_empty() else [] if worn else unknown
+		if targets.is_empty() and worn and away:
+			targets = [state.way_back(id)]
+		var rank: Callable = func(p: int) -> Array: return [-sight.size(p), state.distance_km(here, p), p]
+		targets.sort_custom(func(a: int, b: int) -> bool: return rank.call(a) < rank.call(b))
+		for target: int in targets:
+			if MoveUnitCommand.new(id, target).apply(state):
+				break
 
 
 ## Artillery goes to the threatened provinces where another division stands, and stays while it has something to shell
@@ -254,7 +285,7 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 		return a_held and not b_held or (a_held == b_held and a < b))
 	var free: Array[int] = idle.duplicate()
 	# Only divisions standing in the capital guard it; one on its way does not.
-	var in_capital: int = state.units.values().filter(func(u: Dictionary) -> bool: return u["owner"] == country and u["province"] == capital and u["route"].is_empty() and not state.is_artillery(u["id"])).size()
+	var in_capital: int = state.units.values().filter(func(u: Dictionary) -> bool: return u["owner"] == country and u["province"] == capital and u["route"].is_empty() and state.holds_ground(u["id"])).size()
 	for target: int in targets:
 		_break_off_if_outmatched(state, country, target)
 		var nearby: Array = free.filter(func(id: int) -> bool: return state.neighbours(state.units[id]["province"]).has(target))
@@ -322,7 +353,9 @@ static func _produce(state: GameState, country: String) -> void:
 		counts[division["type"]] = counts.get(division["type"], 0) + 1
 	var enemies: Array = seen(state, country, _enemies(state, country), front).values().reduce(func(all: Array, ids: Array) -> Array: return all + ids, [])
 	var target: int = maxi(floori(DIVISIONS_PER_FRONT * front.size()), ceili(ENEMY_SHARE * enemies.size())) + 1
-	var against_armour: bool = not enemies.is_empty() and enemies.filter(_is_armoured.bind(state)).size() * MIX >= enemies.size()
+	# Goes by those it can make out: the rest count as infantry, which would hide the armour that its scouts or a battle show.
+	var made_out: Array = enemies.filter(func(id: int) -> bool: return id > 0)
+	var against_armour: bool = not made_out.is_empty() and made_out.filter(_is_armoured.bind(state)).size() * MIX >= made_out.size()
 	var income: Dictionary = state.daily_income(country)
 	for i: int in range(army.size(), target):
 		var unit_type: String = next_type(state, country, counts, income, against_armour, front.size() + 1)
@@ -341,7 +374,7 @@ static func _produce(state: GameState, country: String) -> void:
 
 ## The division a country orders next, given how many it has of each type and what it earns a day. Of every MIX, the first
 ## is anti-tank against armour, and the last the one of SPECIAL it has least of, once there are divisions enough to hold
-## the line; infantry for the rest, and for what it would have to save too long for.
+## the line, but armoured cars before those if it has none; infantry for the rest, and for what it would have to save too long for.
 static func next_type(state: GameState, country: String, counts: Dictionary, income: Dictionary, against_armour: bool, line: int) -> String:
 	var stock: Dictionary = state.stockpile(country)
 	var in_reach: Callable = func(unit_type: String) -> bool:
@@ -350,6 +383,8 @@ static func next_type(state: GameState, country: String, counts: Dictionary, inc
 	var size: int = counts.values().reduce(func(sum: int, n: int) -> int: return sum + n, 0) + 1
 	if against_armour and counts.get("anti_tank", 0) * MIX < size and in_reach.call("anti_tank"):
 		return "anti_tank"
+	if size > line and counts.get("armoured_car", 0) == 0 and in_reach.call("armoured_car"):
+		return "armoured_car"
 	var special: Array = SPECIAL.filter(in_reach)
 	if size <= line or special.is_empty() or (SPECIAL.reduce(func(sum: int, t: String) -> int: return sum + counts.get(t, 0), 0) + 1) * MIX > size:
 		return "infantry"
