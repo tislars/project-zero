@@ -24,8 +24,9 @@ check: image ## Open the Godot project headless and quit
 map: image ## Build the map data from Natural Earth
 	$(RUN) python3 tools/build_map.py
 
-art: image ## Draw the unit and battle sprites
+art: image ## Draw the unit and battle sprites and the app icon
 	$(RUN) python3 tools/build_unit_art.py
+	$(RUN) python3 tools/build_icon.py
 
 test: image ## Run pytest (tools/) and GUT headless (game/tests/)
 	$(RUN) pytest -q -p no:cacheprovider tools

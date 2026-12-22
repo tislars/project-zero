@@ -20,6 +20,10 @@ const OVER_LIEGE := "planned over Liège"
 const FROM_FRONT := "brute, from the front"
 const WITH_PLAN := "brute, with a plan"
 const FROM_HOME := "brute, from home"
+## How a country that is attacked is played.
+const IDLE := "defends, player idle"
+const COMPUTER := "defends, played by the computer"
+const THRIFTY := "the same, spending all it has on infantry"
 const PLANS: Dictionary[String, Array] = {
 	PLANNED: ["Antwerp", "Brussels", "West Flanders"],
 	OVER_LIEGE: ["Liège", "Brussels", "Antwerp"],
@@ -55,10 +59,10 @@ func _initialize() -> void:
 					results.append(_campaign(p_seed, int(size), way))
 				_print_row(int(size), way, results)
 	if args["only"] in ["", "defence"]:
-		for idle: bool in [true, false]:
-			_print_row("POL", "defends, player idle" if idle else "defends, played by the computer", range(first, first + seeds).map(func(p_seed: int) -> Dictionary:
+		for way: String in [IDLE, COMPUTER, THRIFTY]:
+			_print_row("POL", way, range(first, first + seeds).map(func(p_seed: int) -> Dictionary:
 				_trace = args.has("trace") and p_seed == first
-				return _defence(p_seed, "POL", "DEU", idle)))
+				return _defence(p_seed, "POL", "DEU", way)))
 	if args["only"] in ["", "world"]:
 		for armies: int in [1, 4, 0]:
 			_print_row("DEU-POL", "brute" if armies == 0 else "planned, armies: %d" % armies, range(first, first + seeds).map(func(p_seed: int) -> Dictionary: return _poland(p_seed, armies)))
@@ -164,13 +168,21 @@ func _poland(p_seed: int, armies: int) -> Dictionary:
 	return {"won": state.is_defeated("POL"), "days": state.hour / 24.0, "lost": destroyed, "losses": losses}
 
 
-## A country against the computer that attacks it: its player does nothing, or the computer plays it as well. Counts as won
-## when it still stands.
-func _defence(p_seed: int, me: String, enemy: String, idle: bool) -> Dictionary:
-	var state: GameState = _new_state(p_seed, me if idle else "")
+## A country against the computer that attacks it. Counts as won when it still stands. The seed hardly changes a war, so it
+## also moves each division of both to a province beside its own, or not.
+func _defence(p_seed: int, me: String, enemy: String, way: String) -> Dictionary:
+	var state: GameState = _new_state(p_seed, me if way == IDLE else "")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = p_seed
+	for id: int in _units(state, me) + _units(state, enemy):
+		var here: int = state.units[id]["province"]
+		var near: Array = [here] + Array(state.neighbours(here)).filter(func(p: int) -> bool: return state.controller_of(p) == state.units[id]["owner"])
+		state.units[id]["province"] = near[rng.randi() % near.size()]
 	var losses := 0.0
 	var destroyed := 0
 	while not state.is_defeated(me) and state.hour < WORLD_DAYS * 24:
+		if way == THRIFTY and state.hour % 24 == 0:
+			_spend_on_infantry(state, me)
 		var before: Dictionary = _strengths(state, enemy)
 		var happened: Array = state.tick()
 		losses += _lost(state, before)
@@ -180,6 +192,14 @@ func _defence(p_seed: int, me: String, enemy: String, idle: bool) -> Dictionary:
 			if state.hour % 240 == 0:
 				print("  day %d: %s %d divisions, %s %d in armies of %s" % [state.hour / 24, me, _units(state, me).size(), enemy, _units(state, enemy).size(), Offensive.armies_of(state, enemy).map(func(a: int) -> int: return state.armies[a]["units"].size())])
 	return {"won": not state.is_defeated(me), "days": state.hour / 24.0, "lost": destroyed, "losses": losses}
+
+
+func _spend_on_infantry(state: GameState, country: String) -> void:
+	var factories: Array = state.provinces_owned_by(country).filter(func(p: int) -> bool: return state.is_factory(p) and state.controller_of(p) == country)
+	while not factories.is_empty():
+		factories.sort_custom(func(a: int, b: int) -> bool: return [state.queue(a).size(), a] < [state.queue(b).size(), b])
+		if not BuildUnitCommand.new(country, factories[0], "infantry").apply(state):
+			return
 
 
 ## The player gives orders to its armies once a day, with all its new divisions.

@@ -28,7 +28,7 @@ Almost every grand strategy project in Godot is built on the same idea: a bitmap
 | https://bdshrk.github.io/portfolio/map-game | Map built from files at runtime, factories, game speeds, Dijkstra | Shows this path works in Godot |
 | https://projects.cs.ut.ee/province-map-builder | Godot plugin that turns a map image into a region map | Fallback if the Python pipeline disappoints |
 
-The Call of War look comes from a few things: thick country borders, thin province borders, flat country colours, striped occupied territory, and city icons with names. That fits the chosen "Political Overlay" style, and a single shader can draw all of it.
+The Call of War look comes from a few things: thick country borders, thin province borders, flat country colours, striped occupied territory, and names on the map. That fits the chosen "Political Overlay" style, and a single shader can draw all of it.
 
 ## 3. Map architecture in Godot 4
 
@@ -45,7 +45,7 @@ build_map.py                    →   provinces.json            →  ProvinceInd
 - **Selection:** the shader gets the selected ID as a uniform and highlights that province.
 - **Tapping:** keep a CPU copy of `provinces.png` as an `Image`. Convert the tap to map coordinates, then `get_pixel` gives the ID.
 - **Camera:** `Camera2D` with pinch zoom, drag, and limits at the map edges.
-- **Labels and icons:** separate nodes above the map at the centroid from the JSON. They appear past a zoom threshold.
+- **Names:** printed on the map, with place, angle and size from the JSON, worked out at build time (ADR-040). Country names show far out, province names closer in.
 
 Early decisions:
 
@@ -84,6 +84,7 @@ Steps of `tools/build_map.py`:
   "terrain": "plains",
   "city": { "name": "Eindhoven", "x": 1830, "y": 912 },
   "centroid": [1822, 905],
+  "label": { "at": [1771.5, 913.0], "angle": -10, "size": 24 },
   "neighbours": [408, 411, 415, 9001],
   "borders": [0.46, 0.5, 0.63, 0.39],
   "crossings": [{ "to": 9001, "at": [1776, 875] }],

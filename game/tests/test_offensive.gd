@@ -59,6 +59,13 @@ func test_without_an_aim_or_as_the_player_nobody_attacks() -> void:
 		assert_eq(state.controller_of(EAST), "BEL")
 
 
+func test_divisions_stay_home_to_take_back_own_ground() -> void:
+	var state: GameState = _state(4)
+	assert_eq(Offensive.recruits(state, "NLD", "BEL").size(), 3)
+	state.set_controller(SOUTH, "BEL")
+	assert_eq(Offensive.recruits(state, "NLD", "BEL").size(), 2, "one stays at West, next to it")
+
+
 func test_it_waits_at_poor_odds() -> void:
 	var state: GameState = _state(3, 5)
 	_tick(state, 24 * 5)

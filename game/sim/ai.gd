@@ -4,8 +4,8 @@ extends RefCounted
 ## needed most: a front province's need is its threat (enemy ground and enemy strength next door)
 ## shared by the divisions already there. The capital always keeps one division. Before that, divisions
 ## next to their own soil held or entered by the enemy counterattack it when the odds are strong; they never
-## invade enemy soil, which is for the armies of a country with a war aim (Offensive). Once a day, after income, each country orders new divisions from its factories,
-## nearest the front first, up to an army size set by the length of its front or the enemy divisions at it.
+## invade enemy soil: that is for the armies of a country with a war aim (Offensive). Once a day, after income, each
+## country orders new divisions from its factories, nearest the front first, up to an army size set by the length of its front or the enemy divisions at it.
 ## Anti-tank guns go where the enemy's armour is, and artillery shells the enemy from a front province that another
 ## division holds (ADR-038). Its armoured cars hunt enemy ones and look for armour (ADR-041).
 
@@ -17,8 +17,6 @@ const FRONT_THREAT := 1.0
 const ATTACK_PER_THREAT := 4.0
 ## Army size each country builds up to: this many divisions per front province, plus one for the capital.
 const DIVISIONS_PER_FRONT := 1.5
-## …or this many while it attacks (Offensive),
-const ATTACKING_PER_FRONT := 1.5
 ## …or half the enemy divisions on or next to its front, if that is more, so a short front isn't outbuilt.
 const ENEMY_SHARE := 0.5
 ## Stock the AI never spends.
@@ -245,27 +243,61 @@ static func headings(state: GameState, country: String, ids: Array = state.units
 ## A division that can't reach that province stays, which also keeps the border from moving about. Only the fronts of a
 ## country with allies skip it instead, as much of their stretch may be out of reach (ADR-037).
 ## With a capital, that province always keeps a division. Updates defenders, as from headings().
+## The computer (own ground) sends the last division of a front province after the others, and only when the next one gets
+## there before it is gone, or to a province that needs it more where none stands or is on its way (ADR-042). Guns and
+## armoured cars hold nothing.
 static func spread(state: GameState, country: String, idle: Array[int], threats: Dictionary, defenders: Dictionary, capital: int = 0, ground: GameState.Ground = GameState.Ground.OWN) -> void:
 	var provinces: Array = threats.keys().filter(func(p: int) -> bool: return threats[p] > 0.0 or p == capital)
 	provinces.sort()
 	var cut_off: Dictionary = {}  # province -> those without a route from there
-	for id: int in idle:
+	var standing: Dictionary = {}  # province -> divisions that stand there
+	var relief: Dictionary = {}  # province -> hours until the first one on its way is there
+	var order: Array[int] = idle
+	if ground == GameState.Ground.OWN:
+		for id: int in state.units:
+			var data: Dictionary = state.units[id]
+			if data["owner"] == country and state.holds_ground(id):
+				if data["route"].is_empty():
+					standing[data["province"]] = standing.get(data["province"], 0) + 1
+				else:
+					relief[data["route"].back()] = minf(relief.get(data["route"].back(), INF), state.eta_hours(id))
+		var last: Array[int] = idle.filter(_is_last.bind(state, standing))
+		order = idle.filter(func(id: int) -> bool: return not last.has(id))
+		order.append_array(last)
+	for id: int in order:
 		var here: int = state.units[id]["province"]
 		defenders[here] -= 1  # weigh where it stands without itself
+		var is_last: bool = _is_last(id, state, standing)
+		var goals: Array = provinces
+		if is_last and not relief.has(here):
+			goals = provinces.filter(func(p: int) -> bool: return standing.get(p, 0) == 0 and not relief.has(p))
 		var unreachable: Array = cut_off.get_or_add(here, [])
-		var best: int = _neediest(state, here, provinces, unreachable, threats, defenders, capital)
+		var best: int = _neediest(state, here, goals, unreachable, threats, defenders, capital)
 		while best != here:
 			# Defending only: no route through enemy ground, and for the computer none abroad (ADR-037).
 			var route: PackedInt32Array = state.route_for(id, best, ground)
+			if is_last and relief.get(here, 0.0) > state.route_hours(state.units[id]["type"], Array(route.slice(0, 2))):
+				best = here
+				break
 			if not route.is_empty():
 				state.set_route(id, route)  # what MoveUnitCommand does, but an order by hand leaves the front
+				if standing.has(here):
+					standing[here] -= 1
+				relief[best] = minf(relief.get(best, INF), state.eta_hours(id))
 				break
 			if ground == GameState.Ground.OWN or not state.has_allies(country):
 				best = here
 			else:
 				unreachable.append(best)
-				best = _neediest(state, here, provinces, unreachable, threats, defenders, capital)
+				best = _neediest(state, here, goals, unreachable, threats, defenders, capital)
 		defenders[best] = defenders.get(best, 0) + 1
+
+
+## Whether a division is the only one that stands in a province next to the enemy.
+static func _is_last(id: int, state: GameState, standing: Dictionary) -> bool:
+	var data: Dictionary = state.units[id]
+	return standing.get(data["province"], 0) == 1 and state.holds_ground(id) \
+		and state.neighbours(data["province"]).any(func(n: int) -> bool: return state.at_war(data["owner"], state.controller_of(n)))
 
 
 ## The province that needs a division from here most, the nearest one if several do; here unless another needs it clearly more.
@@ -360,7 +392,7 @@ static func _produce(state: GameState, country: String) -> void:
 	for division: Dictionary in army:
 		counts[division["type"]] = counts.get(division["type"], 0) + 1
 	var enemies: Array = seen(state, country, _enemies(state, country), front).values().reduce(func(all: Array, ids: Array) -> Array: return all + ids, [])
-	var target: int = maxi(floori((DIVISIONS_PER_FRONT if Offensive.goal(state, country).is_empty() else ATTACKING_PER_FRONT) * front.size()), ceili(ENEMY_SHARE * enemies.size())) + 1
+	var target: int = maxi(floori(DIVISIONS_PER_FRONT * front.size()), ceili(ENEMY_SHARE * enemies.size())) + 1
 	# Goes by those it can make out: the rest count as infantry, which would hide the armour that its scouts or a battle show.
 	var made_out: Array = enemies.filter(func(id: int) -> bool: return id > 0)
 	var against_armour: bool = not made_out.is_empty() and made_out.filter(_is_armoured.bind(state)).size() * MIX >= made_out.size()

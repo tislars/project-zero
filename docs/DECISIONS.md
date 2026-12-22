@@ -104,9 +104,9 @@ The agent also picks up the next issue on its own (CLAUDE.md rule 11). It stops 
 **Consequences:** the front line is not drawn by the map; units will show it later. This matches Call of War.
 
 ## ADR-013: Cities and labels
-**Decision:** each province's city in `provinces.json` comes from Natural Earth populated places (public domain, pinned by checksum), with English names (`name_en`), as are province names (admin-1 `name_en`, fixed where wrong in `overrides.yaml` `names`): in a capital province the owner's capital, elsewhere the largest city inside. Province names sit at the province's centroid when it lies well inside, else at the point furthest from the edges. Labels are drawn in screen space by `MapLabels`: capitals always, other cities from zoom 0.45 and province names from zoom 1.1, both scaled by screen density. Labels are placed greedily (capitals, then cities by population, then province names) and skipped when they would overlap.
+**Decision:** each province's city in `provinces.json` comes from Natural Earth populated places (public domain, pinned by checksum), with English names (`name_en`), as are province names (admin-1 `name_en`, fixed where wrong in `overrides.yaml` `names`): in a capital province the owner's capital, elsewhere the largest city inside. Province names sit at the province's centroid when it lies well inside, else at the point furthest from the edges. How names are drawn is ADR-040; city names no longer show.
 
-**Consequences:** about a third of the provinces have no Natural Earth city, so no city label. A coastal city whose point falls just outside the land polygon is missed too.
+**Consequences:** about a third of the provinces have no Natural Earth city. A coastal city whose point falls just outside the land polygon is missed too.
 
 ## ADR-014: Real time with pause
 **Decision:** the game runs in real time with pause, like Call of War and Hearts of Iron. One tick is one game hour, starting 1 September 1939, 00:00. Speeds are pause and ×1 to ×5, where ×1 is one game day per real minute. Infantry marches 40 km per game day.
@@ -458,6 +458,7 @@ To see armour at work, the same with every Dutch division beyond the first two a
 - **Waiting:** when less than 90% would be left, the plan waits for divisions that arrive within 48 hours. Everyone next to the target stays there meanwhile. An attack under way gets help as long as it will be won.
 - **Saying why** (#176): the army remembers which divisions it waits for: those that arrive within 48 hours, else the first on the march that make the odds good, else its guns. When it is too weak for now, it is everyone still on the march. The panel says how many, and how long the last one takes. It is saved with the army; older saves load without it. An army whose own divisions have no way to the target stops with "can't reach", not "too weak", unless one of them is attacking: that may open the way.
 - **48 hours stays** (#176): with 24 or 12 hours, seven divisions over Liège lose twice as much and one game of ten, and against Poland the total wait gets longer.
+- **No way back** (#218): divisions on taken ground spread only over taken ground at the front. They go back to the own border only when none of the army's front is taken. New divisions and those still at home hold the own border, which can stay empty meanwhile. The computer never invades (ADR-021), but it does take its own ground back. Before, a plan that was too weak sent divisions home from Liège and then attacked Brussels without them. Seven divisions now take 24 days instead of 29 and lose 1.5 instead of 2.6, five stay at 25 days; Poland takes one army 71 days instead of 81 (10 seeds each).
 - **Armies together:** a plan counts the divisions of the country's other armies whose running plan is at the same target now (#191). Each army orders only its own and keeps to its own order of targets. An army that is too weak alone waits for the next run, at most 6 hours, when the other hasn't started, so there is time to start both. Then it stops, once none of the divisions it counts is on the march any more. Only divisions that can march there count, in the plan and in the odds on the map.
 - **The AI** counterattacks at strong odds, with as few divisions as that takes, and pulls back at poor ones.
 - `GameState.attack_power` only orders divisions by how well they suit the enemy (ADR-032).
@@ -526,6 +527,8 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 
 - **Moving up:** guns go to the nearest province next to the target where another division of their country is, over own or allied ground, and shell from there before and during the attack. When a target falls they follow to the next one. They never march in.
 - **Never alone:** on a front a gun doesn't count as holding a province, so the last other division isn't sent away because guns are there. Guns spread only over provinces that another division holds, and stay where they are while a plan runs: a gun sent along the front when a target was empty but not taken yet had to come back and reached the next battle a week late. One that is left alone goes back to the nearest division, also when it was shelling or the plan has stopped. Guns ordered by hand stay where they are.
+- **Who is company:** a division that holds ground (no scouts, ADR-041) and is there, or will be within 12 hours. A gun also sets out for a province that a division reaches before it, and waits where it is for one that comes before it could walk to another: on the road it is as alone as there (#212). Guns go to where the divisions are; no division stays behind for them.
+- **Alone next to the target:** a gun stays when the attack can start now, or once the guns have shelled. When the plan waits for more divisions, it goes to its company, also when it shells the target already.
 - **The odds** of a plan count the guns, for the player and for the plan alike: those that shell the target now, and those that can be there within a week. Guns the player orders by hand shell where they are told, and count when that is the target.
 - **Waiting:** a plan attacks at good odds without waiting for guns more than 48 hours away. When the odds aren't good yet, it waits only if they will be once the guns have shelled every defender down to 70%, the limit of shelling, with the allies that attack already. It never waits for a gun more than a week away (about 200 km): neither the plan nor the map counts it. If all that isn't enough, it stops as too weak: guns that shell already go on, others are not sent.
 - **Breaking off:** guns take no losses, so with them the forecast can promise a win until every division is worn out. When the odds of a battle under way are no longer good, and would be poor without the guns, the army pulls back, and the message says "too weak without its guns". An army whose plan was stopped and the AI (ADR-038) follow the same rule. The same goes for guns of an ally, and allied divisions that fight along count in both.
@@ -557,7 +560,9 @@ Before and after, as days and strength lost in divisions, 10 games each on seeds
 - Guns get no bonus for a planned attack.
 - A run of all armies takes about 1 ms longer on the server, once every 6 hours of game time.
 - When the ally whose ground they stand on capitulates, guns without another division walk home (ADR-037).
-- `make simulate` builds artillery too, and checks that a front leaves no guns alone on taken ground for 12 hours.
+- `make simulate` builds artillery too, and checks that a front leaves no guns alone on taken ground for more than 36 hours, or longer than the way to another division took at the start. Guns that shell the target of their running plan may be alone for 3 days. For the check only divisions that are there count.
+- **The price of company:** the numbers above are from before the rule on who is company. Over Liège that makes no clear difference. With 9 orders of guns, armies of 5 and 7 divisions took about a day longer (22.0 to 23.2 and 19.1 to 20.2 days). In 55 pairs of games with other orders they were as fast or slightly faster (23.0 to 22.7 and 18.9 to 18.4 days, for example). Single orders differ by up to 4 days, so the day looks like chance. All of these games were won, but with 3 guns of 5 divisions few are: 1 of 10 before, 3 of 10 now. When Brussels falls, the guns in Liège walk three days to the infantry there instead of shelling Antwerp alone. Against Poland guns were alone next to the enemy for 209 hours in 16 games instead of 782, at most 39 hours instead of 259.
+- The start decides more than the seed: a fair comparison needs several orders of guns.
 
 ## ADR-037: Allied ground, and battles of several countries
 **Decision:** divisions may cross the provinces of allies (#187, option 1 by Lars), and several countries can fight on each side of a battle (#97). Britain can now reach Germany over France, as in 1939.
@@ -690,6 +695,22 @@ One army against Poland, 16 more seeds (201 to 216): 68.8 days and 13.5 division
 - With hidden types, the computer builds fewer anti-tank guns: 3 instead of 22 in one simulated war, 4 instead of 24 in another. ADR-041 solves this.
 - Speed on the server: laying out 200 divisions takes 0.1 ms per frame instead of 0.2, as fewer are drawn. An hour of game time costs the same, one in which the AI runs 1 to 2 ms more.
 
+## ADR-040: Names are printed on the map
+**Decision:** province and country names are part of the map (#76). `tools/map_names.py`, run by `make map`, gives each a `label` in `provinces.json` and `countries.json`: where its baseline starts, its angle and its font size, in map pixels. The game only draws them.
+
+- **Fit:** the largest straight name whose letters stay inside the shape, 2 map pixels clear of its border, over angles of up to 80 degrees either way, so never upside down. A slanted name must be clearly larger than a level one to win, so round provinces read level and long ones follow their long side. Province names are 10 to 30 map pixels, country names 10 to 260. If 10 doesn't fit, the name is 10 and sticks out.
+- **Units** stand on top of names and nothing moves out of the way. Where there is room, a name is placed beside the spot where a counter stands, if that costs it at most 30% of its size.
+- **Countries** cover their 1939 provinces (ADR-012), so their names don't move with conquests.
+- **Zoom:** country names show far out and fade between zoom 0.5 and 0.68; a province name appears once its letters are 16 to 21 pixels on the screen, both scaled by the screen's density.
+- **Drawing:** all letters are one mesh that reads a distance field of the font, so they are sharp at every zoom, cost one draw call, and need no work while panning. Drawing them as normal text cost about 8,000 separate rectangles a frame.
+- **Cities:** city names and dots are gone; messages always used province names. A star marks each capital, under the counters.
+- **Font:** Old Standard Bold, after the book and atlas type of around 1900. Lars chose it over Cabin Condensed and Barlow Condensed for its old look (#205). Its thin strokes faded in small letters, so the shader draws every edge a third of a screen pixel wider. SIL Open Font License 1.1, from https://github.com/google/fonts (`ofl/oldstandardtt`, commit ba5b6e57), unchanged. The licence is `game/fonts/OFL.txt` and ships in the APK.
+
+**Consequences:**
+- A new font, province or name means running `make map` again, as the fit depends on the letters' widths. The build stops if the font lacks a letter.
+- `provinces.png` and the IDs are unchanged, so saves keep loading.
+- Straight names leave long, bent countries partly empty. Curved names are #77.
+
 ## ADR-041: Armoured cars scout
 **Decision:** armoured cars enter an enemy province without a battle, show what is there and take no ground (#168).
 
@@ -760,6 +781,59 @@ In five simulated wars of Germany against Poland, France and Britain:
 - Scouts pay off most for a plan: they replace estimates by real numbers, so it attacks sooner.
 - The AI builds as many anti-tank guns against a plan as before enemies were hidden: 16 to 19% of its divisions, against 18 to 24% then. Without the change in how it counts, scouts alone gave 0 to 6%.
 - An AI run on the 1939 map takes about 1 ms longer, mostly for the route of a scout that sets out. Its budget in the tests is 9 ms instead of 8.
+
+## ADR-042: The last division waits for its relief
+**Decision:** a computer country no longer empties a front province because another division is on its way there (#211).
+
+A division on the march counts as a defender of the province it is going to. That is right for sharing out divisions, but the one that stood there could leave at once, days before the other arrived. The rule, in `Ai.spread`:
+
+- **Spare divisions go first.** The only division that stands in a province next to the enemy is considered after all others.
+- **With relief on the way,** it leaves only when the relief arrives before it has crossed into the next province itself.
+- **Without relief,** it leaves only for a province that needs it more, where no division stands or is on its way. With relief that comes late it may not do that either.
+
+It is the same for every type that holds ground. Artillery and armoured cars (ADR-041) neither hold a province nor relieve it, also when they stand in it, so scouts that set out never leave one empty. The rule has no number to tune, and needs nothing new in a save (version 14).
+
+**Only for the computer.** `Fronts` uses `spread` too, but the fronts of the player stay exactly as they are. The player sees those and can move a division by hand, and plans were balanced with them.
+
+Six German tank divisions walk into every empty province next door for 60 days. Against the Netherlands they start in pairs in Dortmund, Essen and Düsseldorf:
+
+| Against | Before | After |
+| --- | --- | --- |
+| Netherlands | beaten in 4 days | holds, 5 provinces |
+| Poland | 17 provinces left, 10143 empty province-hours | 27 left, 9276 |
+| France, Belgium, Denmark | hold | the same |
+| Portugal (Spanish tanks) | beaten in 10 days | the same: it has one division |
+
+The Netherlands is not safe from every raid. Of the ten ways to put three pairs of tanks in the five German provinces next to it, it fell in all ten before, and in six after: every start with a pair in Emden. It starts with two divisions, too few to hold back any.
+
+When the tanks stand still for 90 days, front provinces next to them are empty for 3891 province-hours in Poland (4072 before) and 0 in France (221). The rest in Poland is mostly from new front provinces that nobody has reached yet.
+
+`make balance`, before (with the armoured cars of ADR-041) and after, as days and strength lost in divisions. Poland and Liège with 5 and 7 divisions: 10 seeds (1 to 5 and 101 to 105). The rest: seeds 1 and 101. All games were won unless noted.
+
+| Attack | Before | After |
+| --- | --- | --- |
+| Poland, one army | 81.1 days, 12.0 lost | 64.6 days, 8.8 lost |
+| Poland, four armies | 49.3 days, 9.2 lost | 37.3 days, 7.2 lost |
+| Poland, charge | won 7 of 10 | won 1 of 10 |
+| Antwerp, 5 divisions | 10.6 days, 3.3 lost | 9.3 days, 3.0 lost |
+| Antwerp, 7 divisions | 6.9 days, 1.0 lost | 6.9 days, 1.1 lost |
+| Liège, 5 divisions | 24.8 days, 2.9 lost | 24.6 days, 3.2 lost |
+| Liège, 7 divisions | 29.2 days, 2.6 lost | 37.8 days, 4.7 lost |
+| Liège, 9 divisions | 15.1 days, 1.9 lost | 15.0 days, 1.4 lost |
+| Belgium, charges | 5 divisions never win, 7 or more always | the same |
+
+**Consequences:**
+- Charging at Poland nearly always fails now: with 10 more seeds (401 and up) it won 3 of 20, against 14 of 20 before. In a lost game that was followed day by day, Poland had all 34 provinces back by day 70 and Germany had 2 or 3 divisions left. A plan still always wins.
+- In a trial without "spare divisions go first" the charge won 10 of 10, but the Netherlands still fell in 4 days: the last division on the border left for Amsterdam while a spare one stood in The Hague.
+- **Exception to ADR-038:** anti-tank guns don't always follow the armour. When one is the last division in its front province, it may not go to a province that infantry already holds, and the infantry doesn't swap with it. With six tanks at Bas-Rhin, the only French anti-tank division waited next door in Moselle until day 23. Before, it was there on day 4, but Moselle stood empty for 6 days.
+- Relief that arrived can leave again at once, for an empty province in more danger. In two charges Gdynia stood empty for 349 and 411 hours that way.
+- A counterattack may still empty a province: taking ground back goes first.
+- Divisions don't turn back and forth: in 60 days with tanks next door, Poland, the Netherlands and France gave 31 marching orders instead of 37, none of them back to where the division came from.
+- **A quiet border holds new divisions, also while the capital is falling.** A new Belgian division in West Flanders, next to the Netherlands, now stays there instead of leaving for the front.
+- **Seven divisions over Liège were slower than five** with this rule alone, about 40 days against 23, which goes against ADR-025. Because of that division, Brussels fell sooner, to a worn army with Liège empty behind it, and Belgium took both back. Since divisions on taken ground stay ahead (#218, ADR-034), seven need 18.9 days and five 24.8 (10 seeds). With the starting divisions in 25 other places, seven still need about 2 days more than five (23.3 against 21.3), 3 on main before both changes. The tables above are from before that.
+- A run of the AI takes 5 to 8% longer on the 1939 map, and about 14% longer on day 40 of a war against five countries.
+
+The notes on Moselle, Gdynia, marching orders, speed and the lost game were measured before the armoured cars came in.
 
 ## ADR-043: The computer attacks for its war aims
 **Decision:** a computer country with a war aim attacks with the armies, plans, odds and sight of the player (#197). It gets no extra divisions. Lars chose that a good player can save Poland, but that it should be hard.

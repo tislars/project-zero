@@ -51,11 +51,13 @@ static func _order(state: GameState, country: String) -> void:
 
 
 ## The divisions at home that can join the attack: those nearest to it, beyond one in the capital and enough at the other
-## borders, by the rule the AI builds by. Guns go when they are nearer to this enemy than to another.
+## borders and next to own ground that is lost, by the rule the AI builds by: those take it back (Ai). Guns go when they are
+## nearer to this enemy than to another.
 static func recruits(state: GameState, country: String, enemy: String) -> Array:
-	var others: Array = state.country_tags().filter(func(tag: String) -> bool: return tag != enemy and state.at_war(country, tag))
+	var enemies: Array = state.country_tags().filter(state.at_war.bind(country))
 	var elsewhere: Array = state.provinces_controlled_by(country).filter(func(p: int) -> bool:
-		return state.neighbours(p).any(func(n: int) -> bool: return others.has(state.controller_of(n))))
+		return state.neighbours(p).any(func(n: int) -> bool:
+			return enemies.has(state.controller_of(n)) and (state.controller_of(n) != enemy or state.owner_of(n) == country)))
 	var border: Array = Fronts.border(state, country, enemy)
 	var near: Callable = func(id: int, provinces: Array) -> float:
 		return provinces.map(func(p: int) -> float: return state.distance_km(state.units[id]["province"], p)).reduce(func(a: float, b: float) -> float: return minf(a, b), INF)
@@ -65,7 +67,7 @@ static func recruits(state: GameState, country: String, enemy: String) -> Array:
 	home = home.filter(state.holds_ground)
 	var guard: Array = home.filter(func(id: int) -> bool: return state.units[id]["province"] == state.capitals.get(country, 0) and state.units[id]["route"].is_empty())
 	home.erase(guard[0] if not guard.is_empty() else 0)
-	var seen: int = Ai.seen(state, country, others, elsewhere).values().reduce(func(sum: int, ids: Array) -> int: return sum + ids.size(), 0)
+	var seen: int = Ai.seen(state, country, enemies, elsewhere).values().reduce(func(sum: int, ids: Array) -> int: return sum + ids.size(), 0)
 	var spare: int = home.size() - maxi(elsewhere.size(), ceili(Ai.ENEMY_SHARE * seen)) - int(guard.is_empty())
 	var ranked: Array = home.filter(state.is_idle).map(func(id: int) -> Array: return [near.call(id, border), id])
 	ranked.sort()
