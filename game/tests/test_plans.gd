@@ -11,6 +11,7 @@ const ISLAND := 5
 ## Dutch West against Belgian North, South and East, at war, with the Dutch army in West facing Belgium.
 func _state(dutch: int, war: bool = true) -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String], 3)
+	state.fog = false
 	for province: int in [NORTH, SOUTH, EAST]:
 		state.set_owner(province, "BEL")
 		state.set_controller(province, "BEL")
@@ -580,7 +581,7 @@ func test_an_army_that_breaks_off_says_so_also_when_others_fight_on() -> void:
 		var seen: Array[Dictionary] = []
 		state.events.connect(func(list: Array[Dictionary]) -> void: seen.append_array(list))
 		_start(state)
-		assert_eq(seen.filter(func(e: Dictionary) -> bool: return e["type"] == "attack_broken_off"), [{"type": "attack_broken_off", "army": 1, "province": SOUTH}] as Array[Dictionary])
+		assert_eq(seen.filter(func(e: Dictionary) -> bool: return e["type"] == "attack_broken_off"), [{"type": "attack_broken_off", "army": 1, "province": SOUTH, "without_guns": false}] as Array[Dictionary])
 		assert_false(state.attacking(1))
 		assert_eq(state.battle_at(SOUTH), others > 0)
 

@@ -289,6 +289,7 @@ func test_picking_a_country_makes_it_the_player_and_opens_on_its_capital() -> vo
 
 func test_a_foreign_unit_shows_its_owner_but_takes_no_orders() -> void:
 	var view: MapView = _view_with_division("Amsterdam")
+	view.state.fog = false
 	view.state.player = "DEU"
 	var units: MapUnits = view.get_node("Ui/Units")
 	view._on_tapped(_counter_point(view))
@@ -321,6 +322,7 @@ func test_declare_war_button_on_a_foreign_province() -> void:
 
 func test_with_your_unit_selected_a_tap_on_an_enemy_counter_marches_on_its_province() -> void:
 	var view: MapView = _view_with_division("Amsterdam")
+	view.state.fog = false
 	view.state.player = "NLD"
 	var antwerp: int = _city(view, "Antwerp")
 	SpawnUnitCommand.new("BEL", antwerp).apply(view.state)
@@ -336,6 +338,7 @@ func test_with_your_unit_selected_a_tap_on_an_enemy_counter_marches_on_its_provi
 
 func test_an_inspected_unit_stays_up_to_date() -> void:
 	var view: MapView = _view_with_division("Amsterdam")
+	view.state.fog = false
 	view.state.player = "DEU"
 	view._on_tapped(_counter_point(view))
 	MoveUnitCommand.new(1, _city(view, "Paris")).apply(view.state)
@@ -1052,6 +1055,8 @@ func test_an_army_that_breaks_off_says_so() -> void:
 	var view: MapView = _view_with_planning()
 	view.state.report_broken_off(1, _city(view, "Antwerp"))
 	assert_eq(view._toast.text, "1st Army breaks off at Antwerp, too weak to go on")
+	view.state.report_broken_off(1, _city(view, "Antwerp"), true)
+	assert_eq(view._toast.text, "1st Army breaks off at Antwerp, too weak without its guns")
 
 
 func test_the_panel_of_a_big_army_fits_the_screen() -> void:
@@ -1206,10 +1211,10 @@ func test_selected_divisions_see_the_odds_next_door_and_on_the_march() -> void:
 	view._show_selected()
 	assert_eq(view._odds.marks[antwerp]["odds"], "poor")
 	assert_false(view._battle.visible, "nothing is under way")
-	assert_eq(view._odds.place(antwerp)["text"], ["Poor odds", "1 against 1, %s" % view.state.terrain_of(antwerp)] as Array[String])
+	assert_eq(view._odds.place(antwerp)["text"], ["Poor odds, estimate", "1 against a few, %s" % view.state.terrain_of(antwerp)] as Array[String])
 	_tap_city(view, "Antwerp")
 	assert_eq(view._battle._title.text, "Attack on Antwerp")
-	assert_eq(view._battle._odds.text, "Poor odds")
+	assert_eq(view._battle._odds.text, "Poor odds, estimate")
 	assert_false(view._battle._buttons.visible, "no battle yet")
 
 
@@ -1330,6 +1335,7 @@ func _view_with_guns() -> MapView:
 
 func test_a_tap_makes_the_guns_shell_and_says_they_stay() -> void:
 	var view: MapView = _view_with_guns()
+	view.state.fog = false
 	var antwerp: int = _city(view, "Antwerp")
 	view._pick([3])
 	view._show_selected()
@@ -1351,7 +1357,7 @@ func test_the_battle_panel_and_the_mark_count_the_guns() -> void:
 	var antwerp: int = _city(view, "Antwerp")
 	view._pick([1, 3])
 	view._show_selected()
-	assert_eq(view._odds.place(antwerp)["text"][1], "1 + 1 artillery against 1, %s" % view.state.terrain_of(antwerp))
+	assert_eq(view._odds.place(antwerp)["text"][1], "1 + 1 artillery against a few, %s" % view.state.terrain_of(antwerp))
 	_tap_city(view, "Antwerp")
 	assert_true(view._battle.visible)
 	assert_string_contains(view._battle._attackers.text, "1 artillery next door")
@@ -1377,6 +1383,7 @@ func test_guns_that_have_to_march_first_or_have_no_enemy_say_so() -> void:
 
 func test_a_shelled_division_says_so() -> void:
 	var view: MapView = _view_with_guns()
+	view.state.fog = false
 	MoveUnitCommand.new(3, _city(view, "Antwerp")).apply(view.state)
 	view._pick([])
 	view._inspected = 2
@@ -1393,3 +1400,166 @@ func test_guns_that_cannot_get_there_have_no_route() -> void:
 	view._pick([3])
 	_tap_city(view, "Antwerp")
 	assert_eq(view._toast.text, "No route", "there is an enemy to shell")
+
+
+func test_a_british_army_crosses_france_and_attacks_germany_by_taps() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("GBR")
+	var mine: Array = view.state.units.keys().filter(func(id: int) -> bool: return view.state.units[id]["owner"] == "GBR")
+	AssignArmyCommand.new("GBR", mine).apply(view.state)
+	view._on_army_tapped(1)
+	view._front.button_pressed = true
+	assert_string_contains(view._front_hint.text, "own or allied provinces")
+	_tap_city(view, "Düsseldorf")
+	assert_eq(view._toast.text, "No border with Germany, tap an ally's province next to it")
+	_tap_city(view, "Strasbourg")
+	var alsace: int = _city(view, "Strasbourg")
+	assert_eq([view.state.armies[1]["front"], view.state.armies[1]["stretch"]], ["DEU", [alsace]])
+	assert_gt(view.province_lut.get_pixel(alsace, MapView.FRONT_ROW).a, 0.0)
+	_tap_city(view, "Poznań")
+	assert_string_starts_with(view._toast.text, "No division of 1st Army can get to")
+	assert_eq(view.state.armies[1]["stretch"], [alsace])
+	view._front.button_pressed = false
+	view._plan.button_pressed = true
+	_tap_city(view, "Karlsruhe")
+	assert_eq(view.state.armies[1]["plan"], [_city(view, "Karlsruhe")])
+	view._attack.pressed.emit()
+	assert_true(view.state.armies[1]["attacking"])
+
+
+func test_no_war_on_an_ally_while_divisions_are_there() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("GBR")
+	var guest: int = view.state.add_unit("GBR", _city(view, "Paris"))
+	view._selected = _city(view, "Paris")
+	view._show_selected()
+	assert_string_contains(view._name.text, "ally, your divisions may cross")
+	view._on_declare_war_pressed()
+	assert_string_starts_with(view._toast.text, "Not while divisions stand on each other's land")
+	assert_false(view.state.at_war("GBR", "FRA"))
+	view.state.units[guest]["province"] = _city(view, "London")
+	view._on_declare_war_pressed()
+	assert_true(view.state.at_war("GBR", "FRA"))
+
+
+func test_a_battle_with_an_ally_names_both() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("GBR")
+	var state: GameState = view.state
+	var alsace: int = _city(view, "Strasbourg")
+	var target: int = _city(view, "Karlsruhe")
+	for country: String in ["FRA", "GBR", "GBR"]:
+		var id: int = state.add_unit(country, alsace)
+		state.set_route(id, PackedInt32Array([alsace, target]))
+		state.units[id]["progress_km"] = state.border_km(alsace, target)
+	state._update_battles()
+	view._selected = target
+	view._show_selected()
+	assert_string_starts_with(view._battle._attackers.text, "France and United Kingdom attack\n")
+	view._camera.focus(MapUnits.map_point(view._provinces.get_province(alsace)), 3.0)
+	var there: Array = view._units.layout(view._camera.position, 3.0, view._units.size, 0.0).filter(func(c: Dictionary) -> bool: return c["marching"])
+	assert_eq(there.size(), 2)
+	assert_false(there[0]["rect"].intersects(there[1]["rect"]), "neither covers the other")
+	var event := {"type": "battle_ended", "province": target, "attackers": ["FRA", "GBR"], "won": true, "losses": {"FRA": 40.0, "GBR": 80.0, "DEU": 200.0}}
+	assert_eq(view._battle_text(event), "Battle of Karlsruhe won. Lost 0.8 divisions, the enemy 2.0, France 0.4")
+	event["attackers"] = ["DEU"]
+	assert_string_starts_with(view._battle_text(event), "Battle of Karlsruhe lost.")
+
+
+## The Netherlands with a division in Amsterdam, Belgian ones in Antwerp, and French ones in Paris.
+func _view_with_hidden_enemies(antwerp: int, unit_type: String = "infantry") -> MapView:
+	var view: MapView = _view_with_division("Amsterdam")
+	view.state.player = "NLD"
+	for i: int in antwerp:
+		SpawnUnitCommand.new("BEL", _city(view, "Antwerp"), unit_type).apply(view.state)
+	SpawnUnitCommand.new("FRA", _city(view, "Paris")).apply(view.state)
+	view._camera.focus(MapUnits.map_point(view._provinces.get_province(_city(view, "Antwerp"))), 0.8)
+	return view
+
+
+func _counters(view: MapView) -> Array:
+	return view._units.layout(view._camera.position, view._camera.zoom.x, view._units.size, 0.0)
+
+
+func test_enemies_next_door_are_one_grey_counter_and_those_further_away_none() -> void:
+	var view: MapView = _view_with_hidden_enemies(3, "armour")
+	var others: Array = _counters(view).filter(func(c: Dictionary) -> bool: return c["owner"] != "NLD")
+	assert_eq(others.size(), 1)
+	assert_eq([others[0]["units"], others[0]["size"], others[0]["province"]], [[], 5, _city(view, "Antwerp")])
+	view._on_tapped(others[0]["rect"].get_center())
+	var panel: Label = view.get_node("Ui/ProvincePanel/Box/ProvinceName")
+	assert_string_contains(panel.text, "Antwerp")
+	assert_string_contains(panel.text, "Several divisions, type unknown")
+	_tap_city(view, "Paris")
+	assert_string_contains(panel.text, "Not visible")
+
+
+func test_an_empty_province_next_door_says_so() -> void:
+	var view: MapView = _view_with_hidden_enemies(0)
+	_tap_city(view, "Antwerp")
+	assert_string_contains(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "No divisions seen")
+
+
+func test_the_odds_say_that_they_are_an_estimate() -> void:
+	var view: MapView = _view_with_hidden_enemies(1, "armour")
+	var antwerp: int = _city(view, "Antwerp")
+	var base: int = view.state.neighbours(antwerp).filter(func(p: int) -> bool: return view.state.controller_of(p) == "NLD")[0]
+	for i: int in 6:
+		SpawnUnitCommand.new("NLD", base).apply(view.state)
+	view._units.selected_units = view.state.units.keys().filter(func(id: int) -> bool: return view.state.units[id]["province"] == base)
+	view._show_selected()
+	assert_eq(view._odds.place(antwerp)["text"][0], "Good odds, estimate")
+	MoveUnitCommand.new(view._units.selected_units[0], antwerp).apply(view.state)
+	view._show_selected()
+	assert_string_contains(view._battle._odds.text, "estimate")
+	assert_eq(view._battle._defenders.text, "Belgium defends\nA few divisions, type unknown")
+
+
+func test_divisions_fade_out_of_sight_and_the_grey_counter_in() -> void:
+	var view: MapView = _view_with_hidden_enemies(2)
+	var antwerp: int = _city(view, "Antwerp")
+	view.state.set_controller(antwerp, "NLD")
+	await wait_frames(3)
+	view._units._appearing.clear()
+	view.state.set_controller(antwerp, "BEL")
+	await wait_frames(3)
+	assert_true(view._units._fading.has(2))
+	assert_true(view._units._appearing.has(-antwerp))
+	await wait_seconds(MapUnits.FADE_SECONDS + 0.2)
+	assert_true(view._units._fading.is_empty())
+	assert_true(view._units._appearing.is_empty())
+	view.state.set_controller(antwerp, "NLD")
+	await wait_frames(3)
+	assert_true(view._units._fading.has(-antwerp))
+	assert_true(view._units._appearing.has(2))
+
+
+func test_picking_a_country_doesnt_show_what_it_hides() -> void:
+	var view: MapView = _view_with_hidden_enemies(2)
+	view.state.player = ""
+	await wait_frames(3)
+	assert_true(view._units._last_seen.has(2), "the start screen shows every division")
+	view.state.player = "NLD"
+	await wait_frames(3)
+	assert_true(view._units._fading.is_empty())
+
+
+func test_an_inspected_division_that_goes_out_of_sight_is_let_go() -> void:
+	var view: MapView = _view_with_hidden_enemies(1)
+	view.state.player = ""
+	view._inspected = 2
+	view._show_selected()
+	assert_true(view.get_node("Ui/ProvincePanel").visible)
+	view.state.player = "NLD"
+	view._show_selected()
+	assert_false(view.get_node("Ui/ProvincePanel").visible)
+
+
+func test_shelling_ground_you_dont_see_tells_no_strength() -> void:
+	var view: MapView = _view_with_hidden_enemies(1)
+	var antwerp: int = _city(view, "Antwerp")
+	var base: int = view.state.neighbours(antwerp).filter(func(p: int) -> bool: return view.state.controller_of(p) == "NLD")[0]
+	SpawnUnitCommand.new("NLD", base, "artillery").apply(view.state)
+	var gun: int = view.state.next_unit_id - 1
+	MoveUnitCommand.new(gun, antwerp).apply(view.state)
+	assert_string_ends_with(view._unit_text(gun), "shelling Antwerp")

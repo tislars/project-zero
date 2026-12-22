@@ -8,7 +8,7 @@ signal events(list: Array[Dictionary])
 
 const SAVE_VERSION := 14
 const UNITS_PATH := "res://data/units.json"
-## ADR-018: a unit recovers 1 strength per 6 hours on ground its country controls.
+## ADR-018: a unit recovers 1 strength per 6 hours on ground its country or an ally controls.
 const RECOVERY_PER_HOUR := 1.0 / 6.0
 ## ADR-018: defenders are dug in.
 const DEFENDER_BONUS := 1.25
@@ -19,6 +19,12 @@ const SHELLING_LIMIT := 70.0
 const PLAN_BONUS := 1.5
 ## ADR-032: an enemy nobody knows counts as this type.
 const UNKNOWN_TYPE := "infantry"
+
+## The events after which countries may see other things; battles, marches and shelling say so themselves.
+const SIGHT_EVENTS: Array[String] = ["unit_spawned", "unit_moved", "unit_destroyed", "controller_changed", "war_declared", "country_defeated"]
+
+## Which ground a route may cross, see route_for.
+enum Ground {OPEN, FRIENDLY, OWN}
 
 static var _type_cache: Dictionary = {}
 ## 1939-09-01 00:00 UTC; game hour 0.
@@ -39,7 +45,9 @@ var ai_enabled: bool = false
 var _queues: Dictionary[int, Array] = {}
 ## Unit ID -> {id, owner, type, strength (0–100), province, route (provinces still to enter),
 ## progress_km along the leg to route[0], back_from, back_over, by_plan (its route is an attack a plan ordered),
-## shelling (the province artillery is to shell, once it stands next to it; 0 for none, ADR-035)}. Negative progress means the unit is walking back
+## retaking (its front sent it to hold a province the enemy has taken since, and it goes on to take it back),
+## shelling (the province artillery is to shell, once it stands next to it; 0 for none, ADR-035),
+## fired_at (the province it shelled by order in the last hour, 0 for none)}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack; before that over the road from back_from through back_over, as far as it is
 ## further away than back_from.
 var units: Dictionary[int, Dictionary] = {}
@@ -61,15 +69,23 @@ var _countries: Array[String] = []
 var _owner: Dictionary[int, String] = {}
 var _controller: Dictionary[int, String] = {}
 var _rng := RandomNumberGenerator.new()
-## Province under attack -> {attacker, attackers, defenders, losses}: the attacking country, the unit IDs on each
-## side, and the strength each country has lost there. All but the losses, and _fighting (the units in those battles),
+## Province under attack -> {countries, attackers, defenders, losses}: the attacking countries, the unit IDs on each
+## side, and the strength each country has lost there. Not all on one side need be at war with all on the other (ADR-037). All but the losses, and _fighting (the units in those battles),
 ## are rebuilt from the units by _update_battles.
 var _battles: Dictionary[int, Dictionary] = {}
 var _fighting: Dictionary[int, bool] = {}
+## Whether divisions can be hidden (ADR-039); off in the tests of what a country does with full knowledge.
+var fog := true
+## Country -> what it sees, until something moves; see sight().
+var _sights: Dictionary[String, Sight] = {}
 ## The units shelled this hour, which don't recover.
 var _shelled: Dictionary[int, bool] = {}
+## The provinces with another holder, or whose holder is in a new war, since the last _check_marches.
+var _changed_hands: Dictionary[int, bool] = {}
 ## Pairs of countries at war, keyed by _war_key.
 var _wars: Dictionary[String, bool] = {}
+## Pairs of allied countries, keyed alike; follows from _wars, see _find_allies.
+var _allies: Dictionary[String, bool] = {}
 ## While a tick or together() runs, changes collect here and go out as one list at its end.
 var _tick_events: Array[Dictionary] = []
 var _ticking := false
@@ -111,6 +127,20 @@ func _build_routers() -> void:
 		_routers[unit_type] = Router.new(_provinces, speeds)
 
 
+## What a country sees of the others' divisions (ADR-039): the same as all its allies when they are each other's too.
+func sight(country: String) -> Sight:
+	if not _sights.has(country):
+		var friends: Array = _countries.filter(func(tag: String) -> bool: return tag == country or allied(country, tag)) if fog else []
+		var same: Array = _sights.values().filter(func(other: Sight) -> bool: return other.friends == friends)
+		_sights[country] = Sight.new(self, friends) if same.is_empty() else same[0]
+	return _sights[country]
+
+
+## A unit's data, as in units, also of a division that Sight only estimates.
+func unit(id: int) -> Dictionary:
+	return units[id] if id > 0 else Sight.estimated(self, id)
+
+
 func has_province(province: int) -> bool:
 	return _owner.has(province)
 
@@ -137,6 +167,7 @@ func set_controller(province: int, tag: String) -> void:
 	if _controller.get(province) != tag:
 		var before: String = controller_of(province)
 		_controller[province] = tag
+		_changed_hands[province] = true
 		_report({"type": "controller_changed", "province": province})
 		_extend_stretch(province, before)
 		_pull_back_stretches(province, before)
@@ -171,6 +202,7 @@ func _check_capitulation(country: String) -> void:
 		_report({"type": "owner_changed", "province": province})
 		if _controller[province] != taker:
 			_controller[province] = taker
+			_changed_hands[province] = true
 			_report({"type": "controller_changed", "province": province})
 		if _queues.erase(province):
 			_report({"type": "build_queued", "province": province})
@@ -185,10 +217,26 @@ func _check_capitulation(country: String) -> void:
 	for key: String in _wars.keys():
 		if key.split("|").has(country):
 			_wars.erase(key)
+	_find_allies()
+	_hold_allied_ground(own)
 	_report({"type": "country_defeated", "country": country, "by": victor})
 	if not player.is_empty() and (country == player or outcome(player) == "won"):
 		_report({"type": "game_over", "outcome": outcome(player)})
 	_update_battles()
+
+
+## When a country capitulates, divisions of its allies in its provinces fight on: they hold those for their own country,
+## as if they had marched in, instead of standing on ground the enemy got for free (ADR-037).
+func _hold_allied_ground(provinces: Array[int]) -> void:
+	var standing: Dictionary[int, Array] = _by_province()
+	for province: int in provinces:
+		for id: int in standing.get(province, []):
+			var country: String = units[id]["owner"]
+			var enemy: String = _controller[province]
+			if not is_artillery(id) and at_war(country, enemy) and not enemies_in(country, province):
+				_controller[province] = country
+				_report({"type": "controller_changed", "province": province})
+				_extend_stretch(province, enemy)
 
 
 ## "lost" once the country has capitulated; "won" once it has beaten an enemy and has no wars left
@@ -221,6 +269,7 @@ func tick() -> Array[Dictionary]:
 	if hour % 24 == 0:
 		_collect_income()
 	if hour % Ai.EVERY_HOURS == 0:
+		_review_marches()
 		Fronts.run(self)
 	if ai_enabled and hour % Ai.EVERY_HOURS == 0:
 		Ai.run(self)
@@ -249,26 +298,32 @@ func _emit_collected() -> Array[Dictionary]:
 	return happened
 
 
-## A country's units may enter provinces it controls and provinces of countries it is at war with.
+## A country's units may enter its own and its allies' provinces, and those of countries it is at war with.
 func can_enter(country: String, province: int) -> bool:
-	var controller: String = _controller[province]
-	return controller == country or at_war(country, controller)
+	return friendly(country, province) or at_war(country, _controller[province])
 
 
-## Artillery only marches over ground its country controls: it never takes any (ADR-035).
+## Whether a country or an ally of it controls a province.
+func friendly(country: String, province: int) -> bool:
+	return _controller[province] == country or allied(country, _controller[province])
+
+
+## Artillery only marches over friendly ground: it never takes any (ADR-035).
 func _may_march(unit: int, province: int) -> bool:
 	var country: String = units[unit]["owner"]
-	return _controller[province] == country if is_artillery(unit) else can_enter(country, province)
+	return friendly(country, province) if is_artillery(unit) else can_enter(country, province)
 
 
 ## After ground closed (ADR-026): a march stops before the first province it may no longer enter, and a unit left on
-## closed ground walks home.
+## closed ground walks home. A march to hold a front stops before a province the enemy got, unless those on their way can
+## take it back together.
 func _check_marches() -> void:
 	var ids: Array[int] = units.keys()
 	ids.sort()
 	var changed := false
 	var own: Dictionary[String, Array] = {}  # per country, for its divisions that walk home
 	var enemy_ground: Dictionary[String, Array] = {}
+	var can_take: Dictionary[Array, bool] = {}  # [country, province], for those that marched there to hold it
 	for id: int in ids:
 		var data: Dictionary = units[id]
 		var open: Callable = func(p: int) -> bool: return _may_march(id, p)
@@ -277,7 +332,7 @@ func _check_marches() -> void:
 		if not open.call(data["province"]):
 			while legs < route.size() and not open.call(route[legs]):
 				legs += 1  # on its way out
-		while legs < route.size() and open.call(route[legs]):
+		while legs < route.size() and open.call(route[legs]) and not _lost_on_march(id, route[legs], can_take):
 			legs += 1
 		if legs < route.size():
 			if legs == 0 and data["progress_km"] > 0.0:
@@ -295,8 +350,36 @@ func _check_marches() -> void:
 			if not home.is_empty():
 				_give_route(id, home)
 				changed = true
+	_changed_hands.clear()
 	if changed:
 		_update_battles()
+
+
+## Whether the enemy just got a province on the route of a unit that its front sent to hold ground, and those on their way
+## can't take it back. Not for an attack by a plan, an order by hand, or one that fights there already: its front pulls it
+## out when that turns hopeless.
+func _lost_on_march(unit: int, province: int, can_take: Dictionary[Array, bool]) -> bool:
+	var country: String = units[unit]["owner"]
+	if not _changed_hands.has(province) or not at_war(country, _controller[province]) or units[unit]["by_plan"] or battle_of(unit) == province:
+		return false
+	var army: int = army_of(unit)
+	if army == 0 or armies[army]["front"].is_empty() or armies[army]["detached"].has(unit):
+		return false
+	if not can_take.has([country, province]):
+		can_take[[country, province]] = Odds.can_take(self, province, country)
+	if can_take[[country, province]]:
+		units[unit]["retaking"] = true
+	return not can_take[[country, province]]
+
+
+## Weighs again whether divisions that march to take a province back are enough.
+func _review_marches() -> void:
+	for data: Dictionary in units.values():
+		if data["retaking"]:
+			for province: int in data["route"]:
+				_changed_hands[province] = true
+	if not _changed_hands.is_empty():
+		_check_marches()
 
 
 ## A unit's route towards the nearest province its country controls, up to the first one on the way; over any
@@ -316,12 +399,13 @@ func _route_home(unit: int, own: Array, enemy_ground: Array) -> PackedInt32Array
 	return PackedInt32Array()
 
 
-## The route a unit would take to a province, around ground it may not enter, or with own_ground
-## around everything its country doesn't control; empty if there is none.
-func route_for(unit: int, destination: int, own_ground: bool = false) -> PackedInt32Array:
+## The route a unit would take to a province over this ground: OPEN is all it may enter, FRIENDLY what its country and
+## its allies control, OWN what its country controls. Empty if there is none.
+func route_for(unit: int, destination: int, ground: Ground = Ground.OPEN) -> PackedInt32Array:
 	var start: int = route_start(unit)
 	var country: String = units[unit]["owner"]
-	var passable: Callable = func(p: int) -> bool: return _controller[p] == country if own_ground else _may_march(unit, p)
+	var passable: Callable = func(p: int) -> bool:
+		return _controller[p] == country or ground == Ground.FRIENDLY and friendly(country, p) or ground == Ground.OPEN and _may_march(unit, p)
 	if not has_province(destination) or not passable.call(destination):
 		return PackedInt32Array()
 	var closed := PackedInt32Array()
@@ -335,9 +419,38 @@ func at_war(a: String, b: String) -> bool:
 	return _wars.has(_war_key(a, b))
 
 
+## Whether two countries fight the same enemy, and not each other (ADR-037). There are no other alliances.
+func allied(a: String, b: String) -> bool:
+	return _allies.has(_war_key(a, b))
+
+
+func has_allies(country: String) -> bool:
+	return _allies.keys().any(func(key: String) -> bool: return key.split("|").has(country))
+
+
+## Works out again who is allied, after a war began or ended.
+func _find_allies() -> void:
+	_allies.clear()
+	var enemies: Dictionary[String, Array] = {}
+	for key: String in _wars:
+		var pair: PackedStringArray = key.split("|")
+		enemies.get_or_add(pair[0], []).append(pair[1])
+		enemies.get_or_add(pair[1], []).append(pair[0])
+	for side: Array in enemies.values():
+		for a: String in side:
+			for b: String in side:
+				if a != b and not at_war(a, b):
+					_allies[_war_key(a, b)] = true
+
+
 func declare_war(attacker: String, target: String) -> void:
 	_wars[_war_key(attacker, target)] = true
+	_find_allies()
 	_report({"type": "war_declared", "attacker": attacker, "target": target})
+	for province: int in _controller:
+		if _controller[province] in [attacker, target]:
+			_changed_hands[province] = true
+	_check_marches()  # an ally's ground closes to artillery
 
 
 static func _war_key(a: String, b: String) -> String:
@@ -347,7 +460,7 @@ static func _war_key(a: String, b: String) -> String:
 func add_unit(owner_tag: String, province: int, unit_type: String = "infantry") -> int:
 	var id: int = next_unit_id
 	next_unit_id += 1
-	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0, "back_from": 0, "back_over": [], "by_plan": false, "shelling": 0}
+	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0, "back_from": 0, "back_over": [], "by_plan": false, "retaking": false, "shelling": 0, "fired_at": 0}
 	_report({"type": "unit_spawned", "unit": id})
 	return id
 
@@ -369,6 +482,9 @@ func set_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> voi
 func _give_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> void:
 	var data: Dictionary = units[unit]
 	data["by_plan"] = by_plan
+	data["retaking"] = false
+	if data["shelling"] != 0:
+		_sights.clear()
 	data["shelling"] = 0
 	var legs: Array = Array(route)
 	var is_attacking: bool = attacking(unit)
@@ -403,6 +519,7 @@ func fall_back(unit: int, to: int) -> void:
 	data["progress_km"] = -maxf(off, 0.001)
 	data["route"] = []
 	data["shelling"] = 0
+	_sights.clear()
 	_report({"type": "unit_ordered", "unit": unit})
 	_update_battles()
 
@@ -416,6 +533,7 @@ func is_artillery(unit: int) -> bool:
 func shell(unit: int, target: int, route: PackedInt32Array) -> void:
 	_give_route(unit, route)
 	units[unit]["shelling"] = target
+	_sights.clear()
 	_update_battles()
 
 
@@ -584,6 +702,14 @@ func unit_leg(unit: int, extra_hours: float = 0.0) -> Dictionary:
 	return {"from": data["province"], "to": data["route"][0], "fraction": leg_fraction(unit, extra_hours)}
 
 
+## The province whose ground a unit is on: past the border on a leg it is on the other side, though it still counts in the
+## province it came from.
+func ground_under(unit: int) -> int:
+	var leg: Dictionary = unit_leg(unit)
+	var km: float = leg["fraction"] * distance_km(leg["from"], leg["to"])
+	return leg["to"] if km >= border_km(leg["from"], leg["to"]) - 0.001 else leg["from"]
+
+
 ## Provinces under attack, in ID order.
 func battle_provinces() -> Array[int]:
 	var result: Array[int] = _battles.keys()
@@ -669,6 +795,7 @@ func _march() -> void:
 		var data: Dictionary = units[id]
 		if data["route"].is_empty() and data["progress_km"] >= 0.0:
 			continue
+		_sights.clear()
 		var was_back: bool = data["progress_km"] < 0.0
 		var speed: float = _speed_into(data["type"], data["province"]) if was_back else km_per_hour(id)
 		var stood: float = data["progress_km"]
@@ -697,7 +824,9 @@ func _march() -> void:
 			speed = _carry_over(id, speed)
 			_report({"type": "unit_moved", "unit": id, "province": data["province"]})
 			if at_war(data["owner"], _controller[data["province"]]):
-				set_controller(data["province"], data["owner"])
+				# Ground the enemy took from an ally goes back to it (ADR-037).
+				var before: String = _owner[data["province"]]
+				set_controller(data["province"], before if allied(data["owner"], before) else data["owner"])
 			if not units.has(id):
 				break
 		if not units.has(id):
@@ -739,10 +868,10 @@ func _attackers() -> Dictionary:
 	return result
 
 
-func _defenders(province: int, attacker: String) -> Array[int]:
+func _defenders(province: int, attacking_countries: Array) -> Array[int]:
 	var result: Array[int] = []
 	for id: int in units:
-		if units[id]["province"] == province and at_war(attacker, units[id]["owner"]):
+		if units[id]["province"] == province and attacking_countries.any(at_war.bind(units[id]["owner"])):
 			result.append(id)
 	result.sort()
 	return result
@@ -755,13 +884,15 @@ func _update_battles(report: bool = true) -> void:
 	_battles = {}
 	_fighting.clear()
 	for province: int in attackers:
-		var country: String = units[attackers[province][0]]["owner"]
-		var defenders: Array[int] = _defenders(province, country)
+		var countries: Array = _countries_of(attackers[province])
+		var defenders: Array[int] = _defenders(province, countries)
 		var losses: Dictionary = before.get(province, {}).get("losses", {})
 		for id: int in attackers[province] + defenders:
 			_fighting[id] = true
 			losses[units[id]["owner"]] = losses.get(units[id]["owner"], 0.0)
-		_battles[province] = {"attacker": country, "attackers": attackers[province], "defenders": defenders, "losses": losses}
+		_battles[province] = {"countries": countries, "attackers": attackers[province], "defenders": defenders, "losses": losses}
+	if _battles.keys() != before.keys() or _battles.keys().any(func(p: int) -> bool: return _battles[p]["attackers"] != before[p].get("attackers") or _battles[p]["defenders"] != before[p].get("defenders")):
+		_sights.clear()
 	if not report:
 		return
 	var battles: Dictionary[int, Dictionary] = _battles  # a listener may give orders, which rebuilds them
@@ -772,9 +903,34 @@ func _update_battles(report: bool = true) -> void:
 			_report({"type": "battle_started", "province": province})
 		elif before.has(province) and not battles.has(province):
 			var ended: Dictionary = before[province]
-			# Won by the attacker when the defenders are gone and one of its divisions is left to move in.
-			var won: bool = ended["attackers"].any(func(id: int) -> bool: return units.has(id)) and not enemies_in(ended["attacker"], province)
-			_report({"type": "battle_ended", "province": province, "attacker": ended["attacker"], "won": won, "losses": ended["losses"]})
+			# Won by the attackers when the defenders are gone and one of their divisions is left to move in.
+			var won: bool = ended["attackers"].any(func(id: int) -> bool: return units.has(id) and not enemies_in(units[id]["owner"], province))
+			_report({"type": "battle_ended", "province": province, "attackers": ended["countries"], "won": won, "losses": ended["losses"]})
+
+
+## The countries of these units, in the order of the units.
+func _countries_of(ids: Array) -> Array:
+	var result: Array = []
+	for id: int in ids:
+		var country: String = unit(id)["owner"]
+		if not result.has(country):
+			result.append(country)
+	return result
+
+
+## Whether a country has divisions in the battle for a province.
+func fights(country: String, province: int) -> bool:
+	var fight: Dictionary = battle(province)
+	return (fight.get("attackers", []) + fight.get("defenders", [])).any(func(id: int) -> bool: return units.has(id) and units[id]["owner"] == country)
+
+
+## Whether artillery that shells a province adds to the attack on it: when not all attackers are its enemies, and some
+## defender is (ADR-037).
+func _supports(gun: int, province: int) -> bool:
+	var country: String = units[gun]["owner"]
+	var fight: Dictionary = battle(province)
+	return fight.get("countries", []).any(func(other: String) -> bool: return not at_war(country, other)) \
+		and fight["defenders"].any(func(id: int) -> bool: return units.has(id) and at_war(country, units[id]["owner"]))
 
 
 ## One hour of every battle (ADR-018), with one random draw per side, attackers first; a unit at 0
@@ -787,10 +943,12 @@ func _fight() -> void:
 		# A unit can fight in two battles; one destroyed in an earlier battle this hour is gone.
 		var attacking_units: Array = _battles[province]["attackers"].filter(alive)
 		var defending: Array = _battles[province]["defenders"].filter(alive)
+		attacking_units = attacking_units.filter(func(id: int) -> bool: return not _hostile(defending, units[id]["owner"]).is_empty())
+		defending = defending.filter(func(id: int) -> bool: return not _hostile(attacking_units, units[id]["owner"]).is_empty())
 		if attacking_units.is_empty() or defending.is_empty():
 			continue
 		var strengths: Dictionary = {}
-		var guns: Array = guns_on(province).filter(func(id: int) -> bool: return not at_war(units[id]["owner"], _battles[province]["attacker"]))
+		var guns: Array = guns_on(province).filter(_supports.bind(province))
 		for id: int in attacking_units + defending + guns:
 			strengths[id] = units[id]["strength"]
 		var attack_luck: float = _rng.randf_range(0.8, 1.2)
@@ -814,7 +972,12 @@ func _shell() -> void:
 	for id: int in ids:
 		if _shelling_is_over(id, fire.get(id, 0)):
 			units[id]["shelling"] = 0
+			_sights.clear()
 			_report({"type": "unit_ordered", "unit": id})
+		var target: int = units[id]["shelling"] if fire.has(id) else 0
+		if units[id]["fired_at"] != target:
+			units[id]["fired_at"] = target
+			_sights.clear()
 	var standing: Dictionary[int, Array] = _by_province()
 	var strengths: Dictionary = {}
 	for id: int in units:
@@ -823,7 +986,7 @@ func _shell() -> void:
 		var target: int = fire.get(id, 0)
 		var by_order: bool = units[id]["shelling"] != 0
 		var country: String = units[id]["owner"]
-		if target == 0 or by_order and battle_at(target) and not at_war(country, _battles[target]["attacker"]):
+		if target == 0 or by_order and _supports(id, target):
 			continue  # those count in the battle
 		var hit: Array = _hostile(standing[target], country)
 		if not by_order:
@@ -848,32 +1011,51 @@ func _shelling_is_over(unit: int, fires_at: int) -> bool:
 
 
 ## What one hour of battle costs each unit, defenders first (ADR-018): each side's damage, times its luck, is
-## spread evenly over the other side, and a unit takes it at the attack against its own kind of target (ADR-032).
+## spread evenly over the other side, and a unit takes it at the attack against its own kind of target (ADR-032). A
+## country hits only its enemies, or everyone on the other side when it isn't at war with any yet: a forecast.
 ## strengths: unit -> its strength; planned: those a plan would send; guns: artillery next
 ## door that shells the defenders, out of their reach (ADR-035); counts: how many alike a unit stands for, if not one.
 func battle_damage(province: int, attacking_units: Array, defending: Array, strengths: Dictionary, attack_luck: float = 1.0, defence_luck: float = 1.0, planned: Array = [], guns: Array = [], counts: Dictionary = {}) -> Dictionary:
-	var attack: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
-	for id: int in attacking_units + guns:
-		var numbers: Dictionary = _stats(id)["attack"]
-		var terrain: float = terrain_effect(units[id]["type"], province, "attack")
-		var plan: float = plan_effect(id, province, planned.has(id))
-		for kind: String in attack:
-			attack[kind] += numbers[kind] * strengths[id] / 100.0 * terrain * plan * counts.get(id, 1)
-	var defence: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
-	for id: int in defending:
-		var numbers: Dictionary = _stats(id)["attack"]
-		for kind: String in defence:
-			defence[kind] += numbers[kind] * strengths[id] / 100.0 * counts.get(id, 1)
-	var number: Callable = func(sum: int, id: int) -> int: return sum + counts.get(id, 1)
-	var attackers: int = attacking_units.reduce(number, 0)
-	var defenders: int = defending.reduce(number, 0)
 	var result: Dictionary = {}
-	for id: int in defending:
-		var stats: Dictionary = _stats(id)
-		result[id] = attack[stats["target"]] * attack_luck * DAMAGE_SCALE / defenders / (stats["defence"] * DEFENDER_BONUS)
-	for id: int in attacking_units:
-		var stats: Dictionary = _stats(id)
-		result[id] = defence[stats["target"]] * defence_luck * DAMAGE_SCALE / attackers / stats["defence"]
+	for id: int in defending + attacking_units:
+		result[id] = 0.0
+	var number: Callable = func(sum: int, id: int) -> int: return sum + counts.get(id, 1)
+	for volley: Array in _aims(attacking_units + guns, defending):
+		var attack: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
+		for id: int in volley[0]:
+			var numbers: Dictionary = _stats(id)["attack"]
+			var terrain: float = terrain_effect(units[id]["type"], province, "attack")
+			var plan: float = plan_effect(id, province, planned.has(id))
+			for kind: String in attack:
+				attack[kind] += numbers[kind] * strengths[id] / 100.0 * terrain * plan * counts.get(id, 1)
+		var hit: int = volley[1].reduce(number, 0)
+		for id: int in volley[1]:
+			var stats: Dictionary = _stats(id)
+			result[id] += attack[stats["target"]] * attack_luck * DAMAGE_SCALE / hit / (stats["defence"] * DEFENDER_BONUS)
+	for volley: Array in _aims(defending, attacking_units):
+		var defence: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
+		for id: int in volley[0]:
+			var numbers: Dictionary = _stats(id)["attack"]
+			for kind: String in defence:
+				defence[kind] += numbers[kind] * strengths[id] / 100.0 * counts.get(id, 1)
+		var hit: int = volley[1].reduce(number, 0)
+		for id: int in volley[1]:
+			var stats: Dictionary = _stats(id)
+			result[id] += defence[stats["target"]] * defence_luck * DAMAGE_SCALE / hit / stats["defence"]
+	return result
+
+
+## Who fires at whom, as [units, their targets]: one entry unless some countries have other enemies than the rest.
+func _aims(firing: Array, targets: Array) -> Array:
+	var hit_by: Dictionary[String, Array] = {}  # country -> the units it hits
+	var others: Array = _countries_of(targets)
+	for country: String in _countries_of(firing):
+		var enemies: Array = others.filter(at_war.bind(country))
+		hit_by[country] = targets if enemies.size() in [0, others.size()] else targets.filter(func(id: int) -> bool: return enemies.has(unit(id)["owner"]))
+	var result: Array = []
+	for hit: Array in hit_by.values():
+		if not result.any(func(volley: Array) -> bool: return volley[1] == hit):
+			result.append([firing.filter(func(id: int) -> bool: return hit_by[unit(id)["owner"]] == hit), hit])
 	return result
 
 
@@ -930,7 +1112,7 @@ func set_front(army: int, enemy: String, stretch: Array = []) -> void:
 			armies[army]["stretch"] = stretch.duplicate()
 			for id: int in armies[army]["units"]:
 				var path: Array = [units[id]["province"]] + units[id]["route"]
-				if path.size() > 1 and path.all(func(p: int) -> bool: return _controller[p] == armies[army]["owner"]):
+				if path.size() > 1 and path.all(func(p: int) -> bool: return friendly(armies[army]["owner"], p)):
 					set_route(id, PackedInt32Array([route_start(id)]))
 		_report({"type": "armies_changed"})
 		Fronts.run(self, true))
@@ -961,7 +1143,7 @@ func end_stretch(army: int) -> void:
 func _extend_stretch(province: int, enemy: String) -> void:
 	var country: String = controller_of(province)
 	var ids: Array = armies.keys().filter(func(a: int) -> bool:
-		return armies[a]["owner"] == country and armies[a]["front"] == enemy and not armies[a]["stretch"].is_empty())
+		return friendly(armies[a]["owner"], province) and armies[a]["front"] == enemy and not armies[a]["stretch"].is_empty())
 	if ids.any(func(a: int) -> bool: return armies[a]["stretch"].has(province)):
 		return
 	ids.sort()
@@ -973,15 +1155,15 @@ func _extend_stretch(province: int, enemy: String) -> void:
 		armies[army]["stretch"].append(province)
 
 
-## A stretch that loses a province to the country it faces falls back to the own provinces behind it: those that
-## weren't on that border yet.
+## A stretch that loses a province to the country it faces falls back to the provinces behind it of the country that lost
+## it: those that weren't on that border yet.
 func _pull_back_stretches(province: int, country: String) -> void:
 	var enemy: String = controller_of(province)
 	var behind: Array = Array(neighbours(province)).filter(func(n: int) -> bool:
 		return controller_of(n) == country and not neighbours(n).any(func(o: int) -> bool: return o != province and controller_of(o) == enemy))
 	for army: int in armies:
 		var data: Dictionary = armies[army]
-		if data["owner"] == country and data["front"] == enemy and data["stretch"].has(province):
+		if (data["owner"] == country or allied(data["owner"], country)) and data["front"] == enemy and data["stretch"].has(province):
 			data["stretch"].append_array(behind.filter(func(n: int) -> bool: return not data["stretch"].has(n)))
 
 
@@ -989,10 +1171,10 @@ func _pull_back_stretches(province: int, country: String) -> void:
 ## taken already keep their place in the drawn plan, unless this is another plan or they are what is dropped from its end.
 func set_plan(army: int, targets: Array) -> void:
 	var data: Dictionary = armies[army]
-	var finished: bool = data["plan"].all(func(p: int) -> bool: return _controller[p] == data["owner"])
+	var finished: bool = data["plan"].all(is_behind_front.bind(data))
 	var shortened: bool = targets == data["plan"].slice(0, targets.size())
 	var drawn: Array = [] if finished else data["drawn"].filter(func(p: int) -> bool:
-		return targets.has(p) or not data["plan"].has(p) or not shortened and _controller[p] == data["owner"])
+		return targets.has(p) or not data["plan"].has(p) or not shortened and is_behind_front(p, data))
 	drawn.append_array(targets.filter(func(p: int) -> bool: return not drawn.has(p)))
 	data["drawn"] = drawn if not targets.is_empty() and drawn.filter(targets.has) == targets else targets.duplicate()
 	data["plan"] = targets.duplicate()
@@ -1007,12 +1189,18 @@ func run_plan(army: int, start: bool) -> void:
 		Fronts.run(self, true))
 
 
+## Whether a province is on an army's side of its front: its country or an ally holds it, and that is not the one it faces.
+## The army can attack from there, and as a target it is taken.
+func is_behind_front(province: int, army: Dictionary) -> bool:
+	return friendly(army["owner"], province) and _controller[province] != army["front"]
+
+
 ## Taken targets leave an army's plan, and those the enemy took back return to their place in it (ADR-031). A plan
 ## with nothing left is forgotten.
 func update_plan(army: int) -> void:
 	var data: Dictionary = armies[army]
 	var left: Array = data["drawn"].filter(func(p: int) -> bool:
-		return _controller[p] != data["owner"] and (data["plan"].has(p) or _controller[p] == data["front"]))
+		return not is_behind_front(p, data) and (data["plan"].has(p) or _controller[p] == data["front"]))
 	if left != data["plan"]:
 		data["plan"] = left
 		if left.is_empty():
@@ -1029,8 +1217,8 @@ func halt_plan(army: int, reason: String, target: int) -> void:
 
 
 ## An army pulls its divisions out of a battle by itself, too weak to go on.
-func report_broken_off(army: int, target: int) -> void:
-	_report({"type": "attack_broken_off", "army": army, "province": target})
+func report_broken_off(army: int, target: int, without_guns: bool = false) -> void:
+	_report({"type": "attack_broken_off", "army": army, "province": target, "without_guns": without_guns})
 
 
 ## An order by hand takes a unit off its army's front until the front is given again.
@@ -1073,7 +1261,7 @@ func opposition(ids: Array) -> Dictionary:
 	var defence := 0.0
 	for id: int in ids:
 		var stats: Dictionary = _stats(id)
-		var strength: float = units[id]["strength"] / 100.0
+		var strength: float = unit(id)["strength"] / 100.0
 		targets[stats["target"]] += 1.0
 		defence += stats["defence"] * strength
 		for kind: String in fire:
@@ -1108,17 +1296,17 @@ func opponents(unit: int) -> Array:
 	var fight: Dictionary = battle(battle_of(unit))
 	if fight.is_empty():
 		return []
-	return fight["defenders" if fight["attackers"].has(unit) else "attackers"].filter(func(id: int) -> bool: return units.has(id))
+	return fight["defenders" if fight["attackers"].has(unit) else "attackers"].filter(func(id: int) -> bool: return units.has(id) and at_war(units[unit]["owner"], units[id]["owner"]))
 
 
 ## What a plan adds to a unit's attack on a province: only when the plan sent it there, or would, not an order by
 ## hand (ADR-025).
-func plan_effect(unit: int, province: int, planned: bool = false) -> float:
-	return PLAN_BONUS if planned or units[unit]["by_plan"] and units[unit]["route"].has(province) else 1.0
+func plan_effect(id: int, province: int, planned: bool = false) -> float:
+	return PLAN_BONUS if planned or unit(id)["by_plan"] and unit(id)["route"].has(province) else 1.0
 
 
-func _stats(unit: int) -> Dictionary:
-	return unit_types[units[unit]["type"]]
+func _stats(id: int) -> Dictionary:
+	return unit_types[units[id]["type"] if id > 0 else UNKNOWN_TYPE]
 
 
 func _damage(unit: int, amount: float) -> void:
@@ -1145,9 +1333,13 @@ func provinces_owned_by(country: String) -> Array[int]:
 
 
 func provinces_controlled_by(country: String) -> Array[int]:
+	return provinces_controlled_by_any([country])
+
+
+func provinces_controlled_by_any(countries: Array) -> Array[int]:
 	var result: Array[int] = []
 	for province: int in _controller:
-		if _controller[province] == country:
+		if countries.has(_controller[province]):
 			result.append(province)
 	return result
 
@@ -1243,11 +1435,13 @@ func _collect_income() -> void:
 func _recover() -> void:
 	for id: int in units:
 		var data: Dictionary = units[id]
-		if data["strength"] < 100.0 and not _fighting.has(id) and not _shelled.has(id) and _controller[data["province"]] == data["owner"]:
+		if data["strength"] < 100.0 and not _fighting.has(id) and not _shelled.has(id) and friendly(data["owner"], data["province"]):
 			data["strength"] = minf(100.0, data["strength"] + RECOVERY_PER_HOUR)
 
 
 func _report(event: Dictionary) -> void:
+	if event["type"] in SIGHT_EVENTS:
+		_sights.clear()
 	if _ticking:
 		_tick_events.append(event)
 	else:
@@ -1318,6 +1512,8 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["back_from"] = int(unit["back_from"])
 		unit["back_over"] = unit.get("back_over", []).map(func(p: float) -> int: return int(p))  # not in saves from before ADR-030
 		unit["shelling"] = int(unit.get("shelling", 0))  # nor from before ADR-035
+		unit["fired_at"] = int(unit.get("fired_at", 0))  # nor from before ADR-039
+		unit["retaking"] = unit.get("retaking", false)
 		state.units[int(key)] = unit
 	state.next_army_id = int(data["next_army_id"])
 	for key: Variant in data["armies"]:
@@ -1345,6 +1541,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		state._battles[int(key)] = {"losses": data["battles"][key]}
 	for key: Variant in data["wars"]:
 		state._wars[key] = true
+	state._find_allies()
 	assert(state._owner.size() == provinces.size(), "save does not match the map")
 	state._update_battles(false)
 	return state
