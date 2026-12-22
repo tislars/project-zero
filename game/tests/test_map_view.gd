@@ -859,3 +859,15 @@ func test_the_panel_of_a_big_army_fits_the_screen() -> void:
 	await wait_process_frames(2)
 	assert_true(view._attack.is_visible_in_tree())
 	assert_lte(view._panel.get_rect().end.y, 800.0)
+
+
+func test_an_army_keeps_its_button_when_it_changes() -> void:
+	var view: MapView = _view_with_stack()
+	_choose_army(view, "New army")
+	var bar: ArmyBar = view.get_node("Ui/ArmyBar")
+	var button: Button = bar._buttons[1]
+	view.state._damage(3, 200.0)
+	assert_same(bar._buttons[1], button)
+	assert_eq(button.text, "1st Army (2)")
+	view.state._damage(2, 200.0)
+	assert_eq(view.get_node("Ui/ProvincePanel/Box/ProvinceName").text, "1st Army\nInfantry division (NLD), 100% strength\nin Amsterdam")

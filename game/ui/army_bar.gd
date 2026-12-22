@@ -38,34 +38,40 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 
 
+## Keeps the buttons of armies that are still there, so a finger on one doesn't lose its tap.
 func refresh() -> void:
-	for button: Button in _buttons.values():
-		button.queue_free()
-	_buttons.clear()
-	for army: int in state.armies:
-		if state.player.is_empty() or state.armies[army]["owner"] != state.player:
-			continue
-		var button := Button.new()
-		button.toggle_mode = true
-		button.text = "%s (%d)" % [state.armies[army]["name"], state.armies[army]["units"].size()]
-		button.custom_minimum_size = Vector2(0, ROW_HEIGHT)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.mouse_filter = Control.MOUSE_FILTER_PASS  # so a drag over the buttons scrolls the list
-		button.add_theme_font_size_override("font_size", 24)
-		for colour: String in ["font_pressed_color", "font_hover_pressed_color"]:
-			button.add_theme_color_override(colour, MapUnits.HIGHLIGHT)
-		button.pressed.connect(func() -> void: tapped.emit(army))
-		var stripe := ColorRect.new()
-		stripe.color = colour(army)
-		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		stripe.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-		stripe.offset_right = STRIPE_WIDTH
-		button.add_child(stripe)
-		_list.add_child(button)
-		_buttons[army] = button
+	var armies: Array = state.armies.keys().filter(func(army: int) -> bool: return not state.player.is_empty() and state.armies[army]["owner"] == state.player)
+	for army: int in _buttons.keys():
+		if not armies.has(army):
+			_buttons[army].queue_free()
+			_buttons.erase(army)
+	for army: int in armies:
+		if not _buttons.has(army):
+			_add_button(army)
+		_buttons[army].text = "%s (%d)" % [state.armies[army]["name"], state.armies[army]["units"].size()]
 	selected = selected
 	visible = not _buttons.is_empty()
 	_fit()
+
+
+func _add_button(army: int) -> void:
+	var button := Button.new()
+	button.toggle_mode = true
+	button.custom_minimum_size = Vector2(0, ROW_HEIGHT)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.mouse_filter = Control.MOUSE_FILTER_PASS  # so a drag over the buttons scrolls the list
+	button.add_theme_font_size_override("font_size", 24)
+	for colour: String in ["font_pressed_color", "font_hover_pressed_color"]:
+		button.add_theme_color_override(colour, MapUnits.HIGHLIGHT)
+	button.pressed.connect(func() -> void: tapped.emit(army))
+	var stripe := ColorRect.new()
+	stripe.color = colour(army)
+	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stripe.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	stripe.offset_right = STRIPE_WIDTH
+	button.add_child(stripe)
+	_list.add_child(button)
+	_buttons[army] = button
 
 
 ## As tall as its buttons, so the map under the rest stays tappable, and scrolling when they don't fit.

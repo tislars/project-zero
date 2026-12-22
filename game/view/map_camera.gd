@@ -42,6 +42,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
+			_touches.erase(touch.index)  # a popup can swallow the release of a finger that went down on the map
 			_start_tap(touch.position, _touches.is_empty())
 			_touches[touch.index] = touch.position
 		else:
