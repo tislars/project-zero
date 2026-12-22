@@ -521,34 +521,13 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 ## ADR-036: Attack plans use artillery
 **Decision:** the guns of an army with a running plan shell the target of the current step (#180), by the same order as by hand (ADR-035).
 
-- **Moving up:** guns go to the nearest province next to the target where a division of their own country stands, over own or allied ground, and shell from there before and during the attack. When a target falls they follow to the next one. They never march in.
-- **Never alone:** when a target has no defenders left, one division turns back for guns that would stay alone in a province taken from the enemy.
-- **The odds** of a plan count the guns, for the player and for the plan alike: those that shell the target now, and those on their way when they arrive. Guns the player orders by hand shell where they are told, and count when that is the target.
-- **Waiting:** a plan attacks at good odds without waiting for guns more than 48 hours away. When the odds aren't good yet, it waits only if they will be once the guns have shelled every defender down to 70%, the limit of shelling. If that isn't enough either, it stops as too weak: guns that shell already go on, others are not sent.
-- **Breaking off:** guns take no losses, so with them the forecast can promise a win until every division is worn out. When the odds of a battle under way are no longer good, and would be poor without the guns, the army pulls back. The same goes for guns of an ally, and allied divisions that fight along count in both.
+- **Moving up:** guns go to the nearest province next to the target where another division of their country is, over own or allied ground, and shell from there before and during the attack. When a target falls they follow to the next one. They never march in.
+- **Never alone:** on a front a gun doesn't count as holding a province, so the last other division isn't sent away because guns are there. Guns spread only over provinces that another division holds. One that is left alone goes back to the nearest division, also when it was shelling or the plan has stopped. Guns ordered by hand stay where they are.
+- **The odds** of a plan count the guns, for the player and for the plan alike: those that shell the target now, and those that can be there within a week. Guns the player orders by hand shell where they are told, and count when that is the target.
+- **Waiting:** a plan attacks at good odds without waiting for guns more than 48 hours away. When the odds aren't good yet, it waits only if they will be once the guns have shelled every defender down to 70%, the limit of shelling, with the allies that attack already. It never waits for a gun more than a week away (about 200 km): neither the plan nor the map counts it. If all that isn't enough, it stops as too weak: guns that shell already go on, others are not sent.
+- **Breaking off:** guns take no losses, so with them the forecast can promise a win until every division is worn out. When the odds of a battle under way are no longer good, and would be poor without the guns, the army pulls back, and the message says "too weak without its guns". The same goes for guns of an ally, and allied divisions that fight along count in both.
 
-Before and after, as days and strength lost in divisions, 10 games each. `make balance` for Belgium is the same, as that army has no guns. With "guns", a third of the divisions the Dutch add is artillery, and every fourth new German one.
-
-| Attack | Before | After |
-| --- | --- | --- |
-| Poland, four armies, seeds 11 to 20 (501 to 510) | 29.9 days, 7.5 lost (31.5, 7.6) | 26.1 days, 5.3 lost (25.9, 5.3) |
-| Poland, four armies, guns | 31.3 days, 7.5 lost (29.7, 6.9) | 27.8 days, 5.2 lost (27.9, 5.5) |
-| Poland, one army | 70.6 days, 16.5 lost (68.2, 12.6) | 68.7 days, 13.5 lost (70.9, 15.5) |
-| Poland, one army, guns | 73.8 days, 18.7 lost (104.4, 32.9; 8 won) | 86.4 days, 18.1 lost (81.3, 18.3) |
-| Antwerp, 5 / 7 / 9 / 12 divisions, guns | 10.9 / 7.6 / 6.3 / 6.4 days, 1.8 / 1.7 / 1.4 / 1.5 lost | 8.9 / 7.8 / 6.4 / 6.3 days, 0.5 / 1.9 / 1.4 / 1.4 lost |
-| Liège, 5 divisions, guns | not won in 60 days | 4 won, 45.1 days on average, 3.2 lost |
-| Liège, 7 / 9 / 12 divisions, guns | 34.7 / 17.7 / 14.8 days, 3.2 / 2.1 / 1.6 lost | 26.5 / 17.3 / 17.9 days, 2.7 / 1.2 / 2.1 lost |
-
-**Consequences:**
-- Several armies gain clearly, and so does a small army that got stuck. One army alone against Poland varies a lot from game to game and does no better on the whole.
-- **Why break off:** without that rule, 7 divisions with guns over Liège won 5 of 10 games instead of 10. With 5 divisions it costs some: 4 won instead of 6. Belgium brings new divisions into Brussels during the attack, which the odds can't foresee (ADR-024). Without guns the odds then turn poor and the army leaves unharmed; with them it won the battle and had nothing left for the next one.
-- The map can show even odds for a battle that a plan breaks off.
-- A run of all armies takes 1 to 2 ms longer on the server, once every 6 hours of game time.
-- Guns that held the front leave it, and other divisions take their place.
-- Guns march 30 km a day, so in a fast advance they arrive after the attack.
-- Guns get no bonus for a planned attack.
-- On allied ground guns stay behind alone, as on their own: only taken ground gets a guard. If the ally then capitulates, they walk home (ADR-037).
-
+TABLE
 ## ADR-037: Allied ground, and battles of several countries
 **Decision:** divisions may cross the provinces of allies (#187, option 1 by Lars), and several countries can fight on each side of a battle (#97). Britain can now reach Germany over France, as in 1939.
 
