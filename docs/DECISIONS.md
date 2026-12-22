@@ -768,7 +768,7 @@ A division on the march counts as a defender of the province it is going to. Tha
 - **With relief on the way,** it leaves only when the relief arrives before it has crossed into the next province itself.
 - **Without relief,** it leaves only for a province that needs it more, where no division stands or is on its way. With relief that comes late it may not do that either.
 
-It is the same for every type, except that guns hold nothing. It has no number to tune, and needs nothing new in a save (version 14).
+It is the same for every type that holds ground. Artillery and armoured cars (ADR-041) neither hold a province nor relieve it, also when they stand in it, so scouts that set out never leave one empty. The rule has no number to tune, and needs nothing new in a save (version 14).
 
 **Only for the computer.** `Fronts` uses `spread` too, but the fronts of the player stay exactly as they are. The player sees those and can move a division by hand, and plans were balanced with them.
 
@@ -777,32 +777,34 @@ Six German tank divisions walk into every empty province next door for 60 days:
 | Against | Before | After |
 | --- | --- | --- |
 | Netherlands | beaten in 4 days | holds, 5 provinces |
-| Poland | 32 provinces left, 11623 empty province-hours | 33 left, 7668 |
-| France | 84 left, 6317 | 87 left, 0 |
-| Belgium, Denmark | hold | the same |
+| Poland | 17 provinces left, 10143 empty province-hours | 27 left, 9276 |
+| France, Belgium, Denmark | hold | the same |
 | Portugal (Spanish tanks) | beaten in 10 days | the same: it has one division |
 
-When the tanks stand still for 90 days, front provinces next to them are empty for 3374 province-hours in Poland (3683 before) and 0 in France (208). The rest in Poland is mostly from new front provinces that nobody has reached yet.
+When the tanks stand still for 90 days, front provinces next to them are empty for 3891 province-hours in Poland (4072 before) and 0 in France (221). The rest in Poland is mostly from new front provinces that nobody has reached yet.
 
-`make balance`, as days and strength lost in divisions. Poland: 10 seeds (1 to 5 and 101 to 105). Belgium: seeds 1 and 101. All games were won unless noted.
+`make balance`, before (with the armoured cars of ADR-041) and after, as days and strength lost in divisions. Poland and Liège with 5 and 7 divisions: 10 seeds (1 to 5 and 101 to 105). The rest: seeds 1 and 101. All games were won unless noted.
 
 | Attack | Before | After |
 | --- | --- | --- |
-| Poland, one army | 86.1 days, 12.4 lost | 65.2 days, 5.2 lost |
-| Poland, four armies | 37.0 days, 8.2 lost | 41.8 days, 9.0 lost |
-| Poland, charge | 39.4 days, 18.1 lost | won 5 of 10 |
-| Antwerp, 5 divisions | 9.1 days, 2.2 lost | 7.8 days, 1.8 lost |
-| Antwerp, 7 divisions | 7.0 days, 1.1 lost | the same |
-| Liège, 5 divisions | 23.6 days, 2.5 lost | 25.4 days, 2.0 lost |
-| Liège, 7 divisions | 28.4 days, 3.3 lost | 19.9 days, 2.2 lost |
-| Liège, 9 divisions | 15.0 days, 1.4 lost | 17.9 days, 2.6 lost |
+| Poland, one army | 81.1 days, 12.0 lost | 64.6 days, 8.8 lost |
+| Poland, four armies | 49.3 days, 9.2 lost | 37.3 days, 7.2 lost |
+| Poland, charge | won 7 of 10 | won 1 of 10 |
+| Antwerp, 5 divisions | 10.6 days, 3.3 lost | 9.3 days, 3.0 lost |
+| Antwerp, 7 divisions | 6.9 days, 1.0 lost | 6.9 days, 1.1 lost |
+| Liège, 5 divisions | 24.8 days, 2.9 lost | 24.6 days, 3.2 lost |
+| Liège, 7 divisions | 29.2 days, 2.6 lost | 37.8 days, 4.7 lost |
+| Liège, 9 divisions | 15.1 days, 1.9 lost | 15.0 days, 1.4 lost |
 | Belgium, charges | 5 divisions never win, 7 or more always | the same |
 
 **Consequences:**
-- Charging at Poland can fail now. With 10 more seeds it won 13 of 20 games, against 20 of 20 before. In a lost game that was followed day by day, Poland had all 34 provinces back by day 70 and Germany had 2 or 3 divisions left. A plan still always wins.
-- In a trial without "spare divisions go first" the charge won 6 of 6, but the Netherlands still fell in 4 days: the last division on the border left for Amsterdam while a spare one stood in The Hague.
+- Charging at Poland nearly always fails now. In a lost game that was followed day by day, Poland had all 34 provinces back by day 70 and Germany had 2 or 3 divisions left. A plan still always wins.
+- In a trial without "spare divisions go first" the charge won 10 of 10, but the Netherlands still fell in 4 days: the last division on the border left for Amsterdam while a spare one stood in The Hague.
 - **Exception to ADR-038:** anti-tank guns don't always follow the armour. When one is the last division in its front province, it may not go to a province that infantry already holds, and the infantry doesn't swap with it. With six tanks at Bas-Rhin, the only French anti-tank division waited next door in Moselle until day 23. Before, it was there on day 4, but Moselle stood empty for 6 days.
 - Relief that arrived can leave again at once, for an empty province in more danger. In two charges Gdynia stood empty for 349 and 411 hours that way.
 - A counterattack may still empty a province: taking ground back goes first.
 - Divisions don't turn back and forth: in 60 days with tanks next door, Poland, the Netherlands and France gave 31 marching orders instead of 37, none of them back to where the division came from.
+- Seven divisions over Liège take anything from 21 to 55 days, instead of 27 to 37.
 - A run of the AI takes 5 to 8% longer on the 1939 map, and about 14% longer on day 40 of a war against five countries.
+
+The notes on Moselle, Gdynia, marching orders, speed and the lost game were measured before the armoured cars came in.
