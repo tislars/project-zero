@@ -38,7 +38,7 @@ var _selected: int = 0
 var _inspected: int = 0
 ## The divisions of the tapped counter, listed in the panel to pick from.
 var _stack: Array[int] = []
-## The next tap on the map chooses the country the selected army faces.
+## Taps on the map choose the country the selected army faces, or its own provinces along that border.
 var _choosing_front := false
 ## Taps on the map add targets to the selected army's attack plan, or remove the last one.
 var _planning := false
@@ -56,7 +56,10 @@ var _countries: Array = []
 @onready var _stack_scroll: ScrollContainer = $Ui/ProvincePanel/Box/Stack/Scroll
 @onready var _stack_list: Control = $Ui/ProvincePanel/Box/Stack/Scroll/List
 @onready var _army_menu: MenuButton = $Ui/ProvincePanel/Box/Army
-@onready var _front: Button = $Ui/ProvincePanel/Box/Front
+@onready var _front_row: Control = $Ui/ProvincePanel/Box/FrontRow
+@onready var _front: Button = $Ui/ProvincePanel/Box/FrontRow/Front
+@onready var _end_front: Button = $Ui/ProvincePanel/Box/FrontRow/End
+@onready var _front_hint: Label = $Ui/ProvincePanel/Box/FrontHint
 @onready var _plan_box: Control = $Ui/ProvincePanel/Box/Plan
 @onready var _plan: Button = $Ui/ProvincePanel/Box/Plan/Targets
 @onready var _attack: Button = $Ui/ProvincePanel/Box/Plan/Attack
@@ -103,6 +106,7 @@ func _ready() -> void:
 	_army_bar.tapped.connect(_on_army_tapped)
 	_front.toggled.connect(_on_front_toggled)
 	_light_up_when_pressed(_front)
+	_end_front.pressed.connect(_on_end_front_pressed)
 	_plan.toggled.connect(_on_plan_toggled)
 	_light_up_when_pressed(_plan)
 	_attack.pressed.connect(_on_attack_pressed)
@@ -225,15 +229,19 @@ func _build_province_lut() -> void:
 
 
 ## Marks the player's provinces along each front: the army's colour, and the number of the country it faces.
-## shortcut: a province shows one front, the newest army's; split the row when two armies often share one.
+## shortcut: a province shows one front, a stretch before a whole border, then the selected army's, then the newest;
+## split the row when two armies often share one.
 ## Where the enemy is across the sea no border shows, so the counters' layer draws a line over the crossing.
 func _draw_fronts() -> void:
 	for id: int in _provinces.ids():
 		province_lut.set_pixel(id, FRONT_ROW, Color.TRANSPARENT)
-	for army: int in state.armies:
+	var armies: Array = state.armies.keys()
+	armies.sort_custom(func(a: int, b: int) -> bool:
+		return [int(not state.armies[a]["stretch"].is_empty()), int(a == _units.selected_army), a] < [int(not state.armies[b]["stretch"].is_empty()), int(b == _units.selected_army), b])
+	for army: int in armies:
 		var data: Dictionary = state.armies[army]
 		if not data["front"].is_empty() and data["owner"] == state.player:
-			for id: int in Fronts.border(state, data["owner"], data["front"]):
+			for id: int in Fronts.covered(state, data):
 				province_lut.set_pixel(id, FRONT_ROW, Color(ArmyBar.colour(army), _texel(data["front"]).a))
 	var sea_fronts: Array[Dictionary] = []
 	for id: int in _provinces.ids():
@@ -267,6 +275,9 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"front_ended":
 				if state.armies.has(event["army"]) and state.armies[event["army"]]["owner"] == state.player:
 					messages.append("%s: no border with %s, front ended" % [state.armies[event["army"]]["name"], _country_name(event["enemy"])])
+			"stretch_ended":
+				if state.armies.has(event["army"]) and state.armies[event["army"]]["owner"] == state.player:
+					messages.append("%s: its part of the border is gone, it now holds the whole border" % state.armies[event["army"]]["name"])
 			"plan_halted":
 				if state.armies.has(event["army"]) and state.armies[event["army"]]["owner"] == state.player:
 					messages.append(_halted_text(event))
@@ -331,13 +342,13 @@ func _on_tapped(screen_point: Vector2) -> void:
 	elif unit == 0 and _odds.battle_under(screen_point) != 0:
 		id = _odds.battle_under(screen_point)
 	var inspected: int = 0
-	if _choosing_front:
-		_choose_front(id)
-		return
-	if _planning:
+	if _choosing_front or _planning:
 		if unit != 0 and not counter["marching"]:
 			id = state.units[unit]["province"]
-		_plan_target(id)
+		if _choosing_front:
+			_choose_front(id)
+		else:
+			_plan_target(id)
 		return
 	if not _units.selected_units.is_empty():
 		if unit != 0 and not (_commands(unit) and counter["marching"]):
@@ -438,28 +449,65 @@ func _on_army_tapped(army: int) -> void:
 func _on_front_toggled(on: bool) -> void:
 	_choosing_front = on
 	_planning = false
-	_plan.set_pressed_no_signal(false)
-	if on:
-		_show_toast("Tap a neighbouring country, or your own to end the front", 4.0)
-
-
-## Gives the selected army the country of the tapped province as its front; its own country ends the front,
-## the sea changes nothing.
-func _choose_front(province: int) -> void:
-	_choosing_front = false
-	var army: int = _selected_army()
-	if province != 0 and army != 0:
-		var country: String = state.armies[army]["owner"]
-		var enemy: String = state.controller_of(province)
-		if not SetFrontCommand.new(country, army, "" if enemy == country else enemy).apply(state):
-			_show_toast("No border with %s" % _country_name(enemy))
 	_show_selected()
+
+
+func _on_end_front_pressed() -> void:
+	_choosing_front = false
+	SetFrontCommand.new(state.armies[_selected_army()]["owner"], _selected_army(), "").apply(state)
+	_show_selected()
+
+
+## Gives the selected army the whole border with the country of the tapped province as its front. One of its own
+## provinces goes into its stretch of that border, or out of it again.
+func _choose_front(province: int) -> void:
+	var army: int = _selected_army()
+	if province == 0 or army == 0:
+		return
+	var data: Dictionary = state.armies[army]
+	var place: String = _provinces.get_province(province)["name"]
+	var enemy: String = state.controller_of(province)
+	if enemy != data["owner"]:
+		if enemy != data["front"] and not data["plan"].is_empty():
+			_show_toast("End this front first, its attack plan goes with it", 3.0)
+		elif not SetFrontCommand.new(data["owner"], army, enemy).apply(state):
+			_show_toast("No border with %s" % _country_name(enemy))
+		return
+	enemy = data["front"]
+	if enemy.is_empty():
+		var beside: Dictionary = {}
+		for other: int in state.neighbours(province):
+			beside[state.controller_of(other)] = true
+		beside.erase(data["owner"])
+		if beside.size() != 1:
+			_show_toast("%s isn't on a border" % place if beside.is_empty() else "%s borders several countries, tap one of those first" % place, 3.0)
+			return
+		enemy = beside.keys()[0]
+	var stretch: Array = [] if data["stretch"].is_empty() else Fronts.covered(state, data)
+	if stretch.has(province):
+		stretch.erase(province)
+	else:
+		stretch.append(province)
+	if not SetFrontCommand.new(data["owner"], army, enemy, stretch).apply(state):
+		_show_toast("%s isn't on the border with %s" % [place, _country_name(enemy)], 3.0)
+
+
+## What the selected army's front does, or while choosing one, what to tap.
+func _front_text(army: int) -> String:
+	if _choosing_front:
+		return "Tap a country for the whole border,\nor your own provinces for a part"
+	var data: Dictionary = state.armies[army]
+	var holds := "A front line holds a border"
+	if not data["front"].is_empty():
+		var count: int = Fronts.covered(state, data).size()
+		holds = "Holds the whole border" if data["stretch"].is_empty() else "Holds %d %s of the border" % [count, "province" if count == 1 else "provinces"]
+	return holds + "\nAttacks only with a plan"
 
 
 func _on_plan_toggled(on: bool) -> void:
 	_planning = on
 	_choosing_front = false
-	_front.set_pressed_no_signal(false)
+	_show_selected()
 	if on:
 		_show_toast("Tap provinces in order to attack; tap the last again to undo", 4.0)
 
@@ -623,13 +671,19 @@ func _show_selected() -> void:
 	_army_menu.visible = not picked.is_empty()
 	var army: int = _selected_army()
 	_army_bar.selected = army
-	_units.selected_army = army
+	if _units.selected_army != army:
+		_units.selected_army = army
+		_draw_fronts()
+		_lut_texture.update(province_lut)
 	_choosing_front = _choosing_front and army != 0
-	_front.visible = army != 0
+	_front_row.visible = army != 0
+	_front_hint.visible = army != 0
 	_front.set_pressed_no_signal(_choosing_front)
 	if army != 0:
 		var enemy: String = state.armies[army]["front"]
-		_front.text = "Front line" if enemy.is_empty() else "Front: %s" % _country_name(enemy)
+		_front.text = "Done" if _choosing_front else "Front line" if enemy.is_empty() else "Front: %s" % _country_name(enemy)
+		_end_front.visible = not enemy.is_empty()
+		_front_hint.text = _front_text(army)
 		_attack.text = "Stop attack" if state.armies[army]["attacking"] else "Start attack"
 		_attack.visible = not state.armies[army]["plan"].is_empty()
 	_plan_box.visible = army != 0 and not state.armies[army]["front"].is_empty()

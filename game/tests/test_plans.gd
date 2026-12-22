@@ -421,3 +421,15 @@ func test_armies_attacking_together_count_each_other() -> void:
 	Fronts.run(state)
 	for id: int in [1, 2, 3, 4]:
 		assert_eq(state.units[id]["route"], [SOUTH])
+
+
+func test_a_plan_from_a_stretch_holds_what_it_takes_beside_it_or_not() -> void:
+	for stretch: int in [WEST, NORTH]:
+		var state: GameState = _state(3)
+		_give_north(state, [])
+		assert_true(SetFrontCommand.new("NLD", 1, "BEL", [stretch]).apply(state))
+		assert_true(_plan(state, [SOUTH]))
+		assert_true(_start(state))
+		assert_eq(_taken(_run(state, 12)), [SOUTH])
+		assert_eq(state.armies[1]["stretch"], [stretch, SOUTH])
+		assert_true(state.units.values().any(func(u: Dictionary) -> bool: return u["province"] == SOUTH))

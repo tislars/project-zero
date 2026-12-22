@@ -69,3 +69,14 @@ func test_floats_come_back_bit_for_bit() -> void:
 		state.tick()
 		loaded.tick()
 	assert_eq(loaded.to_json(), state.to_json(), "a resumed game plays exactly like one that never stopped")
+
+
+## The fixture was written by the M6 preview, whose armies always cover the whole border.
+func test_a_save_of_the_m6_preview_loads_with_the_whole_border_as_front() -> void:
+	DirAccess.copy_absolute("res://tests/fixtures/save_v14.json", ProjectSettings.globalize_path(SaveFile.path))
+	var state: GameState = SaveFile.read(ProvinceIndex.load_from(FIXTURE))
+	assert_not_null(state)
+	assert_eq(state.armies[1]["front"], "BEL")
+	assert_eq(state.armies[1]["plan"], [4])
+	assert_eq(Fronts.covered(state, state.armies[1]), [2, 3] as Array[int])
+	assert_true(SetFrontCommand.new("NLD", 1, "BEL", [2]).apply(state))
