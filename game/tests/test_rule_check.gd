@@ -247,8 +247,7 @@ func test_catches_guns_left_alone_on_taken_ground() -> void:
 	_state.units[gun]["shelling"] = EAST
 	SpawnUnitCommand.new("NLD", WEST).apply(_state)
 	var attacker: int = _state.units.keys().max()
-	_state.units[attacker]["province"] = NORTH
-	_state.set_route(attacker, PackedInt32Array([NORTH, EAST]), true)
+	_state.set_route(attacker, PackedInt32Array([WEST, SOUTH, EAST]), true)
 	_state.hour += 1
 	_rules.check(_state)
 	assert_false("".join(_rules.broken).contains("alone"), "they may stay for an attack on the target they shell")
