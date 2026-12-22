@@ -118,6 +118,25 @@ func test_a_plan_goes_on_past_a_first_target_that_is_too_strong() -> void:
 	assert_eq(_halts(seen), [["too_weak", SOUTH]])
 
 
+func test_a_first_target_too_strong_for_the_whole_army_calls_nobody_in() -> void:
+	var state: GameState = _state(2)
+	_give_north(state, [1, 2])
+	_belgian(state, SOUTH, 5)
+	_belgian(state, EAST, 1)
+	_plan(state, [SOUTH, EAST])
+	_start(state)
+	assert_eq(_sent_to(state, EAST), [1, 2], "they take the target next to them")
+
+
+func test_the_last_division_in_a_province_does_not_leave_it_for_an_empty_one() -> void:
+	var state: GameState = _state(2)
+	_give_north(state, [2])
+	_plan(state, [EAST])
+	_start(state)
+	assert_eq(_sent_to(state, EAST), [2], "which leaves North empty")
+	assert_eq(state.units[1]["route"], [], "West would be empty instead")
+
+
 func test_a_plan_only_runs_when_started() -> void:
 	var state: GameState = _state(3)
 	_plan(state, [SOUTH])

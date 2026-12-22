@@ -277,7 +277,7 @@ Averages of 5 seeds; "lost" is the strength lost in battle, in full divisions. T
 - The save holds nothing extra: the walk home is an ordinary route. Divisions stranded in an older save set off at the next change of hands.
 
 ## ADR-027: A plan attacks several targets at once
-**Decision:** divisions the first target of a plan doesn't need attack the next targets beside them, wherever they are strong enough (1.5 to 1). Only the first target calls in divisions from elsewhere and makes do with even odds. Divisions no target needs join the first attack next to them. While a plan runs, the front only fills provinces that have no division, so that most stand ready for the next target. The plan pauses only when it can do nothing at any target.
+**Decision:** divisions the first target of a plan doesn't need attack the next targets beside them, wherever they are strong enough (1.5 to 1). Only the first target calls in divisions from elsewhere, if the whole army is enough for it, and makes do with even odds. Divisions no target needs join the first attack next to them. While a plan runs, the front only fills provinces that have no division, so that most stand ready for the next target; the last division in a threatened province stays there. The plan pauses only when it can do nothing at any target.
 
 Averages of 5 seeds (`make balance`); "lost" is the strength lost in battle, in full divisions:
 
@@ -289,12 +289,12 @@ Averages of 5 seeds (`make balance`); "lost" is the strength lost in battle, in 
 | Belgium, 12 divisions | 6.0 days, 0.8 lost | 4.7 days, 0.9 lost | 5.8 days, 1.0 lost |
 | Belgium over Liège, 7 divisions | 14.6 days, 3.3 lost | 5.5 days, 1.5 lost | as above |
 | Belgium over Liège, 9 divisions | 19.9 days, 5.7 lost | 5.4 days, 1.4 lost | as above |
-| Poland, one German army | not won in 180 days | 25.4 days, 6.1 lost | 23.5 days, 10.4 lost |
+| Poland, one German army | not won in 180 days | 25.0 days, 4.6 lost | 23.5 days, 10.4 lost |
 
 The rows over Liège with one target at a time, and that for Poland, are averages of 4 seeds.
 
 **Consequences:**
-- A plan is now faster than a charge at Belgium, and against Poland about as fast with clearly fewer losses. With 9 or more divisions a plan against Belgium loses 0.1 to 0.2 more than before, for more than a day gained.
-- The length of a plan matters: on 8 seeds Poland took 31 days with 8 targets kept in the plan, 22 to 26 with 12 to 20, and 17 with 30.
-- A small army still does badly over Liège: 5 divisions need about 33 days, as it is too weak for Brussels after the hills. Which way to go stays the player's choice.
+- A plan is now faster than a charge at Belgium, and against Poland it loses half as much but takes longer: 1.5 days on these seeds and 4.5 on seeds 101 to 108 (25.0 days and 4.9 lost, against 20.5 and 9.5). With 9 or more divisions a plan against Belgium loses 0.1 to 0.2 more than before, for more than a day gained.
+- The length of a plan matters: before the last division in a province stayed put, on 8 seeds Poland took 31 days with 8 targets kept in the plan, 22 to 26 with 12 to 20, and 17 with 30.
+- A small army does badly over Liège: 5 divisions win only 5 of 13 wars, as they are too weak for Brussels after the hills. Over Antwerp they win all 13. Which way to go stays the player's choice.
 - Letting later targets call in divisions from elsewhere too was tried and dropped: with 20 targets Poland took 39 days, as the army marched back and forth.

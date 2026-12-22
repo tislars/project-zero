@@ -43,9 +43,14 @@ static func _hold(state: GameState, army: Dictionary) -> void:
 	for province: int in threat:
 		if state.owner_of(province) == army["front"]:
 			threat[province] *= TAKEN_THREAT
-		# While attacking it only fills gaps, so that most stand ready for the next target.
-		if army["attacking"] and defenders.get(province, 0) > 0:
-			threat[province] = 0.0
+	if army["attacking"]:
+		# It only fills gaps, so that most stand ready for the next target, and makes no new ones.
+		idle = idle.filter(func(id: int) -> bool:
+			var here: int = state.units[id]["province"]
+			return defenders[here] > 1 or threat.get(here, 0.0) == 0.0)
+		for province: int in threat:
+			if defenders.get(province, 0) > 0:
+				threat[province] = 0.0
 	Ai.spread(state, country, idle, threat, defenders)
 
 
@@ -123,6 +128,9 @@ static func _work_on(state: GameState, army: Dictionary, free: Array[int], targe
 			longest = arrival[0]
 			if free.has(arrival[2]):
 				needed.append(arrival[2])
+	var everyone: float = away.reduce(func(sum: float, entry: Array) -> float: return sum + state.attack_power(entry[1], target, true), power + gathering)
+	if everyone < Ai.BREAK_OFF_ODDS * guard:
+		away.clear()
 	var coming: bool = gathering > 0.0
 	for entry: Array in away:
 		var id: int = entry[1]
