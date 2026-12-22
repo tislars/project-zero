@@ -73,6 +73,8 @@ var _rng := RandomNumberGenerator.new()
 ## are rebuilt from the units by _update_battles.
 var _battles: Dictionary[int, Dictionary] = {}
 var _fighting: Dictionary[int, bool] = {}
+## Whether divisions can be hidden (ADR-039); off in the tests of what a country does with full knowledge.
+var fog := true
 ## Country -> what it sees, until something moves; see sight().
 var _sights: Dictionary[String, Sight] = {}
 ## The units shelled this hour, which don't recover.
@@ -124,10 +126,12 @@ func _build_routers() -> void:
 		_routers[unit_type] = Router.new(_provinces, speeds)
 
 
-## What a country sees of the others' divisions (ADR-039).
+## What a country sees of the others' divisions (ADR-039): the same as all its allies when they are each other's too.
 func sight(country: String) -> Sight:
 	if not _sights.has(country):
-		_sights[country] = Sight.new(self, country)
+		var friends: Array = _countries.filter(func(tag: String) -> bool: return tag == country or allied(country, tag)) if fog else []
+		var same: Array = _sights.values().filter(func(other: Sight) -> bool: return other.friends == friends)
+		_sights[country] = Sight.new(self, friends) if same.is_empty() else same[0]
 	return _sights[country]
 
 
@@ -478,11 +482,11 @@ func _give_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> v
 	var data: Dictionary = units[unit]
 	data["by_plan"] = by_plan
 	data["retaking"] = false
+	if data["shelling"] != 0:
+		_sights.clear()
 	data["shelling"] = 0
 	var legs: Array = Array(route)
 	var is_attacking: bool = attacking(unit)
-	if is_artillery(unit):
-		_sights.clear()
 	if data["progress_km"] <= 0.0 or is_attacking:
 		legs = legs.slice(1)
 	if is_attacking and (legs.is_empty() or legs[0] != data["route"][0]):
@@ -553,7 +557,7 @@ func guns_on(province: int) -> Array[int]:
 func gunfire() -> Dictionary[int, int]:
 	var result: Dictionary[int, int] = {}
 	var guns: Array = units.keys().filter(is_artillery)
-	if guns.is_empty():
+	if not guns.any(func(id: int) -> bool: return units[id]["shelling"] != 0):
 		return result
 	guns.sort()
 	var standing: Dictionary[int, Array] = _by_province()
@@ -1299,7 +1303,7 @@ func plan_effect(id: int, province: int, planned: bool = false) -> float:
 
 
 func _stats(id: int) -> Dictionary:
-	return unit_types[unit(id)["type"]]
+	return unit_types[units[id]["type"] if id > 0 else UNKNOWN_TYPE]
 
 
 func _damage(unit: int, amount: float) -> void:
@@ -1326,9 +1330,13 @@ func provinces_owned_by(country: String) -> Array[int]:
 
 
 func provinces_controlled_by(country: String) -> Array[int]:
+	return provinces_controlled_by_any([country])
+
+
+func provinces_controlled_by_any(countries: Array) -> Array[int]:
 	var result: Array[int] = []
 	for province: int in _controller:
-		if _controller[province] == country:
+		if countries.has(_controller[province]):
 			result.append(province)
 	return result
 

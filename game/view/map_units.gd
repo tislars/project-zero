@@ -357,6 +357,7 @@ func shows_figures(cam_zoom: float) -> bool:
 func _draw() -> void:
 	if state == null:
 		return
+	_watch_sight()  # an event may ask for a drawing before the next _process
 	var fraction: float = clock.tick_fraction()
 	var figures: bool = shows_figures(camera.zoom.x)
 	for front: Dictionary in sea_fronts:

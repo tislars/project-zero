@@ -56,10 +56,12 @@ static func seen(state: GameState, country: String, enemies: Array, ground: Arra
 		for other: int in state.neighbours(province):
 			near[other] = true
 	var result: Dictionary = {}
-	for province: int in near:
-		var there: Array = state.sight(country).divisions(province).filter(func(id: int) -> bool: return enemies.has(state.unit(id)["owner"]))
-		if not there.is_empty():
-			result[province] = there
+	var sight: Sight = state.sight(country)
+	for province: int in sight.provinces():
+		if near.has(province):
+			var there: Array = sight.divisions(province).filter(func(id: int) -> bool: return enemies.has(state.unit(id)["owner"]))
+			if not there.is_empty():
+				result[province] = there
 	return result
 
 

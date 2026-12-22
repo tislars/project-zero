@@ -289,6 +289,7 @@ func test_picking_a_country_makes_it_the_player_and_opens_on_its_capital() -> vo
 
 func test_a_foreign_unit_shows_its_owner_but_takes_no_orders() -> void:
 	var view: MapView = _view_with_division("Amsterdam")
+	view.state.fog = false
 	view.state.player = "DEU"
 	var units: MapUnits = view.get_node("Ui/Units")
 	view._on_tapped(_counter_point(view))
@@ -321,6 +322,7 @@ func test_declare_war_button_on_a_foreign_province() -> void:
 
 func test_with_your_unit_selected_a_tap_on_an_enemy_counter_marches_on_its_province() -> void:
 	var view: MapView = _view_with_division("Amsterdam")
+	view.state.fog = false
 	view.state.player = "NLD"
 	var antwerp: int = _city(view, "Antwerp")
 	SpawnUnitCommand.new("BEL", antwerp).apply(view.state)
@@ -336,6 +338,7 @@ func test_with_your_unit_selected_a_tap_on_an_enemy_counter_marches_on_its_provi
 
 func test_an_inspected_unit_stays_up_to_date() -> void:
 	var view: MapView = _view_with_division("Amsterdam")
+	view.state.fog = false
 	view.state.player = "DEU"
 	view._on_tapped(_counter_point(view))
 	MoveUnitCommand.new(1, _city(view, "Paris")).apply(view.state)
@@ -1206,10 +1209,10 @@ func test_selected_divisions_see_the_odds_next_door_and_on_the_march() -> void:
 	view._show_selected()
 	assert_eq(view._odds.marks[antwerp]["odds"], "poor")
 	assert_false(view._battle.visible, "nothing is under way")
-	assert_eq(view._odds.place(antwerp)["text"], ["Poor odds", "1 against 1, %s" % view.state.terrain_of(antwerp)] as Array[String])
+	assert_eq(view._odds.place(antwerp)["text"], ["Poor odds, estimate", "1 against a few, %s" % view.state.terrain_of(antwerp)] as Array[String])
 	_tap_city(view, "Antwerp")
 	assert_eq(view._battle._title.text, "Attack on Antwerp")
-	assert_eq(view._battle._odds.text, "Poor odds")
+	assert_eq(view._battle._odds.text, "Poor odds, estimate")
 	assert_false(view._battle._buttons.visible, "no battle yet")
 
 
@@ -1330,6 +1333,7 @@ func _view_with_guns() -> MapView:
 
 func test_a_tap_makes_the_guns_shell_and_says_they_stay() -> void:
 	var view: MapView = _view_with_guns()
+	view.state.fog = false
 	var antwerp: int = _city(view, "Antwerp")
 	view._pick([3])
 	view._show_selected()
@@ -1351,7 +1355,7 @@ func test_the_battle_panel_and_the_mark_count_the_guns() -> void:
 	var antwerp: int = _city(view, "Antwerp")
 	view._pick([1, 3])
 	view._show_selected()
-	assert_eq(view._odds.place(antwerp)["text"][1], "1 + 1 artillery against 1, %s" % view.state.terrain_of(antwerp))
+	assert_eq(view._odds.place(antwerp)["text"][1], "1 + 1 artillery against a few, %s" % view.state.terrain_of(antwerp))
 	_tap_city(view, "Antwerp")
 	assert_true(view._battle.visible)
 	assert_string_contains(view._battle._attackers.text, "1 artillery next door")
@@ -1377,6 +1381,7 @@ func test_guns_that_have_to_march_first_or_have_no_enemy_say_so() -> void:
 
 func test_a_shelled_division_says_so() -> void:
 	var view: MapView = _view_with_guns()
+	view.state.fog = false
 	MoveUnitCommand.new(3, _city(view, "Antwerp")).apply(view.state)
 	view._pick([])
 	view._inspected = 2

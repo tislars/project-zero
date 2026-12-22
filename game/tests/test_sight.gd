@@ -253,7 +253,7 @@ func test_sight_is_never_out_of_date() -> void:
 			MoveUnitCommand.new(5, SOUTH).apply(state)
 		state.tick()
 		for country: String in ["NLD", "BEL"]:
-			var fresh := Sight.new(state, country)
+			var fresh := Sight.new(state, [country])
 			for province: int in [WEST, NORTH, SOUTH, EAST]:
 				if state.sight(country).divisions(province) != fresh.divisions(province) or state.sight(country).level(province) != fresh.level(province):
 					stale.append([i, country, province])

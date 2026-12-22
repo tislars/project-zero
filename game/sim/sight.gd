@@ -10,6 +10,8 @@ enum {NONE, ROUGH, FULL}
 ## and many, of which there is no most.
 const SIZES: Array[int] = [0, 2, 5, 8]
 
+## The country and its allies; empty for a view of everything.
+var friends: Array
 var _levels: Dictionary[int, int] = {}
 ## The divisions of others that it sees.
 var _seen: Dictionary[int, bool] = {}
@@ -20,15 +22,11 @@ var _unknown: Dictionary[int, int] = {}
 var _everything: bool
 
 
-## Without a country, everything.
-func _init(state: GameState, country: String) -> void:
-	_everything = country.is_empty()
-	var friends: Dictionary[String, bool] = {country: true}
-	for tag: String in state.country_tags():
-		if state.allied(country, tag):
-			friends[tag] = true
+func _init(state: GameState, p_friends: Array) -> void:
+	friends = p_friends
+	_everything = friends.is_empty()
 	if not _everything:
-		_look(state, friends)
+		_look(state)
 	var fire: Dictionary[int, int] = state.gunfire()
 	var ids: Array[int] = state.units.keys()
 	ids.sort()
@@ -45,14 +43,13 @@ func _init(state: GameState, country: String) -> void:
 
 
 ## How well it sees each province.
-func _look(state: GameState, friends: Dictionary[String, bool]) -> void:
+func _look(state: GameState) -> void:
 	for province: int in state.battle_provinces():
-		if friends.keys().any(state.fights.bind(province)):
+		if friends.any(state.fights.bind(province)):
 			_levels[province] = FULL
 	var ground: Dictionary[int, bool] = {}
-	for tag: String in friends:
-		for province: int in state.provinces_controlled_by(tag):
-			ground[province] = true
+	for province: int in state.provinces_controlled_by_any(friends):
+		ground[province] = true
 	for data: Dictionary in state.units.values():
 		if friends.has(data["owner"]):
 			ground[data["province"]] = true
@@ -74,6 +71,11 @@ func sees(unit: int) -> bool:
 ## there may be besides them (GameState.unit).
 func divisions(province: int) -> Array:
 	return _divisions.get(province, [])
+
+
+## The provinces with divisions it knows of.
+func provinces() -> Array[int]:
+	return _divisions.keys()
 
 
 ## How many divisions there may be in a province besides those it sees, one of SIZES.

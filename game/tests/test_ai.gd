@@ -10,6 +10,7 @@ const EAST := 4
 ## Dutch West (the capital), North and South; Belgian East borders North and South.
 func _state(dutch: int = 3) -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
+	state.fog = false
 	state.capitals["NLD"] = WEST
 	state.set_owner(EAST, "BEL")
 	state.set_controller(EAST, "BEL")

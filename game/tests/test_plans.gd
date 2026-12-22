@@ -11,6 +11,7 @@ const ISLAND := 5
 ## Dutch West against Belgian North, South and East, at war, with the Dutch army in West facing Belgium.
 func _state(dutch: int, war: bool = true) -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String], 3)
+	state.fog = false
 	for province: int in [NORTH, SOUTH, EAST]:
 		state.set_owner(province, "BEL")
 		state.set_controller(province, "BEL")
