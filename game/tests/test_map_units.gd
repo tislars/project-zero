@@ -334,6 +334,12 @@ func test_firing_guns_show_on_top_and_face_their_target() -> void:
 	assert_eq(units.shown_type([1, 2, 3]), "artillery")
 	assert_false(units.faces_left({"units": [1, 2, 3], "map": _point(1)}, none))
 	assert_true(units.faces_left({"units": [4], "map": _point(3)}, none), "it shoots back")
+	MoveUnitCommand.new(3, 1).apply(state)
+	assert_ne(units.shown_type([1, 2, 3]), "artillery", "until they get another order")
+	MoveUnitCommand.new(3, 3).apply(state)
+	state._wars.clear()
+	state.tick()
+	assert_ne(units.shown_type([1, 2, 3]), "artillery", "or an hour changes it")
 
 
 func test_a_shell_flies_from_the_gun_to_its_target_in_an_arc() -> void:

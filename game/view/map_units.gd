@@ -100,6 +100,9 @@ var _colours: Dictionary[String, Color] = {}
 var _points: Dictionary[int, Vector2] = {}
 var _last_view := Vector3.INF
 var _dirty := true
+## Which artillery fires where, as GameState.gunfire(); worked out again only after something changed.
+var _gunfire: Dictionary[int, int] = {}
+var _gunfire_stale := true
 ## Seconds of battle shown so far; stands still while the game is paused.
 var _battle_time := 0.0
 ## Where each drawn unit last stood, its counter's owner, type and side, so a destroyed unit can fade out where it was.
@@ -122,6 +125,7 @@ func setup(provinces: ProvinceIndex, colours: Dictionary[String, Color]) -> void
 
 func _on_events(list: Array[Dictionary]) -> void:
 	_dirty = true
+	_gunfire_stale = true
 	for event: Dictionary in list:
 		if event["type"] == "unit_destroyed" and _last_seen.has(event["unit"]):
 			_fading[event["unit"]] = _last_seen[event["unit"]].merged({"left": FADE_SECONDS})
@@ -254,7 +258,7 @@ func shown_type(ids: Array) -> String:
 	if ids.all(func(id: int) -> bool: return state.units[id]["type"] == state.units[ids[0]]["type"]):
 		return state.units[ids[0]]["type"]
 	for id: int in ids:
-		if state.fires_at(id) != 0:
+		if _fires_at(id) != 0:
 			return state.units[id]["type"]
 	var targets: Dictionary = state.opposition(state.opponents(ids[0]))["targets"]
 	var power: Dictionary[String, float] = {}
@@ -286,9 +290,16 @@ func faces_left(counter: Dictionary, attackers: Dictionary[int, Vector2]) -> boo
 ## The province the artillery in a counter fires at; 0 if it has none that fires.
 func _aim(ids: Array) -> int:
 	for id: int in ids:
-		if state.fires_at(id) != 0:
-			return state.fires_at(id)
+		if _fires_at(id) != 0:
+			return _fires_at(id)
 	return 0
+
+
+func _fires_at(unit: int) -> int:
+	if _gunfire_stale:
+		_gunfire = state.gunfire()
+		_gunfire_stale = false
+	return _gunfire.get(unit, 0)
 
 
 ## Whether figures stand on the plates at this zoom: from where city names show, too.
@@ -406,7 +417,7 @@ func _draw_bursts(province: int, at: Vector2, s: float) -> void:
 func _fire_arcs(counter: Dictionary, figures: bool) -> Dictionary:
 	var result: Dictionary = {}
 	for id: int in counter["units"]:
-		var province: int = state.fires_at(id)
+		var province: int = _fires_at(id)
 		if province != 0 and not result.has(province):
 			var rect: Rect2 = counter["rect"]
 			var from: Vector2 = rect.get_center()
@@ -649,7 +660,7 @@ func _draw_figure(counter: Dictionary, figures: bool, alpha: float) -> void:
 			cell = type + "_fire"
 	elif type == "artillery":
 		for id: int in units:
-			firing = firing or state.fires_at(id) != 0 and fposmod(_salvo(id), 1.0) * SALVO_EVERY < SHOT_SECONDS
+			firing = firing or _fires_at(id) != 0 and fposmod(_salvo(id), 1.0) * SALVO_EVERY < SHOT_SECONDS
 		if firing:
 			box.position.x -= side * 2.5 * s
 	_draw_cell(cell, box, tint, left)

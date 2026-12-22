@@ -494,6 +494,8 @@ func _choose_front(province: int) -> void:
 		stretch.erase(province)
 	else:
 		stretch.append(province)
+	if stretch.is_empty():  # before the command, whose own messages matter more
+		_show_toast("%s now holds the whole border" % data["name"], 3.0)
 	if not SetFrontCommand.new(data["owner"], army, enemy, stretch).apply(state):
 		_show_toast("%s isn't on the border with %s" % [place, _country_name(enemy)], 3.0)
 
@@ -627,7 +629,7 @@ func _order_selected(province: int) -> void:
 		_show_toast("Artillery shells %s and stays where it is" % place, 3.0)
 	elif guns.any(func(id: int) -> bool: return state.units[id]["shelling"] == province):
 		_show_toast("Artillery moves up to shell %s" % place, 3.0)
-	elif stuck > 0 and stuck == guns.size() and state.at_war(state.units[guns[0]]["owner"], state.controller_of(province)):
+	elif stuck > 0 and stuck == guns.size() and state.at_war(state.units[guns[0]]["owner"], state.controller_of(province)) and not state.enemies_in(state.units[guns[0]]["owner"], province):
 		_show_toast("Artillery can't take ground: no enemy to shell in %s" % place, 3.0)
 	elif stuck == total:
 		_show_toast("No route")
