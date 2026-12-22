@@ -66,6 +66,7 @@ var _countries: Array = []
 @onready var _odds: MapOdds = $Ui/Odds
 @onready var _battle: BattlePanel = $Ui/BattlePanel
 @onready var _toast: Label = $Ui/Toast
+@onready var _toast_timer: Timer = $Ui/Toast/Timer
 @onready var _clock: GameClock = $Clock
 @onready var _hud: Hud = $Ui/Hud
 @onready var _resources: ResourceBar = $Ui/ResourceBar
@@ -97,6 +98,7 @@ func _ready() -> void:
 	_clock.state = state
 	_hud.clock = _clock
 	_resources.state = state
+	_toast_timer.timeout.connect(_toast.hide)
 	_army_bar.state = state
 	_army_bar.tapped.connect(_on_army_tapped)
 	_front.toggled.connect(_on_front_toggled)
@@ -593,7 +595,7 @@ func _on_declare_war_pressed() -> void:
 func _show_toast(text: String, seconds: float = 1.5) -> void:
 	_toast.text = text
 	_toast.visible = true
-	get_tree().create_timer(seconds).timeout.connect(func() -> void: _toast.visible = _toast.visible and _toast.text != text)
+	_toast_timer.start(seconds)
 
 
 func _country_name(tag: String) -> String:

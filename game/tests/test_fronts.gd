@@ -59,14 +59,23 @@ func test_a_threatened_province_gets_more_divisions() -> void:
 	assert_eq(south.size(), 3)
 
 
+func test_taken_ground_gets_more_divisions_than_ones_own() -> void:
+	var state: GameState = _state(6)
+	state.set_owner(SOUTH, "BEL")
+	_front(state)
+	_run(state, 5)
+	assert_eq([_count(state, NORTH), _count(state, SOUTH)], [2, 4])
+
+
 func test_the_army_follows_a_moving_border() -> void:
 	var state: GameState = _state(2)
 	_front(state)
 	_run(state, 5)
 	state.set_controller(NORTH, "BEL")
 	assert_eq(Fronts.border(state, "NLD", "BEL"), [WEST, SOUTH] as Array[int])
-	state.units[1]["province"] = SOUTH
-	state.units[2]["province"] = SOUTH
+	for id: int in [1, 2]:
+		state.units[id]["province"] = SOUTH
+		state.units[id]["route"] = []
 	_run(state, 5)
 	assert_eq([_count(state, WEST), _count(state, SOUTH)], [1, 1])
 

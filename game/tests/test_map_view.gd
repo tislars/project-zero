@@ -925,6 +925,16 @@ func _view_with_battle(attackers: int = 2) -> MapView:
 	return view
 
 
+func test_the_battle_panel_shows_what_a_plan_adds() -> void:
+	var view: MapView = _view_with_battle()
+	var antwerp: int = _city(view, "Antwerp")
+	for id: int in [1, 3]:
+		view.state.units[id]["by_plan"] = true
+	view._battle.open(antwerp, Odds.at(view.state, antwerp, "NLD"), "NLD")
+	assert_string_contains(view._battle._why.text, "planned +50%")
+	assert_lte(view._battle.size.x, 480.0, "stays narrow")
+
+
 func test_a_tap_on_the_swords_opens_the_battle_panel_and_a_second_closes_it() -> void:
 	var view: MapView = _view_with_battle()
 	var swords: Vector2 = _province_point(view, _city(view, "Antwerp")) - Vector2(0, MapUnits.COUNTER_SIZE.y * 1.3 * view._units.ui_scale)
@@ -935,6 +945,7 @@ func test_a_tap_on_the_swords_opens_the_battle_panel_and_a_second_closes_it() ->
 	assert_string_starts_with(view._battle._attackers.text, "Netherlands attacks\n2 infantry, ")
 	assert_string_starts_with(view._battle._defenders.text, "Belgium defends\n1 infantry, ")
 	assert_string_contains(view._battle._why.text, "Dug in: defence +25%")
+	assert_false(view._battle._why.text.contains("planned"))
 	assert_string_contains(view._battle._outcome.text, "you win in ")
 	assert_true(view._battle._retreat.is_visible_in_tree())
 	assert_false(view._battle._retreat.disabled)
@@ -1108,3 +1119,14 @@ func test_a_march_to_an_enemy_in_an_own_province_has_no_odds() -> void:
 func test_the_front_line_is_as_wide_on_a_dense_screen() -> void:
 	var view: MapView = _view()
 	assert_eq(view._map.material.get_shader_parameter("front_width"), MapView.FRONT_WIDTH * view._units.ui_scale)
+
+
+func test_a_repeated_message_stays_up_for_its_full_time() -> void:
+	var view: MapView = _view_with_battle()
+	view._show_toast("No route", 0.2)
+	await wait_seconds(0.12)
+	view._show_toast("No route", 0.4)
+	await wait_seconds(0.2)
+	assert_true(view._toast.visible, "the first timer is up, the second isn't")
+	await wait_seconds(0.4)
+	assert_false(view._toast.visible)

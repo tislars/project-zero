@@ -22,7 +22,7 @@
     "speed": 0.5
    },
    "city": {
-    "attack": 0.6,
+    "attack": 0.4,
     "speed": 1
    }
   }
@@ -51,7 +51,7 @@
     "speed": 0.35
    },
    "city": {
-    "attack": 0.4,
+    "attack": 0.3,
     "speed": 0.8
    }
   }
