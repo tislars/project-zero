@@ -3,18 +3,22 @@
 # 1939 armies scaled down to roughly one counter per seven real divisions, placed
 # on the main fronts and in the capitals. Sources for reference only: the order of
 # battle tables on Wikipedia's "Invasion of Poland" and "Phoney War" pages.
+# A number is that many infantry divisions; {armour: 1} names another type. The armies of 1939 were mostly infantry, so
+# only a few are: Germany's tanks and motorised corps faced Poland, France kept its tanks behind the Maginot Line and
+# its motorised divisions in the north for Belgium, and the British went to France in trucks.
+# Batteries of both sides faced each other across the Rhine.
 # Provinces are named as in game/data/provinces.json, among the country's own.
 wars:
   - [DEU, POL]
   - [DEU, GBR]
   - [DEU, FRA]
 divisions:
-  DEU: {Wrocław: 2, Opole: 1, Szczecin: 1, Kaliningrad: 1, Olsztyn: 1, Moravian-Silesian: 1, Berlin: 1, Saarbrücken: 2, Koblenz: 1, Karlsruhe: 1, Düsseldorf: 1, Vienna: 1}
-  POL: {Warsaw: 1, Poznań: 1, Kraków: 1, Katowice: 1, Bydgoszcz: 1, Łódź: 1}
-  FRA: {Moselle: 2, Bas-Rhin: 2, Haut-Rhin: 1, Meurthe-et-Moselle: 1, Ardennes: 1, Nord: 1, Paris: 1, Alpes-Maritimes: 1, Savoie: 1, Marseille: 1}
-  GBR: {London: 1, Kent: 1, Hampshire: 1, Glasgow: 1}
-  NLD: {Gelderland: 1, The Hague: 1}
-  BEL: {Liège: 1, Antwerp: 1, Brussels: 1}
+  DEU: {Wrocław: {infantry: 1, armour: 1}, Opole: 1, Szczecin: {motorised: 1}, Kaliningrad: 1, Olsztyn: 1, Moravian-Silesian: 1, Berlin: 1, Saarbrücken: {infantry: 1, anti_tank: 1}, Koblenz: 1, Karlsruhe: {artillery: 1}, Düsseldorf: 1, Vienna: 1}
+  POL: {Warsaw: 1, Poznań: 1, Kraków: 1, Katowice: 1, Bydgoszcz: 1, Łódź: {anti_tank: 1}}
+  FRA: {Moselle: {infantry: 1, anti_tank: 1}, Bas-Rhin: {infantry: 1, artillery: 1}, Haut-Rhin: 1, Meurthe-et-Moselle: {armour: 1}, Ardennes: 1, Nord: {motorised: 1}, Paris: 1, Alpes-Maritimes: 1, Savoie: 1, Marseille: 1}
+  GBR: {London: 1, Kent: 1, Hampshire: {motorised: 1}, Glasgow: 1}
+  NLD: {Gelderland: {anti_tank: 1}, The Hague: 1}
+  BEL: {Liège: {anti_tank: 1}, Antwerp: 1, Brussels: 1}
   ITA: {Turin: 1, Milan: 1, Udine: 1, South Tyrol: 1, Rome: 1, Naples: 1, Palermo: 1, Cagliari: 1}
   ESP: {Madrid: 1, Barcelona: 1, Seville: 1, Biscay: 1}
   PRT: {Lisbon: 1}

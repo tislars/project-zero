@@ -252,6 +252,22 @@ func test_a_stack_shows_the_type_with_the_most_attack_power() -> void:
 	assert_eq(units.shown_type([1, 2, 3, 4]), "infantry")
 
 
+func test_a_stack_in_battle_shows_the_type_that_counts_against_the_enemy() -> void:
+	var state: GameState = _state()
+	var units: MapUnits = _units(state)
+	state.set_owner(3, "BEL")
+	state.set_controller(3, "BEL")
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	state.add_unit("BEL", 3, "infantry")
+	state.add_unit("BEL", 3, "anti_tank")
+	state.add_unit("NLD", 1, "armour")
+	assert_eq(units.shown_type([1, 2]), "infantry", "nobody attacks it")
+	MoveUnitCommand.new(3, 3).apply(state)
+	state.units[3]["progress_km"] = 100.4
+	state.tick()
+	assert_eq(units.shown_type([1, 2]), "anti_tank")
+
+
 func test_figures_face_where_they_go_or_fight() -> void:
 	var state: GameState = _state()
 	var units: MapUnits = _units(state)
@@ -301,3 +317,26 @@ func test_a_targets_number_leaves_the_stack_badge_free() -> void:
 	var badge: Vector2 = -MapUnits.COUNTER_SIZE / 2.0  # behind a figure that faces right
 	var radii: float = MapUnits.BADGE_FONT_SIZE * 0.7 + 1.0 + MapUnits.TARGET_RADIUS + 2.5
 	assert_gt(MapUnits.TARGET_OFFSET.distance_to(badge), radii)
+
+
+func test_firing_guns_show_on_top_and_face_their_target() -> void:
+	var state: GameState = _state()
+	var units: MapUnits = _units(state)
+	state.set_owner(3, "BEL")
+	state.set_controller(3, "BEL")
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	for type: String in ["armour", "infantry", "artillery"]:
+		state.add_unit("NLD", 1, type)
+	state.add_unit("BEL", 3, "artillery")
+	var none: Dictionary[int, Vector2] = {}
+	assert_ne(units.shown_type([1, 2, 3]), "artillery")
+	MoveUnitCommand.new(3, 3).apply(state)
+	assert_eq(units.shown_type([1, 2, 3]), "artillery")
+	assert_false(units.faces_left({"units": [1, 2, 3], "map": _point(1)}, none))
+	assert_true(units.faces_left({"units": [4], "map": _point(3)}, none), "it shoots back")
+
+
+func test_a_shell_flies_from_the_gun_to_its_target_in_an_arc() -> void:
+	var arc: PackedVector2Array = MapUnits.fire_arc(Vector2(10, 50), Vector2(210, 50))
+	assert_eq([arc[0], arc[-1]], [Vector2(10, 50), Vector2(210, 50)])
+	assert_lt(arc[arc.size() / 2].y, 20.0)

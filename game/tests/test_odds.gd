@@ -63,6 +63,10 @@ func test_the_forecast_matches_simulated_battles() -> void:
 		[["infantry", "armour"], ["infantry", "infantry"], "hills"],
 		[["infantry", "infantry", "infantry"], ["armour"], null],
 		[["armour", "infantry", "infantry", "infantry"], ["infantry", "armour"], "forest"],
+		[["armour"], ["armour"], null],
+		[["infantry", "infantry"], ["armour"], null],
+		[["infantry", "anti_tank"], ["armour"], null],
+		[["infantry", "infantry", "armour"], ["infantry", "anti_tank"], "hills"],
 	]
 	var worst := {"hours": 0.0, "left": 0.0}
 	for case: Array in cases:
@@ -80,6 +84,22 @@ func test_the_forecast_matches_simulated_battles() -> void:
 	gut.p("worst: %s" % worst)
 	assert_lt(worst["hours"], 0.15, "share of the duration")
 	assert_lt(worst["left"], 0.1, "share of the strength")
+
+
+func test_anti_tank_guns_stop_armour_and_fall_to_infantry() -> void:
+	var cases: Array = [  # attackers, defenders, won, share of the winner's strength left
+		[["armour", "armour"], ["infantry", "infantry"], true, 0.60],
+		[["armour", "armour"], ["infantry", "anti_tank"], false, 0.30],
+		[["armour", "armour", "armour"], ["infantry", "infantry", "anti_tank"], true, 0.24],
+		[["infantry"], ["anti_tank"], true, 0.72],
+		[["anti_tank"], ["infantry"], false, 0.93],
+		[["motorised", "motorised"], ["infantry"], true, 0.79],
+	]
+	for case: Array in cases:
+		var state: GameState = _state(case[0], case[1])
+		var result: Dictionary = Odds.forecast(state, SOUTH, _arrivals(_of(state, "NLD")), _arrivals(_of(state, "BEL")))
+		assert_eq(result["won"], case[2], "%s" % [case])
+		assert_almost_eq(result["attackers_left" if case[2] else "defenders_left"], case[3], 0.03, "%s" % [case])
 
 
 func test_odds_are_good_even_poor_or_open() -> void:
@@ -121,13 +141,13 @@ func test_an_attack_by_the_plan_is_stronger_and_the_odds_know() -> void:
 	assert_lt(planned["hours"], by_hand["hours"])
 	RunPlanCommand.new("NLD", 1, true).apply(state)
 	assert_eq(state.units[1]["route"], [SOUTH])
-	assert_eq(state.attack_power(1, SOUTH), 4.0 * GameState.PLAN_BONUS)
-	assert_eq(state.attack_power(1, EAST), 4.0, "only where the plan sent it")
+	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0 * GameState.PLAN_BONUS)
+	assert_eq(state.attack_power(1, EAST, state.opposition([])), 4.0, "only where the plan sent it")
 	assert_eq(Odds.at(state, SOUTH, "NLD")["plan"], GameState.PLAN_BONUS)
 	var loaded: GameState = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
-	assert_eq(loaded.attack_power(1, SOUTH), 4.0 * GameState.PLAN_BONUS)
+	assert_eq(loaded.attack_power(1, SOUTH, loaded.opposition([])), 4.0 * GameState.PLAN_BONUS)
 	MoveUnitCommand.new(1, SOUTH).apply(state)
-	assert_eq(state.attack_power(1, SOUTH), 4.0, "by hand from now on")
+	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0, "by hand from now on")
 
 
 func test_a_charge_by_hand_gets_nothing_from_a_plan() -> void:
@@ -135,17 +155,17 @@ func test_a_charge_by_hand_gets_nothing_from_a_plan() -> void:
 	_with_plan(state)
 	for id: int in [1, 2]:
 		MoveUnitCommand.new(id, SOUTH).apply(state)
-	assert_eq(state.attack_power(1, SOUTH), 4.0)
+	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0)
 	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
-	assert_eq(state.attack_power(1, SOUTH), 4.0, "giving the front again")
+	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0, "giving the front again")
 	RunPlanCommand.new("NLD", 1, true).apply(state)
-	assert_eq(state.attack_power(1, SOUTH), 4.0, "starting the plan on the way")
+	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0, "starting the plan on the way")
 	AssignArmyCommand.new("NLD", [1, 2], AssignArmyCommand.NO_ARMY).apply(state)
 	AssignArmyCommand.new("NLD", [1, 2]).apply(state)
 	SetFrontCommand.new("NLD", 2, "BEL").apply(state)
 	SetPlanCommand.new("NLD", 2, [SOUTH]).apply(state)
 	RunPlanCommand.new("NLD", 2, true).apply(state)
-	assert_eq(state.attack_power(1, SOUTH), 4.0, "a new army and plan")
+	assert_eq(state.attack_power(1, SOUTH, state.opposition([])), 4.0, "a new army and plan")
 
 
 func test_divisions_that_arrive_after_the_end_do_not_count() -> void:

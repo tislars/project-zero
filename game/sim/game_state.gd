@@ -13,8 +13,12 @@ const RECOVERY_PER_HOUR := 1.0 / 6.0
 ## ADR-018: defenders are dug in.
 const DEFENDER_BONUS := 1.25
 const DAMAGE_SCALE := 4.0
+## ADR-035: shelling alone wears a division down to this strength, no further.
+const SHELLING_LIMIT := 70.0
 ## ADR-025: a division attacks this much better where its army's plan sent it.
 const PLAN_BONUS := 1.5
+## ADR-032: an enemy nobody knows counts as this type.
+const UNKNOWN_TYPE := "infantry"
 
 static var _type_cache: Dictionary = {}
 ## 1939-09-01 00:00 UTC; game hour 0.
@@ -34,7 +38,8 @@ var ai_enabled: bool = false
 ## being built.
 var _queues: Dictionary[int, Array] = {}
 ## Unit ID -> {id, owner, type, strength (0–100), province, route (provinces still to enter),
-## progress_km along the leg to route[0], back_from, back_over, by_plan (its route is an attack a plan ordered)}. Negative progress means the unit is walking back
+## progress_km along the leg to route[0], back_from, back_over, by_plan (its route is an attack a plan ordered),
+## shelling (the province artillery is to shell, once it stands next to it; 0 for none, ADR-035)}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack; before that over the road from back_from through back_over, as far as it is
 ## further away than back_from.
 var units: Dictionary[int, Dictionary] = {}
@@ -48,7 +53,7 @@ var next_army_id: int = 1
 var _routers: Dictionary[String, Router] = {}
 ## Country tag -> its capital province, from the map's capital cities.
 var capitals: Dictionary[String, int] = {}
-## Unit type -> speed_km_day, attack, defence, cost, build_days, terrain (data/units.yaml).
+## Unit type -> speed_km_day, target, attack (per kind of target), defence, cost, build_days, terrain (data/units.yaml).
 var unit_types: Dictionary = {}
 var _km_per_hour: Dictionary[String, float] = {}
 var _provinces: ProvinceIndex
@@ -61,6 +66,8 @@ var _rng := RandomNumberGenerator.new()
 ## are rebuilt from the units by _update_battles.
 var _battles: Dictionary[int, Dictionary] = {}
 var _fighting: Dictionary[int, bool] = {}
+## The units shelled this hour, which don't recover.
+var _shelled: Dictionary[int, bool] = {}
 ## Pairs of countries at war, keyed by _war_key.
 var _wars: Dictionary[String, bool] = {}
 ## While a tick or together() runs, changes collect here and go out as one list at its end.
@@ -208,6 +215,7 @@ func tick() -> Array[Dictionary]:
 	_tick_events = [{"type": "time_changed", "hour": hour}]
 	_march()
 	_fight()
+	_shell()
 	_recover()
 	_build()
 	if hour % 24 == 0:
@@ -247,6 +255,12 @@ func can_enter(country: String, province: int) -> bool:
 	return controller == country or at_war(country, controller)
 
 
+## Artillery only marches over ground its country controls: it never takes any (ADR-035).
+func _may_march(unit: int, province: int) -> bool:
+	var country: String = units[unit]["owner"]
+	return _controller[province] == country if is_artillery(unit) else can_enter(country, province)
+
+
 ## After ground closed (ADR-026): a march stops before the first province it may no longer enter, and a unit left on
 ## closed ground walks home.
 func _check_marches() -> void:
@@ -257,7 +271,7 @@ func _check_marches() -> void:
 	var enemy_ground: Dictionary[String, Array] = {}
 	for id: int in ids:
 		var data: Dictionary = units[id]
-		var open: Callable = func(p: int) -> bool: return can_enter(data["owner"], p)
+		var open: Callable = func(p: int) -> bool: return _may_march(id, p)
 		var route: Array = data["route"]
 		var legs := 0
 		if not open.call(data["province"]):
@@ -286,13 +300,14 @@ func _check_marches() -> void:
 
 
 ## A unit's route towards the nearest province its country controls, up to the first one on the way; over any
-## ground, but around enemies if it can. Empty if there is none.
+## ground, but around enemies if it can, and artillery only then. Empty if there is none.
 func _route_home(unit: int, own: Array, enemy_ground: Array) -> PackedInt32Array:
 	var start: int = route_start(unit)
 	var country: String = units[unit]["owner"]
 	var by_distance: Array = own.map(func(p: int) -> Array: return [distance_km(start, p), p])
 	by_distance.sort()
-	for closed: PackedInt32Array in [PackedInt32Array(enemy_ground.filter(func(p: int) -> bool: return p != start)), PackedInt32Array()]:
+	var around := PackedInt32Array(enemy_ground.filter(func(p: int) -> bool: return p != start))
+	for closed: PackedInt32Array in [around] if is_artillery(unit) else [around, PackedInt32Array()]:
 		for pair: Array in by_distance:
 			var route: PackedInt32Array = _routers[units[unit]["type"]].route(start, pair[1], closed)
 			for i: int in route.size():
@@ -306,7 +321,7 @@ func _route_home(unit: int, own: Array, enemy_ground: Array) -> PackedInt32Array
 func route_for(unit: int, destination: int, own_ground: bool = false) -> PackedInt32Array:
 	var start: int = route_start(unit)
 	var country: String = units[unit]["owner"]
-	var passable: Callable = func(p: int) -> bool: return _controller[p] == country if own_ground else can_enter(country, p)
+	var passable: Callable = func(p: int) -> bool: return _controller[p] == country if own_ground else _may_march(unit, p)
 	if not has_province(destination) or not passable.call(destination):
 		return PackedInt32Array()
 	var closed := PackedInt32Array()
@@ -332,7 +347,7 @@ static func _war_key(a: String, b: String) -> String:
 func add_unit(owner_tag: String, province: int, unit_type: String = "infantry") -> int:
 	var id: int = next_unit_id
 	next_unit_id += 1
-	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0, "back_from": 0, "back_over": [], "by_plan": false}
+	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0, "back_from": 0, "back_over": [], "by_plan": false, "shelling": 0}
 	_report({"type": "unit_spawned", "unit": id})
 	return id
 
@@ -354,6 +369,7 @@ func set_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> voi
 func _give_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> void:
 	var data: Dictionary = units[unit]
 	data["by_plan"] = by_plan
+	data["shelling"] = 0
 	var legs: Array = Array(route)
 	var is_attacking: bool = attacking(unit)
 	if data["progress_km"] <= 0.0 or is_attacking:
@@ -386,8 +402,54 @@ func fall_back(unit: int, to: int) -> void:
 	data["back_over"] = road.slice(2)
 	data["progress_km"] = -maxf(off, 0.001)
 	data["route"] = []
+	data["shelling"] = 0
 	_report({"type": "unit_ordered", "unit": unit})
 	_update_battles()
+
+
+## Whether a unit shells the next province instead of marching into it (ADR-035).
+func is_artillery(unit: int) -> bool:
+	return _stats(unit).get("shells", false)
+
+
+## Orders artillery to shell a province from the end of this route, which starts at route_start(unit).
+func shell(unit: int, target: int, route: PackedInt32Array) -> void:
+	_give_route(unit, route)
+	units[unit]["shelling"] = target
+	_update_battles()
+
+
+## The province artillery shells now, by order; 0 while it marches, is attacked itself or has no enemy to shell.
+func shells(unit: int) -> int:
+	var target: int = units[unit]["shelling"]
+	return target if target != 0 and _stands(unit) and neighbours(units[unit]["province"]).has(target) and enemies_in(units[unit]["owner"], target) else 0
+
+
+## The artillery shelling a province now, in ID order.
+func guns_on(province: int) -> Array[int]:
+	var result: Array[int] = []
+	for id: int in units:
+		if units[id]["shelling"] == province and shells(id) != 0:
+			result.append(id)
+	result.sort()
+	return result
+
+
+## The province artillery fires at now: the one it shells, else the one that enemy artillery shells it from.
+func fires_at(unit: int) -> int:
+	if not is_artillery(unit) or not _stands(unit):
+		return 0
+	if shells(unit) != 0:
+		return shells(unit)
+	for gun: int in guns_on(units[unit]["province"]):
+		if at_war(units[unit]["owner"], units[gun]["owner"]):
+			return units[gun]["province"]
+	return 0
+
+
+## Whether a unit is neither on the road nor in battle.
+func _stands(unit: int) -> bool:
+	return units[unit]["route"].is_empty() and units[unit]["progress_km"] == 0.0 and not in_battle(unit)
 
 
 ## The provinces from the one a unit counts in along the road to where it is; the last two are the ends of the leg it is on.
@@ -555,6 +617,11 @@ func _march() -> void:
 			var next: int = data["route"][0]
 			var border: float = border_km(data["province"], next)
 			if data["progress_km"] >= border and enemies_in(data["owner"], next):
+				if is_artillery(id):
+					data["route"] = []
+					data["back_from"] = next
+					data["progress_km"] = -data["progress_km"]
+					break
 				data["progress_km"] = maxf(border, stood)  # stops at the border, or beyond it where it is, and attacks
 				break
 			if data["progress_km"] < distance_km(data["province"], next):
@@ -570,7 +637,7 @@ func _march() -> void:
 				break
 		if not units.has(id):
 			continue
-		if data["route"].is_empty():
+		if data["route"].is_empty() and data["progress_km"] >= 0.0:
 			data["progress_km"] = 0.0
 			_report({"type": "unit_arrived", "unit": id})
 
@@ -658,10 +725,11 @@ func _fight() -> void:
 		if attacking_units.is_empty() or defending.is_empty():
 			continue
 		var strengths: Dictionary = {}
-		for id: int in attacking_units + defending:
+		var guns: Array = guns_on(province).filter(func(id: int) -> bool: return not at_war(units[id]["owner"], _battles[province]["attacker"]))
+		for id: int in attacking_units + defending + guns:
 			strengths[id] = units[id]["strength"]
 		var attack_luck: float = _rng.randf_range(0.8, 1.2)
-		var damage: Dictionary = battle_damage(province, attacking_units, defending, strengths, attack_luck, _rng.randf_range(0.8, 1.2))
+		var damage: Dictionary = battle_damage(province, attacking_units, defending, strengths, attack_luck, _rng.randf_range(0.8, 1.2), [], guns)
 		var losses: Dictionary = _battles[province]["losses"]
 		for id: int in damage:
 			losses[units[id]["owner"]] += minf(damage[id], strengths[id])
@@ -670,23 +738,72 @@ func _fight() -> void:
 		_update_battles()
 
 
+## One hour of artillery fire outside battles (ADR-035), with one random draw per gun, in ID order. All fire at once.
+func _shell() -> void:
+	_shelled.clear()
+	var ids: Array = units.keys().filter(is_artillery)
+	if ids.is_empty():
+		return
+	ids.sort()
+	for id: int in ids:
+		if _shelling_is_over(id):
+			units[id]["shelling"] = 0
+			_report({"type": "unit_ordered", "unit": id})
+	var strengths: Dictionary = {}
+	for id: int in units:
+		strengths[id] = units[id]["strength"]
+	for id: int in ids:
+		var target: int = fires_at(id)
+		var country: String = units[id]["owner"]
+		if target == 0 or shells(id) != 0 and battle_at(target) and not at_war(country, _battles[target]["attacker"]):
+			continue  # those count in the battle
+		var hit: Array[int] = _defenders(target, country)
+		if shells(id) == 0:
+			hit = hit.filter(func(gun: int) -> bool: return shells(gun) == units[id]["province"])
+		var damage: Dictionary = battle_damage(target, [], hit, strengths, _rng.randf_range(0.8, 1.2), 1.0, [], [id])
+		for unit: int in hit:
+			_shelled[unit] = true
+			var spare: float = units[unit]["strength"] - SHELLING_LIMIT
+			if spare > 0.0:
+				_damage(unit, minf(damage[unit], spare))
+
+
+## No enemy is left in the target, or the guns stand where they can't reach it.
+func _shelling_is_over(unit: int) -> bool:
+	var target: int = units[unit]["shelling"]
+	if target == 0:
+		return false
+	var country: String = units[unit]["owner"]
+	if _stands(unit):
+		return shells(unit) == 0
+	return not at_war(country, _controller[target]) and not enemies_in(country, target)
+
+
 ## What one hour of battle costs each unit, defenders first (ADR-018): each side's damage, times its luck, is
-## spread evenly over the other side. strengths: unit -> its strength; planned: those a plan would send.
-func battle_damage(province: int, attacking_units: Array, defending: Array, strengths: Dictionary, attack_luck: float = 1.0, defence_luck: float = 1.0, planned: Array = []) -> Dictionary:
-	var attack: float = attacking_units.reduce(func(sum: float, id: int) -> float: return sum + _power(id, strengths[id]) * terrain_effect(units[id]["type"], province, "attack") * plan_effect(id, province, planned.has(id)), 0.0)
-	var defence: float = defending.reduce(func(sum: float, id: int) -> float: return sum + _power(id, strengths[id]), 0.0)
-	var hit_defenders: float = attack * attack_luck * DAMAGE_SCALE / defending.size()
-	var hit_attackers: float = defence * defence_luck * DAMAGE_SCALE / attacking_units.size()
+## spread evenly over the other side, and a unit takes it at the attack against its own kind of target (ADR-032).
+## strengths: unit -> its strength; planned: those a plan would send; guns: artillery next
+## door that shells the defenders, out of their reach (ADR-035).
+func battle_damage(province: int, attacking_units: Array, defending: Array, strengths: Dictionary, attack_luck: float = 1.0, defence_luck: float = 1.0, planned: Array = [], guns: Array = []) -> Dictionary:
+	var attack: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
+	for id: int in attacking_units + guns:
+		var numbers: Dictionary = _stats(id)["attack"]
+		var terrain: float = terrain_effect(units[id]["type"], province, "attack")
+		var plan: float = plan_effect(id, province, planned.has(id))
+		for kind: String in attack:
+			attack[kind] += numbers[kind] * strengths[id] / 100.0 * terrain * plan
+	var defence: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
+	for id: int in defending:
+		var numbers: Dictionary = _stats(id)["attack"]
+		for kind: String in defence:
+			defence[kind] += numbers[kind] * strengths[id] / 100.0
 	var result: Dictionary = {}
 	for id: int in defending:
-		result[id] = hit_defenders / (_stat(id, "defence") * DEFENDER_BONUS)
+		var stats: Dictionary = _stats(id)
+		result[id] = attack[stats["target"]] * attack_luck * DAMAGE_SCALE / defending.size() / (stats["defence"] * DEFENDER_BONUS)
 	for id: int in attacking_units:
-		result[id] = hit_attackers / _stat(id, "defence")
+		var stats: Dictionary = _stats(id)
+		result[id] = defence[stats["target"]] * defence_luck * DAMAGE_SCALE / attacking_units.size() / stats["defence"]
 	return result
-
-
-func _power(unit: int, strength: float) -> float:
-	return _stat(unit, "attack") * strength / 100.0
 
 
 ## The army a unit is in; 0 for none.
@@ -853,9 +970,9 @@ func detach(unit: int) -> void:
 		_report({"type": "armies_changed"})
 
 
-## Whether a unit stands still and out of battle.
+## Whether a unit stands still, out of battle, and isn't shelling.
 func is_idle(unit: int) -> bool:
-	return units[unit]["route"].is_empty() and units[unit]["progress_km"] == 0.0 and not in_battle(unit)
+	return _stands(unit) and units[unit]["shelling"] == 0
 
 
 ## A destroyed unit leaves its army.
@@ -876,9 +993,51 @@ func _drop_from_army(unit: int, keep: int = 0) -> void:
 		armies.erase(army)
 
 
-## A unit's attack when it attacks this province, sent by a plan or not: its strength counts, the terrain, and a plan.
-func attack_power(unit: int, province: int, planned: bool = false) -> float:
-	return _power(unit, units[unit]["strength"]) * terrain_effect(units[unit]["type"], province, "attack") * plan_effect(unit, province, planned)
+## What the units on one side are to those on the other, for attack_power (ADR-032): the share of them that is each
+## kind of target; staying, their defence for every point they fire at each kind; and guard, what an attack on them has
+## to beat: their defence × strength, dug in. No units means unknown ones: UNKNOWN_TYPE, with nothing to beat.
+func opposition(ids: Array) -> Dictionary:
+	var targets: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
+	var fire: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
+	var defence := 0.0
+	for id: int in ids:
+		var stats: Dictionary = _stats(id)
+		var strength: float = units[id]["strength"] / 100.0
+		targets[stats["target"]] += 1.0
+		defence += stats["defence"] * strength
+		for kind: String in fire:
+			fire[kind] += stats["attack"][kind] * strength
+	var guard: float = defence * DEFENDER_BONUS
+	for kind: String in targets:
+		targets[kind] /= maxi(1, ids.size())  # at the end, so that all of one kind is exactly 1 and equal threats stay equal
+	if ids.is_empty():
+		var stats: Dictionary = unit_types[UNKNOWN_TYPE]
+		targets[stats["target"]] = 1.0
+		defence = stats["defence"]
+		fire.assign(stats["attack"])
+	return {"targets": targets, "staying": {"soft": defence / fire["soft"], "armoured": defence / fire["armoured"]}, "guard": guard}
+
+
+## The attack of a unit type against a mix of targets, given as the share of each kind.
+func attack_against(unit_type: String, targets: Dictionary) -> float:
+	var numbers: Dictionary = unit_types[unit_type]["attack"]
+	return numbers["soft"] * targets["soft"] + numbers["armoured"] * targets["armoured"]
+
+
+## What a unit is worth in an attack on this province against these units (from opposition), sent by a plan or not: the
+## mean of the damage it does and the damage it can take from them, times its strength, the terrain, and a plan.
+func attack_power(unit: int, province: int, against: Dictionary, planned: bool = false) -> float:
+	var stats: Dictionary = _stats(unit)
+	var worth: float = sqrt(attack_against(units[unit]["type"], against["targets"]) * stats["defence"] * against["staying"][stats["target"]])
+	return worth * units[unit]["strength"] / 100.0 * terrain_effect(units[unit]["type"], province, "attack") * plan_effect(unit, province, planned)
+
+
+## The units a unit is in battle with; none when it isn't.
+func opponents(unit: int) -> Array:
+	var fight: Dictionary = battle(battle_of(unit))
+	if fight.is_empty():
+		return []
+	return fight["defenders" if fight["attackers"].has(unit) else "attackers"].filter(func(id: int) -> bool: return units.has(id))
 
 
 ## What a plan adds to a unit's attack on a province: only when the plan sent it there, or would, not an order by
@@ -887,8 +1046,8 @@ func plan_effect(unit: int, province: int, planned: bool = false) -> float:
 	return PLAN_BONUS if planned or units[unit]["by_plan"] and units[unit]["route"].has(province) else 1.0
 
 
-func _stat(unit: int, stat: String) -> float:
-	return unit_types[units[unit]["type"]][stat]
+func _stats(unit: int) -> Dictionary:
+	return unit_types[units[unit]["type"]]
 
 
 func _damage(unit: int, amount: float) -> void:
@@ -1013,7 +1172,7 @@ func _collect_income() -> void:
 func _recover() -> void:
 	for id: int in units:
 		var data: Dictionary = units[id]
-		if data["strength"] < 100.0 and not _fighting.has(id) and _controller[data["province"]] == data["owner"]:
+		if data["strength"] < 100.0 and not _fighting.has(id) and not _shelled.has(id) and _controller[data["province"]] == data["owner"]:
 			data["strength"] = minf(100.0, data["strength"] + RECOVERY_PER_HOUR)
 
 
@@ -1087,6 +1246,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["strength"] = float(unit["strength"])
 		unit["back_from"] = int(unit["back_from"])
 		unit["back_over"] = unit.get("back_over", []).map(func(p: float) -> int: return int(p))  # not in saves from before ADR-030
+		unit["shelling"] = int(unit.get("shelling", 0))  # nor from before ADR-035
 		state.units[int(key)] = unit
 	state.next_army_id = int(data["next_army_id"])
 	for key: Variant in data["armies"]:

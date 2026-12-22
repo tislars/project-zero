@@ -12,6 +12,7 @@ const VERDICTS: Dictionary = {
 	"even": ["Even odds", Color("#ffc53d")],
 	"poor": ["Poor odds", Color("#ff7a66")],
 	"open": ["Undefended", Color("#7ddc6a")],
+	"shell": ["Shell", Color("#ffb066")],
 }
 
 var state: GameState
@@ -51,10 +52,14 @@ func open(p_province: int, forecast: Dictionary, country: String) -> void:
 	_odds.text = VERDICTS[verdict][0]
 	_odds.add_theme_color_override("font_color", VERDICTS[verdict][1])
 	_attackers.text = "%s attacks\n%s" % [country_name.call(attacker), _divisions(forecast["attackers"], state.battle_at(province))]
+	if not forecast["guns"].is_empty():
+		_attackers.text += "\n" + _guns_text(forecast["guns"])
 	_defenders.text = "%s defends\n%s" % [country_name.call(defender), _divisions(forecast["defenders"], true)]
 	var why: Array[String] = []
 	if forecast["terrain"] < 1.0:
-		why.append("%s -%d%%" % [state.terrain_of(province), roundi((1.0 - forecast["terrain"]) * 100)])
+		# On plains only guns that are made to defend lose anything.
+		var terrain: String = state.terrain_of(province)
+		why.append("%s -%d%%" % ["towed guns" if terrain == "plains" else terrain, roundi((1.0 - forecast["terrain"]) * 100)])
 	if forecast["plan"] > 1.0:
 		why.append("planned +%d%%" % roundi((forecast["plan"] - 1.0) * 100))
 	_why.text = ("" if why.is_empty() else "Attack: %s\n" % ", ".join(why)) + "Dug in: defence +%d%%" % roundi((GameState.DEFENDER_BONUS - 1.0) * 100)
@@ -92,10 +97,21 @@ func _divisions(arrivals: Dictionary, count_the_way: bool) -> String:
 	for unit_type: String in state.unit_types:
 		var strengths: Array = here.filter(func(id: int) -> bool: return state.units[id]["type"] == unit_type).map(func(id: int) -> float: return state.units[id]["strength"])
 		if not strengths.is_empty():
-			lines.append("%d %s, %d%%" % [strengths.size(), unit_type, ceili(strengths.reduce(func(a: float, b: float) -> float: return a + b) / strengths.size())])
+			lines.append("%d %s, %d%%" % [strengths.size(), state.unit_types[unit_type]["name"].to_lower(), ceili(strengths.reduce(func(a: float, b: float) -> float: return a + b) / strengths.size())])
 	var coming: Array = arrivals.values().filter(func(hours: int) -> bool: return hours > 0 and count_the_way)
 	if not coming.is_empty():
 		lines.append("+%d in %s" % [coming.size(), duration.call(coming.min())])
+	return "\n".join(lines)
+
+
+## The artillery that shells the province from next door, or will.
+func _guns_text(arrivals: Dictionary) -> String:
+	var firing: int = arrivals.values().count(0)
+	var lines: Array[String] = []
+	if firing > 0:
+		lines.append("%s next door" % guns(firing))
+	if firing < arrivals.size():
+		lines.append("+%s in %s" % [guns(arrivals.size() - firing), duration.call(arrivals.values().filter(func(hours: int) -> bool: return hours > 0).min())])
 	return "\n".join(lines)
 
 
@@ -113,6 +129,10 @@ func _outcome_text(forecast: Dictionary, attacker: String, defender: String, cou
 
 func _owner_of(ids: Dictionary) -> String:
 	return state.units[ids.keys()[0]]["owner"]
+
+
+static func guns(number: int) -> String:
+	return "%d artillery" % number
 
 
 static func count(divisions: int) -> String:
