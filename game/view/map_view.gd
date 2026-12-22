@@ -13,6 +13,7 @@ const COUNTRIES_PATH := "res://data/countries.json"
 const OWNER_ROW := 0
 const CONTROLLER_ROW := 1
 const FRONT_ROW := 2
+const VEIL_ROW := 3
 ## The division list scrolls past this many rows.
 const STACK_ROWS := 5
 ## …or this many with an army selected, whose buttons need the room on an 800-pixel-high screen.
@@ -27,10 +28,13 @@ static var resume := false
 var restart: Callable = func() -> void: get_tree().reload_current_scene()
 var state: GameState
 ## One column per province ID, a row each for the owner, the controller and the front: the country's colour,
-## and in alpha its number (0 for none), so the shader can tell countries apart for borders and stripes.
+## and in alpha its number (0 for none), so the shader can tell countries apart for borders and stripes. In the last
+## row alpha is 1 where the player sees nothing.
 ## A change rewrites one texel; provinces.png never changes.
 var province_lut: Image
 var _lut_texture: ImageTexture
+## What the veil on the map shows.
+var _sight: Sight
 var _country_texels: Dictionary[String, Color] = {}
 var _tags: Array[String] = []
 var _ids: Image
@@ -219,7 +223,7 @@ func _load_countries() -> void:
 
 func _build_province_lut() -> void:
 	# shortcut: one column per ID caps IDs at the GPU's max texture width (4096 or more); wrap into more rows past that.
-	province_lut = Image.create(_provinces.ids().max() + 1, 3, false, Image.FORMAT_RGBA8)
+	province_lut = Image.create(_provinces.ids().max() + 1, 4, false, Image.FORMAT_RGBA8)
 	for id: int in _provinces.ids():
 		province_lut.set_pixel(id, OWNER_ROW, _texel(state.owner_of(id)))
 		province_lut.set_pixel(id, CONTROLLER_ROW, _texel(state.controller_of(id)))
@@ -252,6 +256,22 @@ func _draw_fronts() -> void:
 				var at := Vector2(crossing["at"][0], crossing["at"][1]) + Vector2(0.5, 0.5)
 				sea_fronts.append({"from": id, "to": int(crossing["to"]), "at": at, "colour": Color(front, 1.0)})
 	_units.sea_fronts = sea_fronts
+
+
+## Veils the ground the player doesn't see (#215). GameState makes a new Sight only when something moved.
+func _process(_delta: float) -> void:
+	var now: Sight = state.sight(state.player)
+	if now == _sight:
+		return
+	_sight = now
+	var changed := false
+	for id: int in _provinces.ids():
+		var veil := Color(0.0, 0.0, 0.0, float(now.level(id) == Sight.NONE))
+		if province_lut.get_pixel(id, VEIL_ROW) != veil:
+			province_lut.set_pixel(id, VEIL_ROW, veil)
+			changed = true
+	if changed:
+		_lut_texture.update(province_lut)
 
 
 func _texel(tag: String) -> Color:
