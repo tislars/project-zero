@@ -503,7 +503,7 @@ It keeps 80% of its attack into hills, 70% into forest, 60% into cities and 30% 
 - **Shelling alone** does the damage of an attack (ADR-018), with one random draw per gun an hour, but takes no division below 70% strength. Shelled divisions don't recover. Guns that aren't shelled do.
 - **Return fire:** artillery in a shelled province that has no target of its own fires back at the guns, and only at them, by the same rules.
 - **In an attack** on the target the guns add their attack to that of the attackers, with their luck and without the limit. The defenders can't reach them.
-- **Never on enemy ground:** guns only march over ground their country controls. When that changes they turn round or walk home, and they never go through enemy ground to get there.
+- **Never on enemy ground:** guns only march over ground their country controls (or an ally, ADR-037). When that changes they turn round or walk home, and they never go through enemy ground to get there.
 - **Shelling is not a battle.** `in_battle`, `attacking` and `battle_at` stay false; `is_idle` is false too, so fronts and the AI leave the guns alone. Retreat pulls the attackers out and lets the guns go on. Reinforce sends guns to defend, not to attack.
 - **The odds** count guns that shell the target, those on their way when they arrive, and selected ones that would.
 - **The 1939 start** swaps one infantry division each for artillery: Germany in Karlsruhe, France in Bas-Rhin, the batteries that faced each other across the Rhine.
@@ -521,11 +521,11 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 ## ADR-036: Attack plans use artillery
 **Decision:** the guns of an army with a running plan shell the target of the current step (#180), by the same order as by hand (ADR-035).
 
-- **Moving up:** guns go to the nearest own province next to the target where a division stands, over own ground, and shell from there before and during the attack. When a target falls they follow to the next one. They never march in.
+- **Moving up:** guns go to the nearest province next to the target where a division of their own country stands, over own or allied ground, and shell from there before and during the attack. When a target falls they follow to the next one. They never march in.
 - **Never alone:** when a target has no defenders left, one division turns back for guns that would stay alone in a province taken from the enemy.
 - **The odds** of a plan count the guns, for the player and for the plan alike: those that shell the target now, and those on their way when they arrive. Guns the player orders by hand shell where they are told, and count when that is the target.
 - **Waiting:** a plan attacks at good odds without waiting for guns more than 48 hours away. When the odds aren't good yet, it waits only if they will be once the guns have shelled every defender down to 70%, the limit of shelling. If that isn't enough either, it stops as too weak: guns that shell already go on, others are not sent.
-- **Breaking off:** guns take no losses, so with them the forecast can promise a win until every division is worn out. When the odds of a battle under way are no longer good, and would be poor without the guns, the army pulls back.
+- **Breaking off:** guns take no losses, so with them the forecast can promise a win until every division is worn out. When the odds of a battle under way are no longer good, and would be poor without the guns, the army pulls back. The same goes for guns of an ally, and allied divisions that fight along count in both.
 
 Before and after, as days and strength lost in divisions, 10 games each. `make balance` for Belgium is the same, as that army has no guns. With "guns", a third of the divisions the Dutch add is artillery, and every fourth new German one.
 
@@ -547,3 +547,45 @@ Before and after, as days and strength lost in divisions, 10 games each. `make b
 - Guns that held the front leave it, and other divisions take their place.
 - Guns march 30 km a day, so in a fast advance they arrive after the attack.
 - Guns get no bonus for a planned attack.
+- On allied ground guns stay behind alone, as on their own: only taken ground gets a guard. If the ally then capitulates, they walk home (ADR-037).
+
+## ADR-037: Allied ground, and battles of several countries
+**Decision:** divisions may cross the provinces of allies (#187, option 1 by Lars), and several countries can fight on each side of a battle (#97). Britain can now reach Germany over France, as in 1939.
+
+**Allies** are two countries at war with the same enemy and not with each other. Nothing is signed: it follows from the wars, so it isn't saved. `GameState.allied` decides, and `friendly` (own or allied ground) is what marches, routes, retreats, recovery, shelling and fronts ask.
+
+**Ground**
+- Crossing or standing on allied ground changes nothing there: no owner, no controller, no income, no building.
+- **Freeing it:** a province the enemy took from an ally goes back to that ally, whoever drives the enemy out.
+- **Enemy ground** goes to the country whose division enters first; in the same hour, to the division with the lowest number. The others go on over it as allied ground.
+- **The shared war ends:** the ground closes and the divisions walk home (ADR-026).
+- **The ally capitulates:** its provinces go to the enemy, but divisions of allies that stand in one hold it for their own country, as if they had marched in. They don't vanish or stand on ground the enemy gets for free. Artillery alone takes no ground, so it walks home.
+- **War on an ally** can't be declared while divisions of one stand on the other's ground: an army could otherwise appear behind the front. A message says to move them out first. Those still on their way keep their order and attack, but artillery turns round: it never enters enemy ground (ADR-035).
+- Divisions recover on allied ground as on their own. France supplied the British army there too.
+
+**Fronts and plans:** the stretch of ADR-028 may hold allied provinces next to the enemy. The player taps Alsace instead of Germany.
+- Without a stretch a front is still only the own border. An army never spreads over an ally's border by itself, so it doesn't take over the defence of France, and it holds only what the player tapped.
+- It counts only its own country's divisions there. The French stay where they are, so the province holds both.
+- The player can only tap a province for a stretch if a division of the army can get there: Britain can't tap Poland. When a province is cut off later, the divisions of a country with allies spread over the ones they can reach. For a country without allies, and for the computer, they stay where they are, as before: a needy East Prussia then keeps the German border from moving about, which costs fewer divisions.
+- A plan attacks from friendly ground that the country across the front doesn't hold: with a front against an ally, its own provinces are no base. A target an ally took counts as taken.
+- Ground the army takes or frees joins its stretch. When France loses a province of the stretch, the French provinces behind it join, as in ADR-028. With nothing left the army goes to its own border, or the front ends.
+
+**Battles**
+- There is one battle per province. Its attackers are all divisions at the border with an enemy inside, its defenders all divisions inside with an enemy among the attackers.
+- Each country hits only its enemies, its damage spread evenly over them. With one country on each side, or allies against one enemy, this is the rule of ADR-018, with the same random draws.
+- Artillery supports an attack unless it is at war with all attackers.
+- Losses are kept per country. The panel names every country, the message at the end what you, the enemy and each ally lost.
+- **Retreat** pulls out only your own divisions, onto own ground if there is any, else allied. The others fight on. **Reinforce** sends your own, over allied ground too.
+- The odds count allies that attack already, for the player, plans and the AI, and the map shows what the plan goes by. They don't count allies still on their way. A country without an enemy left in the battle sits out, in the forecast as in the battle. Two of your armies at one target, one on allied ground and one on your own, count each other (#191).
+
+**The AI** still only defends, on its own ground (ADR-021): its routes stay on what its country controls. It ignores allied divisions in its provinces when it places its own, so its defence never depends on them.
+
+**On the map** allied counters stand side by side, also when they attack over the same leg. Smoke, swords and firing figures show only in battle.
+
+**Which games change:** in 1939 France, Britain and Poland are allies, so a game as one of them has more ways to go. A game in which only the player's own country fights its enemies plays as before, and `make balance` gives the same numbers.
+
+**Consequences:**
+- Germany gets stronger where the British stand: the AI builds by the enemies next to its border.
+- Wars alone make allies, so two countries that share an enemy by chance are allies too, such as the Netherlands and France once both fight Germany.
+- Saves keep version 14.
+- Not in this decision: landings, and allies that agree on plans with each other.

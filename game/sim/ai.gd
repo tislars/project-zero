@@ -58,16 +58,16 @@ static func _defend(state: GameState, country: String) -> void:
 	spread(state, country, idle, threat(state, country, enemies, mine), defenders, capital)
 
 
-## How threatened each province a country controls is by these countries, at war or not: 0 away from their
+## How threatened each of these provinces, or all a country controls, is by these countries, at war or not: 0 away from their
 ## ground, else FRONT_THREAT plus the strength they have next door, against the divisions that hold the front.
-static func threat(state: GameState, country: String, enemies: Array, holding: Array) -> Dictionary:
+static func threat(state: GameState, country: String, enemies: Array, holding: Array, provinces: Array = state.provinces_controlled_by(country)) -> Dictionary:
 	var targets: Dictionary = state.opposition(holding)["targets"]
 	var power: Dictionary = {}
 	for data: Dictionary in state.units.values():
 		if enemies.has(data["owner"]):
 			power[data["province"]] = power.get(data["province"], 0.0) + state.attack_against(data["type"], targets) * data["strength"] / 100.0 / ATTACK_PER_THREAT
 	var result: Dictionary = {}
-	for province: int in state.provinces_controlled_by(country):
+	for province: int in provinces:
 		var value := 0.0
 		var front := false
 		for other: int in state.neighbours(province):
@@ -89,30 +89,42 @@ static func headings(state: GameState, country: String) -> Dictionary:
 
 
 ## Sends each idle division to the threatened province that needs it most, the nearest one if several do.
+## A division that can't reach that province stays, which also keeps the border from moving about. Only the fronts of a
+## country with allies skip it instead, as much of their stretch may be out of reach (ADR-037).
 ## With a capital, that province always keeps a division. Updates defenders, as from headings().
-static func spread(state: GameState, country: String, idle: Array[int], threats: Dictionary, defenders: Dictionary, capital: int = 0) -> void:
+static func spread(state: GameState, country: String, idle: Array[int], threats: Dictionary, defenders: Dictionary, capital: int = 0, ground: GameState.Ground = GameState.Ground.OWN) -> void:
 	var provinces: Array = threats.keys().filter(func(p: int) -> bool: return threats[p] > 0.0 or p == capital)
 	provinces.sort()
+	var cut_off: Dictionary = {}  # province -> those without a route from there
 	for id: int in idle:
 		var here: int = state.units[id]["province"]
 		defenders[here] -= 1  # weigh where it stands without itself
-		var best: int = here
-		var best_need: float = _need(threats, defenders, here, capital)
-		for province: int in provinces:
-			var need: float = _need(threats, defenders, province, capital)
-			if need > best_need or (need == best_need and best != here and state.distance_km(here, province) < state.distance_km(here, best)):
-				best = province
-				best_need = need
-		if best != here and _need(threats, defenders, here, capital) < STAY_RATIO * best_need:
-			# Defending only: no route through ground the country doesn't hold.
-			var route: PackedInt32Array = state.route_for(id, best, true)
-			if route.is_empty():
+		var unreachable: Array = cut_off.get_or_add(here, [])
+		var best: int = _neediest(state, here, provinces, unreachable, threats, defenders, capital)
+		while best != here:
+			# Defending only: no route through enemy ground, and for the computer none abroad (ADR-037).
+			var route: PackedInt32Array = state.route_for(id, best, ground)
+			if not route.is_empty():
+				state.set_route(id, route)  # what MoveUnitCommand does, but an order by hand leaves the front
+				break
+			if ground == GameState.Ground.OWN or not state.has_allies(country):
 				best = here
 			else:
-				state.set_route(id, route)  # what MoveUnitCommand does, but an order by hand leaves the front
-		else:
-			best = here
+				unreachable.append(best)
+				best = _neediest(state, here, provinces, unreachable, threats, defenders, capital)
 		defenders[best] = defenders.get(best, 0) + 1
+
+
+## The province that needs a division from here most, the nearest one if several do; here unless another needs it clearly more.
+static func _neediest(state: GameState, here: int, provinces: Array, unreachable: Array, threats: Dictionary, defenders: Dictionary, capital: int) -> int:
+	var best: int = here
+	var best_need: float = _need(threats, defenders, here, capital)
+	for province: int in provinces:
+		var need: float = _need(threats, defenders, province, capital)
+		if not unreachable.has(province) and (need > best_need or (need == best_need and best != here and state.distance_km(here, province) < state.distance_km(here, best))):
+			best = province
+			best_need = need
+	return best if _need(threats, defenders, here, capital) < STAY_RATIO * best_need else here
 
 
 ## Sends idle divisions against enemies on the country's own soil, occupied provinces first, and returns
@@ -140,7 +152,7 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 			powers[id] = state.attack_power(id, target, against)
 		nearby.sort_custom(func(a: int, b: int) -> bool: return powers[a] > powers[b] or (powers[a] == powers[b] and a < b))
 		var defending: Dictionary = Odds.standing(state, target, country)
-		var attacking: Dictionary = {}
+		var attacking: Dictionary = Odds.allies(state, target, country)
 		var group: Array[int] = []
 		var from_capital := 0
 		var strong := false

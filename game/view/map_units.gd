@@ -164,6 +164,12 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 	ids.sort()
 	var gap: float = size.length() * FRONT_GAP / cam_zoom
 	var fronts: Dictionary = {}
+	var abreast: Dictionary = {}  # point on the map -> the countries' counters on the road there
+	var on_the_road: Callable = func(id: int, at: Vector2, anchor: Vector2) -> Dictionary:
+		# Allies that attack over the same leg stand next to each other.
+		var shift: float = abreast.get(at, 0) * (size.x + 8.0 * ui_scale)
+		abreast[at] = abreast.get(at, 0) + 1
+		return {"units": [id], "owner": state.units[id]["owner"], "map": at, "rect": Rect2(anchor + Vector2(shift, 0) - size / 2.0, size), "marching": true}
 	for id: int in ids:
 		var unit: Dictionary = state.units[id]
 		var at: Vector2 = unit_point(id, tick_fraction)
@@ -186,7 +192,7 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 			if fronts.has(front):
 				fronts[front]["units"].append(id)
 				continue
-			fronts[front] = {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor - size / 2.0, size), "marching": true}
+			fronts[front] = on_the_road.call(id, at, anchor)
 			counters.append(fronts[front])
 			continue
 		if unit["progress_km"] != 0.0:
@@ -195,7 +201,7 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 			if fronts.has(march):
 				fronts[march]["units"].append(id)
 				continue
-			fronts[march] = {"units": [id], "owner": unit["owner"], "map": at, "rect": Rect2(anchor - size / 2.0, size), "marching": true}
+			fronts[march] = on_the_road.call(id, at, anchor)
 			counters.append(fronts[march])
 			continue
 		# One stack per owner in a province; each further owner stands beside the first.
@@ -470,14 +476,14 @@ static func fire_arc(from: Vector2, to: Vector2) -> PackedVector2Array:
 
 
 ## Where the attack on each target of a plan comes from: the last earlier target next to it, else the
-## nearest own province next to it, else 0.
+## nearest friendly province next to it, else 0.
 func plan_origins(army: int) -> Array[int]:
 	var plan: Array = state.armies[army]["plan"]
 	var result: Array[int] = []
 	for i: int in plan.size():
 		var next_to: Array = state.neighbours(plan[i])
 		var earlier: Array = plan.slice(0, i).filter(next_to.has)
-		var own: Array = next_to.filter(func(p: int) -> bool: return state.controller_of(p) == state.armies[army]["owner"])
+		var own: Array = next_to.filter(state.is_behind_front.bind(state.armies[army]))
 		own.sort_custom(func(a: int, b: int) -> bool: return state.distance_km(a, plan[i]) < state.distance_km(b, plan[i]))
 		result.append(earlier.back() if not earlier.is_empty() else own[0] if not own.is_empty() else 0)
 	return result
