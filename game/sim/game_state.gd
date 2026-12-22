@@ -1220,8 +1220,8 @@ func halt_plan(army: int, reason: String, target: int) -> void:
 
 
 ## An army pulls its divisions out of a battle by itself, too weak to go on.
-func report_broken_off(army: int, target: int) -> void:
-	_report({"type": "attack_broken_off", "army": army, "province": target})
+func report_broken_off(army: int, target: int, without_guns: bool = false) -> void:
+	_report({"type": "attack_broken_off", "army": army, "province": target, "without_guns": without_guns})
 
 
 ## An order by hand takes a unit off its army's front until the front is given again.
