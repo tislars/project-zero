@@ -408,7 +408,7 @@ worth = √(attack against them × own defence × their defence ÷ their attack 
 - **A stack on the map** shows the type with the most attack against those it fights, and outside a battle against infantry.
 - The odds need no rating: they run the combat rule itself (ADR-024).
 
-`make balance`, before and after, as in ADR-031: Poland and every attack on Belgium over Antwerp or by charge give the same numbers; Poland has no oil to build armour, and Belgium has little. Over Liège:
+`make balance`, before and after, as in ADR-031: Poland and every attack on Belgium over Antwerp or by charge give the same numbers, as no armour fights there. Over Liège:
 
 | Divisions | Before | After |
 | --- | --- | --- |
@@ -417,7 +417,17 @@ worth = √(attack against them × own defence × their defence ÷ their attack 
 | 9 | 12.3 days, 3.1 lost | the same |
 | 12 | 11.7 days, 1.0 lost | the same |
 
+To see armour at work, the same with every Dutch division beyond the first two as armour, for 5 / 7 / 9 divisions:
+
+| Attack on Belgium | Before | After |
+| --- | --- | --- |
+| Over Antwerp, planned | 1.3 / 1.2 / 1.0 lost, 5.5 / 4.8 / 4.6 days | 1.1 / 0.8 / 0.8 lost, 5.5 / 4.9 / 4.5 days |
+| Charge | 2.0 / 1.6 / 1.1 lost, 5.5 / 4.7 / 4.2 days | 1.5 / 1.2 / 0.7 lost, 5.3 / 4.6 / 4.0 days |
+| Over Liège, planned | 8.6 / 2.5 / 2.4 lost, 46.9 (2 of 5 won) / 16.7 / 12.2 days | 0.9 / 2.0 / 1.2 lost, 51.9 (1 of 5 won) / 27.6 / 16.1 days |
+
 **Consequences:**
+- Over Antwerp and by charge, armour loses less. With 7 of 9 divisions armour, a charge now loses as little as a plan.
+- Over Liège, a plan with much armour takes longer and loses less: it waits before Brussels until it is stronger. That is the rating, not the numbers: with the old way of rating it takes 16.4 and 12.1 days with 7 and 9 divisions. The rating counts terrain in full, although terrain weakens only the damage done and not the damage taken, so it is too low for cities, most of all for armour. Correcting that alone made infantry plans attack too early (#178).
 - The AI and plans are more careful against armour, whose fire the old rating ignored: one armour division alone no longer counts as good odds against one infantry division (1.1 to 1, was 1.6).
 - With 5 divisions over Liège the difference comes from the rating, with 7 from the stronger armour.
 - A mix of attackers is rated a little too high: tried with anti-tank guns (2 / 10, defence 3), some mixes rated up to 1.2 to 1 still lose. Attacks at 1.5 to 1 all win.
