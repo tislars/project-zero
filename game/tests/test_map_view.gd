@@ -1080,3 +1080,14 @@ func test_a_march_to_an_enemy_in_an_own_province_has_no_odds() -> void:
 	view._show_selected()
 	assert_false(view._odds.marks.has(arnhem))
 	assert_false(view._battle.visible)
+
+
+func test_a_repeated_message_stays_up_for_its_full_time() -> void:
+	var view: MapView = _view_with_battle()
+	view._show_toast("No route", 0.2)
+	await wait_seconds(0.12)
+	view._show_toast("No route", 0.4)
+	await wait_seconds(0.2)
+	assert_true(view._toast.visible, "the first timer is up, the second isn't")
+	await wait_seconds(0.4)
+	assert_false(view._toast.visible)
