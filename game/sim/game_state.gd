@@ -248,6 +248,8 @@ func _check_marches() -> void:
 	var ids: Array[int] = units.keys()
 	ids.sort()
 	var changed := false
+	var own: Dictionary[String, Array] = {}  # per country, for its divisions that walk home
+	var enemy_ground: Dictionary[String, Array] = {}
 	for id: int in ids:
 		var data: Dictionary = units[id]
 		var open: Callable = func(p: int) -> bool: return can_enter(data["owner"], p)
@@ -266,24 +268,28 @@ func _check_marches() -> void:
 			changed = true
 			_report({"type": "unit_ordered", "unit": id})
 		if not open.call(data["province"] if data["route"].is_empty() else data["route"].back()):
-			var home: PackedInt32Array = _route_home(id)
+			var country: String = data["owner"]
+			if not own.has(country):
+				own[country] = provinces_controlled_by(country)
+				enemy_ground[country] = _controller.keys().filter(func(p: int) -> bool: return at_war(country, _controller[p]))
+			var home: PackedInt32Array = _route_home(id, own[country], enemy_ground[country])
 			if not home.is_empty():
-				set_route(id, home)
+				_give_route(id, home)
+				changed = true
 	if changed:
 		_update_battles()
 
 
 ## A unit's route towards the nearest province its country controls, up to the first one on the way; over any
 ## ground, but around enemies if it can. Empty if there is none.
-func _route_home(unit: int) -> PackedInt32Array:
+func _route_home(unit: int, own: Array, enemy_ground: Array) -> PackedInt32Array:
 	var start: int = route_start(unit)
 	var country: String = units[unit]["owner"]
-	var own: Array[int] = provinces_controlled_by(country)
-	own.sort_custom(func(a: int, b: int) -> bool: return [distance_km(start, a), a] < [distance_km(start, b), b])
-	var enemy_ground: Array = _controller.keys().filter(func(p: int) -> bool: return p != start and at_war(country, _controller[p]))
-	for closed: PackedInt32Array in [PackedInt32Array(enemy_ground), PackedInt32Array()]:
-		for province: int in own:
-			var route: PackedInt32Array = _routers[units[unit]["type"]].route(start, province, closed)
+	var by_distance: Array = own.map(func(p: int) -> Array: return [distance_km(start, p), p])
+	by_distance.sort()
+	for closed: PackedInt32Array in [PackedInt32Array(enemy_ground.filter(func(p: int) -> bool: return p != start)), PackedInt32Array()]:
+		for pair: Array in by_distance:
+			var route: PackedInt32Array = _routers[units[unit]["type"]].route(start, pair[1], closed)
 			for i: int in route.size():
 				if _controller[route[i]] == country:
 					return route.slice(0, i + 1)
@@ -336,6 +342,11 @@ func route_start(unit: int) -> int:
 ## Sends a unit along a route that starts at route_start(unit). A unit attacking at a border that gets
 ## a route elsewhere breaks off: it walks back the way it came (ADR-018).
 func set_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> void:
+	_give_route(unit, route, by_plan)
+	_update_battles()
+
+
+func _give_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> void:
 	var data: Dictionary = units[unit]
 	data["by_plan"] = by_plan
 	var legs: Array = Array(route)
@@ -347,7 +358,6 @@ func set_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> voi
 		data["progress_km"] = -data["progress_km"]
 	data["route"] = legs
 	_report({"type": "unit_ordered", "unit": unit})
-	_update_battles()
 
 
 ## Pulls a unit out of the province it defends: it counts as in the neighbouring one at once and walks back into it,
