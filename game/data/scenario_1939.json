@@ -72,7 +72,7 @@
   {
    "owner": "DEU",
    "province": 44,
-   "type": "infantry"
+   "type": "artillery"
   },
   {
    "owner": "DEU",
@@ -132,7 +132,7 @@
   {
    "owner": "FRA",
    "province": 175,
-   "type": "infantry"
+   "type": "artillery"
   },
   {
    "owner": "FRA",

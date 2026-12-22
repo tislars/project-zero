@@ -66,6 +66,6 @@ func test_the_1939_scenario_loads_on_the_real_map() -> void:
 			special[tag] = special.get(tag, []) + [unit["type"]]
 			special[tag].sort()
 	assert_eq(special, {
-		"DEU": ["anti_tank", "armour", "motorised"], "FRA": ["anti_tank", "armour", "motorised"], "GBR": ["motorised"],
+		"DEU": ["anti_tank", "armour", "artillery", "motorised"], "FRA": ["anti_tank", "armour", "artillery", "motorised"], "GBR": ["motorised"],
 		"POL": ["anti_tank"], "BEL": ["anti_tank"], "NLD": ["anti_tank"],
 	})

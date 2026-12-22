@@ -392,6 +392,8 @@ func _show_battle() -> void:
 		province = state.battle_of(id) if province == 0 else province
 	for id: int in picked:
 		province = Odds.battle_ahead(state, id) if province == 0 else province
+	for id: int in picked:
+		province = state.units[id]["shelling"] if province == 0 else province
 	if province == 0 and picked.is_empty():
 		province = state.battle_of(_inspected) if _inspected != 0 else _selected if state.battle_at(_selected) else 0
 	var forecast: Dictionary = {}
@@ -619,7 +621,15 @@ func _order_selected(province: int) -> void:
 	var total: int = _units.selected_units.size()
 	var stuck: int = state.together(func() -> int:
 		return _units.selected_units.filter(func(id: int) -> bool: return not MoveUnitCommand.new(id, province).apply(state)).size())
-	if stuck == total:
+	var guns: Array = _units.selected_units.filter(state.is_artillery)
+	var place: String = _provinces.get_province(province)["name"]
+	if guns.any(func(id: int) -> bool: return state.shells(id) == province):
+		_show_toast("Artillery shells %s and stays where it is" % place, 3.0)
+	elif guns.any(func(id: int) -> bool: return state.units[id]["shelling"] == province):
+		_show_toast("Artillery moves up to shell %s" % place, 3.0)
+	elif stuck > 0 and stuck == guns.size() and state.at_war(state.units[guns[0]]["owner"], state.controller_of(province)):
+		_show_toast("Artillery can't take ground: no enemy to shell in %s" % place, 3.0)
+	elif stuck == total:
 		_show_toast("No route")
 	elif stuck > 0:
 		_show_toast("%d of %d divisions have no route" % [stuck, total], 3.0)
@@ -827,6 +837,12 @@ func _group_text(ids: Array[int]) -> String:
 		counts[state.units[id]["type"]] = counts.get(state.units[id]["type"], 0) + 1
 	var types: Array = counts.keys().map(func(t: String) -> String: return "%d %s" % [counts[t], _type_name(t).to_lower()])
 	var text := "%d divisions (%s), %d%% strength\n%s" % [ids.size(), state.units[ids[0]]["owner"], ceili(strength / ids.size()), ", ".join(types)]
+	var shelling: Dictionary = {}
+	for id: int in ids:
+		if state.shells(id) != 0:
+			shelling[state.shells(id)] = _shelling_text(id)
+	for line: String in shelling.values():
+		text += "\n" + line
 	var army: int = _selected_army()
 	if army == 0:
 		return text
@@ -834,12 +850,24 @@ func _group_text(ids: Array[int]) -> String:
 	return "%s\n%s%s" % [state.armies[army]["name"], text, "\n%d away from the front" % away if away > 0 else ""]
 
 
+## "shelling Antwerp, defenders at 82%", on average.
+func _shelling_text(unit: int) -> String:
+	var province: int = state.shells(unit)
+	var hit: Array = Odds.garrison(state, province, state.units[unit]["owner"])
+	var strength: float = hit.reduce(func(sum: float, id: int) -> float: return sum + state.units[id]["strength"], 0.0) / hit.size()
+	return "shelling %s, defenders at %d%%" % [_provinces.get_province(province)["name"], ceili(strength)]
+
+
 func _unit_text(unit: int) -> String:
 	var data: Dictionary = state.units[unit]
 	var text := "%s (%s), %d%% strength\n" % [_type_name(data["type"]), data["owner"], ceili(data["strength"])]
 	if state.in_battle(unit):
 		return text + "in battle at %s" % _provinces.get_province(state.battle_of(unit))["name"]
+	if state.shells(unit) != 0:
+		return text + _shelling_text(unit)
 	if data["route"].is_empty():
-		return text + "in %s" % _provinces.get_province(data["province"])["name"]
+		var shelled: bool = state.guns_on(data["province"]).any(func(gun: int) -> bool: return state.at_war(data["owner"], state.units[gun]["owner"]))
+		return text + "in %s%s" % [_provinces.get_province(data["province"])["name"], ", under artillery fire" if shelled else ""]
 	var eta: String = _duration(state.eta_hours(unit))
-	return text + "to %s in %s" % [_provinces.get_province(data["route"].back())["name"], eta]
+	text += "to %s in %s" % [_provinces.get_province(data["route"].back())["name"], eta]
+	return text if data["shelling"] == 0 else text + "\nto shell %s" % _provinces.get_province(data["shelling"])["name"]

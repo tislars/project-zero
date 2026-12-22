@@ -143,7 +143,7 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 		var against: Dictionary = state.opposition(standing.get(target, []))
 		var enemy: float = against["guard"]
 		_break_off_if_outmatched(state, country, target, against)
-		var nearby: Array = free.filter(func(id: int) -> bool: return state.neighbours(state.units[id]["province"]).has(target))
+		var nearby: Array = free.filter(func(id: int) -> bool: return not state.is_artillery(id) and state.neighbours(state.units[id]["province"]).has(target))
 		var powers: Dictionary = {}
 		for id: int in nearby:
 			powers[id] = state.attack_power(id, target, against)

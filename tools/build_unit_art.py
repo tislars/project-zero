@@ -21,7 +21,8 @@ CELLS = (
     "infantry_paint", "infantry_fire_paint", "armour_paint", "smoke",
     "burst", "badge", "white", "motorised_small",
     "motorised", "motorised_fire", "anti_tank", "anti_tank_small",
-    "motorised_paint", "motorised_fire_paint", "anti_tank_paint",
+    "motorised_paint", "motorised_fire_paint", "anti_tank_paint", "artillery_small",
+    "artillery", "artillery_paint",
 )
 
 INK = (23, 18, 13)
@@ -265,6 +266,55 @@ def anti_tank_small():
     pen.poly(HULL, (18.6, 9), (26.6, 10.4), (36, 38), (27, 41))
     pen.poly(HULL_LIGHT, (24, 10), (26.6, 10.4), (36, 38), (32.6, 39))
     _wheel(pen, 26, 38.6, 11.4)
+    return pen.outlined()
+
+
+def _spoked_wheel(pen, x, y, r):
+    """The tall wheel of a field gun."""
+    pen.oval(INK, x, y, r)
+    pen.oval(WHEEL, x, y, r - 0.7)
+    pen.oval(TRACK, x, y, r - 2.3)
+    for i in range(5):
+        dx, dy = math.cos(math.pi * i / 5) * (r - 1.6), math.sin(math.pi * i / 5) * (r - 1.6)
+        pen.limb(WHEEL, 1.3, (x - dx, y - dy), (x + dx, y + dy))
+    pen.oval(INK, x, y, r * 0.27)
+    pen.oval(WHEEL, x, y, r * 0.15)
+
+
+def artillery(paint=False):
+    """A field howitzer, its thick barrel raised high over tall wheels, and a gunner with the next shell."""
+    pen = Pen(paint)
+    pen.limb(CLOTH_DARK, 4.4, (11.6, 38), (8.6, 43), (8.4, 47.6))
+    pen.limb(CLOTH, 4.8, (12.4, 38), (15.6, 43), (15.4, 47.4))
+    pen.limb(LEATHER, 3.6, (15.4, 47.4), (15.6, 49), (18.4, 49.2))
+    pen.limb(LEATHER, 3.6, (8.4, 47.4), (8.6, 49), (11.2, 49.2))
+    pen.poly(CLOTH, (7.8, 26), (15.6, 26), (17, 32), (15.8, 40), (8, 40), (6.8, 32))
+    pen.limb(LEATHER, 1.8, (8.2, 37), (15.8, 37))
+    pen.limb(HULL_DARK, 3.6, (36, 40), (24, 46), (18.6, 48.8))
+    pen.limb(STEEL, 4.4, (30, 33.6), (57, 11))
+    pen.limb(STEEL, 6, (54.4, 13.2), (57.6, 10.5))
+    pen.limb(HULL_DARK, 7.4, (28.6, 34.8), (43, 22.8))
+    pen.limb(HULL_LIGHT, 2, (29.4, 32.4), (42, 21.8))
+    pen.poly(STEEL, (23.4, 34.6), (28.6, 30.4), (32.6, 35.4), (27.4, 39.8))
+    pen.poly(HULL, (36, 19), (41, 21.4), (45.4, 38), (39, 41))
+    pen.poly(HULL_LIGHT, (39.4, 20.6), (41, 21.4), (45.4, 38), (43, 39.2))
+    _spoked_wheel(pen, 37.6, 40.2, 10)
+    pen.limb(LAMP, 3.6, (17.6, 33.2), (24.4, 30.6))
+    pen.limb(CLOTH_LIGHT, 3.6, (11, 28.6), (13.6, 34), (18.6, 33.4))
+    pen.oval(SKIN, 19.4, 33.2, 1.8)
+    _head(pen, 12.2, 20.8, 0.8)
+    return pen.outlined()
+
+
+def artillery_small():
+    """The howitzer alone, larger and simpler, for the small counter."""
+    pen = Pen()
+    pen.limb(HULL_DARK, 5, (27, 40), (7, 47.6))
+    pen.limb(STEEL, 7, (18, 34), (55, 9.6))
+    pen.limb(STEEL, 9.4, (50.6, 12.5), (54.6, 9.9))
+    pen.limb(HULL, 11, (17, 34.6), (33, 24.1))
+    pen.limb(HULL_LIGHT, 3, (16.6, 31.6), (31.4, 21.8))
+    _spoked_wheel(pen, 28, 37, 13)
     return pen.outlined()
 
 
