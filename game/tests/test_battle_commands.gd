@@ -89,6 +89,31 @@ func test_a_defender_on_the_road_retreats_from_where_it_is() -> void:
 		assert_true(state.is_idle(2))
 
 
+func test_a_second_retreat_goes_on_from_where_the_division_is() -> void:
+	# 30 km towards West it fell back on East, and then again: on South, or on North by way of East.
+	for to: int in [SOUTH, NORTH]:
+		var state: GameState = _caught_on_the_road(0, WEST)
+		state.set_controller(NORTH, "BEL")
+		var there: Vector2 = _place(state, 2)
+		state.fall_back(2, EAST)
+		state.units.erase(1)  # nobody comes after it
+		var before: int = state.eta_hours(2)
+		state.fall_back(2, to)
+		assert_lt(_place(state, 2).distance_to(there), 0.01, "to %d: no jump" % to)
+		assert_eq(state.units[2]["province"], to)
+		if to == SOUTH:
+			assert_eq(state.eta_hours(2), 18, "30 km at 40 a day")
+		else:
+			assert_eq(state.eta_hours(2), ceili((30.0 + state.distance_km(SOUTH, EAST) + state.distance_km(EAST, NORTH)) / (40.0 / 24.0)))
+			assert_gt(state.eta_hours(2), before)
+		state = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
+		for i: int in state.eta_hours(2):
+			var last: Vector2 = _place(state, 2)
+			state.tick()
+			assert_lt(_place(state, 2).distance_to(last), 40.0 / 24.0 + 0.01, "to %d" % to)
+		assert_true(state.is_idle(2))
+
+
 func test_no_retreat_without_an_own_province_next_door() -> void:
 	var state: GameState = _battle(1, 1)
 	state.set_controller(EAST, "NLD")

@@ -56,10 +56,10 @@ func test_a_marching_counter_slides_along_its_leg() -> void:
 	var from: Vector2 = _point(1)
 	var to: Vector2 = _point(3)
 	var leg: float = Vector2(100, -10).length()
-	for i: int in 30:
+	for i: int in 10:
 		state.tick()
-	var at: Vector2 = units.layout(Vector2(60, 50), 1.0, Vector2(800, 600), 0.5)[0]["map"]
-	assert_almost_eq(at.distance_to(from) / from.distance_to(to), 30.5 * KM_PER_HOUR / leg, 0.001)
+	var at: Vector2 = units.layout(from, 4.0, Vector2(800, 600), 0.5)[0]["map"]
+	assert_almost_eq(at.distance_to(from) / from.distance_to(to), 10.5 * KM_PER_HOUR / leg, 0.001)
 
 
 func test_counters_off_screen_are_skipped() -> void:
@@ -177,6 +177,50 @@ func test_an_attacker_never_jumps_at_the_enemy_when_it_breaks_off() -> void:
 		assert_almost_eq(away.call(0.0), fighting, 0.01, "zoom %s: it turns round on the spot" % zoom)
 		state.tick()
 		assert_gte(away.call(0.0) + 0.01, fighting, "zoom %s" % zoom)
+
+
+func test_two_divisions_that_attack_each_other_both_show() -> void:
+	for zoom: float in [0.3, 1.0, 2.0, 4.0, 8.0]:
+		var state: GameState = _state()
+		var units: MapUnits = _units(state)
+		state.set_owner(3, "BEL")
+		state.set_controller(3, "BEL")
+		DeclareWarCommand.new("NLD", "BEL").apply(state)
+		SpawnUnitCommand.new("NLD", 1).apply(state)
+		SpawnUnitCommand.new("BEL", 3).apply(state)
+		MoveUnitCommand.new(1, 3).apply(state)
+		MoveUnitCommand.new(2, 1).apply(state)
+		while not (state.attacking(1) and state.attacking(2)):
+			state.tick()
+		var middle: Vector2 = (_point(1) + _point(3)) / 2.0
+		var both: Array[Dictionary] = units.layout(middle, zoom, Vector2(800, 600), 0.5)
+		assert_eq(both.size(), 2)
+		if zoom >= 1.0:  # further out even the cities' counters overlap
+			assert_false(both[0]["rect"].intersects(both[1]["rect"]), "zoom %s" % zoom)
+		assert_lt(both[0]["map"].distance_to(_point(1)), both[1]["map"].distance_to(_point(1)), "zoom %s: each on its own side" % zoom)
+
+
+func test_a_counter_never_jumps_on_its_way_through_a_battle() -> void:
+	for zoom: float in [2.0, 4.0, 8.0]:
+		var state: GameState = _state()
+		var units: MapUnits = _units(state)
+		state.set_owner(3, "BEL")
+		state.set_controller(3, "BEL")
+		DeclareWarCommand.new("NLD", "BEL").apply(state)
+		for i: int in 3:
+			SpawnUnitCommand.new("NLD", 1).apply(state)
+			MoveUnitCommand.new(i + 1, 3).apply(state)
+		SpawnUnitCommand.new("BEL", 3).apply(state)
+		var last: Vector2 = _point(1)
+		var hours := 0
+		while state.controller_of(3) == "BEL":
+			for fraction: float in [0.0, 0.5, 0.999]:
+				var at: Vector2 = units.layout(_point(1), zoom, Vector2(4000, 3000), fraction)[0]["map"]
+				assert_lt(at.distance_to(last), 0.75, "zoom %s, hour %d: at most 1.5 times its pace" % [zoom, state.hour])
+				last = at
+			state.tick()
+			hours += 1
+		assert_gt(hours, 60, "it marched, fought and marched on")
 
 
 func test_divisions_attacking_along_one_leg_share_a_counter() -> void:

@@ -35,7 +35,7 @@ var ai_enabled: bool = false
 var _queues: Dictionary[int, Array] = {}
 ## Unit ID -> {id, owner, type, strength (0–100), province, route (provinces still to enter),
 ## progress_km along the leg to route[0], back_from, back_over, by_plan (its route is an attack a plan ordered)}. Negative progress means the unit is walking back
-## into its province from back_from, after breaking off an attack; before that over the road from back_from to back_over, as far as it is
+## into its province from back_from, after breaking off an attack; before that over the road from back_from through back_over, as far as it is
 ## further away than back_from.
 var units: Dictionary[int, Dictionary] = {}
 ## Army ID -> {id, owner, name, units, front, stretch, detached, plan, attacking}: the unit IDs in order, the
@@ -332,7 +332,7 @@ static func _war_key(a: String, b: String) -> String:
 func add_unit(owner_tag: String, province: int, unit_type: String = "infantry") -> int:
 	var id: int = next_unit_id
 	next_unit_id += 1
-	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0, "back_from": 0, "back_over": 0, "by_plan": false}
+	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0, "back_from": 0, "back_over": [], "by_plan": false}
 	_report({"type": "unit_spawned", "unit": id})
 	return id
 
@@ -366,18 +366,44 @@ func _give_route(unit: int, route: PackedInt32Array, by_plan: bool = false) -> v
 
 
 ## Pulls a unit out of the province it defends: it counts as in the neighbouring one at once and walks back into it,
-## like an attacker that breaks off. From the road to a third province it walks back over that road first.
+## like an attacker that breaks off. From the road to other provinces it walks back over that road first.
 func fall_back(unit: int, to: int) -> void:
 	var data: Dictionary = units[unit]
 	var off: float = absf(data["progress_km"])
-	var road: int = 0 if off == 0.0 else data["back_from"] if data["progress_km"] < 0.0 else data["route"][0]
-	data["back_from"] = data["province"]
-	data["back_over"] = 0 if road == to else road
+	var road: Array = _road_to(unit)
+	var leg: float = distance_km(data["province"], to)
+	if road.size() == 2 and road[1] == to:
+		road = [to, data["province"]]
+		off = leg - off
+	elif road.size() > 2 and road[1] == to:
+		road.pop_front()
+		off -= leg
+	else:
+		road.push_front(to)
+		off += leg
 	data["province"] = to
-	data["progress_km"] = minf((off if road == to else -off) - distance_km(data["back_from"], to), -0.001)
+	data["back_from"] = road[1]
+	data["back_over"] = road.slice(2)
+	data["progress_km"] = -maxf(off, 0.001)
 	data["route"] = []
 	_report({"type": "unit_ordered", "unit": unit})
 	_update_battles()
+
+
+## The provinces from the one a unit counts in along the road to where it is; the last two are the ends of the leg it is on.
+func _road_to(unit: int) -> Array:
+	var data: Dictionary = units[unit]
+	if data["progress_km"] == 0.0:
+		return [data["province"]]
+	if data["progress_km"] > 0.0:
+		return [data["province"], data["route"][0]]
+	var road: Array = [data["province"], data["back_from"]] + data["back_over"]
+	var km: float = 0.0
+	for i: int in range(1, road.size()):
+		km += distance_km(road[i - 1], road[i])
+		if km >= -data["progress_km"]:
+			return road.slice(0, i + 1)
+	return road
 
 
 func km_per_hour(unit: int) -> float:
@@ -421,10 +447,11 @@ func unit_leg(unit: int, extra_hours: float = 0.0) -> Dictionary:
 	var data: Dictionary = units[unit]
 	var km: float = data["progress_km"] + km_per_hour(unit) * extra_hours
 	if data["progress_km"] < 0.0:
-		var back: float = distance_km(data["province"], data["back_from"])
-		if -km > back and data["back_over"] != 0:
-			return {"from": data["back_from"], "to": data["back_over"], "fraction": minf((-km - back) / distance_km(data["back_from"], data["back_over"]), 1.0)}
-		return {"from": data["province"], "to": data["back_from"], "fraction": clampf(-km / back, 0.0, 1.0) if back > 0.0 else 0.0}
+		var road: Array = _road_to(unit)
+		for i: int in range(1, road.size() - 1):
+			km += distance_km(road[i - 1], road[i])
+		var leg: float = distance_km(road[-2], road[-1])
+		return {"from": road[-2], "to": road[-1], "fraction": clampf(-km / leg, 0.0, 1.0) if leg > 0.0 else 0.0}
 	if data["route"].is_empty():
 		return {"from": data["province"], "to": data["province"], "fraction": 0.0}
 	return {"from": data["province"], "to": data["route"][0], "fraction": leg_fraction(unit, extra_hours)}
@@ -1042,7 +1069,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["progress_km"] = float(unit["progress_km"])
 		unit["strength"] = float(unit["strength"])
 		unit["back_from"] = int(unit["back_from"])
-		unit["back_over"] = int(unit.get("back_over", 0))  # not in saves from before ADR-030
+		unit["back_over"] = unit.get("back_over", []).map(func(p: float) -> int: return int(p))  # not in saves from before ADR-030
 		state.units[int(key)] = unit
 	state.next_army_id = int(data["next_army_id"])
 	for key: Variant in data["armies"]:

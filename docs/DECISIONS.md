@@ -347,5 +347,6 @@ Averages of `make balance`, 5 seeds for the Netherlands against Belgium and 10 (
 - Taking a province takes longer, often a day after the battle, and the enemy can use that day. This fits 1939–1945 (ADR-029): a beaten enemy gave way first, and occupying the ground took marching.
 - Germany charging at Poland without a plan needs 16 days more. Its losses per day stay the same (0.4 divisions); the war lasts longer, because Poland takes back more ground (17 provinces a game instead of 11). A plan is 2 days faster and loses more. Battles that start again before the winner has arrived explain 0.3 of the 2.0 extra divisions lost by plan and 1.1 of the 5.6 by charge.
 - The save keeps version 14. Attackers in an older save stand at the far end of their leg; their battle goes on there, and they enter as soon as they win.
-- A defender that is on the road when it retreats walks back over that road first (`back_over`); before, it jumped to its city.
+- A defender that is on the road when it retreats walks back over that road first (`back_over`), also when it has to retreat again on the way; before, it jumped to its city.
+- At the border a counter is drawn a little back on its own side, so that two divisions attacking each other both show. The shift grows and fades along the march, so nothing jumps.
 - Zoomed out, the counters are larger than the distance to the border. Attackers are then drawn further back, so that they don't cover the defenders, and can shift a little when a battle starts or is won.
