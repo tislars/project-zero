@@ -577,3 +577,25 @@ With average luck: one gun brings one infantry division on plains down to 70% in
 
 **What it sees:** `Ai.seen` gives the enemy divisions in and next to a country's own ground. What the AI builds, where its divisions go, what its guns shell and whom it counterattacks all follow from that. Once a battle has begun it uses the odds of that battle, as the player does. #167 can limit what a country knows in that one function. Fronts use it too, through `Ai.threat`.
 
+`make balance`, before and after, as days and strength lost in divisions, with unseen seeds (101 to 105) in brackets. All games were won unless noted.
+
+| Attack | Before | After |
+| --- | --- | --- |
+| Poland, one army | 62.6 days, 12.5 lost (69.9, 15.7) | 81.8 days, 23.5 lost (83.3, 24.4) |
+| Poland, four armies | 30.6 days, 7.7 lost (30.5, 7.6) | 28.3 days, 7.1 lost (32.2, 7.8) |
+| Poland, charge | 42.1 days, 17.8 lost (41.7, 18.0) | 38.8 days, 16.4 lost (44.5, 18.6) |
+| Antwerp, 5 divisions | 7.8 days, 1.7 lost (7.9, 1.8) | 7.3 days, 1.1 lost (7.3, 1.1) |
+| Antwerp, 7 divisions | 6.5 days, 1.6 lost (6.6, 1.6) | the same |
+| Liège, 5 divisions | 27.4 days, 3.9 lost (27.4, 4.0) | 25.6 days, 3.5 lost (25.6, 3.4) |
+| Liège, 7 divisions | 20.9 days, 1.6 lost (21.0, 1.7) | 20.4 days, 5.2 lost (25.3, 6.7) |
+| Belgium, 5 divisions charge from the border | never won | the same |
+| Belgium, 5 divisions charge from home | 8.9 days, 3.7 lost (8.9, 3.8) | never won |
+| Belgium, 7 divisions charge from the border | 6.6 days, 2.4 lost (6.7, 2.4) | 11.3 days, 2.7 lost (11.3, 2.7) |
+
+**Consequences:**
+- **Why the line comes first:** with the mix from the first division on, Poland and Belgium saved up for motorised divisions while the enemy was already marching. A charge then took Poland in 18 days with 7.8 divisions lost, faster and cheaper than a plan.
+- Against one in four armoured divisions, about a fifth to a third of what Poland, France and Britain build is anti-tank.
+- An army can draw anti-tank guns away by moving its armour, as they follow it.
+- Poland, the Netherlands and Belgium can build tanks, but only once 30 oil has piled up.
+- A run of the AI on the 1939 map takes about 6 ms instead of 5 on the server, once every 6 hours of game time.
+- Saves keep version 14, as nothing new is stored.
