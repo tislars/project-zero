@@ -3,78 +3,182 @@
   "tag": "BEL",
   "name": "Belgium",
   "colour": "#d8b743",
-  "capital": 14
+  "capital": 14,
+  "label": {
+   "at": [
+    1619.1,
+    1646.4
+   ],
+   "angle": 15,
+   "size": 77
+  }
  },
  {
   "tag": "CHE",
   "name": "Switzerland",
   "colour": "#b0607e",
-  "capital": 24
+  "capital": 24,
+  "label": {
+   "at": [
+    2034.6,
+    2273.0
+   ],
+   "angle": 0,
+   "size": 51
+  }
  },
  {
   "tag": "DEU",
   "name": "Germany",
   "colour": "#5f655c",
-  "capital": 82
+  "capital": 82,
+  "label": {
+   "at": [
+    2016.1,
+    1691.7
+   ],
+   "angle": 5,
+   "size": 253
+  }
  },
  {
   "tag": "DNK",
   "name": "Denmark",
   "colour": "#c0725f",
-  "capital": 92
+  "capital": 92,
+  "label": {
+   "at": [
+    2229.9,
+    808.4
+   ],
+   "angle": 0,
+   "size": 45
+  }
  },
  {
   "tag": "ESP",
   "name": "Spain",
   "colour": "#d39a4a",
-  "capital": 137
+  "capital": 137,
+  "label": {
+   "at": [
+    589.6,
+    3030.6
+   ],
+   "angle": 0,
+   "size": 260
+  }
  },
  {
   "tag": "FRA",
   "name": "France",
   "colour": "#3f6db0",
-  "capital": 245
+  "capital": 245,
+  "label": {
+   "at": [
+    1103.8,
+    2188.0
+   ],
+   "angle": -5,
+   "size": 248
+  }
  },
  {
   "tag": "GBR",
   "name": "United Kingdom",
   "colour": "#b5473c",
-  "capital": 288
+  "capital": 288,
+  "label": {
+   "at": [
+    771.7,
+    1510.5
+   ],
+   "angle": -5,
+   "size": 73
+  }
  },
  {
   "tag": "IRL",
   "name": "Ireland",
   "colour": "#5c9e52",
-  "capital": 298
+  "capital": 298,
+  "label": {
+   "at": [
+    201.5,
+    1480.6
+   ],
+   "angle": -20,
+   "size": 88
+  }
  },
  {
   "tag": "ITA",
   "name": "Italy",
   "colour": "#4d8f6a",
-  "capital": 339
+  "capital": 339,
+  "label": {
+   "at": [
+    2300.8,
+    2484.1
+   ],
+   "angle": 45,
+   "size": 230
+  }
  },
  {
   "tag": "LUX",
   "name": "Luxembourg",
   "colour": "#4fa3a8",
-  "capital": 358
+  "capital": 358,
+  "label": {
+   "at": [
+    1960.7,
+    1811.1
+   ],
+   "angle": 5,
+   "size": 10
+  }
  },
  {
   "tag": "NLD",
   "name": "Netherlands",
   "colour": "#e0782e",
-  "capital": 362
+  "capital": 362,
+  "label": {
+   "at": [
+    1786.5,
+    1538.6
+   ],
+   "angle": -35,
+   "size": 50
+  }
  },
  {
   "tag": "POL",
   "name": "Poland",
   "colour": "#c04f6a",
-  "capital": 394
+  "capital": 394,
+  "label": {
+   "at": [
+    3130.1,
+    1471.2
+   ],
+   "angle": 10,
+   "size": 194
+  }
  },
  {
   "tag": "PRT",
   "name": "Portugal",
   "colour": "#8a9a3e",
-  "capital": 413
+  "capital": 413,
+  "label": {
+   "at": [
+    366.0,
+    3574.1
+   ],
+   "angle": -80,
+   "size": 108
+  }
  }
 ]

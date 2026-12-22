@@ -1,10 +1,10 @@
 class_name MapUnits
 extends Control
-## Unit counters, drawn in screen space like the labels: a plate in the owner's colour with a paper ring,
+## Unit counters, drawn in screen space: a plate in the owner's colour with a paper ring,
 ## standing on the province's city (or label point). Zoomed in, a soldier, gun, howitzer, truck or tank stands on the plate, turned to
 ## where it goes or fights; zoomed out it fits inside. Units standing in the same
 ## province share one counter with a number. A marching unit slides along its leg, interpolated between ticks.
-## Labels give way to standing counters. A strength bar sits under each counter; units attacking a
+## A small star marks each capital. A strength bar sits under each counter; units attacking a
 ## province stand at the front line part way along their leg, and the province smokes and flashes, with crossed
 ## swords when zoomed out. Artillery fires from its own province: a thin arc shows where to, shells fly along it and
 ## burst among the enemy (ADR-035). A destroyed unit's counter fades out. Under the counters lie the attack plans of the
@@ -20,6 +20,9 @@ const SHADOW := Color(0, 0, 0, 0.35)
 const HIGHLIGHT := Color(1.0, 0.85, 0.2)
 const FIRE := Color(1.0, 0.6, 0.15)
 const DASH := 10.0
+## From this zoom on, scaled by the screen's density, figures stand on the plates.
+const FIGURE_ZOOM := 0.45
+const CAPITAL_RADIUS := 6.0
 const BADGE_FONT_SIZE := 15
 ## Sight's sizes as the numbers they stand for.
 const SIZE_NUMBERS: Dictionary[int, String] = {2: "1–2", 5: "3–5", 8: "6+"}
@@ -80,7 +83,6 @@ const BAR_HIGH := Color(0.25, 0.7, 0.2)
 var state: GameState
 var clock: GameClock
 var camera: MapCamera
-var labels: MapLabels
 ## The units given orders; their counters light up and show their routes. Assign a new array to change it.
 var selected_units: Array[int] = []:
 	set(value):
@@ -354,9 +356,9 @@ func _fires_at(unit: int) -> int:
 	return _gunfire.get(unit, 0)
 
 
-## Whether figures stand on the plates at this zoom: from where city names show, too.
+## Whether figures stand on the plates at this zoom.
 func shows_figures(cam_zoom: float) -> bool:
-	return cam_zoom >= minf(MapLabels.CITY_ZOOM * ui_scale, MapCamera.MAX_ZOOM / 2.0)
+	return cam_zoom >= minf(FIGURE_ZOOM * ui_scale, MapCamera.MAX_ZOOM / 2.0)
 
 
 func _draw() -> void:
@@ -365,6 +367,8 @@ func _draw() -> void:
 	_watch_sight()  # an event may ask for a drawing before the next _process
 	var fraction: float = clock.tick_fraction()
 	var figures: bool = shows_figures(camera.zoom.x)
+	for id: int in state.capitals.values():
+		_draw_capital(_on_screen(_points[id]))
 	for front: Dictionary in sea_fronts:
 		_draw_sea_front(front)
 	_draw_plans()
@@ -392,7 +396,6 @@ func _draw() -> void:
 	for id: int in state.units:
 		if state.attacking(id):
 			attackers[state.units[id]["route"][0]] = _points[state.units[id]["province"]]
-	var rects: Array[Rect2] = []
 	for counter: Dictionary in counters:
 		counter["type"] = "" if counter.has("size") else shown_type(counter["units"])
 		counter["left_facing"] = not counter.has("size") and faces_left(counter, attackers)
@@ -405,24 +408,13 @@ func _draw() -> void:
 		if counter.has("size"):
 			_last_seen[-counter["province"]] = seen.merged({"size": counter["size"]})
 		var fresh: Array = counter["units"].map(func(id: int) -> float: return _appearing.get(id, 0.0)) if not counter.has("size") else [_appearing.get(-counter["province"], 0.0)]
-		# Only standing counters push labels aside, so names don't pop in and out as a unit walks by.
-		if not counter["marching"]:
-			var rect: Rect2 = counter["rect"]
-			rects.append(rect)
-			if figures and not counter.has("size"):
-				rects.append(Rect2(rect.position - Vector2(0, rect.size.y * 0.8), Vector2(rect.size.x, rect.size.y * 0.7)))
 		_draw_counter(counter, figures, 1.0 - fresh.min() / FADE_SECONDS)
 	for counter: Dictionary in counters:
 		_draw_shells(counter["arcs"], ui_scale * (1.0 if figures else 0.6))
 	if not figures:
 		for province: int in battles:
 			_draw_swords(_on_screen(_points[province]) - Vector2(0, COUNTER_SIZE.y * 1.3 * ui_scale))
-	rects.append_array(_draw_targets())
-	for front: Dictionary in sea_fronts:
-		var line: PackedVector2Array = sea_front_line(front)
-		for i: int in 9:  # small boxes along it, as one around a slanted line would push far too many names aside
-			rects.append(Rect2(line[0].lerp(line[1], i / 8.0), Vector2.ZERO).grow(SEA_FRONT_WIDTH / 2.0 * ui_scale))
-	labels.blocked = rects
+	_draw_targets()
 
 
 func _on_screen(map: Vector2) -> Vector2:
@@ -593,9 +585,7 @@ func _draw_plans() -> void:
 				_draw_arrow(_on_screen(_points[origins[i]]), _on_screen(_points[plan[i]]), army)
 
 
-## Returns where the numbers stand.
-func _draw_targets() -> Array[Rect2]:
-	var rects: Array[Rect2] = []
+func _draw_targets() -> void:
 	var radius: float = TARGET_RADIUS * ui_scale
 	for army: int in _planning():
 		var plan: Array = state.armies[army]["plan"]
@@ -604,8 +594,6 @@ func _draw_targets() -> Array[Rect2]:
 			draw_circle(at, radius + 2.5 * ui_scale, _plan_outline(army))
 			draw_circle(at, radius, _plan_colour(army))
 			_draw_centred(str(i + 1), at, TARGET_FONT_SIZE, _plan_outline(army))
-			rects.append(Rect2(at, Vector2.ZERO).grow(radius))
-	return rects
 
 
 ## A tapered arrow between two provinces' points, clear of the counters there and the target's number.
@@ -636,6 +624,16 @@ func _draw_centred(text: String, at: Vector2, font_size: int, colour: Color) -> 
 	font_size = roundi(font_size * ui_scale)
 	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	draw_string(font, at + Vector2(-width / 2.0, (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, colour)
+
+
+func _draw_capital(at: Vector2) -> void:
+	var radius: float = CAPITAL_RADIUS * ui_scale
+	var star := PackedVector2Array()
+	for i: int in 10:
+		star.append(at + Vector2.UP.rotated(i * PI / 5.0) * radius * (0.9 if i % 2 == 0 else 0.4))
+	draw_circle(at, radius + 1.5 * ui_scale, INK, true, -1.0, true)
+	draw_circle(at, radius, PAPER, true, -1.0, true)
+	draw_colored_polygon(star, INK)
 
 
 func _draw_swords(at: Vector2) -> void:

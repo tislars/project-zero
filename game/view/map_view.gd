@@ -66,7 +66,7 @@ var _countries: Array = []
 @onready var _plan: Button = $Ui/ProvincePanel/Box/Plan/Targets
 @onready var _attack: Button = $Ui/ProvincePanel/Box/Plan/Attack
 @onready var _army_bar: ArmyBar = $Ui/ArmyBar
-@onready var _labels: MapLabels = $Ui/Labels
+@onready var _labels: MapLabels = $Labels
 @onready var _units: MapUnits = $Ui/Units
 @onready var _odds: MapOdds = $Ui/Odds
 @onready var _battle: BattlePanel = $Ui/BattlePanel
@@ -125,12 +125,10 @@ func _ready() -> void:
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", 0)
 	_camera.map_size = _map.texture.get_size()
 	_camera.reset_view()
-	_labels.camera = _camera
-	_labels.setup(_provinces)
+	_labels.setup(_provinces, _countries)
 	_units.state = state
 	_units.clock = _clock
 	_units.camera = _camera
-	_units.labels = _labels
 	var colours: Dictionary[String, Color] = {}
 	for tag: String in _tags:
 		colours[tag] = Color(_country_texels[tag], 1.0)
@@ -530,7 +528,18 @@ func _front_text(army: int) -> String:
 	if not data["front"].is_empty():
 		var count: int = Fronts.covered(state, data).size()
 		holds = "Holds the whole border" if data["stretch"].is_empty() else "Holds %d %s of the border" % [count, "province" if count == 1 else "provinces"]
-	return holds + "\nAttacks only with a plan"
+	return "%s\n%s" % [holds, _waits_text(data)]
+
+
+## What a running plan waits for.
+func _waits_text(army: Dictionary) -> String:
+	var waits: Array = army["waits"].filter(func(id: int) -> bool: return state.units.has(id)) if army["attacking"] else []
+	var hours: Array = waits.map(state.eta_hours).filter(func(eta: int) -> bool: return eta > 0)
+	if not hours.is_empty():
+		return "Waits for %d %s, %s" % [hours.size(), "division" if hours.size() == 1 else "divisions", _duration(hours.max())]
+	if waits.any(func(id: int) -> bool: return state.shells(id) == army["plan"][0]):
+		return "Waits while artillery shells %s" % _provinces.get_province(army["plan"][0])["name"]
+	return "Attacks only with a plan"
 
 
 func _on_plan_toggled(on: bool) -> void:

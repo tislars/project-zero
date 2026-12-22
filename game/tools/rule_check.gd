@@ -10,8 +10,12 @@ const STUCK_HOURS := 60 * 24
 const LONG_BATTLE_HOURS := 10 * 24
 const MAX_STALL_HOURS := 3 * 24
 const STALL_CHECK_HOURS := 6
-## A front looks every 6 hours whether its artillery has another division beside it.
-const MAX_ALONE_HOURS := 12
+## A front looks every 6 hours whether its artillery has another division beside it, or will have one within 12.
+## That one may move on when the next is near. It may wait longer when the way to another division took longer
+## at the start.
+const MAX_ALONE_HOURS := 36
+## Guns that shell the target of their running plan may stay for the attack.
+const MAX_ALONE_SHELLING_HOURS := 3 * 24
 ## Rounding in positions, in km.
 const SLACK_KM := 0.01
 
@@ -23,7 +27,7 @@ var _reported: Dictionary = {}
 var _legs: Dictionary = {}  # division -> its unit_leg after the last hour
 var _places: Dictionary = {}  # division -> [progress_km, province, other end of its leg] then: most stand still
 var _marches: Dictionary = {}  # division -> [destination, fewest hours left so far, hour of that, the friendly ground on its route then]
-var _alone: Dictionary = {}  # artillery on taken ground without another division -> since which hour
+var _alone: Dictionary = {}  # artillery on taken ground without another division -> [since which hour, how many hours it may]
 var _battles: Dictionary = {}  # province -> hour its battle was first seen
 
 
@@ -176,10 +180,13 @@ func _check_guns(state: GameState) -> void:
 			if not state.is_artillery(id) or not state.units[id]["route"].is_empty() or state.in_battle(id) or army["detached"].has(id) or not state.at_war(army["owner"], state.owner_of(here)):
 				continue
 			var posts: Array = Fronts.posts(state, army["owner"])
-			if not posts.has(here) and not Fronts.route_to_nearest(state, id, posts).is_empty():
-				alone[id] = _alone.get(id, state.hour)
-				if state.hour - alone[id] >= MAX_ALONE_HOURS:
-					_break(state, "alone", _who(state, id), "is alone on taken ground in %s for %d hours" % [_province(here), MAX_ALONE_HOURS])
+			var way: PackedInt32Array = Fronts.route_to_nearest(state, id, posts)
+			if not posts.has(here) and not way.is_empty():
+				alone[id] = _alone.get(id, [state.hour, maxf(MAX_ALONE_HOURS, state.route_hours(state.units[id]["type"], way) + STALL_CHECK_HOURS)])
+				if army["attacking"] and army["plan"].slice(0, 1) == [state.units[id]["shelling"]]:
+					alone[id][1] = maxf(alone[id][1], MAX_ALONE_SHELLING_HOURS)
+				if state.hour - alone[id][0] >= alone[id][1]:
+					_break(state, "alone", _who(state, id), "is alone on taken ground in %s for %d hours" % [_province(here), state.hour - alone[id][0]])
 	_alone = alone
 
 
