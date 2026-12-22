@@ -541,10 +541,49 @@ func _road_to(unit: int) -> Array:
 	return road
 
 
+## The speed on the leg a unit is on, set by the province it leads into (ADR-022).
 func km_per_hour(unit: int) -> float:
 	var data: Dictionary = units[unit]
-	var walking_back: bool = data["progress_km"] < 0.0
-	return _speed_into(data["type"], data["province"] if walking_back or data["route"].is_empty() else data["route"][0])
+	if data["progress_km"] < 0.0:
+		return _speed_into(data["type"], _road_to(unit)[-2])
+	return _speed_into(data["type"], data["province"] if data["route"].is_empty() else data["route"][0])
+
+
+## Hours a unit has been on its leg; negative for the hours it still needs to walk back into its province.
+func _hours_on_leg(unit: int) -> float:
+	var data: Dictionary = units[unit]
+	var km: float = data["progress_km"]
+	var hours := 0.0
+	if km < 0.0:
+		var road: Array = _road_to(unit)
+		for i: int in range(1, road.size() - 1):
+			var leg: float = distance_km(road[i - 1], road[i])
+			hours -= leg / _speed_into(data["type"], road[i - 1])
+			km += leg
+	return hours + km / km_per_hour(unit)
+
+
+## Its progress_km an hour from now, each part of the road back at its own speed. Past its province or the end of its
+## leg, it goes on at the speed of that last part.
+func _km_in_an_hour(unit: int) -> float:
+	var data: Dictionary = units[unit]
+	var km: float = data["progress_km"]
+	var speed: float = km_per_hour(unit)
+	if km >= 0.0:
+		return km + speed
+	var road: Array = _road_to(unit)
+	var end := 0.0
+	for i: int in range(1, road.size() - 1):
+		end -= distance_km(road[i - 1], road[i])
+	var hours := 1.0
+	for i: int in range(road.size() - 2, 0, -1):
+		if km + speed * hours <= end:
+			break
+		hours -= (end - km) / speed
+		km = end
+		end += distance_km(road[i - 1], road[i])
+		speed = _speed_into(data["type"], road[i - 1])
+	return km + speed * hours
 
 
 func _speed_into(unit_type: String, province: int) -> float:
@@ -632,7 +671,7 @@ func eta_hours(unit: int, until: int = 0) -> int:
 	if data["route"].is_empty() and data["progress_km"] >= 0.0:
 		return 0
 	var route: Array = data["route"].slice(0, data["route"].find(until) + 1) if data["route"].has(until) else data["route"]
-	return ceili(route_hours(data["type"], [data["province"]] + route) - data["progress_km"] / km_per_hour(unit) - 0.000001)
+	return ceili(route_hours(data["type"], [data["province"]] + route) - _hours_on_leg(unit) - 0.000001)
 
 
 ## How long a unit type takes to march a whole route, its start included.
@@ -648,7 +687,7 @@ func route_hours(unit_type: String, route: Array) -> float:
 func hours_to(unit: int, target: int) -> float:
 	var data: Dictionary = units[unit]
 	var route: Array = data["route"].slice(0, data["route"].find(target) + 1) if data["route"].has(target) else [target]
-	return maxf(0.0, attack_hours(data["type"], [data["province"]] + route) - data["progress_km"] / km_per_hour(unit))
+	return maxf(0.0, attack_hours(data["type"], [data["province"]] + route) - _hours_on_leg(unit))
 
 
 ## How long a unit type takes to march a route up to the border of its last province.
@@ -678,9 +717,9 @@ func _march() -> void:
 		if data["route"].is_empty() and data["progress_km"] >= 0.0:
 			continue
 		var was_back: bool = data["progress_km"] < 0.0
-		var speed: float = km_per_hour(id)
+		var speed: float = _speed_into(data["type"], data["province"]) if was_back else km_per_hour(id)
 		var stood: float = data["progress_km"]
-		data["progress_km"] += speed
+		data["progress_km"] = _km_in_an_hour(id)
 		if data["progress_km"] < 0.0:
 			continue
 		if was_back:
