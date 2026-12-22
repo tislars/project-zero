@@ -266,6 +266,29 @@ func test_the_weakest_stays_to_hold_taken_ground() -> void:
 	assert_eq(_sent_to(state, EAST), [1, 3, 4])
 
 
+func test_divisions_on_taken_ground_do_not_go_back_to_own_ground() -> void:
+	var state: GameState = _state(3)
+	state.set_controller(SOUTH, "NLD")
+	for id: int in state.units:
+		state.units[id]["route"] = []
+		state.units[id]["province"] = SOUTH
+	_belgian(state, NORTH, 6)
+	Fronts.run(state)
+	for id: int in [1, 2, 3]:
+		assert_eq([state.units[id]["province"], state.units[id]["route"]], [SOUTH, []], "they go on from there")
+
+
+func test_divisions_behind_the_front_on_taken_ground_go_to_the_own_border() -> void:
+	var state: GameState = _state(1)
+	state.set_controller(SOUTH, "NLD")
+	state.set_controller(EAST, "NLD")
+	state.units[1]["route"] = []
+	state.units[1]["province"] = EAST
+	SetFrontCommand.new("NLD", 1, "BEL", [WEST]).apply(state)
+	Fronts.run(state)
+	assert_eq(state.units[1]["route"].back() if not state.units[1]["route"].is_empty() else 0, WEST)
+
+
 ## Two divisions in West against two weaker ones in South: good odds, but not ample. The third is this many hours from
 ## West, or passes it by.
 func _good_odds_with_a_third(hours: float, joins: bool = true) -> GameState:
