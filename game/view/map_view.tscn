@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" path="res://view/map_view.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://data/provinces.png" id="2_ids"]
+[ext_resource type="Script" path="res://view/map_terrain.gd" id="terrain"]
+[ext_resource type="Texture2D" path="res://data/terrain_art.png" id="terrain_art"]
+[ext_resource type="Shader" path="res://view/map_terrain.gdshader" id="terrain_shader"]
 [ext_resource type="Shader" path="res://view/map.gdshader" id="3_shader"]
 [ext_resource type="Script" path="res://view/map_camera.gd" id="4_camera"]
 [ext_resource type="Script" path="res://view/map_labels.gd" id="5_labels"]
@@ -18,6 +21,9 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_map"]
 shader = ExtResource("3_shader")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_terrain"]
+shader = ExtResource("terrain_shader")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 16.0
@@ -38,6 +44,12 @@ texture_filter = 1
 material = SubResource("ShaderMaterial_map")
 texture = ExtResource("2_ids")
 centered = false
+
+[node name="Terrain" type="MeshInstance2D" parent="."]
+texture_filter = 4
+material = SubResource("ShaderMaterial_terrain")
+texture = ExtResource("terrain_art")
+script = ExtResource("terrain")
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("4_camera")

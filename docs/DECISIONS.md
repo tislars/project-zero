@@ -221,6 +221,15 @@ Armies, fronts and plans live in GameState, and are saved. The player changes th
 - Charging straight at the capitals costs more: the scripted German attacker, which ignores terrain, needs 188 days for Poland, France and Britain instead of 131 (#124).
 - A bigger map, sea and air move from M6 to M8: more provinces with the same rules would not make the game more interesting.
 
+## ADR-023: Terrain is drawn as symbols placed at build time
+**Decision:** `tools/terrain_art.py`, run by `make map`, draws a small atlas of trees, hills, mountains, houses and fields and picks a place for every symbol. The game turns the list into one mesh above the map and below the names and counters. The drawings are our own, made by that script; no outside art is used.
+
+**Consequences:**
+- A symbol stands wholly inside its province, clear of the edge, so it never crosses a border line and the map shader stays as it was.
+- Symbols carry their own colours, partly see-through, and leave most of a province bare, so the country colour stays what you see first.
+- They fade out by their size on the screen: plains and trees first, mountains last. Far out the map is only country colours.
+- Changing a province's terrain means running `make map` again; terrain can't change during a game.
+
 ## ADR-024: Odds from the combat rules, and orders in a battle
 **Decision:** the odds of an attack come from running the combat rule of ADR-018 forward with average luck (`Odds`), each division joining when it arrives, not from comparing strengths. An attack has good odds when it is won with at least 60% of its strength left, poor odds when it is lost and the defenders keep more than 30%, and even odds in between.
 - The odds show without an extra tap: on the map next to the selected divisions and on a plan's targets, and with the reasons in a panel while an attack is on its way. A tap still gives the order at once.
