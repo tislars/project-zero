@@ -192,6 +192,9 @@ theme_override_font_sizes/font_size = 32
 text = "No route"
 horizontal_alignment = 1
 
+[node name="Timer" type="Timer" parent="Ui/Toast"]
+one_shot = true
+
 [node name="DebugPanel" type="HBoxContainer" parent="Ui"]
 visible = false
 anchors_preset = 2
