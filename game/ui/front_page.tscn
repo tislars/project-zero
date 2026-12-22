@@ -1,0 +1,150 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/front_page.gd" id="1_page"]
+[ext_resource type="FontFile" path="res://fonts/OldStandard-Bold.ttf" id="2_font"]
+
+[sub_resource type="Theme" id="Theme_paper"]
+default_font = ExtResource("2_font")
+Label/colors/font_color = Color(0.09, 0.07, 0.05, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_paper"]
+content_margin_left = 40.0
+content_margin_top = 16.0
+content_margin_right = 40.0
+content_margin_bottom = 20.0
+bg_color = Color(0.93, 0.89, 0.79, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.09, 0.07, 0.05, 1)
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 8
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_rule"]
+color = Color(0.09, 0.07, 0.05, 1)
+thickness = 2
+
+[sub_resource type="Shader" id="Shader_print"]
+code = "shader_type canvas_item;
+
+// Prints a colour drawing in one ink on the page.
+uniform vec3 ink : source_color = vec3(0.09, 0.07, 0.05);
+uniform vec3 paper : source_color = vec3(0.93, 0.89, 0.79);
+
+void fragment() {
+	vec4 drawing = texture(TEXTURE, UV);
+	COLOR = vec4(mix(ink, paper, smoothstep(0.0, 0.85, dot(drawing.rgb, vec3(0.3, 0.59, 0.11)))), drawing.a);
+}
+"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_print"]
+shader = SubResource("Shader_print")
+
+[node name="FrontPage" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_paper")
+script = ExtResource("1_page")
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.45)
+
+[node name="Paper" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_paper")
+
+[node name="Box" type="VBoxContainer" parent="Paper"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Masthead" type="Label" parent="Paper/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 60
+text = "EXTRA EDITION"
+horizontal_alignment = 1
+
+[node name="TopRule" type="HSeparator" parent="Paper/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/separator = SubResource("StyleBoxLine_rule")
+
+[node name="Dateline" type="Label" parent="Paper/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="DateRule" type="HSeparator" parent="Paper/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/separator = SubResource("StyleBoxLine_rule")
+
+[node name="Headline" type="Label" parent="Paper/Box"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Story" type="HBoxContainer" parent="Paper/Box"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Drawing" type="TextureRect" parent="Paper/Box/Story"]
+material = SubResource("ShaderMaterial_print")
+custom_minimum_size = Vector2(230, 200)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Text" type="Label" parent="Paper/Box/Story"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 26
+autowrap_mode = 2
+
+[node name="OthersRule" type="HSeparator" parent="Paper/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/separator = SubResource("StyleBoxLine_rule")
+
+[node name="Others" type="Label" parent="Paper/Box"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="FootRule" type="HSeparator" parent="Paper/Box"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/separator = SubResource("StyleBoxLine_rule")
+
+[node name="Foot" type="Label" parent="Paper/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Tap to go on. To read back or to stop these pages, tap the date afterwards."
+horizontal_alignment = 1

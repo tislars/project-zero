@@ -31,6 +31,9 @@ const UNKNOWN_TYPE := "infantry"
 ## This many notes stay in the news; the oldest go first.
 const NEWS_KEPT := 300
 
+## The notes that everybody hears of, which also go out as a "headline" event.
+const HEADLINES: Array[String] = ["capital", "defeated", "war"]
+
 ## The events after which countries may see other things; battles, marches and shelling say so themselves.
 const SIGHT_EVENTS: Array[String] = ["unit_spawned", "unit_moved", "unit_destroyed", "controller_changed", "war_declared", "country_defeated"]
 
@@ -69,7 +72,7 @@ var units: Dictionary[int, Dictionary] = {}
 var armies: Dictionary[int, Dictionary] = {}
 var next_army_id: int = 1
 ## What the player's country has heard, oldest first: its battles, the ground it took and lost and the scouts it lost,
-## and every war and capitulation. Each note is {hour, type} and what goes with the type.
+## and every war, fallen capital and capitulation. Each note is {hour, type} and what goes with the type.
 var news: Array[Dictionary] = []
 ## The countries that capitulated while the player fought them; those that did as allies are not in it.
 var beaten: Array[String] = []
@@ -185,7 +188,10 @@ func set_controller(province: int, tag: String) -> void:
 		_controller[province] = tag
 		_changed_hands[province] = true
 		_report({"type": "controller_changed", "province": province})
-		if player in [tag, before]:
+		var owner: String = _owner[province]
+		if capitals.get(owner) == province and at_war(owner, tag) and (before == owner or allied(owner, before)):
+			_note({"type": "capital", "province": province, "country": owner, "by": tag})
+		elif player in [tag, before]:
 			_note({"type": "taken" if tag == player else "lost", "province": province, "country": before if tag == player else tag})
 		_extend_stretch(province, before)
 		_pull_back_stretches(province, before)
@@ -1560,6 +1566,8 @@ func _note(note: Dictionary) -> void:
 	news.append(note)
 	if news.size() > NEWS_KEPT:
 		news.pop_front()
+	if note["type"] in HEADLINES:
+		_report({"type": "headline", "note": note})
 
 
 func _note_battle(event: Dictionary) -> void:
