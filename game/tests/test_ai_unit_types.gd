@@ -260,6 +260,23 @@ func test_shelled_guns_fire_back_at_the_guns_first() -> void:
 	assert_eq(state.shells(2), EAST, "those are worn down: back to everyone there")
 
 
+## A worn-down gun recovers 1 strength between two runs of the AI.
+func test_guns_dont_turn_back_to_a_worn_down_gun_at_every_run() -> void:
+	var state: GameState = _state({NORTH: ["infantry", "artillery"], WEST: ["infantry"]}, {EAST: ["infantry", "artillery"]})
+	_occupy_west(state, 4)
+	var gun: int = _of_type(state, "artillery", "BEL")[0]
+	MoveUnitCommand.new(gun, NORTH).apply(state)
+	var orders: Array = []
+	for i: int in 4 * 20:
+		_tick(state, Ai.EVERY_HOURS)
+		orders.append(state.units[2]["shelling"])
+	assert_true(orders.has(0), "it fires back")
+	assert_true(orders.has(WEST), "and shells the strongest enemy after that")
+	var turns: int = range(1, orders.size()).filter(func(i: int) -> bool: return orders[i] != orders[i - 1]).size()
+	gut.p("%d turns in 20 days" % turns)
+	assert_lt(turns, 40)
+
+
 func test_shelling_moves_nobody() -> void:
 	var state: GameState = _state({SOUTH: _many("infantry", 2), NORTH: _many("infantry", 2), WEST: ["infantry"]}, {EAST: ["infantry", "artillery"]})
 	MoveUnitCommand.new(_of_type(state, "artillery", "BEL")[0], SOUTH).apply(state)
@@ -312,3 +329,12 @@ func test_an_ai_with_every_type_is_deterministic_and_survives_a_save() -> void:
 		a.tick()
 		b.tick()
 	assert_eq(b.to_json(), a.to_json())
+
+
+func test_two_anti_tank_divisions_in_the_capital_dont_both_leave() -> void:
+	var state: GameState = _state({WEST: ["anti_tank", "anti_tank"]}, {EAST: _many("armour", 2)})
+	Ai.run(state)
+	assert_eq([_heading(state, 1), _heading(state, 2)].count(WEST), 1)
+	for i: int in 24 * 10:
+		state.tick()
+		assert_true(_has_guard(state, WEST), "hour %d" % state.hour)

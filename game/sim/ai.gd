@@ -26,6 +26,9 @@ const MIX := 4
 const SPECIAL: Array[String] = ["armour", "motorised", "artillery"]
 ## The AI saves up for a type only if it earns the price within this many days.
 const SAVING_DAYS := 10
+## Guns that shell another target turn to guns that shell them only when those are this far above the limit. A gun recovers
+## 1 strength between two runs, so that is once in 30 hours at most.
+const FIRE_BACK_MARGIN := 5.0
 
 
 static func run(state: GameState) -> void:
@@ -100,10 +103,12 @@ static func _stop_armour(state: GameState, country: String, idle: Array[int], ot
 			if tanks > 0:
 				armour[province] = armour.get(province, 0.0) + tanks
 	var is_anti_tank: Callable = func(id: int) -> bool: return state.units[id]["type"] == "anti_tank"
-	var guards_capital: Callable = func(id: int) -> bool: return state.units[id]["province"] == capital and defenders[capital] <= 1
-	var sent: Array[int] = idle.filter(func(id: int) -> bool: return not armour.is_empty() and is_anti_tank.call(id) and not guards_capital.call(id))
-	for id: int in sent:
-		defenders[state.units[id]["province"]] -= 1
+	var sent: Array[int] = []
+	for id: int in idle.filter(is_anti_tank) if not armour.is_empty() else []:
+		var here: int = state.units[id]["province"]
+		if here != capital or defenders[capital] > 1:  # the last one guards it
+			defenders[here] -= 1
+			sent.append(id)
 	spread(state, country, sent, armour, headings(state, country, others.filter(is_anti_tank)))
 	var placed: Dictionary = headings(state, country, sent)
 	for province: int in placed:
@@ -138,10 +143,11 @@ static func _shell(state: GameState, country: String, guns: Array[int], standing
 		var here: int = state.units[id]["province"]
 		var power: Dictionary = {}
 		var duel := false
+		var worn_down: float = GameState.SHELLING_LIMIT + (1.0 if now == 0 else FIRE_BACK_MARGIN)
 		for province: int in state.neighbours(here):
 			if standing.has(province) and state.can_enter(country, province):
 				power[province] = _power(state, standing[province], targets)
-				duel = duel or standing[province].any(func(gun: int) -> bool: return state.shells(gun) == here and state.units[gun]["strength"] >= GameState.SHELLING_LIMIT + 1.0)
+				duel = duel or standing[province].any(func(gun: int) -> bool: return state.shells(gun) == here and state.units[gun]["strength"] >= worn_down)
 		if duel:
 			if now != 0:
 				state.set_route(id, PackedInt32Array([here]))
