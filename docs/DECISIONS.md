@@ -455,6 +455,7 @@ To see armour at work, the same with every Dutch division beyond the first two a
 - **A plan attacks** at good odds (at least 60% left), never at even ones. It pulls back when the odds turn poor.
 - **Calling in others:** until the odds are strong (at least 75% left), and only if everyone together makes them good. A plan starts at good odds without waiting for those who need long.
 - **Waiting:** when less than 90% would be left, the plan waits for divisions that arrive within 48 hours. Everyone next to the target stays there meanwhile. An attack under way gets help as long as it will be won.
+- **Armies together:** a plan counts the divisions of the country's other armies whose running plan is at the same target now (#191). Each army orders only its own and keeps to its own order of targets. An army that is too weak alone waits for the next run, at most 6 hours, when the other hasn't started, so there is time to start both. Then it stops, once none of the divisions it counts is on the march any more. Only divisions that can march there count, in the plan and in the odds on the map.
 - **The AI** counterattacks at strong odds, with as few divisions as that takes, and pulls back at poor ones.
 - `GameState.attack_power` only orders divisions by how well they suit the enemy (ADR-032).
 
@@ -487,8 +488,7 @@ Ten other seeds (201 to 210) are harder on one army: 60.6 days and 9.4 lost befo
 - The Polish AI counterattacks better. That makes planned attacks on Poland cost more, most of all with one army; the new plans do about as well as the old ones there.
 - Small armies win where they got stuck, but lose more doing so.
 - A plan doesn't count artillery (#180). While the player's guns shell a target, the map can call an attack good that the plan still finds too weak.
-- An army counts only its own divisions. Two armies that can only take a target together both stop as too weak (#191).
-- A run of all armies takes about 9 ms instead of 7.5 on the server, once every 6 hours of game time. A large army that gathers against a very large stack takes far longer (#192).
+- A run of all armies takes about 9 ms instead of 7.5 on the server, once every 6 hours of game time. The forecast follows divisions of the same type, strength and arrival as one, so 100 divisions against 50 take about as long as a normal run (#192). When all their strengths differ, as after battles, they still take about 80 ms on the first run, and about 160 ms when two armies share the target (#204).
 
 ## ADR-035: Artillery shells the next province
 **Decision:** artillery is a unit type that shells an enemy province next to its own and never marches in (#165, #161).
