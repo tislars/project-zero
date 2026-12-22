@@ -20,5 +20,6 @@ func apply(state: GameState) -> bool:
 	var route: PackedInt32Array = state.route_for(unit, destination)
 	if route.is_empty():
 		return false
+	state.detach(unit)
 	state.set_route(unit, route)
 	return true

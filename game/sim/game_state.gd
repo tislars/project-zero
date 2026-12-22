@@ -6,7 +6,7 @@ extends RefCounted
 
 signal events(list: Array[Dictionary])
 
-const SAVE_VERSION := 10
+const SAVE_VERSION := 11
 const UNITS_PATH := "res://data/units.json"
 ## ADR-018: a unit recovers 1 strength per 6 hours on ground its country controls.
 const RECOVERY_PER_HOUR := 1.0 / 6.0
@@ -35,7 +35,9 @@ var _queues: Dictionary[int, Array] = {}
 ## progress_km along the leg to route[0], back_from}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack.
 var units: Dictionary[int, Dictionary] = {}
-## Army ID -> {id, owner, name, units}: the unit IDs in order (ADR-022). A unit is in one army at most.
+## Army ID -> {id, owner, name, units, front, detached}: the unit IDs in order, the country its
+## front faces ("" for none), and its units ordered away from that front by hand (ADR-022). A unit is in one
+## army at most.
 var armies: Dictionary[int, Dictionary] = {}
 var next_army_id: int = 1
 ## Unit type -> its fastest routes over the terrain (ADR-022).
@@ -200,6 +202,8 @@ func tick() -> Array[Dictionary]:
 	_build()
 	if hour % 24 == 0:
 		_collect_income()
+	if hour % Ai.EVERY_HOURS == 0:
+		Fronts.run(self)
 	if ai_enabled and hour % Ai.EVERY_HOURS == 0:
 		Ai.run(self)
 	_ticking = false
@@ -298,7 +302,7 @@ func leg_fraction(unit: int, extra_hours: float = 0.0) -> float:
 	var data: Dictionary = units[unit]
 	if data["route"].is_empty():
 		return 0.0
-	var leg: float = _leg_km(data["province"], data["route"][0])
+	var leg: float = distance_km(data["province"], data["route"][0])
 	return clampf((data["progress_km"] + km_per_hour(unit) * extra_hours) / leg, 0.0, 1.0) if leg > 0.0 else 1.0
 
 
@@ -308,7 +312,7 @@ func unit_leg(unit: int, extra_hours: float = 0.0) -> Dictionary:
 	var data: Dictionary = units[unit]
 	var km: float = data["progress_km"] + km_per_hour(unit) * extra_hours
 	if data["progress_km"] < 0.0:
-		var back: float = _leg_km(data["province"], data["back_from"])
+		var back: float = distance_km(data["province"], data["back_from"])
 		return {"from": data["province"], "to": data["back_from"], "fraction": clampf(-km / back, 0.0, 1.0) if back > 0.0 else 0.0}
 	if data["route"].is_empty():
 		return {"from": data["province"], "to": data["province"], "fraction": 0.0}
@@ -342,12 +346,12 @@ func eta_hours(unit: int) -> int:
 	var hours: float = -data["progress_km"] / km_per_hour(unit)
 	var from: int = data["province"]
 	for to: int in data["route"]:
-		hours += _leg_km(from, to) / _speed_into(data["type"], to)
+		hours += distance_km(from, to) / _speed_into(data["type"], to)
 		from = to
 	return ceili(hours - 0.000001)
 
 
-func _leg_km(from: int, to: int) -> float:
+func distance_km(from: int, to: int) -> float:
 	return (_provinces.get_province(from)["position_km"] as Vector2).distance_to(_provinces.get_province(to)["position_km"])
 
 
@@ -368,12 +372,12 @@ func _march() -> void:
 		if was_back:
 			data["back_from"] = 0
 			speed = _carry_over(id, speed)
-		while not data["route"].is_empty() and data["progress_km"] >= _leg_km(data["province"], data["route"][0]):
+		while not data["route"].is_empty() and data["progress_km"] >= distance_km(data["province"], data["route"][0]):
 			var next: int = data["route"][0]
 			if enemies_in(data["owner"], next):
-				data["progress_km"] = _leg_km(data["province"], next)  # stops at the border and attacks
+				data["progress_km"] = distance_km(data["province"], next)  # stops at the border and attacks
 				break
-			data["progress_km"] -= _leg_km(data["province"], next)
+			data["progress_km"] -= distance_km(data["province"], next)
 			data["province"] = data["route"].pop_front()
 			speed = _carry_over(id, speed)
 			_report({"type": "unit_moved", "unit": id, "province": data["province"]})
@@ -413,7 +417,7 @@ func _attackers() -> Dictionary:
 		if data["route"].is_empty() or data["progress_km"] <= 0.0:
 			continue
 		var target: int = data["route"][0]
-		if data["progress_km"] >= _leg_km(data["province"], target) and enemies_in(data["owner"], target):
+		if data["progress_km"] >= distance_km(data["province"], target) and enemies_in(data["owner"], target):
 			if not result.has(target):
 				result[target] = []
 			result[target].append(id)
@@ -499,7 +503,7 @@ func assign_army(country: String, ids: Array, army: int) -> void:
 	if army == AssignArmyCommand.NEW_ARMY:
 		army = next_army_id
 		next_army_id += 1
-		armies[army] = {"id": army, "owner": country, "name": _free_army_name(country), "units": []}
+		armies[army] = {"id": army, "owner": country, "name": _free_army_name(country), "units": [], "front": "", "detached": []}
 	if army != AssignArmyCommand.NO_ARMY:
 		for id: int in ids:
 			if not armies[army]["units"].has(id):
@@ -523,6 +527,36 @@ static func army_name(number: int) -> String:
 	return "%d%s Army" % [number, suffix]
 
 
+## Gives an army a front, or none with ""; all its units belong to it again and take their places at once.
+func set_front(army: int, enemy: String) -> void:
+	armies[army]["front"] = enemy
+	armies[army]["detached"] = []
+	_report({"type": "armies_changed"})
+	Fronts.run(self)
+
+
+## The border is gone: the army stays where it is.
+func end_front(army: int) -> void:
+	var enemy: String = armies[army]["front"]
+	armies[army]["front"] = ""
+	armies[army]["detached"] = []
+	_report({"type": "armies_changed"})
+	_report({"type": "front_ended", "army": army, "enemy": enemy})
+
+
+## An order by hand takes a unit off its army's front until the front is given again.
+func detach(unit: int) -> void:
+	var army: int = army_of(unit)
+	if army != 0 and not armies[army]["front"].is_empty() and not armies[army]["detached"].has(unit):
+		armies[army]["detached"].append(unit)
+		_report({"type": "armies_changed"})
+
+
+## Whether a unit stands still and out of battle.
+func is_idle(unit: int) -> bool:
+	return units[unit]["route"].is_empty() and units[unit]["progress_km"] == 0.0 and not in_battle(unit)
+
+
 ## A destroyed unit leaves its army.
 func _leave_army(unit: int) -> void:
 	if army_of(unit) != 0:
@@ -536,6 +570,7 @@ func _drop_from_army(unit: int, keep: int = 0) -> void:
 	if army == 0 or army == keep:
 		return
 	armies[army]["units"].erase(unit)
+	armies[army]["detached"].erase(unit)
 	if armies[army]["units"].is_empty():
 		armies.erase(army)
 
@@ -746,7 +781,8 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 	for key: Variant in data["armies"]:
 		var army: Dictionary = data["armies"][key]
 		army["id"] = int(army["id"])
-		army["units"] = army["units"].map(func(u: float) -> int: return int(u))
+		for key_units: String in ["units", "detached"]:
+			army[key_units] = army[key_units].map(func(u: float) -> int: return int(u))
 		state.armies[int(key)] = army
 	state.player = data["player"]
 	state.ai_enabled = data["ai_enabled"]
