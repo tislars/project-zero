@@ -894,7 +894,7 @@ func set_front(army: int, enemy: String, stretch: Array = []) -> void:
 				if path.size() > 1 and path.all(func(p: int) -> bool: return _controller[p] == armies[army]["owner"]):
 					set_route(id, PackedInt32Array([route_start(id)]))
 		_report({"type": "armies_changed"})
-		Fronts.run(self))
+		Fronts.run(self, true))
 
 
 ## The border is gone: the army stays where it is.
@@ -965,7 +965,7 @@ func run_plan(army: int, start: bool) -> void:
 	together(func() -> void:
 		armies[army]["attacking"] = start
 		_report({"type": "armies_changed"})
-		Fronts.run(self))
+		Fronts.run(self, true))
 
 
 ## Taken targets leave an army's plan, and those the enemy took back return to their place in it (ADR-031). A plan

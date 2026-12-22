@@ -153,15 +153,16 @@ static func choices(state: GameState, units: Array) -> Dictionary:
 
 
 ## The odds at each target of an army's plan if all its divisions but the detached ones attack it together, as
-## Fronts lets them gather first; for a target already under attack, those of that battle.
+## Fronts lets them gather first, at the first one with the armies that attack it too; for a target already under attack,
+## those of that battle.
 static func of_plan(state: GameState, army: int) -> Dictionary:
 	var data: Dictionary = state.armies[army]
-	var attackers: Dictionary = {}
-	for id: int in data["units"]:
-		if not data["detached"].has(id) and not state.is_artillery(id):
-			attackers[id] = 0
 	var result: Dictionary = {}
 	for province: int in data["plan"]:
+		var attackers: Dictionary = {}
+		for id: int in Fronts.assault(state, data):
+			if province == data["plan"][0] or data["units"].has(id):
+				attackers[id] = 0
 		if state.battle_at(province):
 			result[province] = at(state, province, data["owner"])
 		elif not attackers.is_empty() and state.controller_of(province) != data["owner"]:

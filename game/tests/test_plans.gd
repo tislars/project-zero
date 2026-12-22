@@ -608,3 +608,72 @@ func test_an_army_goes_for_one_border_from_two_distances_together() -> void:
 				there[id] = state.hour
 	assert_eq(there.size(), 6)
 	assert_lte(there.values().max() - there.values().min(), Ai.EVERY_HOURS, "%s" % there)
+
+
+## Two armies of three with a plan on South, which three Belgian divisions hold: only together are the odds good.
+func _two_armies() -> GameState:
+	var state: GameState = _state(6)
+	_give_north(state, [])
+	AssignArmyCommand.new("NLD", [4, 5, 6]).apply(state)
+	SetFrontCommand.new("NLD", 2, "BEL").apply(state)
+	for id: int in state.units:
+		state.units[id]["route"] = []
+	for i: int in 3:
+		state.add_unit("BEL", SOUTH)
+	for army: int in [1, 2]:
+		assert_true(SetPlanCommand.new("NLD", army, [SOUTH]).apply(state))
+	return state
+
+
+func test_two_armies_take_what_neither_can_alone() -> void:
+	var state: GameState = _two_armies()
+	var alone: String = Odds.of_plan(state, 1)[SOUTH]["odds"]
+	assert_ne(alone, "good")
+	_start(state)
+	assert_true(state.armies[1]["attacking"], "it waits for the other army to start")
+	assert_eq(_sent_to(state, SOUTH), [])
+	assert_eq(Odds.of_plan(state, 2)[SOUTH]["odds"], "good", "with the first army, before it starts")
+	assert_eq(Odds.of_plan(state, 1)[SOUTH]["odds"], alone, "without one that doesn't attack")
+	assert_true(RunPlanCommand.new("NLD", 2, true).apply(state))
+	assert_eq(Odds.of_plan(state, 1)[SOUTH]["odds"], "good")
+	assert_eq(_taken(_run(state, 12)), [SOUTH])
+
+
+func test_an_army_does_not_wait_for_another_that_never_starts() -> void:
+	var state: GameState = _two_armies()
+	_start(state)
+	assert_eq(_halts(_run(state, 1)), [["too_weak", SOUTH]])
+
+
+func test_an_army_waits_for_the_divisions_another_calls_in() -> void:
+	var state: GameState = _two_armies()
+	for id: int in [4, 5, 6]:
+		state.units[id]["province"] = NORTH
+	state.armies[1]["attacking"] = true
+	assert_true(RunPlanCommand.new("NLD", 2, true).apply(state))
+	assert_eq(_sent_to(state, WEST), [4, 5], "enough for strong odds")
+	assert_true(state.armies[1]["attacking"])
+	assert_eq(_taken(_run(state, 14)), [SOUTH])
+
+
+func test_an_army_does_not_count_on_divisions_that_cannot_come() -> void:
+	var state: GameState = _two_armies()
+	state.set_owner(ISLAND, "NLD")
+	state.set_controller(ISLAND, "NLD")
+	for id: int in [4, 5, 6]:
+		state.units[id]["province"] = ISLAND
+	state.armies[1]["attacking"] = true
+	state.armies[2]["attacking"] = true
+	assert_eq(_halts(_run(state, 1)), [["too_weak", SOUTH], ["too_weak", SOUTH]])
+
+
+func test_an_army_helps_only_with_its_own_first_target() -> void:
+	var state: GameState = _two_armies()
+	assert_true(SetPlanCommand.new("NLD", 2, [EAST, SOUTH]).apply(state))
+	for i: int in 5:
+		state.add_unit("BEL", EAST)
+	state.armies[1]["attacking"] = true
+	state.armies[2]["attacking"] = true
+	assert_ne(Odds.of_plan(state, 1)[SOUTH]["odds"], "good")
+	_run(state, 1)
+	assert_eq(_sent_to(state, SOUTH), [])
