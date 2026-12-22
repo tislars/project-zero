@@ -150,14 +150,16 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 		var unit: Dictionary = state.units[id]
 		var at: Vector2 = unit_point(id, tick_fraction)
 		var front: String = ""
-		if unit["progress_km"] > 0.0:
-			# Attackers stop at the front, just short of the defenders' counter, whatever the zoom.
-			var target: Vector2 = _points[unit["route"][0]]
+		var beyond: int = unit["route"][0] if unit["progress_km"] > 0.0 else unit["back_from"] if unit["progress_km"] < 0.0 else 0
+		if beyond != 0 and absf(unit["progress_km"]) <= state.distance_km(unit["province"], beyond):  # not still on a road past it
+			# Zoomed out, the border may be so close to the defenders' counter that attackers would cover it.
+			var target: Vector2 = _points[beyond]
 			var origin: Vector2 = _points[unit["province"]]
+			at = _clear_of_border(at, id, beyond, gap / 2.0)
 			var stop: float = minf(gap, origin.distance_to(target))
-			if at.distance_to(target) < stop and state.enemies_in(unit["owner"], unit["route"][0]):
+			if at.distance_to(target) < stop and state.enemies_in(unit["owner"], beyond):
 				at = target + (origin - target).normalized() * stop
-				front = "%d>%d>%s" % [unit["province"], unit["route"][0], unit["owner"]]
+				front = "%d>%d>%s%s" % [unit["province"], beyond, unit["owner"], "" if unit["progress_km"] > 0.0 else " back"]
 		var anchor: Vector2 = (at - center) * cam_zoom + view_size / 2.0
 		if not screen.has_point(anchor):
 			continue
@@ -189,6 +191,17 @@ func layout(center: Vector2, cam_zoom: float, view_size: Vector2, tick_fraction:
 		stacks[unit["province"]] = here
 		counters.append(counter)
 	return counters
+
+
+## Where a counter on the leg to beyond is drawn: at the border it stands this far back on its own side, so that divisions
+## attacking each other both show. The shift fades out on both sides of the border, so that no counter jumps.
+func _clear_of_border(at: Vector2, unit: int, beyond: int, back: float) -> Vector2:
+	var from: int = state.units[unit]["province"]
+	var leg: Vector2 = _points[beyond] - _points[from]
+	var border: float = leg.length() * state.border_km(from, beyond) / state.distance_km(from, beyond)
+	var reach: float = minf(back * 2.0, minf(border, leg.length() - border))
+	var past: float = absf(at.distance_to(_points[from]) - border)
+	return at if past >= reach else at - leg.normalized() * (reach - past) / 2.0
 
 
 ## Where a unit is on the map now, in map pixels: its province's point, or part way along its leg.

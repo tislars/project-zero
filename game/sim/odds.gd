@@ -152,7 +152,7 @@ static func _coming(state: GameState, province: int, country: String) -> Diction
 	var result: Dictionary = {}
 	for id: int in state.units:
 		if state.units[id]["owner"] == country and state.units[id]["route"].has(province) and battle_ahead(state, id) == province:
-			result[id] = 0 if state.battle_of(id) == province else state.eta_hours(id, province)
+			result[id] = 0 if state.battle_of(id) == province else ceili(state.hours_to(id, province))
 	return result
 
 

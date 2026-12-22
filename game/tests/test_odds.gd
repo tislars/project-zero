@@ -190,7 +190,8 @@ func test_the_forecast_of_a_march_counts_everyone_on_the_way() -> void:
 	assert_eq(Odds.choices(state, [2])[SOUTH]["odds"], "good", "with the one on its way")
 	MoveUnitCommand.new(2, SOUTH).apply(state)
 	assert_eq(Odds.at(state, SOUTH, "NLD")["odds"], "good")
-	assert_eq(Odds.at(state, SOUTH, "NLD")["attackers"], {1: state.eta_hours(1), 2: state.eta_hours(2)})
+	assert_eq(Odds.at(state, SOUTH, "NLD")["attackers"], {1: 31, 2: 31}, "50 km to the border, not the 100 to the city")
+	assert_eq(state.eta_hours(1), 61)
 
 
 func test_the_odds_of_a_plan_count_the_whole_army_even_in_peace() -> void:

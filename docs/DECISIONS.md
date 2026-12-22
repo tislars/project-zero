@@ -156,6 +156,7 @@ Damage one unit deals per hour = attack × strength/100 × random factor × 4 ÷
 - Battles take hours to days, so the player can react, reinforce or break off, which is the core of Call of War.
 - The random factor uses GameState's seed, so a battle is the same on every replay.
 - Terrain modifiers are in ADR-022. Retreat and air support come later.
+- Since ADR-030 the attackers that win first march from the border to the city, and take control when they arrive.
 
 ## ADR-019: Three resources and factory provinces
 **Decision:** countries collect manpower, steel and oil, credited once per game day.
@@ -262,6 +263,7 @@ Averages of 5 seeds; "lost" is the strength lost in battle, in full divisions. T
 **Consequences:**
 - The gain is in losses, not in days: marching takes most of the time, and a charge through Antwerp marches the same way. A charge by 7 or more divisions is at most 0.2 days faster than a plan.
 - Germany charging at Poland wins on day 24 instead of 16, closer to 1939.
+- Since ADR-030 battles are fought at the border, which changes these numbers; the ones of now are there.
 - Income stays as it is. The Netherlands has 5 divisions after about a week, 7 after two and 12 after about 33 days; manpower is the limit there, not steel.
 - One army works on one target at a time (ADR-031), which is slow against a large country. Against Poland a plan is slower than a charge and loses more.
 
@@ -321,6 +323,35 @@ The rows over Liège with one target at a time, and that for Poland, are average
 - A rule holds for the player and the AI alike.
 - New units and mechanics (#161) are judged by this rule before they are built.
 
+## ADR-030: Battles are fought at the border
+**Decision:** an attacker stops at the border and fights there, instead of at the far end of its leg, on top of the defenders' city. The defenders stay in their province.
+- After a win the attackers march the rest of the leg, and take the province when they arrive. New defenders stop them where they are, and the fight goes on there.
+- An attacker that breaks off walks back only what it walked.
+- The border is a share of each leg, computed by `tools/build_map.py` (`borders` in `provinces.json`, in the order of `neighbours`): where the straight line between the two cities leaves the one province and enters the other, halfway over water or over a third province in between. It is kept between 10% and 90% of the leg, so that both sides stand clear of the cities. Halfway along every leg would need no data, but on a third of the legs the border is outside 35–65%, and the fight would show inside one of the provinces.
+- Odds, plans and reinforcements count an attacker as there when it reaches the border.
+- An army that pulls out of a battle by itself says so.
+
+Averages of `make balance`, 5 seeds for the Netherlands against Belgium and 10 (101 to 110) for Germany against Poland, with the plans of ADR-027; "lost" is in full divisions. ADR-031 has the numbers since:
+
+| Attack | Before | After |
+| --- | --- | --- |
+| 5 divisions, planned | 5.7 days, 1.4 lost | 5.8 days, 1.3 lost |
+| 5 divisions, planned over Liège | 21.2 days, 5.0 lost, 3 of 5 won | 12.7 days, 2.8 lost |
+| 5 divisions, charge | 11.9 days, 4.3 lost, 4 of 5 won | 11.7 days, 4.5 lost, 4 of 5 won |
+| 7 divisions, planned | 5.3 days, 1.4 lost | 5.2 days, 1.4 lost |
+| 7 divisions, charge | 6.4 days, 1.7 lost | 6.4 days, 1.6 lost |
+| 12 divisions, planned | 4.7 days, 0.9 lost | 4.5 days, 0.7 lost |
+| 12 divisions, charge | 5.8 days, 1.0 lost | 5.6 days, 0.8 lost |
+| Germany–Poland, planned | 25.0 days, 4.8 lost | 22.9 days, 6.8 lost |
+| Germany–Poland, charge | 21.4 days, 9.9 lost | 37.4 days, 15.5 lost |
+
+**Consequences:**
+- Taking a province takes longer, often a day after the battle, and the enemy can use that day. This fits 1939–1945 (ADR-029): a beaten enemy gave way first, and occupying the ground took marching.
+- Germany charging at Poland without a plan needs 16 days more. Its losses per day stay the same (0.4 divisions); the war lasts longer, because Poland takes back more ground (17 provinces a game instead of 11). A plan is 2 days faster and loses more. Battles that start again before the winner has arrived explain 0.3 of the 2.0 extra divisions lost by plan and 1.1 of the 5.6 by charge.
+- The save keeps version 14. Attackers in an older save stand at the far end of their leg; their battle goes on there, and they enter as soon as they win.
+- A defender that is on the road when it retreats walks back over that road first (`back_over`), also when it has to retreat again on the way; before, it jumped to its city.
+- At the border a counter is drawn a little back on its own side, so that two divisions attacking each other both show. The shift grows and fades along the march, so nothing jumps.
+- Zoomed out, the counters are larger than the distance to the border. Attackers are then drawn further back, so that they don't cover the defenders, and can shift a little when a battle starts or is won.
 
 ## ADR-031: A plan runs step by step
 **Decision:** an army attacks only the first target of its plan that isn't taken yet, however easy a later one is. This replaces ADR-027, in which divisions went straight to later targets beside them: with the plan Liège, Brussels, Antwerp, they fell in the opposite order. Lars expects the order he drew.
@@ -330,26 +361,26 @@ The rows over Liège with one target at a time, and that for Poland, are average
 - **Too weak or out of reach:** the plan pauses with a message and never skips ahead.
 - **Attacking in several places** takes several armies, each with its own stretch (ADR-028) and plan.
 
-Averages (`make balance`), as days and strength lost in divisions; seeds 1 to 5, for Poland 11 to 20:
+Averages (`make balance`), as days and strength lost in divisions; seeds 1 to 5, for Poland 11 to 20. The ADR-027 column is from before battles at the border (ADR-030), the other two from after:
 
 | Attack | ADR-027 | Step by step | Charge |
 | --- | --- | --- | --- |
-| Belgium, 5 divisions | 5.7 days, 1.4 lost | 7.3 days, 1.4 lost | 11.9 days, 4.3 lost, 4 of 5 won |
-| Belgium, 7 divisions | 5.3 days, 1.4 lost | 6.6 days, 1.4 lost | 6.4 days, 1.7 lost |
-| Belgium, 9 divisions | 4.9 days, 1.3 lost | 6.2 days, 1.1 lost | 6.1 days, 1.4 lost |
-| Belgium, 12 divisions | 4.7 days, 0.9 lost | 6.0 days, 0.8 lost | 5.8 days, 1.0 lost |
-| Belgium over Liège, 5 divisions | 21.2 days, 5.0 lost, 3 of 5 won | 46.7 days, 2.5 lost, 2 of 5 won | as above |
-| Belgium over Liège, 7 divisions | 5.5 days, 1.5 lost | 14.6 days, 3.3 lost | as above |
-| Belgium over Liège, 9 divisions | 5.4 days, 1.4 lost | 28.3 days, 3.9 lost | as above |
-| Belgium over Liège, 12 divisions | 5.3 days, 1.3 lost | 12.7 days, 1.6 lost | as above |
-| Poland, one army | 24.8 days, 5.4 lost | 71.3 days, 14.1 lost | 23.3 days, 10.6 lost |
-| Poland, four armies | 31.2 days, 5.7 lost | 44.0 days, 12.7 lost | as above |
+| Belgium, 5 divisions | 5.7 days, 1.4 lost | 7.6 days, 1.4 lost | 11.7 days, 4.5 lost, 4 of 5 won |
+| Belgium, 7 divisions | 5.3 days, 1.4 lost | 6.5 days, 1.2 lost | 6.4 days, 1.6 lost |
+| Belgium, 9 divisions | 4.9 days, 1.3 lost | 6.2 days, 0.9 lost | 6.0 days, 1.2 lost |
+| Belgium, 12 divisions | 4.7 days, 0.9 lost | 6.0 days, 0.7 lost | 5.6 days, 0.8 lost |
+| Belgium over Liège, 5 divisions | 21.2 days, 5.0 lost, 3 of 5 won | not won in 60 days, 1.4 lost | as above |
+| Belgium over Liège, 7 divisions | 5.5 days, 1.5 lost | 19.1 days, 3.3 lost | as above |
+| Belgium over Liège, 9 divisions | 5.4 days, 1.4 lost | 12.3 days, 3.1 lost | as above |
+| Belgium over Liège, 12 divisions | 5.3 days, 1.3 lost | 11.7 days, 1.0 lost | as above |
+| Poland, one army | 24.8 days, 5.4 lost | 73.9 days, 19.6 lost | 36.5 days, 15.0 lost |
+| Poland, four armies | 31.2 days, 5.7 lost | 38.1 days, 10.7 lost | as above |
 
 The scripted player draws the Polish plans a bit differently now than for the ADR-027 numbers.
 
 **Consequences:**
-- Against Poland a plan is slower than a charge and loses more, also with four armies. Poland gives up only after losing Warsaw and half of its 34 provinces, and one army takes them one by one.
+- Against Poland a plan with four armies is about as fast as a charge and loses less; with one army it takes twice as long and loses more. Poland gives up only after losing Warsaw and half of its 34 provinces, and one army takes them one by one.
 - "Not won in 180 days" in ADR-027 had another cause: Poland took back a target on the way to Warsaw, which stopped the plan for good. Lost targets now return.
-- Over Liège, 9 divisions need longer than 7. The first four attack Brussels while the others are still in the hills, Belgium reinforces, and the beaten divisions need two weeks to recover.
-- Letting the rest only fill empty provinces, or move up behind the target, was tried and dropped. Over Liège 9 divisions then took 13 days, but with three or four armies Poland took longer, and with three it was not always won.
+- Over Liège, the first divisions attack Brussels while the others are still in the hills, and Belgium reinforces. A small army pays for that: 7 divisions need longer than 9, and 5 get stuck. Over Antwerp 5 win.
+- Letting the rest only fill empty provinces, or move up behind the target, was tried and dropped, before ADR-030. Over Liège 9 divisions then took 13 days, but with three or four armies Poland took longer, and with three it was not always won.
 - Targets that share a number and are attacked together would help: in a prototype, one army took Poland in 54 days with 3 targets per step and 43 with 6. That needs a new control, so it waits until several armies turn out not to be enough.

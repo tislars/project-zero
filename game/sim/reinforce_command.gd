@@ -51,10 +51,16 @@ static func choose(state: GameState, p_country: String, p_province: int) -> Dict
 	var battle: Dictionary = Odds.at(state, p_province, p_country)
 	for march: Array in nearest:
 		result[march[1]] = march[2]
-		battle["defenders" if defending else "attackers"][march[1]] = march[0]
+		battle["defenders" if defending else "attackers"][march[1]] = hours(state, march[1], march[2], defending)
 		if Odds.forecast(state, p_province, battle["attackers"], battle["defenders"])["odds"] == ("poor" if defending else "good"):
 			break
 	return result
+
+
+## How long a division takes to join the battle at the end of a route: attackers fight at the border.
+static func hours(state: GameState, unit: int, route: PackedInt32Array, defending: bool) -> float:
+	var type: String = state.units[unit]["type"]
+	return state.route_hours(type, Array(route)) if defending else state.attack_hours(type, Array(route))
 
 
 static func _by_value(values: Dictionary) -> Array:

@@ -524,3 +524,51 @@ func test_a_plan_from_a_stretch_holds_what_it_takes_beside_it_or_not() -> void:
 		assert_eq(_taken(_run(state, 12)), [SOUTH])
 		assert_eq(state.armies[1]["stretch"], [stretch, SOUTH])
 		assert_true(state.units.values().any(func(u: Dictionary) -> bool: return u["province"] == SOUTH))
+
+
+## Two divisions of an army with a running plan fight four fresh ones in South; one of another army fights along.
+func test_an_army_that_breaks_off_says_so_also_when_others_fight_on() -> void:
+	for others: int in [0, 1]:
+		var state: GameState = _state(2)
+		for i: int in 4:
+			state.add_unit("BEL", SOUTH)
+		for i: int in others:
+			state.add_unit("NLD", WEST)
+		for id: int in state.units:
+			if state.units[id]["owner"] == "NLD":
+				state.set_route(id, PackedInt32Array([WEST, SOUTH]))
+				state.units[id]["progress_km"] = state.border_km(WEST, SOUTH)
+		_plan(state, [SOUTH])
+		state.tick()
+		assert_true(state.attacking(1))
+		var seen: Array[Dictionary] = []
+		state.events.connect(func(list: Array[Dictionary]) -> void: seen.append_array(list))
+		_start(state)
+		assert_eq(seen.filter(func(e: Dictionary) -> bool: return e["type"] == "attack_broken_off"), [{"type": "attack_broken_off", "army": 1, "province": SOUTH}] as Array[Dictionary])
+		assert_false(state.attacking(1))
+		assert_eq(state.battle_at(SOUTH), others > 0)
+
+
+func test_an_army_goes_for_one_border_from_two_distances_together() -> void:
+	var state: GameState = _state(6)
+	_give_north(state, [1, 2, 3])
+	state.add_unit("BEL", EAST)
+	state.set_owner(SOUTH, "NLD")
+	state.set_controller(SOUTH, "NLD")
+	for id: int in [4, 5, 6]:
+		state.units[id]["province"] = SOUTH
+	state._provinces.get_province(NORTH)["borders"][1] = 0.2
+	state._provinces.get_province(SOUTH)["borders"][1] = 0.9
+	state.units[7]["strength"] = 100.0
+	for i: int in 3:
+		state.add_unit("BEL", EAST)
+	_plan(state, [EAST])
+	_start(state)
+	var there: Dictionary = {}
+	for i: int in 24 * 5:
+		state.tick()
+		for id: int in range(1, 7):
+			if state.attacking(id) and not there.has(id):
+				there[id] = state.hour
+	assert_eq(there.size(), 6)
+	assert_lte(there.values().max() - there.values().min(), Ai.EVERY_HOURS, "%s" % there)

@@ -509,8 +509,34 @@ def owners_1939(gdf: gpd.GeoDataFrame, owners: dict):
     )
 
 
+def add_borders(records: list, ids: np.ndarray) -> None:
+    """Per neighbour, how far along the way there the border is (0 to 1): halfway between the last pixel of the one and
+    the first of the other on the straight line, so halfway over water or a third province in between."""
+    by_id = {record["id"]: record for record in records}
+    for record in records:
+        record["borders"] = [0.0] * len(record["neighbours"])
+    for record in records:
+        for i, other in enumerate(record["neighbours"]):
+            if other < record["id"]:
+                continue
+            start, end = (np.array(r["city"]["position"] if r["city"] else r["centroid"]) for r in (record, by_id[other]))
+            share = np.linspace(0, 1, 2 * int(np.hypot(*(end - start))) + 2)
+            col, line = np.rint(start + (end - start) * share[:, None]).astype(int).T
+            on_way = ids[line, col]
+            here, there = share[on_way == record["id"]], share[on_way == other]
+            at = ((here[-1] if here.size else 0.0) + (there[0] if there.size else 1.0)) / 2
+            at = round(float(np.clip(at, *BORDER_RANGE)), 3)
+            record["borders"][i] = at
+            back = by_id[other]
+            back["borders"][back["neighbours"].index(record["id"])] = round(1 - at, 3)
+
+
 def _base_code(code: str) -> str:
     return "-".join(code.split("-")[:2])
+
+
+# Even with a city on the border, armies stand clear of both cities.
+BORDER_RANGE = (0.1, 0.9)
 
 
 def capitals(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame) -> dict:
@@ -776,6 +802,7 @@ def main() -> None:
     province_economy = economy(provinces, main_cities, capital_ids, overrides["resources"])
     province_terrain = terrain(provinces, main_cities, overrides["terrain"])
     records = province_records(provinces, neighbours, extent, args.width, main_cities, province_economy, province_terrain, crossings)
+    add_borders(records, ids)
     write_json(records, PROVINCES_JSON)
     log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
     terrain_art.atlas().save(TERRAIN_ART_PNG, optimize=True)
