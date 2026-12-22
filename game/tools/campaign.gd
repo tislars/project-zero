@@ -1,5 +1,5 @@
 extends SceneTree
-## Plays the Netherlands against Belgium without a screen, to see whether planning beats brute force (ADR-025, ADR-026,
+## Plays the Netherlands against Belgium without a screen, to see whether planning beats brute force (ADR-025, ADR-027,
 ## `make balance`). Every way has the same army and gets no new divisions; its days count from the declaration of war.
 ## - planned: SetFront, SetPlan and RunPlan, as a player would do it.
 ## - planned over Liège: the same with another plan, through the hills.

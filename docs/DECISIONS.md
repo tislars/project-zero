@@ -200,7 +200,7 @@ Factory provinces, where divisions are built, are those with a city of at least 
 **Decision:** the player commands armies, not only single divisions, and terrain decides where an attack pays off.
 - **Army:** a named group of one country's divisions. A division is in at most one army.
 - **Front:** an army plus a neighbouring country. The army spreads over its country's provinces along that border and shifts as the border moves. It ends when that country capitulates or the border is gone. An order by hand takes a division out of the front until the player puts it back.
-- **Plan:** an ordered list of target provinces for one army. Once started, the army attacks them in that order, several at once when it can (ADR-026); the player can stop and change it at any time. It attacks at 1.5 to 1, or at even odds when nobody else can come, breaks off below 0.75 to 1, and pauses with a message when it is too weak or can't reach the next target.
+- **Plan:** an ordered list of target provinces for one army. Once started, the army attacks them in that order, several at once when it can (ADR-027); the player can stop and change it at any time. It attacks at 1.5 to 1, or at even odds when nobody else can come, breaks off below 0.75 to 1, and pauses with a message when it is too weak or can't reach the next target.
 - **Terrain:** each province is plains, forest, hills, mountains or city. Terrain multiplies an attacker's attack and a division's marching speed, per unit type, with the numbers in data. The province being entered sets the speed for the whole leg.
 
 Values (`data/units.yaml`, cities tuned in ADR-025), as the share of attack and speed that is left; plains change nothing:
@@ -263,9 +263,9 @@ Averages of 5 seeds; "lost" is the strength lost in battle, in full divisions. T
 - The gain is in losses, not in days: marching takes most of the time, and a charge through Antwerp marches the same way. A charge by 7 or more divisions is at most 0.2 days faster than a plan.
 - Germany charging at Poland wins on day 24 instead of 16, closer to 1939.
 - Income stays as it is. The Netherlands has 5 divisions after about a week, 7 after two and 12 after about 33 days; manpower is the limit there, not steel.
-- One army worked on one target at a time, which was slow against a large country; ADR-026 changes that.
+- One army worked on one target at a time, which was slow against a large country; ADR-027 changes that.
 
-## ADR-026: A plan attacks several targets at once
+## ADR-027: A plan attacks several targets at once
 **Decision:** divisions the first target of a plan doesn't need attack the next targets beside them, wherever they are strong enough (1.5 to 1). Only the first target calls in divisions from elsewhere and makes do with even odds. Divisions no target needs join the first attack next to them. While a plan runs, the front only fills provinces that have no division, so that most stand ready for the next target. The plan pauses only when it can do nothing at any target.
 
 Averages of 5 seeds (`make balance`); "lost" is the strength lost in battle, in full divisions:
