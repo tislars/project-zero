@@ -37,10 +37,10 @@ var _queues: Dictionary[int, Array] = {}
 ## progress_km along the leg to route[0], back_from, by_plan (its route is an attack a plan ordered)}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack.
 var units: Dictionary[int, Dictionary] = {}
-## Army ID -> {id, owner, name, units, front, stretch, detached, plan, attacking}: the unit IDs in order, the
+## Army ID -> {id, owner, name, units, front, stretch, detached, plan, drawn, attacking}: the unit IDs in order, the
 ## country its front faces ("" for none), the own provinces it covers there (none for the whole border; those that
 ## are off the border now stay in, ADR-028), its units ordered away from that front by hand, the provinces to
-## attack in order, and whether it is doing so (ADR-022). A unit is in one army at most.
+## attack in order, those with the ones it has taken since the plan was drawn (ADR-031), and whether it is attacking (ADR-022). A unit is in one army at most.
 var armies: Dictionary[int, Dictionary] = {}
 var next_army_id: int = 1
 ## Unit type -> its fastest routes over the terrain (ADR-022).
@@ -646,7 +646,7 @@ func assign_army(country: String, ids: Array, army: int) -> void:
 	if army == AssignArmyCommand.NEW_ARMY:
 		army = next_army_id
 		next_army_id += 1
-		armies[army] = {"id": army, "owner": country, "name": _free_army_name(country), "units": [], "front": "", "stretch": [], "detached": [], "plan": [], "attacking": false}
+		armies[army] = {"id": army, "owner": country, "name": _free_army_name(country), "units": [], "front": "", "stretch": [], "detached": [], "plan": [], "drawn": [], "attacking": false}
 	if army != AssignArmyCommand.NO_ARMY:
 		for id: int in ids:
 			if not armies[army]["units"].has(id):
@@ -676,6 +676,7 @@ func set_front(army: int, enemy: String, stretch: Array = []) -> void:
 	together(func() -> void:
 		if armies[army]["front"] != enemy:
 			armies[army]["plan"] = []
+			armies[army]["drawn"] = []
 			armies[army]["attacking"] = false
 		armies[army]["front"] = enemy
 		armies[army]["detached"] = []
@@ -696,6 +697,7 @@ func end_front(army: int) -> void:
 	armies[army]["stretch"] = []
 	armies[army]["detached"] = []
 	armies[army]["plan"] = []
+	armies[army]["drawn"] = []
 	armies[army]["attacking"] = false
 	_report({"type": "armies_changed"})
 	_report({"type": "front_ended", "army": army, "enemy": enemy})
@@ -737,9 +739,15 @@ func _pull_back_stretches(province: int, country: String) -> void:
 			data["stretch"].append_array(behind.filter(func(n: int) -> bool: return not data["stretch"].has(n)))
 
 
-## The provinces an army is to attack, in order; the caller checks them. Without any, it stops attacking.
+## The provinces an army is to attack, in order; the caller checks them. Without any, it stops attacking. Those it has
+## taken already keep their place in the drawn plan, unless this is another plan.
 func set_plan(army: int, targets: Array) -> void:
-	armies[army]["plan"] = targets.duplicate()
+	var data: Dictionary = armies[army]
+	var drawn: Array = data["drawn"].filter(func(p: int) -> bool:
+		return targets.has(p) or not data["plan"].has(p) or _controller[p] == data["owner"])
+	drawn.append_array(targets.filter(func(p: int) -> bool: return not drawn.has(p)))
+	data["drawn"] = drawn if not targets.is_empty() and drawn.filter(targets.has) == targets else targets.duplicate()
+	data["plan"] = targets.duplicate()
 	armies[army]["attacking"] = armies[army]["attacking"] and not targets.is_empty()
 	_report({"type": "armies_changed"})
 
@@ -751,16 +759,22 @@ func run_plan(army: int, start: bool) -> void:
 		Fronts.run(self))
 
 
-## A target of a plan is taken.
-func drop_target(army: int, target: int) -> void:
-	armies[army]["plan"].erase(target)
-	_report({"type": "armies_changed"})
+## Taken targets leave an army's plan, and those the enemy took back return to their place in it (ADR-031).
+func update_plan(army: int) -> void:
+	var data: Dictionary = armies[army]
+	var left: Array = data["drawn"].filter(func(p: int) -> bool:
+		return _controller[p] != data["owner"] and (data["plan"].has(p) or _controller[p] == data["front"]))
+	if left != data["plan"]:
+		data["plan"] = left
+		_report({"type": "armies_changed"})
 
 
 ## An army stops attacking by itself: its plan is "done", or its next target is "unreachable" or it is "too_weak"
 ## for it.
 func halt_plan(army: int, reason: String, target: int) -> void:
 	armies[army]["attacking"] = false
+	if reason == "done":
+		armies[army]["drawn"] = []
 	_report({"type": "armies_changed"})
 	_report({"type": "plan_halted", "army": army, "reason": reason, "province": target})
 
@@ -1012,7 +1026,8 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		var army: Dictionary = data["armies"][key]
 		army["id"] = int(army["id"])
 		army["stretch"] = army.get("stretch", [])  # the M6 preview saved none
-		for list: String in ["units", "stretch", "detached", "plan"]:
+		army["drawn"] = army.get("drawn", army["plan"])  # nor this
+		for list: String in ["units", "stretch", "detached", "plan", "drawn"]:
 			army[list] = army[list].map(func(u: float) -> int: return int(u))
 		state.armies[int(key)] = army
 	state.player = data["player"]

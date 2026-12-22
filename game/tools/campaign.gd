@@ -1,19 +1,20 @@
 extends SceneTree
-## Plays the Netherlands against Belgium without a screen, to see whether planning beats brute force (ADR-025, ADR-027,
+## Plays the Netherlands against Belgium without a screen, to see whether planning beats brute force (ADR-025, ADR-031,
 ## `make balance`). Every way has the same army and gets no new divisions; its days count from the declaration of war.
 ## - planned: SetFront, SetPlan and RunPlan, as a player would do it.
 ## - planned over Liège: the same with another plan, through the hills.
 ## - brute, from the front: the same start, spread along the border, then every division at the capital by hand.
 ## - brute, with a plan: from the front as well, by an army with a plan that is drawn but never started.
 ## - brute, from home: the same, but straight from the factories, without a front first.
+## Then Germany against Poland by plan, with one army and with four that each hold a part of the border, and by brute force.
 ## Options: --seeds=N --first=N (the first seed) --sizes=5,7,9,12 --only=campaign|world --trace (the events of the first seed).
 
 const ME := "NLD"
 const ENEMY := "BEL"
 const MAX_DAYS := 60
 const WORLD_DAYS := 180
-## Targets in the German plan. A longer plan lets more of the front attack at once.
-const PLAN_SIZE := 20
+## Targets in each German plan.
+const PLAN_SIZE := 4
 ## Where the divisions beyond the 1939 ones start: the Dutch factories.
 const FACTORIES: Array[String] = ["The Hague", "Amsterdam", "Flevoland"]
 const PLANNED := "planned"
@@ -27,7 +28,7 @@ const PLANS: Dictionary[String, Array] = {
 	WITH_PLAN: ["Antwerp", "Brussels", "West Flanders"],
 }
 ## What a player adds when the plan is carried out and Belgium still stands.
-const AFTERWARDS: Array[String] = ["Antwerp", "Brussels", "West Flanders", "Hainaut", "Liège", "Luxembourg"]
+const AFTERWARDS: Array[String] = ["Antwerp", "Brussels", "West Flanders", "Hainaut", "Liège", "Belgian Luxembourg"]
 
 var _provinces: ProvinceIndex
 var _names: Dictionary = {}
@@ -56,8 +57,8 @@ func _initialize() -> void:
 					results.append(_campaign(p_seed, int(size), way))
 				_print_row(int(size), way, results)
 	if args["only"] != "campaign":
-		for planned: bool in [true, false]:
-			_print_row("DEU-POL", PLANNED if planned else "brute", range(first, first + seeds).map(func(p_seed: int) -> Dictionary: return _poland(p_seed, planned)))
+		for armies: int in [1, 4, 0]:
+			_print_row("DEU-POL", "brute" if armies == 0 else "planned, armies: %d" % armies, range(first, first + seeds).map(func(p_seed: int) -> Dictionary: return _poland(p_seed, armies)))
 		_idle()
 	quit()
 
@@ -140,19 +141,18 @@ func _advance(state: GameState, country: String, targets: Array) -> void:
 			MoveUnitCommand.new(id, targets[0]).apply(state)
 
 
-## Germany against Poland, with every division and every new infantry division: by plan, or each at the nearest
-## Polish province.
-func _poland(p_seed: int, planned: bool) -> Dictionary:
+## Germany against Poland, with every division and every new infantry division: by plan in this many armies, or
+## without any each at the nearest Polish province.
+func _poland(p_seed: int, armies: int) -> Dictionary:
 	var state: GameState = _new_state(p_seed, "DEU")
-	var army := AssignArmyCommand.NEW_ARMY
 	var losses := 0.0
 	var destroyed := 0
 	while not state.is_defeated("POL") and state.hour < WORLD_DAYS * 24:
 		if state.hour % 24 == 0:
 			BuildUnitCommand.new("DEU", state.capitals["DEU"], "infantry").apply(state)
-			if planned:
-				army = _command(state, army)
-		if not planned:
+			if armies > 0:
+				_command(state, armies)
+		if armies == 0:
 			_advance(state, "DEU", state.provinces_controlled_by("POL"))
 		var before: Dictionary = _strengths(state, "DEU")
 		state.tick()
@@ -161,29 +161,49 @@ func _poland(p_seed: int, planned: bool) -> Dictionary:
 	return {"won": state.is_defeated("POL"), "days": state.hour / 24.0, "lost": destroyed, "losses": losses}
 
 
-## Once a day the player adds new divisions to the army and keeps its plan filled up: the way to Warsaw first,
-## then the provinces around it.
-func _command(state: GameState, army: int) -> int:
-	var new: Array = _units(state, "DEU").filter(func(id: int) -> bool: return state.army_of(id) == 0)
-	if not new.is_empty():
-		AssignArmyCommand.new("DEU", new, army).apply(state)
-		army = state.army_of(new[0])
-	if state.armies[army]["front"].is_empty():
-		SetFrontCommand.new("DEU", army, "POL").apply(state)
-	var plan: Array = state.armies[army]["plan"].duplicate()
-	var start: int = _names[["DEU", "Wrocław"]]
+## The player gives each army a part of the border, seen from Warsaw, and the divisions that start nearest to it. Once a
+## day new divisions join the smallest army, and every plan is filled up: from the last target on towards Warsaw.
+func _command(state: GameState, count: int) -> void:
 	var capital: int = state.capitals["POL"]
-	var detour: Callable = func(p: int) -> float: return state.distance_km(start, p) + state.distance_km(p, capital)
-	while plan.size() < PLAN_SIZE:
-		var next: Array = state.provinces_controlled_by("POL").filter(func(p: int) -> bool:
-			return not plan.has(p) and state.neighbours(p).any(func(n: int) -> bool: return plan.has(n) or state.controller_of(n) == "DEU"))
-		if next.is_empty():
-			break
-		next.sort_custom(func(a: int, b: int) -> bool: return detour.call(a) < detour.call(b))
-		plan.append(next[0])
-	SetPlanCommand.new("DEU", army, plan).apply(state)
-	RunPlanCommand.new("DEU", army, true).apply(state)
-	return army
+	var new: Array = _units(state, "DEU").filter(func(id: int) -> bool: return state.army_of(id) == 0)
+	if state.armies.is_empty():
+		var ground: Array = Fronts.border(state, "DEU", "POL")
+		var bearing: Callable = func(p: int) -> float: return fposmod((_centre(p) - _centre(capital)).angle() + PI / 2.0, TAU)
+		ground.sort_custom(func(a: int, b: int) -> bool: return bearing.call(a) < bearing.call(b))
+		new.sort_custom(func(a: int, b: int) -> bool: return bearing.call(state.units[a]["province"]) < bearing.call(state.units[b]["province"]))
+		for i: int in count:
+			var ids: Array = new.slice(i * new.size() / count, (i + 1) * new.size() / count)
+			AssignArmyCommand.new("DEU", ids).apply(state)
+			var stretch: Array = [] if count == 1 else ground.slice(i * ground.size() / count, (i + 1) * ground.size() / count)
+			SetFrontCommand.new("DEU", state.army_of(ids[0]), "POL", stretch).apply(state)
+	elif not new.is_empty():
+		var smallest: Array = state.armies.keys()
+		smallest.sort_custom(func(a: int, b: int) -> bool: return state.armies[a]["units"].size() < state.armies[b]["units"].size())
+		AssignArmyCommand.new("DEU", new, smallest[0]).apply(state)
+	for army: int in state.armies:
+		var ground: Array = Fronts.covered(state, state.armies[army])
+		var plan: Array = state.armies[army]["plan"].filter(func(p: int) -> bool: return state.controller_of(p) == "POL")
+		var others: Array = []
+		for other: int in state.armies:
+			if other != army:
+				others.append_array(state.armies[other]["plan"])
+		while plan.size() < PLAN_SIZE and not ground.is_empty():
+			var next: Array = state.provinces_controlled_by("POL").filter(func(p: int) -> bool:
+				return not plan.has(p) and not others.has(p) and state.neighbours(p).any(func(n: int) -> bool: return plan.has(n) or ground.has(n)))
+			if next.is_empty():
+				break
+			var from: int = ground[0] if plan.is_empty() else plan.back()
+			var detour: Callable = func(p: int) -> float: return state.distance_km(from, p) + state.distance_km(p, capital)
+			next.sort_custom(func(a: int, b: int) -> bool: return detour.call(a) < detour.call(b))
+			plan.append(next[0])
+		if not SetPlanCommand.new("DEU", army, plan).apply(state):
+			SetPlanCommand.new("DEU", army, []).apply(state)  # a target is out of reach: a new plan tomorrow
+		RunPlanCommand.new("DEU", army, true).apply(state)
+
+
+func _centre(province: int) -> Vector2:
+	var at: Array = _provinces.get_province(province)["centroid"]
+	return Vector2(at[0], at[1])
 
 
 ## The Netherlands declares war on Belgium and then does nothing.

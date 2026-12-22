@@ -909,6 +909,23 @@ func test_taps_while_planning_add_targets_and_remove_the_last() -> void:
 	assert_eq(view._selected_army(), 1, "and keeps the army")
 
 
+func test_a_target_lost_again_is_number_one_on_the_map() -> void:
+	var view: MapView = _view_with_planning()
+	var antwerp: int = _city(view, "Antwerp")
+	var brussels: int = _city(view, "Brussels")
+	_tap_city(view, "Antwerp")
+	_tap_city(view, "Brussels")
+	view.state.set_controller(antwerp, "NLD")
+	view.state.update_plan(1)
+	assert_eq(view.state.armies[1]["plan"], [brussels])
+	assert_eq(view._units.plan_origins(1), [antwerp])
+	view.state.set_controller(antwerp, "BEL")
+	view.state.update_plan(1)
+	assert_eq(view.state.armies[1]["plan"], [antwerp, brussels])
+	assert_eq(view.state.controller_of(view._units.plan_origins(1)[0]), "NLD")
+	assert_eq(view._units.plan_origins(1)[1], antwerp)
+
+
 func test_a_refused_target_says_why() -> void:
 	var view: MapView = _view_with_planning()
 	var said: Array = []
