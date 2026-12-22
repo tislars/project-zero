@@ -285,18 +285,12 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 	return free
 
 
-## Divisions fighting at the border of a target pull back when their odds have become poor, also when they are even only because of the guns.
+## Divisions fighting at the border of a target pull back when it is hopeless.
 static func _break_off_if_outmatched(state: GameState, country: String, target: int) -> void:
 	var attackers: Array = state.units.keys().filter(func(id: int) -> bool:
 		var u: Dictionary = state.units[id]
 		return u["owner"] == country and state.attacking(id) and u["route"][0] == target)
-	if attackers.is_empty() or Odds.defends(state, target, country):
-		return
-	var expected: Dictionary = Odds.at(state, target, country)
-	# Guns take no losses, so with them a battle can seem worth it until every division is worn out.
-	if expected.get("odds", "") == "even":
-		expected = Odds.forecast(state, target, expected["attackers"], expected["defenders"])
-	if expected.get("odds", "") != "poor":
+	if attackers.is_empty() or not Odds.is_hopeless(state, target, country):
 		return
 	attackers.sort()
 	for id: int in attackers:

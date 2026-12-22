@@ -488,7 +488,6 @@ Ten other seeds (201 to 210) are harder on one army: 60.6 days and 9.4 lost befo
 - **Why attack at good odds instead of waiting for more:** over Liège, 7 divisions that waited a day for a fifth met two new Belgian divisions in Brussels. The odds can't foresee those (ADR-024). Waiting pays only when help is near.
 - The Polish AI counterattacks better. That makes planned attacks on Poland cost more, most of all with one army; the new plans do about as well as the old ones there.
 - Small armies win where they got stuck, but lose more doing so.
-- A plan doesn't count artillery (#180). While the player's guns shell a target, the map can call an attack good that the plan still finds too weak.
 - A run of all armies takes about 9 ms instead of 7.5 on the server, once every 6 hours of game time. The forecast follows divisions of the same type, strength and arrival as one, so 100 divisions against 50 take about as long as a normal run (#192). When all their strengths differ, as after battles, they still take about 80 ms on the first run, and about 160 ms when two armies share the target (#204).
 
 ## ADR-035: Artillery shells the next province
@@ -515,10 +514,48 @@ It keeps 80% of its attack into hills, 70% into forest, 60% into cities and 30% 
 With average luck: one gun brings one infantry division on plains down to 70% in about 9 hours, two in 19. Two infantry divisions and a gun beat two dug-in ones with 48% left; without the gun they lose. One infantry division that reaches a gun beats it and keeps 60%.
 
 **Consequences:**
-- Plans don't use artillery yet (#180). The guns of an army hold its front like other divisions, and a plan neither counts them nor waits for them.
+- Plans use the guns of their army. On a front, guns stand where another division does, also without a running plan (ADR-036).
 - The AI builds guns and shells by itself (ADR-038).
 - The odds use the strength of now, so they don't foresee what the guns do before the attackers arrive.
 - Saves keep version 14; older ones load with guns that have no target. A game without artillery plays exactly as before.
+
+## ADR-036: Attack plans use artillery
+**Decision:** the guns of an army with a running plan shell the target of the current step (#180), by the same order as by hand (ADR-035).
+
+- **Moving up:** guns go to the nearest province next to the target where another division of their country is, over own or allied ground, and shell from there before and during the attack. When a target falls they follow to the next one. They never march in.
+- **Never alone:** on a front a gun doesn't count as holding a province, so the last other division isn't sent away because guns are there. Guns spread only over provinces that another division holds, and stay where they are while a plan runs: a gun sent along the front when a target was empty but not taken yet had to come back and reached the next battle a week late. One that is left alone goes back to the nearest division, also when it was shelling or the plan has stopped. Guns ordered by hand stay where they are.
+- **The odds** of a plan count the guns, for the player and for the plan alike: those that shell the target now, and those that can be there within a week. Guns the player orders by hand shell where they are told, and count when that is the target.
+- **Waiting:** a plan attacks at good odds without waiting for guns more than 48 hours away. When the odds aren't good yet, it waits only if they will be once the guns have shelled every defender down to 70%, the limit of shelling, with the allies that attack already. It never waits for a gun more than a week away (about 200 km): neither the plan nor the map counts it. If all that isn't enough, it stops as too weak: guns that shell already go on, others are not sent.
+- **Breaking off:** guns take no losses, so with them the forecast can promise a win until every division is worn out. When the odds of a battle under way are no longer good, and would be poor without the guns, the army pulls back, and the message says "too weak without its guns". An army whose plan was stopped and the AI (ADR-038) follow the same rule. The same goes for guns of an ally, and allied divisions that fight along count in both.
+
+Before and after, as days and strength lost in divisions, 10 games each on seeds not used before (1101 to 1110), with the AI of ADR-038. Every third Dutch division and every fourth new German one is artillery, with half guns every second. "Other order" starts the count elsewhere. An army without guns plays exactly as before.
+
+| Attack | Before | After | Infantry in place of the guns |
+| --- | --- | --- | --- |
+| Liège, 5 divisions, 2 guns | never won in 60 days | 22.9 days, 3.1 lost | 25.7 days, 3.5 lost |
+| Liège, 5, other order | never won | 23.9 days, 3.4 lost | 25.7 days, 3.5 lost |
+| Liège, 5, half guns | never won | 27.1 days, 1.6 lost | 25.7 days, 3.5 lost |
+| Liège, 7 | 56.2 days, 8.4 lost, 2 won | 19.2 days, 2.3 lost | 30.0 days, 6.8 lost, 7 won |
+| Liège, 7, other order | 25.9 days, 4.9 lost, 8 won | 20.9 days, 1.5 lost | 30.0 days, 6.8 lost, 7 won |
+| Liège, 7, half guns | never won | 17.5 days, 2.5 lost | 30.0 days, 6.8 lost, 7 won |
+| Liège, 12 | 13.8 days, 1.7 lost | 14.8 days, 2.1 lost | 13.4 days, 2.2 lost |
+| Liège, 12, other order | 17.1 days, 4.5 lost | 15.0 days, 1.7 lost | 13.4 days, 2.2 lost |
+| Liège, 12, half guns | 23.1 days, 5.2 lost | 18.9 days, 0.9 lost | 13.4 days, 2.2 lost |
+| Poland, four armies | 37.9 days, 8.0 lost | 35.7 days, 6.5 lost | 35.3 days, 7.9 lost |
+| Poland, four armies, other order | 34.4 days, 8.2 lost | 34.2 days, 7.9 lost | 35.3 days, 7.9 lost |
+| Poland, one army | 72.9 days, 14.8 lost | 66.6 days, 12.6 lost | 67.4 days, 14.7 lost |
+| Poland, one army, other order | 67.5 days, 14.3 lost | 67.6 days, 11.7 lost | 67.4 days, 14.7 lost |
+
+**Consequences:**
+- **Belgium:** armies of 5 and 7 with guns win where they got stuck, mostly sooner than with infantry instead. With 12 divisions infantry is up to 5 days faster.
+- **Poland:** the guns are hardly used. With four armies they fired 0 to 123 hours in a whole game, as the front moves faster than they march (30 km a day). They bring no clear gain there. #169 is the balance pass.
+- **Why no holders:** when guns counted as holding a province, the infantry marched off and left them alone next to the enemy. Help for the next attack was then up to 158 hours away.
+- **Why break off:** Belgium brings new divisions into Brussels during the attack, which the odds can't foresee (ADR-024). Without guns the odds then turn poor and the army leaves unharmed; with them it won the battle and had nothing left for the next one.
+- The map can show even odds for a battle that a plan breaks off.
+- Guns get no bonus for a planned attack.
+- A run of all armies takes about 1 ms longer on the server, once every 6 hours of game time.
+- When the ally whose ground they stand on capitulates, guns without another division walk home (ADR-037).
+- `make simulate` builds artillery too, and checks that a front leaves no guns alone on taken ground for 12 hours.
 
 ## ADR-037: Allied ground, and battles of several countries
 **Decision:** divisions may cross the provinces of allies (#187, option 1 by Lars), and several countries can fight on each side of a battle (#97). Britain can now reach Germany over France, as in 1939.

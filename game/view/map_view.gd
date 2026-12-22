@@ -284,7 +284,7 @@ func _on_events(list: Array[Dictionary]) -> void:
 					messages.append(_halted_text(event))
 			"attack_broken_off":
 				if state.armies.has(event["army"]) and state.armies[event["army"]]["owner"] == state.player:
-					messages.append("%s breaks off at %s, too weak to go on" % [state.armies[event["army"]]["name"], _provinces.get_province(event["province"])["name"]])
+					messages.append("%s breaks off at %s, too weak %s" % [state.armies[event["army"]]["name"], _provinces.get_province(event["province"])["name"], "without its guns" if event["without_guns"] else "to go on"])
 			"battle_ended":
 				if event["losses"].has(state.player):
 					messages.append(_battle_text(event))

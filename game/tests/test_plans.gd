@@ -580,7 +580,7 @@ func test_an_army_that_breaks_off_says_so_also_when_others_fight_on() -> void:
 		var seen: Array[Dictionary] = []
 		state.events.connect(func(list: Array[Dictionary]) -> void: seen.append_array(list))
 		_start(state)
-		assert_eq(seen.filter(func(e: Dictionary) -> bool: return e["type"] == "attack_broken_off"), [{"type": "attack_broken_off", "army": 1, "province": SOUTH}] as Array[Dictionary])
+		assert_eq(seen.filter(func(e: Dictionary) -> bool: return e["type"] == "attack_broken_off"), [{"type": "attack_broken_off", "army": 1, "province": SOUTH, "without_guns": false}] as Array[Dictionary])
 		assert_false(state.attacking(1))
 		assert_eq(state.battle_at(SOUTH), others > 0)
 

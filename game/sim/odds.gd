@@ -8,7 +8,8 @@ extends RefCounted
 ## attackers_in_time (how many arrive before the end), the share of their strength that those in time have left at the
 ## end (attackers_left, defenders_left), and what the terrain and a plan do to the attack.
 ## planned names attackers that a plan would send, for a forecast before it does. guns (unit -> hours) is the artillery
-## that shells the province from next door (ADR-035).
+## that shells the province from next door (ADR-035). most is the strength no defender has more of, for a forecast of an
+## attack after shelling.
 
 ## An attack has good odds when it wins with at least this share of its strength left…
 const GOOD_LEFT := 0.6
@@ -19,11 +20,11 @@ const EVEN_LEFT := 0.3
 const MAX_HOURS := 24 * 60
 
 
-static func forecast(state: GameState, province: int, attackers: Dictionary, defenders: Dictionary, planned: Array = [], guns: Dictionary = {}) -> Dictionary:
+static func forecast(state: GameState, province: int, attackers: Dictionary, defenders: Dictionary, planned: Array = [], guns: Dictionary = {}, most: float = 100.0) -> Dictionary:
 	var strengths: Dictionary = {}
 	var counts: Dictionary = {}
 	var attacking: Array = _alike(state, province, attackers, planned, strengths, counts)
-	var defending: Array = _alike(state, province, defenders, [], strengths, counts)
+	var defending: Array = _alike(state, province, defenders, [], strengths, counts, most)
 	var shelling: Array = _alike(state, province, guns, planned, strengths, counts)
 	var before: Dictionary = strengths.duplicate()
 	var all_attacking: Array = attacking.duplicate()
@@ -91,9 +92,13 @@ static func is_strong(expected: Dictionary) -> bool:
 	return is_good(expected) and expected["attackers_left"] >= STRONG_LEFT
 
 
-## Whether to give up: the odds of a country's attack on a province have become poor.
+## Whether to give up: the odds of a country's attack on a province have become poor, or are even only because of the guns.
+## Those take no losses, so with them a battle can seem worth it until every division is worn out.
 static func is_hopeless(state: GameState, province: int, country: String) -> bool:
-	return not defends(state, province, country) and at(state, province, country).get("odds", "") == "poor"
+	var expected: Dictionary = {} if defends(state, province, country) else at(state, province, country)
+	if expected.get("odds", "") == "even" and not expected["guns"].is_empty():
+		expected = forecast(state, province, expected["attackers"], expected["defenders"])
+	return expected.get("odds", "") == "poor"
 
 
 ## Whether a country's divisions that fight for a province or march to it have good odds together, or nobody is there.
@@ -174,20 +179,28 @@ static func of_plan(state: GameState, army: int) -> Dictionary:
 	var data: Dictionary = state.armies[army]
 	var result: Dictionary = {}
 	for province: int in data["plan"]:
-		var ids: Array = Fronts.assault(state, data)
+		var ids: Array = Fronts.assault(state, data) + Fronts.assault(state, data, true)
 		var bases: Array = state.neighbours(province).filter(state.is_behind_front.bind(data))
 		if province != data["plan"][0]:
 			ids = ids.filter(data["units"].has)
 		elif not bases.is_empty():
 			ids = Fronts.reachable(state, ids, bases)
 		var attackers: Dictionary = {}
+		var guns: Dictionary = {}
 		for id: int in ids:
-			attackers[id] = 0
+			(guns if state.is_artillery(id) else attackers)[id] = 0
+		if province == data["plan"][0]:
+			guns = Fronts.support(state, data, province, Fronts.routes_of_guns(state, data, province, bases))
+			for id: int in guns:
+				guns[id] = 0
 		if state.fights(data["owner"], province):
 			result[province] = at(state, province, data["owner"])
 		elif not attackers.is_empty() and not state.is_behind_front(province, data):
+			var planned: Array = attackers.keys()
+			if province != data["plan"][0]:
+				guns.merge(artillery_on(state, province, planned[0], data["owner"]))
 			attackers.merge(allies(state, province, data["owner"]))
-			result[province] = forecast(state, province, attackers, standing(state, province, data["owner"]), ids, artillery_on(state, province, attackers.keys()[0], data["owner"]))
+			result[province] = forecast(state, province, attackers, standing(state, province, data["owner"]), planned, guns)
 	return result
 
 
@@ -250,14 +263,15 @@ static func _on_average(state: GameState, units: Array, targets: Dictionary, eff
 
 ## One unit for every group on a side that fares the same, so that a large battle costs no more than a small one: of one
 ## country, type and strength, there at the same time. Adds its strength, and how many it stands for to counts.
-static func _alike(state: GameState, province: int, side: Dictionary, planned: Array, strengths: Dictionary, counts: Dictionary) -> Array:
+static func _alike(state: GameState, province: int, side: Dictionary, planned: Array, strengths: Dictionary, counts: Dictionary, most: float = 100.0) -> Array:
 	var first: Dictionary = {}
 	for id: int in side:
 		var unit: Dictionary = state.units[id]
-		var key: Array = [unit["owner"], unit["type"], unit["strength"], side[id], state.plan_effect(id, province, planned.has(id))]
+		var strength: float = minf(unit["strength"], most)
+		var key: Array = [unit["owner"], unit["type"], strength, side[id], state.plan_effect(id, province, planned.has(id))]
 		if not first.has(key):
 			first[key] = id
-			strengths[id] = unit["strength"]
+			strengths[id] = strength
 		counts[first[key]] = counts.get(first[key], 0) + 1
 	return first.values()
 

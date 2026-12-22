@@ -473,6 +473,138 @@ func test_a_forecast_leaves_out_who_has_no_enemy_left() -> void:
 	assert_true(state.units.has(defenders.keys()[1]) and state.units.has(defenders.keys()[2]), "as in the battle itself")
 
 
+## An army with a plan against East: each division a type and where it stands.
+func _british_plan(state: GameState, divisions: Array) -> Array:
+	var ids: Array = divisions.map(func(d: Array) -> int: return state.add_unit("GBR", d[1], d[0]))
+	AssignArmyCommand.new("GBR", ids).apply(state)
+	assert_true(SetFrontCommand.new("GBR", 1, "DEU", [SOUTH]).apply(state))
+	assert_true(SetPlanCommand.new("GBR", 1, [EAST]).apply(state))
+	return ids
+
+
+func test_the_guns_of_a_plan_shell_from_allied_ground_where_an_own_division_stands() -> void:
+	var state: GameState = _state()
+	for i: int in 3:
+		state.add_unit("DEU", EAST)
+	state.add_unit("FRA", NORTH)
+	var ids: Array = _british_plan(state, [["infantry", SOUTH], ["infantry", SOUTH], ["infantry", SOUTH], ["artillery", WEST]])
+	state.armies[1]["attacking"] = true
+	Fronts.run(state)
+	assert_eq([state.units[ids[3]]["shelling"], state.units[ids[3]]["route"]], [EAST, [SOUTH]], "not to the French in North")
+	var shelled := false
+	for i: int in 24 * 12:
+		state.tick()
+		shelled = shelled or state.shells(ids[3]) == EAST
+		assert_true(state.friendly("GBR", state.units[ids[3]]["province"]))
+	assert_true(shelled)
+	assert_eq([state.controller_of(EAST), state.controller_of(SOUTH)], ["GBR", "FRA"])
+
+
+func test_a_plan_on_allied_ground_counts_its_guns_without_a_bonus_for_planning() -> void:
+	var state: GameState = _state()
+	for i: int in 2:
+		state.add_unit("DEU", EAST)
+	var ids: Array = _british_plan(state, [["infantry", SOUTH], ["infantry", SOUTH], ["infantry", SOUTH], ["artillery", SOUTH]])
+	var seen: Dictionary = Odds.of_plan(state, 1)[EAST]
+	var men: Dictionary = {ids[0]: 0, ids[1]: 0, ids[2]: 0}
+	var gun: Dictionary = {ids[3]: 0}
+	assert_eq(seen["guns"], gun)
+	assert_eq(seen, Odds.forecast(state, EAST, men, Odds.standing(state, EAST, "GBR"), men.keys(), gun))
+	assert_ne(seen["attackers_left"], Odds.forecast(state, EAST, men, Odds.standing(state, EAST, "GBR"), men.keys() + gun.keys(), gun)["attackers_left"])
+
+
+func test_guns_on_allied_ground_that_capitulates_walk_home_or_stay_with_a_division() -> void:
+	for alone: bool in [true, false]:
+		var state: GameState = _state()
+		state.capitals["FRA"] = NORTH
+		for i: int in 6:
+			state.add_unit("DEU", EAST)
+		var ids: Array = _british_plan(state, [["infantry", WEST if alone else SOUTH], ["artillery", SOUTH]])
+		assert_true(MoveUnitCommand.new(ids[1], EAST).apply(state))
+		assert_eq(state.shells(ids[1]), EAST)
+		state.set_controller(NORTH, "DEU")
+		assert_true(state.is_defeated("FRA"))
+		assert_eq(state.shells(ids[1]), 0 if alone else EAST)
+		assert_eq(state.units[ids[1]]["route"], [WEST] if alone else [])
+		_run(state, 24 * 10)
+		if state.units.has(ids[1]):
+			assert_eq(state.controller_of(state.units[ids[1]]["province"]), "GBR")
+
+
+func test_guns_retreat_over_allied_ground() -> void:
+	var state: GameState = _state()
+	var gun: int = state.add_unit("GBR", SOUTH, "artillery")
+	_attacker(state, "DEU", EAST, SOUTH)
+	assert_true(state.in_battle(gun))
+	assert_true(RetreatCommand.new("GBR", SOUTH).apply(state))
+	assert_true(state.friendly("GBR", state.units[gun]["province"]))
+	assert_ne(state.units[gun]["province"], SOUTH)
+	var road: Dictionary = state.unit_leg(gun)
+	_run(state, 1)
+	assert_almost_eq(state.unit_leg(gun)["fraction"], road["fraction"], 0.1, "without a jump")
+
+
+func test_armies_on_allied_and_own_ground_count_each_others_guns() -> void:
+	var state: GameState = _state()
+	_give(state, NORTH, "GBR")
+	for i: int in 2:
+		state.add_unit("DEU", EAST)
+	var first: Array = [state.add_unit("GBR", SOUTH), state.add_unit("GBR", SOUTH)]
+	var second: Array = [state.add_unit("GBR", NORTH), state.add_unit("GBR", NORTH, "artillery")]
+	for army: Array in [[first, [SOUTH]], [second, []]]:
+		AssignArmyCommand.new("GBR", army[0]).apply(state)
+		var id: int = state.army_of(army[0][0])
+		assert_true(SetFrontCommand.new("GBR", id, "DEU", army[1]).apply(state))
+		assert_true(SetPlanCommand.new("GBR", id, [EAST]).apply(state))
+	for id: int in [1, 2]:
+		state.armies[id]["attacking"] = true
+	for id: int in [1, 2]:
+		var seen: Dictionary = Odds.of_plan(state, id)[EAST]
+		assert_eq([seen["attackers"].size(), seen["guns"].keys()], [3, [second[1]]])
+
+
+## Two British divisions and a French one fight at the border of East, with a gun of either country.
+func test_a_battle_beside_an_ally_that_only_the_guns_keep_going_is_broken_off() -> void:
+	for owner: String in ["GBR", "FRA", ""]:
+		var state: GameState = _state()
+		for i: int in 4:
+			state.add_unit("DEU", EAST)
+		var ids: Array = _british_plan(state, [["infantry", SOUTH], ["infantry", SOUTH]])
+		for id: int in ids:
+			state.set_route(id, PackedInt32Array([SOUTH, EAST]))
+			state.units[id]["progress_km"] = state.border_km(SOUTH, EAST)
+		var french: int = _attacker(state, "FRA", SOUTH, EAST)
+		for i: int in 2 if owner != "" else 0:
+			assert_true(MoveUnitCommand.new(state.add_unit(owner, NORTH if owner == "FRA" else SOUTH, "artillery"), EAST).apply(state))
+		var odds: Dictionary = Odds.at(state, EAST, "GBR")
+		assert_eq(odds["odds"], "poor" if owner == "" else "even", owner)
+		assert_eq([odds["attackers"].size(), odds["guns"].size()], [3, 0 if owner == "" else 2])
+		state.armies[1]["attacking"] = true
+		Fronts.run(state)
+		assert_false(ids.any(state.attacking), owner)
+		assert_true(state.attacking(french), "the French decide for themselves")
+
+
+## The Germans in East are too strong for the British alone, but not once shelled, beside the French that attack already.
+func test_a_plan_that_waits_for_its_guns_counts_the_ally_that_attacks() -> void:
+	var state: GameState = _state()
+	for i: int in 3:
+		state.add_unit("DEU", EAST)
+	var ids: Array = _british_plan(state, [["infantry", SOUTH], ["infantry", SOUTH], ["artillery", SOUTH]])
+	_attacker(state, "FRA", SOUTH, EAST)
+	var men: Dictionary = {ids[0]: 0, ids[1]: 0}
+	var standing: Dictionary = Odds.standing(state, EAST, "GBR")
+	var shelled: Callable = func(attackers: Dictionary) -> bool:
+		return Odds.is_good(Odds.forecast(state, EAST, attackers, standing, men.keys(), {ids[2]: 0}, GameState.SHELLING_LIMIT))
+	assert_false(shelled.call(men))
+	assert_true(shelled.call(men.merged(Odds.allies(state, EAST, "GBR"))))
+	assert_false(Odds.is_good(Odds.of_plan(state, 1)[EAST]))
+	state.armies[1]["attacking"] = true
+	Fronts.run(state)
+	assert_true(state.armies[1]["attacking"], "it waits instead of stopping")
+	assert_eq(state.units[ids[2]]["shelling"], EAST)
+
+
 func test_the_british_stop_when_germany_takes_the_french_province_they_were_to_hold() -> void:
 	var state: GameState = _state()
 	_army(state, 3)
