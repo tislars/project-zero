@@ -93,7 +93,7 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int]) -> Arr
 		for id: int in ready:
 			if state.hours_to(id, target) > longest - Ai.EVERY_HOURS:
 				state.set_route(id, PackedInt32Array([state.units[id]["province"], target]))
-	elif committed and power < RETREAT_ODDS * guard:
+	elif committed and power < RETREAT_ODDS * guard and _hopeless(state, country, target):
 		_pull_back(state, army, target)
 	elif not committed and not waiting:
 		state.halt_plan(army["id"], "too_weak", target)
@@ -103,19 +103,26 @@ static func _attack(state: GameState, army: Dictionary, idle: Array[int]) -> Arr
 ## Pulls the army out of battles that turned hopeless, also after its plan stopped. A running plan judges its own
 ## target, as it knows who else is coming.
 static func _break_off(state: GameState, army: Dictionary) -> void:
-	var power: Dictionary = {}  # province under attack: attack power there and on its way
+	var targets: Dictionary = {}
 	for id: int in army["units"]:
 		if state.attacking(id) and not army["detached"].has(id):
-			power[state.units[id]["route"][0]] = 0.0
+			targets[state.units[id]["route"][0]] = true
 	if army["attacking"]:
-		power.erase(army["plan"][0])
-	for id: int in army["units"]:
-		var route: Array = state.units[id]["route"]
-		if not route.is_empty() and power.has(route[0]) and not army["detached"].has(id):
-			power[route[0]] += state.attack_power(id, route[0])
-	for province: int in power:
-		if power[province] < RETREAT_ODDS * Ai.guard(state, province, [state.controller_of(province)]):
-			_pull_back(state, army, province)
+		targets.erase(army["plan"][0])
+	for target: int in targets:
+		# attacking() also holds for a division leaving an attacked province for the next of its own.
+		if state.at_war(army["owner"], state.controller_of(target)) and _hopeless(state, army["owner"], target):
+			_pull_back(state, army, target)
+
+
+## Whether all of a country's divisions attacking a province, or about to enter it, are too few to go on.
+static func _hopeless(state: GameState, country: String, target: int) -> bool:
+	var power := 0.0
+	for id: int in state.units:
+		var unit: Dictionary = state.units[id]
+		if unit["owner"] == country and not unit["route"].is_empty() and unit["route"][0] == target:
+			power += state.attack_power(id, target)
+	return power < RETREAT_ODDS * Ai.guard(state, target, [state.controller_of(target)])
 
 
 static func _pull_back(state: GameState, army: Dictionary, target: int) -> void:
