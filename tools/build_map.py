@@ -122,6 +122,11 @@ def prepare_cities(raw: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     return cities.assign(name=cities["name_en"].fillna(cities["name"]))
 
 
+def load_places(places: dict) -> gpd.GeoDataFrame:
+    """Hand-listed places from overrides.yaml ({name: [longitude, latitude]}), in the listed order."""
+    return gpd.GeoDataFrame({"name": list(places)}, geometry=[shapely.Point(p) for p in places.values()], crs="EPSG:4326")
+
+
 def filter_provinces(gdf: gpd.GeoDataFrame, countries: list, bounds: tuple) -> gpd.GeoDataFrame:
     west, south, east, north = bounds
     points = gdf.geometry.representative_point()
@@ -165,9 +170,10 @@ def name_after_big_cities(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, survi
     return gdf
 
 
-def split_large(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, target_m2: float) -> tuple:
-    """Splits provinces over SPLIT_ABOVE × target into round(area / target) pieces of about equal area,
-    each named after its largest city. Returns the provinces and {split code: piece codes}."""
+def split_large(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, target_m2: float, places: gpd.GeoDataFrame | None = None) -> tuple:
+    """Splits provinces over SPLIT_ABOVE × target into round(area / target) pieces of about equal area, each named
+    after its largest city, else the first of places inside it, else numbered (check_names rejects those).
+    Returns the provinces and {split code: piece codes}."""
     rows, pieces = [], {}
     for row in gdf.to_dict("records"):
         count = round(row["geometry"].area / target_m2)
@@ -181,12 +187,24 @@ def split_large(gdf: gpd.GeoDataFrame, cities: gpd.GeoDataFrame, target_m2: floa
         codes = []
         for n, part in enumerate(parts, start=1):
             local = inside[inside.within(part)]
+            if local.empty and places is not None:
+                local = places[places.within(part)]
             code = f"{row['adm1_code']}-{n}"
             name = local["name"].iloc[0] if not local.empty else f"{row['name']} {n}"
             rows.append(row | {"adm1_code": code, "name": name, "geometry": part})
             codes.append(code)
         pieces[row["adm1_code"]] = codes
     return gpd.GeoDataFrame(rows, geometry="geometry", crs=gdf.crs), pieces
+
+
+def check_names(gdf: gpd.GeoDataFrame) -> None:
+    """Every province needs its own name, and a split piece a real one instead of a number."""
+    bad = gdf[gdf["name"].str.contains(r" \d+$") | gdf["name"].duplicated(keep=False)]
+    if bad.empty:
+        return
+    points = bad.representative_point().to_crs("EPSG:4326")
+    listed = "\n".join(f"  {name} ({code}) near [{p.x:.2f}, {p.y:.2f}]" for name, code, p in zip(bad["name"], bad["adm1_code"], points))
+    raise ValueError(f"provinces without a name of their own; add a place or a name to overrides.yaml:\n{listed}")
 
 
 def partition(geometry, count: int, seeds: gpd.GeoSeries) -> list:
@@ -723,10 +741,11 @@ def main() -> None:
         target = regions["province_area_km2"] * 1e6
         selected, aliases = merge_small(selected, target)
         selected = name_after_big_cities(selected, cities, set(aliases.values()))
-        selected, pieces = split_large(selected, cities, target)
+        selected, pieces = split_large(selected, cities, target, load_places(overrides["places"]).to_crs(AREA_CRS))
         selected, remerged = merge_small(selected, target)  # islands split off as tiny pieces
         aliases |= remerged
         log.info("balanced to ~%d km²: %d merged away, %d split", regions["province_area_km2"], len(aliases) - len(remerged), len(pieces))
+    check_names(selected)
     provinces = assign_ids(project(selected))
     for country, count in count_by_country(provinces).items():
         log.info("%s %d", country, count)

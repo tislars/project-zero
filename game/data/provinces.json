@@ -37,7 +37,7 @@
  {
   "id": 2,
   "adm1_code": "AUT-2323-1",
-  "name": "Styria 1",
+  "name": "Judenburg",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "mountains",
@@ -178,7 +178,7 @@
  {
   "id": 6,
   "adm1_code": "AUT-2326-2",
-  "name": "Upper Austria 2",
+  "name": "Braunau am Inn",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "hills",
@@ -362,7 +362,7 @@
  {
   "id": 11,
   "adm1_code": "AUT-2330-2",
-  "name": "Vienna 2",
+  "name": "St. Pölten",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "hills",
@@ -505,7 +505,7 @@
  {
   "id": 15,
   "adm1_code": "BEL-3477",
-  "name": "Luxembourg",
+  "name": "Belgian Luxembourg",
   "country_1939": "BEL",
   "type": "land",
   "terrain": "forest",
@@ -1228,7 +1228,7 @@
  {
   "id": 34,
   "adm1_code": "CZE-1596-2",
-  "name": "Prague 2",
+  "name": "Kladno",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "plains",
@@ -1447,7 +1447,7 @@
  {
   "id": 40,
   "adm1_code": "DEU-1572-4",
-  "name": "North Rhine-Westphalia 4",
+  "name": "Hagen",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "forest",
@@ -1631,7 +1631,7 @@
  {
   "id": 45,
   "adm1_code": "DEU-1573-4",
-  "name": "Baden-Württemberg 4",
+  "name": "Reutlingen",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "hills",
@@ -1882,7 +1882,7 @@
  {
   "id": 52,
   "adm1_code": "DEU-1576-3",
-  "name": "Lower Saxony 3",
+  "name": "Lüneburg",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "plains",
@@ -2671,7 +2671,7 @@
  {
   "id": 73,
   "adm1_code": "DEU-1591-9",
-  "name": "Bavaria 9",
+  "name": "Kempten",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "hills",
@@ -2738,7 +2738,7 @@
  {
   "id": 75,
   "adm1_code": "DEU-1600-2",
-  "name": "Saxony-Anhalt 2",
+  "name": "Halberstadt",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "plains",
@@ -2768,7 +2768,7 @@
  {
   "id": 76,
   "adm1_code": "DEU-1600-3",
-  "name": "Saxony-Anhalt 3",
+  "name": "Halle",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "plains",
@@ -2911,7 +2911,7 @@
  {
   "id": 80,
   "adm1_code": "DEU-3487-1",
-  "name": "Berlin 1",
+  "name": "Neuruppin",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "forest",
@@ -2942,7 +2942,7 @@
  {
   "id": 81,
   "adm1_code": "DEU-3487-2",
-  "name": "Berlin 2",
+  "name": "Eberswalde",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "plains",
@@ -3084,7 +3084,7 @@
  {
   "id": 85,
   "adm1_code": "DEU-3488-2",
-  "name": "Mecklenburg-Western Pomerania 2",
+  "name": "Neubrandenburg",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "plains",
@@ -3149,7 +3149,7 @@
  {
   "id": 87,
   "adm1_code": "DNK-3416-1",
-  "name": "Central Denmark 1",
+  "name": "Herning",
   "country_1939": "DNK",
   "type": "land",
   "terrain": "plains",
@@ -3403,7 +3403,7 @@
  {
   "id": 94,
   "adm1_code": "ESP-5802-2",
-  "name": "Albacete 2",
+  "name": "Villarrobledo",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -3541,7 +3541,7 @@
  {
   "id": 98,
   "adm1_code": "ESP-5805-2",
-  "name": "Asturias 2",
+  "name": "Avilés",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "mountains",
@@ -3598,7 +3598,7 @@
  {
   "id": 100,
   "adm1_code": "ESP-5807-1",
-  "name": "Badajoz 1",
+  "name": "Don Benito",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "plains",
@@ -3668,7 +3668,7 @@
  {
   "id": 102,
   "adm1_code": "ESP-5807-3",
-  "name": "Badajoz 3",
+  "name": "Zafra",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -3764,7 +3764,7 @@
  {
   "id": 105,
   "adm1_code": "ESP-5810-1",
-  "name": "Burgos 1",
+  "name": "Miranda de Ebro",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -3831,7 +3831,7 @@
  {
   "id": 107,
   "adm1_code": "ESP-5811-1",
-  "name": "Cáceres 1",
+  "name": "Plasencia",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -3863,7 +3863,7 @@
  {
   "id": 108,
   "adm1_code": "ESP-5811-2",
-  "name": "Cáceres 2",
+  "name": "Cáceres",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "plains",
@@ -3892,7 +3892,7 @@
  {
   "id": 109,
   "adm1_code": "ESP-5811-3",
-  "name": "Cáceres 3",
+  "name": "Trujillo",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -4031,7 +4031,7 @@
  {
   "id": 113,
   "adm1_code": "ESP-5816-1",
-  "name": "Ciudad Real 1",
+  "name": "Almadén",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -4062,7 +4062,7 @@
  {
   "id": 114,
   "adm1_code": "ESP-5816-2",
-  "name": "Ciudad Real 2",
+  "name": "Tomelloso",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "plains",
@@ -4092,7 +4092,7 @@
  {
   "id": 115,
   "adm1_code": "ESP-5816-3",
-  "name": "Ciudad Real 3",
+  "name": "Ciudad Real",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -4121,7 +4121,7 @@
  {
   "id": 116,
   "adm1_code": "ESP-5817-1",
-  "name": "Córdoba 1",
+  "name": "Pozoblanco",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -4190,7 +4190,7 @@
  {
   "id": 118,
   "adm1_code": "ESP-5818-1",
-  "name": "Cuenca 1",
+  "name": "Cuenca",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -4219,7 +4219,7 @@
  {
   "id": 119,
   "adm1_code": "ESP-5818-2",
-  "name": "Cuenca 2",
+  "name": "Tarancón",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "plains",
@@ -4278,7 +4278,7 @@
  {
   "id": 121,
   "adm1_code": "ESP-5821-1",
-  "name": "Granada 1",
+  "name": "Baza",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "mountains",
@@ -4345,7 +4345,7 @@
  {
   "id": 123,
   "adm1_code": "ESP-5822-1",
-  "name": "Guadalajara 1",
+  "name": "Molina de Aragón",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -4450,7 +4450,7 @@
  {
   "id": 126,
   "adm1_code": "ESP-5825-1",
-  "name": "Huesca 1",
+  "name": "Huesca",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "mountains",
@@ -4481,7 +4481,7 @@
  {
   "id": 127,
   "adm1_code": "ESP-5825-2",
-  "name": "Huesca 2",
+  "name": "Barbastro",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "plains",
@@ -4510,7 +4510,7 @@
  {
   "id": 128,
   "adm1_code": "ESP-5826-1",
-  "name": "Jaén 1",
+  "name": "Úbeda",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "mountains",
@@ -4688,7 +4688,7 @@
  {
   "id": 133,
   "adm1_code": "ESP-5830-2",
-  "name": "León 2",
+  "name": "Ponferrada",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "mountains",
@@ -4718,7 +4718,7 @@
  {
   "id": 134,
   "adm1_code": "ESP-5831-1",
-  "name": "Lleida 1",
+  "name": "La Seu d'Urgell",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "mountains",
@@ -4750,7 +4750,7 @@
  {
   "id": 135,
   "adm1_code": "ESP-5831-2",
-  "name": "Lleida 2",
+  "name": "Lleida",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "plains",
@@ -4882,7 +4882,7 @@
  {
   "id": 139,
   "adm1_code": "ESP-5836-1",
-  "name": "Murcia 1",
+  "name": "Cieza",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -5125,7 +5125,7 @@
  {
   "id": 146,
   "adm1_code": "ESP-5841-2",
-  "name": "Salamanca 2",
+  "name": "Ciudad Rodrigo",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -5221,7 +5221,7 @@
  {
   "id": 149,
   "adm1_code": "ESP-5844-2",
-  "name": "Seville 2",
+  "name": "Écija",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "plains",
@@ -5318,7 +5318,7 @@
  {
   "id": 152,
   "adm1_code": "ESP-5847-1",
-  "name": "Teruel 1",
+  "name": "Alcañiz",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -5346,7 +5346,7 @@
  {
   "id": 153,
   "adm1_code": "ESP-5847-2",
-  "name": "Teruel 2",
+  "name": "Teruel",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "mountains",
@@ -5376,7 +5376,7 @@
  {
   "id": 154,
   "adm1_code": "ESP-5848-1",
-  "name": "Toledo 1",
+  "name": "Talavera",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "plains",
@@ -5481,7 +5481,7 @@
  {
   "id": 157,
   "adm1_code": "ESP-5849-2",
-  "name": "Valencia 2",
+  "name": "Gandia",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -5585,7 +5585,7 @@
  {
   "id": 160,
   "adm1_code": "ESP-5852-1",
-  "name": "Zamora 1",
+  "name": "Puebla de Sanabria",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "hills",
@@ -5614,7 +5614,7 @@
  {
   "id": 161,
   "adm1_code": "ESP-5852-2",
-  "name": "Zamora 2",
+  "name": "Zamora",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "plains",
@@ -5644,7 +5644,7 @@
  {
   "id": 162,
   "adm1_code": "ESP-5853-1",
-  "name": "Zaragoza 1",
+  "name": "Ejea",
   "country_1939": "ESP",
   "type": "land",
   "terrain": "plains",
@@ -9679,7 +9679,7 @@
  {
   "id": 280,
   "adm1_code": "GBR-2745-2",
-  "name": "Highland 2",
+  "name": "Sutherland",
   "country_1939": "GBR",
   "type": "land",
   "terrain": "mountains",
@@ -12857,7 +12857,7 @@
  {
   "id": 370,
   "adm1_code": "POL-3140-3",
-  "name": "Pomeranian 3",
+  "name": "Chojnice",
   "country_1939": "POL",
   "type": "land",
   "terrain": "forest",
@@ -12925,7 +12925,7 @@
  {
   "id": 372,
   "adm1_code": "POL-3141-2",
-  "name": "Lower Silesian 2",
+  "name": "Legnica",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "forest",
@@ -12954,7 +12954,7 @@
  {
   "id": 373,
   "adm1_code": "POL-3141-3",
-  "name": "Lower Silesian 3",
+  "name": "Wałbrzych",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "hills",
@@ -13020,7 +13020,7 @@
  {
   "id": 375,
   "adm1_code": "POL-3142-2",
-  "name": "West Pomeranian 2",
+  "name": "Wałcz",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "forest",
@@ -13087,7 +13087,7 @@
  {
   "id": 377,
   "adm1_code": "POL-3143-1",
-  "name": "Lubusz 1",
+  "name": "Gorzów",
   "country_1939": "DEU",
   "type": "land",
   "terrain": "forest",
@@ -13156,7 +13156,7 @@
  {
   "id": 379,
   "adm1_code": "POL-3144-1",
-  "name": "Greater Poland 1",
+  "name": "Piła",
   "country_1939": "POL",
   "type": "land",
   "terrain": "plains",
@@ -13186,7 +13186,7 @@
  {
   "id": 380,
   "adm1_code": "POL-3144-2",
-  "name": "Greater Poland 2",
+  "name": "Gniezno",
   "country_1939": "POL",
   "type": "land",
   "terrain": "plains",
@@ -13255,7 +13255,7 @@
  {
   "id": 382,
   "adm1_code": "POL-3144-4",
-  "name": "Greater Poland 4",
+  "name": "Kalisz",
   "country_1939": "POL",
   "type": "land",
   "terrain": "plains",
@@ -13360,7 +13360,7 @@
  {
   "id": 385,
   "adm1_code": "POL-3145-3",
-  "name": "Kuyavian-Pomeranian 3",
+  "name": "Włocławek",
   "country_1939": "POL",
   "type": "land",
   "terrain": "plains",
@@ -13502,7 +13502,7 @@
  {
   "id": 389,
   "adm1_code": "POL-3147-2",
-  "name": "Łódź 2",
+  "name": "Piotrków",
   "country_1939": "POL",
   "type": "land",
   "terrain": "plains",
@@ -13532,7 +13532,7 @@
  {
   "id": 390,
   "adm1_code": "POL-3147-3",
-  "name": "Łódź 3",
+  "name": "Sieradz",
   "country_1939": "POL",
   "type": "land",
   "terrain": "plains",
@@ -13562,7 +13562,7 @@
  {
   "id": 391,
   "adm1_code": "POL-3148-1",
-  "name": "Masovian 1",
+  "name": "Ostrołęka",
   "country_1939": "POL",
   "type": "land",
   "terrain": "forest",
@@ -13592,7 +13592,7 @@
  {
   "id": 392,
   "adm1_code": "POL-3148-2",
-  "name": "Masovian 2",
+  "name": "Płock",
   "country_1939": "POL",
   "type": "land",
   "terrain": "plains",
@@ -13622,7 +13622,7 @@
  {
   "id": 393,
   "adm1_code": "POL-3148-3",
-  "name": "Masovian 3",
+  "name": "Siedlce",
   "country_1939": "POL",
   "type": "land",
   "terrain": "plains",
@@ -13691,7 +13691,7 @@
  {
   "id": 395,
   "adm1_code": "POL-3148-5",
-  "name": "Masovian 5",
+  "name": "Radom",
   "country_1939": "POL",
   "type": "land",
   "terrain": "plains",
@@ -13759,7 +13759,7 @@
  {
   "id": 397,
   "adm1_code": "POL-3149-2",
-  "name": "Świętokrzyskie 2",
+  "name": "Ostrowiec",
   "country_1939": "POL",
   "type": "land",
   "terrain": "hills",
@@ -13789,7 +13789,7 @@
  {
   "id": 398,
   "adm1_code": "POL-3150-1",
-  "name": "Podlaskie 1",
+  "name": "Suwałki",
   "country_1939": "POL",
   "type": "land",
   "terrain": "forest",
@@ -13816,7 +13816,7 @@
  {
   "id": 399,
   "adm1_code": "POL-3150-2",
-  "name": "Podlaskie 2",
+  "name": "Łomża",
   "country_1939": "POL",
   "type": "land",
   "terrain": "forest",
@@ -13881,7 +13881,7 @@
  {
   "id": 401,
   "adm1_code": "POL-3151-1",
-  "name": "Lublin 1",
+  "name": "Biała Podlaska",
   "country_1939": "POL",
   "type": "land",
   "terrain": "forest",
@@ -13910,7 +13910,7 @@
  {
   "id": 402,
   "adm1_code": "POL-3151-2",
-  "name": "Lublin 2",
+  "name": "Puławy",
   "country_1939": "POL",
   "type": "land",
   "terrain": "plains",
@@ -13977,7 +13977,7 @@
  {
   "id": 404,
   "adm1_code": "POL-3151-4",
-  "name": "Lublin 4",
+  "name": "Zamość",
   "country_1939": "POL",
   "type": "land",
   "terrain": "hills",
@@ -14041,7 +14041,7 @@
  {
   "id": 406,
   "adm1_code": "POL-3152-2",
-  "name": "Podkarpackie 2",
+  "name": "Przemyśl",
   "country_1939": "POL",
   "type": "land",
   "terrain": "plains",
@@ -14070,7 +14070,7 @@
  {
   "id": 407,
   "adm1_code": "POL-3152-3",
-  "name": "Podkarpackie 3",
+  "name": "Krosno",
   "country_1939": "POL",
   "type": "land",
   "terrain": "mountains",
@@ -14175,7 +14175,7 @@
  {
   "id": 410,
   "adm1_code": "POL-3170-2",
-  "name": "Lesser Poland 2",
+  "name": "Tarnów",
   "country_1939": "POL",
   "type": "land",
   "terrain": "mountains",
