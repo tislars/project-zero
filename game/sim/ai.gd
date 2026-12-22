@@ -78,12 +78,6 @@ static func threat(state: GameState, country: String, enemies: Array, holding: A
 	return result
 
 
-## What an attack on a province meets: these countries' divisions there, as GameState.opposition.
-static func facing(state: GameState, province: int, enemies: Array) -> Dictionary:
-	return state.opposition(state.units.keys().filter(func(id: int) -> bool:
-		return state.units[id]["province"] == province and enemies.has(state.units[id]["owner"])))
-
-
 ## How many of a country's divisions stand in, or are on their way to, each province.
 static func headings(state: GameState, country: String) -> Dictionary:
 	var result: Dictionary = {}
@@ -149,7 +143,7 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 		var attacking: Dictionary = {}
 		var group: Array[int] = []
 		var from_capital := 0
-		var good := false
+		var strong := false
 		for id: int in nearby:
 			if state.units[id]["province"] == capital:
 				if in_capital - from_capital <= 1:
@@ -157,10 +151,10 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 				from_capital += 1
 			group.append(id)
 			attacking[id] = state.hours_to(id, target)
-			good = Odds.forecast(state, target, attacking, defending)["odds"] in ["good", "open"]
-			if good:
+			strong = Odds.is_strong(Odds.forecast(state, target, attacking, defending))
+			if strong:
 				break
-		if not good:
+		if not strong:
 			continue
 		in_capital -= from_capital
 		for id: int in group:
@@ -175,7 +169,7 @@ static func _break_off_if_outmatched(state: GameState, country: String, target: 
 	var attackers: Array = state.units.keys().filter(func(id: int) -> bool:
 		var u: Dictionary = state.units[id]
 		return u["owner"] == country and state.attacking(id) and u["route"][0] == target)
-	if attackers.is_empty() or Odds.at(state, target, country).get("odds", "") != "poor":
+	if attackers.is_empty() or not Odds.is_hopeless(state, target, country):
 		return
 	attackers.sort()
 	for id: int in attackers:

@@ -11,6 +11,8 @@ extends RefCounted
 
 ## An attack has good odds when it wins with at least this share of its strength left…
 const GOOD_LEFT := 0.6
+## …and strong ones, which the player sees as good too, with this share.
+const STRONG_LEFT := 0.75
 ## …and poor ones when it leaves the defenders more than this share of theirs. Between the two they are even.
 const EVEN_LEFT := 0.3
 const MAX_HOURS := 24 * 60
@@ -60,6 +62,22 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 		"terrain": _on_average(state, in_time, targets, func(id: int) -> float: return state.terrain_effect(state.units[id]["type"], province, "attack")),
 		"plan": _on_average(state, in_time, targets, func(id: int) -> float: return state.plan_effect(id, province, planned.has(id))),
 	}
+
+
+## Whether a plan may attack: it goes by the odds the player sees (ADR-034).
+static func is_good(expected: Dictionary) -> bool:
+	return expected.get("odds", "") in ["good", "open"]
+
+
+## Good odds with some to spare for what the forecast can't know, such as new enemy divisions. The computer attacks
+## at these, and a plan calls in divisions until it has them.
+static func is_strong(expected: Dictionary) -> bool:
+	return is_good(expected) and expected["attackers_left"] >= STRONG_LEFT
+
+
+## Whether to give up: the odds of a country's attack on a province have become poor.
+static func is_hopeless(state: GameState, province: int, country: String) -> bool:
+	return not defends(state, province, country) and at(state, province, country).get("odds", "") == "poor"
 
 
 ## The battle for a province, under way or still to come: everyone fighting there, and this country's divisions on

@@ -192,7 +192,7 @@ Factory provinces, where divisions are built, are those with a city of at least 
 **Consequences:**
 - Enemies hit back but never start a new front, so the player controls how big the war gets. Wars along historical lines (Italy in 1940 and so on) can come later as scenario events.
 - An army can't slip past a defended province without a fight (#106), without a zone-of-control rule the player has to learn.
-- Counterattacks stay on the country's own soil: the AI attacks enemies standing in or holding its provinces at good odds (1.5 to 1 against the dug-in defence) and pulls back when the odds drop below even; it never invades.
+- Counterattacks stay on the country's own soil: the AI attacks enemies standing in or holding its provinces at good odds and pulls back when they turn poor (ADR-034); it never invades.
 - Without upkeep, the AI caps its army: it builds up to 1.5 divisions per front province, or half the enemy divisions on and next to its front if that is more, plus one for the capital. A country with a long front grows (Poland from 6 to about 22), France keeps pace when Germany masses on its short border, and Britain builds up only once Germans stand across the Channel.
 - One autosave and no slots keeps the UI small; a pause menu with Save and Load can come later.
 - Victory has no objectives or score yet; objectives per country are an idea for later (#111).
@@ -201,7 +201,7 @@ Factory provinces, where divisions are built, are those with a city of at least 
 **Decision:** the player commands armies, not only single divisions, and terrain decides where an attack pays off.
 - **Army:** a named group of one country's divisions. A division is in at most one army.
 - **Front:** an army plus a neighbouring country. The army spreads over its country's provinces along that border and shifts as the border moves. It ends when that country capitulates or the border is gone. An order by hand takes a division out of the front until the player puts it back.
-- **Plan:** an ordered list of target provinces for one army. Once started, the army attacks them one after another in that order (ADR-031); the player can stop and change it at any time. It attacks at 1.5 to 1, or at even odds when nobody else can come, breaks off below 0.75 to 1, and pauses with a message when it is too weak or can't reach the next target.
+- **Plan:** an ordered list of target provinces for one army. Once started, the army attacks them one after another in that order (ADR-031); the player can stop and change it at any time. It attacks at good odds and breaks off at poor ones (ADR-034), and pauses with a message when it is too weak or can't reach the next target.
 - **Terrain:** each province is plains, forest, hills, mountains or city. Terrain multiplies an attacker's attack and a division's marching speed, per unit type, with the numbers in data. The province being entered sets the speed for the whole leg.
 
 Values (`data/units.yaml`, cities tuned in ADR-025), as the share of attack and speed that is left; plains change nothing:
@@ -243,11 +243,11 @@ Armies, fronts and plans live in GameState, and are saved. The player changes th
 - The odds don't know what the enemy will do: reinforcements it sends change them on the way.
 - Known limit: the odds use the strength of now. A weakened defender that recovers while the attack marches is stronger than they say.
 - `GameState.together` sends the events of several orders out as one list, so ordering a large group refreshes the odds once.
-- A plan still decides by its own ratios (ADR-022), so it may wait although the odds are called good.
+- The AI and plans decide by these odds too (ADR-034).
 
 ## ADR-025: Planning beats brute force
 **Decision:** the balance pass of M6 (#130) compares a planned attack with sending every division straight at the capital, as the Netherlands against Belgium (`make balance`). A plan has to win with clearly fewer losses, and a bigger army must not be slower. Three changes do that:
-- **A plan attacks with everyone at hand.** It used to send only what 1.5 to 1 asks for, often the divisions furthest away, while the rest waited at the old border and Belgium built up. Now all divisions next to the target go, timed so that the first ones that are enough together arrive together, and the others follow. Divisions elsewhere still come only when they are needed. As many as there are empty taken provinces stay behind, and a front puts twice the weight on taken ground, because that is where the enemy counterattacks (ADR-021). A plan waits only for divisions on their way to the attack, not for those moving along the front.
+- **A plan attacks with everyone at hand.** It used to send only what good odds ask for, often the divisions furthest away, while the rest waited at the old border and Belgium built up. Now all divisions next to the target go, timed so that the first ones that are enough together arrive together, and the others follow. Divisions elsewhere still come only when they are needed. As many as there are empty taken provinces stay behind, and a front puts twice the weight on taken ground, because that is where the enemy counterattacks (ADR-021). A plan waits only for divisions on their way to the attack, not for those moving along the front.
 - **A planned attack is 50% stronger.** The bonus (`GameState.PLAN_BONUS`) holds only for divisions a running plan sends to its target, until that march or battle is over. An order by hand never gets it, whatever plan is drawn or started afterwards; each division remembers which it was (save version 14). The odds count it and the battle panel shows it. Without it, a plan and a charge through the same provinces cost about the same.
 - **Cities are harder to attack:** infantry keeps 40% of its attack (was 60%), armour 30% (was 40%). A small army that charges at Brussels now risks losing the war.
 
@@ -361,7 +361,7 @@ Averages of `make balance`, 5 seeds for the Netherlands against Belgium and 10 (
 - **Too weak or out of reach:** the plan pauses with a message and never skips ahead.
 - **Attacking in several places** takes several armies, each with its own stretch (ADR-028) and plan.
 
-Averages (`make balance`), as days and strength lost in divisions; seeds 1 to 5, for Poland 11 to 20. The ADR-027 column is from before battles at the border (ADR-030), the other two from after:
+ADR-034 has newer numbers. Averages (`make balance`), as days and strength lost in divisions; seeds 1 to 5, for Poland 11 to 20. The ADR-027 column is from before battles at the border (ADR-030), the other two from after:
 
 | Attack | ADR-027 | Step by step | Charge |
 | --- | --- | --- | --- |
@@ -397,18 +397,18 @@ On plains, with average luck, against a dug-in division:
 | Armour on armour | loses in 16 hours | loses in 21 hours |
 | Infantry on infantry | loses in 41 hours | the same |
 
-**Ratings look at the other side.** The AI and plans compare the worth of the attackers (`GameState.attack_power`) with the dug-in defence × strength they meet. Counting only the damage an attacker does would send tanks into anti-tank guns, so its worth is the mean of two things: the damage it does to these defenders, and how long it lasts against their fire:
+**Ratings look at the other side.** Whether to attack is up to the odds (ADR-034). To choose which divisions go first, the AI and plans rate them (`GameState.attack_power`). Counting only the damage an attacker does would send tanks into anti-tank guns, so its worth is the mean of two things: the damage it does to these defenders, and how long it lasts against their fire:
 
-worth = √(attack against them × own defence × their defence ÷ their attack against its kind) × strength × terrain × plan
+worth = √(attack against them × terrain × own defence × their defence ÷ their attack against its kind) × strength
 
-- For infantry against infantry this is the attack number, 4, so the ratios of ADR-021 and ADR-022 keep their meaning.
+- For infantry against infantry on plains this is the attack number, 4. Terrain weakens only the damage done, so it is under the root.
 - **Mixed defenders:** the attack is the average over their divisions, as damage is spread evenly. Their defence and fire are added up by strength.
 - **Unknown or no defenders** count as infantry, by far the most common type.
 - **Threat** along a front uses the enemy's attack against the mix of divisions that hold it: the army's, or for the AI all of the country's.
 - **A stack on the map** shows the type with the most attack against those it fights, and outside a battle against infantry.
 - The odds need no rating: they run the combat rule itself (ADR-024).
 
-`make balance`, before and after, as in ADR-031: Poland and every attack on Belgium over Antwerp or by charge give the same numbers, as no armour fights there. Over Liège:
+`make balance`, before and after, as in ADR-031, measured while plans still went by a ratio of these ratings (ADR-034 has newer numbers): Poland and every attack on Belgium over Antwerp or by charge give the same numbers, as no armour fights there. Over Liège:
 
 | Divisions | Before | After |
 | --- | --- | --- |
@@ -427,10 +427,6 @@ To see armour at work, the same with every Dutch division beyond the first two a
 
 **Consequences:**
 - Over Antwerp and by charge, armour loses less. With 7 of 9 divisions armour, a charge now loses as little as a plan.
-- Over Liège, a plan with much armour takes longer and loses less: it waits before Brussels until it is stronger. That is the rating, not the numbers: with the old way of rating it takes 16.4 and 12.1 days with 7 and 9 divisions. The rating counts terrain in full, although terrain weakens only the damage done and not the damage taken, so it is too low for cities, most of all for armour. Correcting that alone made infantry plans attack too early (#178).
-- The AI and plans are more careful against armour, whose fire the old rating ignored: one armour division alone no longer counts as good odds against one infantry division (1.1 to 1, was 1.6).
-- With 5 divisions over Liège the difference comes from the rating, with 7 from the stronger armour.
-- A mix of attackers is rated a little too high: tried with anti-tank guns (2 / 10, defence 3), some mixes rated up to 1.2 to 1 still lose. Attacks at 1.5 to 1 all win.
 - The odds always named the winner for infantry and armour, at most 19% off in duration (armour on armour) and 8 points in strength left, over 40 battles each. With anti-tank guns, battles that hang in the balance can go the other way: 2 armour against infantry and anti-tank has poor odds, and won 2 of 40 simulated battles.
 - Saves keep version 14: they hold the type of a division, not its numbers.
 
@@ -450,6 +446,5 @@ To see armour at work, the same with every Dutch division beyond the first two a
 
 **Consequences:**
 - The AI owns these types and uses them, but doesn't build them yet (#166).
-- A plan rates anti-tank guns in an attack too low, as the rating counts terrain in full (#178). It then waits longer than it needs to.
 - With one anti-tank division among the Dutch, a small army that charges Belgium now loses, while the plan over Antwerp still wins.
 - Saves keep version 14, as a new type is only a new value. A running game keeps its divisions and can build the new types.

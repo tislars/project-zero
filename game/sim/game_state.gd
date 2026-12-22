@@ -886,8 +886,8 @@ func _drop_from_army(unit: int, keep: int = 0) -> void:
 
 
 ## What the units on one side are to those on the other, for attack_power (ADR-032): the share of them that is each
-## kind of target; staying, their defence for every point they fire at each kind; and guard, what an attack on them has
-## to beat: their defence × strength, dug in. No units means unknown ones: UNKNOWN_TYPE, with nothing to beat.
+## kind of target; and staying, their defence for every point they fire at each kind. No units means unknown ones:
+## UNKNOWN_TYPE.
 func opposition(ids: Array) -> Dictionary:
 	var targets: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
 	var fire: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
@@ -899,7 +899,6 @@ func opposition(ids: Array) -> Dictionary:
 		defence += stats["defence"] * strength
 		for kind: String in fire:
 			fire[kind] += stats["attack"][kind] * strength
-	var guard: float = defence * DEFENDER_BONUS
 	for kind: String in targets:
 		targets[kind] /= maxi(1, ids.size())  # at the end, so that all of one kind is exactly 1 and equal threats stay equal
 	if ids.is_empty():
@@ -907,7 +906,7 @@ func opposition(ids: Array) -> Dictionary:
 		targets[stats["target"]] = 1.0
 		defence = stats["defence"]
 		fire.assign(stats["attack"])
-	return {"targets": targets, "staying": {"soft": defence / fire["soft"], "armoured": defence / fire["armoured"]}, "guard": guard}
+	return {"targets": targets, "staying": {"soft": defence / fire["soft"], "armoured": defence / fire["armoured"]}}
 
 
 ## The attack of a unit type against a mix of targets, given as the share of each kind.
@@ -916,12 +915,13 @@ func attack_against(unit_type: String, targets: Dictionary) -> float:
 	return numbers["soft"] * targets["soft"] + numbers["armoured"] * targets["armoured"]
 
 
-## What a unit is worth in an attack on this province against these units (from opposition), sent by a plan or not: the
-## mean of the damage it does and the damage it can take from them, times its strength, the terrain, and a plan.
-func attack_power(unit: int, province: int, against: Dictionary, planned: bool = false) -> float:
+## How well a unit suits an attack on this province against these units (from opposition), to choose between units: the
+## mean of the damage it does and the damage it can take from them, times its strength. Terrain weakens only the damage
+## it does. Whether an attack is wise is up to Odds.
+func attack_power(unit: int, province: int, against: Dictionary) -> float:
 	var stats: Dictionary = _stats(unit)
-	var worth: float = sqrt(attack_against(units[unit]["type"], against["targets"]) * stats["defence"] * against["staying"][stats["target"]])
-	return worth * units[unit]["strength"] / 100.0 * sqrt(terrain_effect(units[unit]["type"], province, "attack") * plan_effect(unit, province, planned))
+	var dealt: float = attack_against(units[unit]["type"], against["targets"]) * terrain_effect(units[unit]["type"], province, "attack")
+	return sqrt(dealt * stats["defence"] * against["staying"][stats["target"]]) * units[unit]["strength"] / 100.0
 
 
 ## The units a unit is in battle with; none when it isn't.
