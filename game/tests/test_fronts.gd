@@ -302,3 +302,114 @@ func test_a_stretch_survives_a_save() -> void:
 	_run(state, 4)
 	_run(loaded, 4)
 	assert_eq(loaded.to_json(), state.to_json())
+
+
+func test_divisions_on_their_way_to_hold_a_province_stop_when_the_enemy_takes_it() -> void:
+	var state: GameState = _state(4)
+	DeclareWarCommand.new("BEL", "NLD").apply(state)
+	_front(state)
+	for i: int in 10:
+		state.tick()
+	var there: Array = [1, 2, 3, 4].filter(func(id: int) -> bool: return state.units[id]["route"] == [SOUTH])
+	assert_eq(there.size(), 2)
+	_enemies_take_south(state, 3)
+	for id: int in there:
+		assert_eq(state.units[id]["route"], [])
+		assert_lt(state.units[id]["progress_km"], 0.0, "it walks back")
+	_run(state, 10)
+	assert_eq(state.controller_of(SOUTH), "BEL", "no attack without an order")
+	assert_eq(state.units.size(), 7)
+
+
+func _enemies_take_south(state: GameState, count: int) -> void:
+	for i: int in count:
+		state.add_unit("BEL", SOUTH)
+	state.set_controller(SOUTH, "BEL")
+
+
+func test_divisions_on_their_way_take_a_province_back_when_they_are_enough_together() -> void:
+	for enemies: int in [0, 1]:
+		var state: GameState = _state(6)
+		DeclareWarCommand.new("BEL", "NLD").apply(state)
+		_front(state)
+		_enemies_take_south(state, enemies)
+		assert_eq(state.units.values().filter(func(u: Dictionary) -> bool: return u["route"] == [SOUTH]).size(), 3)
+		_run(state, 5)
+		assert_eq(state.controller_of(SOUTH), "NLD", "%d enemies" % enemies)
+
+
+func test_a_march_to_take_a_province_back_is_weighed_again_at_the_next_front_run() -> void:
+	var state: GameState = _state(6)
+	DeclareWarCommand.new("BEL", "NLD").apply(state)
+	_front(state)
+	_enemies_take_south(state, 1)
+	MoveUnitCommand.new(1, SOUTH).apply(state)
+	for i: int in 5:
+		state.add_unit("BEL", SOUTH)
+	state = GameState.from_json(state.to_json(), ProvinceIndex.load_from(FIXTURE))
+	for i: int in Ai.EVERY_HOURS - 1:
+		state.tick()
+	var heading: Callable = func() -> int: return state.units.values().filter(func(u: Dictionary) -> bool: return u["route"] == [SOUTH]).size()
+	assert_gt(heading.call(), 1, "not every hour")
+	state.tick()
+	assert_eq(heading.call(), 1, "only the one ordered by hand")
+
+
+func test_a_march_is_still_weighed_after_a_province_further_on_falls_too() -> void:
+	# Belgium holds North, the divisions march over South to East.
+	var state: GameState = _state(3)
+	DeclareWarCommand.new("BEL", "NLD").apply(state)
+	state.set_controller(EAST, "NLD")
+	state.set_controller(NORTH, "BEL")
+	_front(state)
+	for id: int in [1, 2, 3]:
+		state.set_route(id, PackedInt32Array([WEST, SOUTH, EAST]))
+	_enemies_take_south(state, 1)
+	assert_eq(state.units[1]["route"], [SOUTH, EAST])
+	for i: int in 6:
+		state.add_unit("BEL", EAST)
+	state.set_controller(EAST, "BEL")
+	assert_eq(state.units[1]["route"], [SOUTH])
+	for i: int in 6:
+		state.add_unit("BEL", SOUTH)
+	state._review_marches()
+	assert_eq(state.units[1]["route"], [])
+
+
+func test_a_division_leaving_an_attacked_province_stops_too() -> void:
+	var state: GameState = _state(1)
+	DeclareWarCommand.new("BEL", "NLD").apply(state)
+	_front(state)
+	state.units[1]["province"] = NORTH
+	state.units[1]["progress_km"] = 0.0
+	state.set_route(1, PackedInt32Array([NORTH, WEST, SOUTH]))
+	state.units[1]["progress_km"] = 1.0
+	var enemy: int = state.add_unit("BEL", EAST)
+	state.set_route(enemy, PackedInt32Array([EAST, NORTH]))
+	state.units[enemy]["progress_km"] = state.border_km(EAST, NORTH)
+	state._update_battles()
+	assert_eq(state.battle_of(1), NORTH)
+	_enemies_take_south(state, 5)
+	assert_eq(state.units[1]["route"], [WEST])
+
+
+func test_orders_by_hand_go_on_when_the_enemy_takes_the_province() -> void:
+	for with_front: bool in [true, false]:
+		var state: GameState = _state(2)
+		DeclareWarCommand.new("BEL", "NLD").apply(state)
+		if with_front:
+			_front(state)
+		MoveUnitCommand.new(1, SOUTH).apply(state)
+		state.set_controller(SOUTH, "BEL")
+		assert_eq(state.units[1]["route"], [SOUTH])
+
+
+func test_an_attack_by_a_plan_goes_on_when_the_target_changes_hands() -> void:
+	var state: GameState = _state(4)
+	DeclareWarCommand.new("NLD", "BEL").apply(state)
+	_front(state)
+	state.set_controller(SOUTH, "BEL")
+	state.set_route(1, PackedInt32Array([WEST, SOUTH]), true)
+	state.set_controller(SOUTH, "NLD")
+	state.set_controller(SOUTH, "BEL")
+	assert_eq(state.units[1]["route"], [SOUTH])
