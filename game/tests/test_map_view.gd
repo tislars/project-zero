@@ -153,14 +153,14 @@ func test_starts_paused_and_the_hud_speeds_up_time() -> void:
 	var clock: GameClock = view.get_node("Clock")
 	var date: Button = view.get_node("Ui/Hud/Bar/Date")
 	assert_eq(clock.speed, 0)
-	assert_eq(date.text, "1 Sep 1939, 00:00")
+	assert_eq(date.text, "1 Sep 1939, 00:00\nDry until 1 Oct")
 	view.get_node("Ui/Hud/Bar/X5").pressed.emit()
 	assert_eq(clock.speed, 5)
 	clock._process(1.0)
-	assert_eq(date.text, "1 Sep 1939, 02:00")
+	assert_eq(date.text, "1 Sep 1939, 02:00\nDry until 1 Oct")
 	view.get_node("Ui/Hud/Bar/Pause").pressed.emit()
 	clock._process(1.0)
-	assert_eq(date.text, "1 Sep 1939, 02:00")
+	assert_eq(date.text, "1 Sep 1939, 02:00\nDry until 1 Oct")
 
 
 func test_taps_on_the_hud_stay_off_the_map() -> void:
@@ -1922,10 +1922,11 @@ func test_the_top_bar_keeps_its_width_whatever_the_date() -> void:
 	var view: MapView = _view()
 	var date: Button = view.get_node("Ui/Hud/Bar/Date")
 	var widest := 0.0
-	for month: int in 12:
-		for day: int in 28:
-			date.text = "%d %s 1940, 20:00" % [day + 1, Hud.MONTHS[month]]
-			widest = maxf(widest, date.get_minimum_size().x)
+	for day: int in 366:
+		view.state.hour = day * 24 + 20
+		view.get_node("Ui/Hud")._show_date()
+		widest = maxf(widest, date.get_minimum_size().x)
+		assert_lte(date.get_minimum_size().y, 64.0)
 	assert_between(widest, 200.0, date.custom_minimum_size.x)
 
 
@@ -2161,3 +2162,48 @@ func test_the_battle_panel_shrinks_with_its_text() -> void:
 	assert_true(view._battle.visible)
 	assert_lt(view._battle.size.y, tall)
 	get_window().size = before
+
+
+func test_the_season_is_shown_and_announced_a_week_ahead() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	var date: Button = view.get_node("Ui/Hud/Bar/Date")
+	var snow: Callable = func(layer: String) -> float: return view.get_node(layer).material.get_shader_parameter("snow")
+	view.state.hour = 83 * 24 - 1
+	view.state.tick()
+	assert_eq(date.text, "23 Nov 1939, 00:00\nMud until 1 Dec")
+	assert_false(view._toast.text.contains("Winter"))
+	view.state.hour = 84 * 24 - 1
+	view.state.tick()
+	assert_eq(date.text, "24 Nov 1939, 00:00\nWinter in 7 days")
+	assert_string_contains(view._toast.text, "Winter in a week\nEveryone 25% slower, recovery at 50%, in mountains at 25%")
+	view.state.hour = 91 * 24 - 1
+	view._hud._show_date()
+	assert_eq(date.text, "30 Nov 1939, 23:00\nWinter in 1 day")
+	assert_eq(snow.call("Map"), 0.0)
+	view.state.tick()
+	assert_eq(date.text, "1 Dec 1939, 00:00\nWinter until 1 Mar")
+	assert_string_contains(view._toast.text, "Winter\nEveryone")
+	assert_eq([snow.call("Map"), snow.call("Terrain")], [1.0, 1.0])
+	SkipSeasonCommand.new().apply(view.state)
+	assert_eq(date.text, "1 Mar 1940, 00:00\nMud until 1 May")
+	assert_eq(view._toast.text, "Mud\nTanks and trucks 40% slower, the rest 20%")
+	assert_eq(snow.call("Map"), 0.0)
+
+
+func test_the_province_panel_counts_the_season_in_the_speeds() -> void:
+	var view: MapView = _germany_at("Essen")
+	view.state.hour = 30 * 24
+	var text: String = view._terrain_text(_city(view, "Poznań"))
+	assert_string_contains(text, ", mud")
+	assert_string_contains(text, "speed 60%")
+
+
+func test_a_saved_winter_game_opens_with_snow() -> void:
+	var first: MapView = _view(Scenario.PATH_1939)
+	first._on_country_picked("DEU")
+	first.state.hour = 100 * 24
+	SaveFile.write(first.state)
+	MapView.resume = true
+	var view: MapView = _view(Scenario.PATH_1939)
+	assert_eq(view.get_node("Map").material.get_shader_parameter("snow"), 1.0)
