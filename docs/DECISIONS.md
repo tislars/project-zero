@@ -192,7 +192,7 @@ Factory provinces, where divisions are built, are those with a city of at least 
 **Consequences:**
 - Enemies hit back but never start a new front, so the player controls how big the war gets. Wars along historical lines (Italy in 1940 and so on) can come later as scenario events.
 - An army can't slip past a defended province without a fight (#106), without a zone-of-control rule the player has to learn.
-- Counterattacks stay on the country's own soil: the AI attacks enemies standing in or holding its provinces at strong odds and pulls back when they turn poor (ADR-034); it never invades.
+- Counterattacks stay on the country's own soil: the AI attacks enemies standing in or holding its provinces at strong odds and pulls back when they turn poor (ADR-034). It never invades, but may take one weak spot (ADR-050).
 - Without upkeep, the AI caps its army: it builds up to 1.5 divisions per front province, or half the enemy divisions on and next to its front if that is more, plus one for the capital. A country with a long front grows (Poland from 6 to about 22), France keeps pace when Germany masses on its short border, and Britain builds up only once Germans stand across the Channel.
 - One autosave and no slots keeps the UI small; a pause menu with Save and Load can come later.
 - Victory has no objectives or score yet; objectives per country are an idea for later (#111).
@@ -980,3 +980,30 @@ Poland against the computer's Germany, as in ADR-043, seeds 1 to 8 with and with
 - A Poland that does nothing always fell. One that is defended is clearly safer than before, more than ADR-043 meant with "hard". With this few games the shares are rough. That is one more reason for half the mud, which hasn't been played on these seeds.
 - The first month plays exactly as before.
 - **Speed:** the average hour takes as long as before, within the noise of the server.
+
+## ADR-050: Countries that defend take one weak spot
+**Decision:** a computer country without a war aim may take one enemy province next to its own ground (#197), so an attacker can't leave its own border empty for free.
+
+- **Who:** every country the computer plays that defends, not only Poland, France and Britain. So the Netherlands and Belgium do it too once they are attacked. A country with a war aim leaves it to its armies (ADR-043).
+- **One, and no further:** it takes no other while it holds enemy ground or has divisions on the way there. The province must be next to its own ground, belong to the enemy and be held by the enemy: ground that an ally lost doesn't count.
+- **How strong:** the strong odds of a counterattack (ADR-034), at what the country can see. At least as many divisions must go as it knows of in the provinces around it, as it would lose the province again otherwise.
+- **What stays home:** counterattacks on its own ground go first. Every province the divisions leave keeps one that holds ground, and so has every own province with a known enemy next door. An own border province with nobody opposite may be empty, as Poland always has some of those.
+- **After that** the province is a part of its front like any other: the divisions stay, are joined, or go home where they are needed more (ADR-021, ADR-042). On the way there they turn back when the odds become poor.
+- **Cut off there,** they get weaker (ADR-046) and fight their way back to their own ground at strong odds. Otherwise they stay.
+- **Once a day,** at noon, in another run than the building.
+- **Saves** keep version 14 and need nothing new.
+
+**Measured**, with the games on the same starts. "Before" comes from ADR-046 and ADR-047 and the games behind them; those against Poland were played without seasons:
+
+| | Games | Before | With weak spots |
+| --- | --- | --- | --- |
+| Normal start as the Netherlands, idle | 1 | Poland falls on day 105, war in the west on day 142 | day 84 and day 120 |
+| Poland defended by the computer, seeds 1 to 4 | 4 | falls on day 80, 69 and 87, saved once | day 76, 70 and 68, saved once |
+| Poland idle, seeds 1 and 2 | 2 | falls on day 28 and 30 | day 27 and 31 |
+| Germany against Poland by plan with four armies, seed 1 | 1 | won in 32.8 days | 33.0 days |
+
+**Consequences:**
+- **As Germany, doing nothing on the normal start** you lose Mainz to France on day 11 and Gorzów to Poland on day 19, both empty. Nothing more is lost in 180 days.
+- France puts up to 5 of its 10 divisions in Mainz, as it has the longest border with Germany.
+- With this few games the shares are rough. They show no sign that Poland gets easier to save or that the west is attacked later. That it came earlier on the normal start may be chance.
+- **Speed:** the run at midnight, the busiest, is as fast as before. The one at noon takes about 10% longer.

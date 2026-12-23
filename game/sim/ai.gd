@@ -3,8 +3,8 @@ extends RefCounted
 ## The computer's countries (ADR-021): they defend. Every few hours each idle division goes where it is
 ## needed most: a front province's need is its threat (enemy ground and enemy strength next door)
 ## shared by the divisions already there. The capital always keeps one division. Before that, divisions
-## next to their own soil held or entered by the enemy counterattack it when the odds are strong; they never
-## invade enemy soil: that is for the armies of a country with a war aim (Offensive). Once a day, after income, each
+## next to their own soil held or entered by the enemy counterattack it when the odds are strong. Of enemy soil a country
+## takes one province at most, a weak spot at its border (ADR-050); more is for the armies of one with a war aim (Offensive). Once a day, after income, each
 ## country orders new divisions from its factories, nearest the front first, up to an army size set by the length of its front or the enemy divisions at it.
 ## Anti-tank guns go where the enemy's armour is, and artillery shells the enemy from a front province that another
 ## division holds (ADR-038). Its armoured cars hunt enemy ones and look for armour (ADR-041).
@@ -13,6 +13,8 @@ const EVERY_HOURS := 6
 ## A division moves only if the best province needs it clearly more than where it stands.
 const STAY_RATIO := 0.8
 const FRONT_THREAT := 1.0
+## The hour of the day in which a country looks for a weak spot: not that of the building, so no run gets both.
+const WEAK_SPOT_HOUR := 12
 ## One full-strength infantry division of attack 4 adds 1 to a neighbour's threat.
 const ATTACK_PER_THREAT := 4.0
 ## Army size each country builds up to: this many divisions per front province, plus one for the capital.
@@ -97,6 +99,8 @@ static func _defend(state: GameState, country: String) -> void:
 	idle.erase(idle.reduce(func(guard: int, id: int) -> int: return id if state.units[id]["province"] == capital else guard, 0))
 	var defenders: Dictionary = headings(state, country, others)
 	idle = _counterattack(state, country, idle, defenders, capital, standing)
+	if not state.is_attacker(country):
+		idle = _take_weak_spot(state, country, idle, others, threats, defenders, enemies)
 	idle = _stop_armour(state, country, idle, others, threats, defenders, standing)
 	spread(state, country, idle, threats, defenders, capital)
 	_scout(state, country, scouts)
@@ -333,36 +337,80 @@ static func _counterattack(state: GameState, country: String, idle: Array[int], 
 		var nearby: Array = free.filter(func(id: int) -> bool: return state.neighbours(state.units[id]["province"]).has(target))
 		if nearby.is_empty():
 			continue
-		var against: Dictionary = state.opposition(standing.get(target, []))
-		var powers: Dictionary = {}
-		for id: int in nearby:
-			powers[id] = state.attack_power(id, target, against)
-		nearby.sort_custom(func(a: int, b: int) -> bool: return powers[a] > powers[b] or (powers[a] == powers[b] and a < b))
-		var defending: Dictionary = {}
-		for id: int in standing.get(target, []):
-			defending[id] = 0
-		var attacking: Dictionary = Odds.allies(state, target, country)
-		var group: Array[int] = []
-		var from_capital := 0
-		var strong := false
-		for id: int in nearby:
-			if state.units[id]["province"] == capital:
-				if in_capital - from_capital <= 1:
-					continue
-				from_capital += 1
-			group.append(id)
-			attacking[id] = state.hours_to(id, target)
-			strong = Odds.is_strong(Odds.forecast(state, target, attacking, defending, [], Odds.artillery_on(state, target, id, country)))
-			if strong:
-				break
-		if not strong:
-			continue
-		in_capital -= from_capital
+		var group: Array[int] = _strong_group(state, country, target, nearby, standing.get(target, []), {capital: in_capital - 1})
+		in_capital -= group.filter(func(id: int) -> bool: return state.units[id]["province"] == capital).size()
 		for id: int in group:
 			defenders[state.units[id]["province"]] -= 1
 			state.set_route(id, PackedInt32Array([state.units[id]["province"], target]))
 			free.erase(id)
 	return free
+
+
+## The fewest of these divisions that have strong odds together against those in a province, at least this many; none if all
+## of them don't. No more leave a province than spare says, if it does.
+static func _strong_group(state: GameState, country: String, target: int, nearby: Array, defenders: Array, spare: Dictionary, least: int = 1) -> Array[int]:
+	var against: Dictionary = state.opposition(defenders)
+	var powers: Dictionary = {}
+	for id: int in nearby:
+		powers[id] = state.attack_power(id, target, against)
+	nearby.sort_custom(func(a: int, b: int) -> bool: return powers[a] > powers[b] or (powers[a] == powers[b] and a < b))
+	var defending: Dictionary = {}
+	for id: int in defenders:
+		defending[id] = 0
+	var attacking: Dictionary = Odds.allies(state, target, country)
+	var left: Dictionary = spare.duplicate()
+	var group: Array[int] = []
+	for id: int in nearby:
+		var from: int = state.units[id]["province"]
+		if left.has(from):
+			if left[from] <= 0:
+				continue
+			left[from] -= 1
+		group.append(id)
+		attacking[id] = state.hours_to(id, target)
+		if group.size() >= least and Odds.is_strong(Odds.forecast(state, target, attacking, defending, [], Odds.artillery_on(state, target, id, country))):
+			return group
+	return []
+
+
+## A country that defends takes one enemy province next to its own ground (ADR-050), and no other while it holds that one
+## or goes there. Each province the divisions leave keeps one, and so has every own province with a known enemy next door. A
+## province with more known enemies next to it than can go is no weak spot. Returns the divisions still idle.
+static func _take_weak_spot(state: GameState, country: String, idle: Array[int], others: Array[int], threats: Dictionary, defenders: Dictionary, enemies: Array) -> Array[int]:
+	var under_way: Array = others.filter(func(id: int) -> bool: return not state.units[id]["route"].is_empty() and enemies.has(state.owner_of(state.units[id]["route"].back())))
+	if not under_way.is_empty():
+		if Odds.is_hopeless(state, state.units[under_way[0]]["route"].back(), country):
+			for id: int in under_way:
+				state.set_route(id, PackedInt32Array([state.units[id]["province"]]))
+		return idle
+	if state.hour % 24 != WEAK_SPOT_HOUR or threats.keys().any(func(p: int) -> bool: return state.owner_of(p) != country or threats[p] > FRONT_THREAT and defenders.get(p, 0) == 0):
+		return idle
+	var spare: Dictionary = {}
+	for id: int in others:
+		if state.units[id]["route"].is_empty():
+			spare[state.units[id]["province"]] = spare.get(state.units[id]["province"], -1) + 1
+	var near: Dictionary = {}  # weak spot -> those that can go
+	for id: int in idle:
+		if spare[state.units[id]["province"]] > 0:
+			for other: int in state.neighbours(state.units[id]["province"]):
+				if enemies.has(state.owner_of(other)) and enemies.has(state.controller_of(other)):
+					near.get_or_add(other, []).append(id)
+	var targets: Array = near.keys()
+	targets.sort()
+	for target: int in targets:
+		var known: Dictionary = seen(state, country, enemies, [target])
+		var here: Array = known.get(target, [])
+		var around: int = known.values().reduce(func(sum: int, ids: Array) -> int: return sum + ids.size(), 0) - here.size()
+		if near[target].size() < around:
+			continue
+		var group: Array[int] = _strong_group(state, country, target, near[target], here, spare, around)
+		if group.is_empty():
+			continue
+		for id: int in group:
+			defenders[state.units[id]["province"]] -= 1
+			state.set_route(id, PackedInt32Array([state.units[id]["province"], target]))
+		return idle.filter(func(id: int) -> bool: return not group.has(id))
+	return idle
 
 
 ## Divisions fighting at the border of a target pull back when it is hopeless.
