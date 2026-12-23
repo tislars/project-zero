@@ -448,6 +448,12 @@ func test_without_allies_divisions_stay_when_the_neediest_province_is_cut_off() 
 	var ids: Array[int] = [state.add_unit("DEU", WEST), state.add_unit("DEU", WEST)]
 	Ai.spread(state, "DEU", ids, {WEST: 0.0, NORTH: 5.0, SOUTH: 1.0}, Ai.headings(state, "DEU"), 0, GameState.Ground.FRIENDLY)
 	assert_true(ids.all(state.is_idle))
+	state.ai_enabled = true
+	state.player = "GBR"
+	state.aims = {"DEU": [{"against": ["GBR"]}]}
+	Ai.spread(state, "DEU", ids, {WEST: 0.0, NORTH: 5.0, SOUTH: 1.0}, Ai.headings(state, "DEU"), 0, GameState.Ground.FRIENDLY)
+	for id: int in ids:
+		assert_eq(state.units[id]["route"], [SOUTH], "the attacking computer")
 
 
 func test_artillery_on_its_way_to_an_ally_turns_back_when_war_is_declared() -> void:

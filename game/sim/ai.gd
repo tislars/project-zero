@@ -241,7 +241,8 @@ static func headings(state: GameState, country: String, ids: Array = state.units
 
 ## Sends each idle division to the threatened province that needs it most, the nearest one if several do.
 ## A division that can't reach that province stays, which also keeps the border from moving about. Only the fronts of a
-## country with allies skip it instead, as much of their stretch may be out of reach (ADR-037).
+## country with allies skip it instead, as much of their stretch may be out of reach (ADR-037), and those of the attacking
+## computer, as a part of the border can be cut off, such as East Prussia (ADR-043).
 ## With a capital, that province always keeps a division. Updates defenders, as from headings().
 ## The computer (own ground) sends the last division of a front province after the others, and only when the next one gets
 ## there before it is gone, or to a province that needs it more where none stands or is on its way (ADR-042). Guns and
@@ -285,7 +286,7 @@ static func spread(state: GameState, country: String, idle: Array[int], threats:
 					standing[here] -= 1
 				relief[best] = minf(relief.get(best, INF), state.eta_hours(id))
 				break
-			if ground == GameState.Ground.OWN or not state.has_allies(country):
+			if ground == GameState.Ground.OWN or not (state.has_allies(country) or state.is_attacker(country)):
 				best = here
 			else:
 				unreachable.append(best)
