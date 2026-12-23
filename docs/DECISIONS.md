@@ -844,7 +844,7 @@ The notes on Moselle, Gdynia, marching orders, speed and the lost game were meas
 - **Armies:** one for every three spare divisions at the start, four at most, each with a part of the border. Once a day new divisions join the smallest, and every plan is filled up to four targets towards the enemy's capital. That is how the scripted player of `make balance` already played, so both now use `Offensive.command`.
 - **Defence stays with `Ai`:** divisions in an army count as defenders of the province where they are, but only `Fronts` moves them. When the goal has fallen, the armies are disbanded and their divisions defend.
 - **An hour of its own:** orders come in the first hour of the day, and each army moves in another hour, never in that of the defence or the player's armies. An order by the player now runs only the armies of the player, or every tap would give the computer an extra turn.
-- **News:** "Under attack: Poznań" when a battle starts in a province the player holds, and "Lost to the enemy: Gdynia" when one of the player's own falls, as an empty one falls without a battle.
+- **News:** "Under attack: Poznań" when a battle starts in a province the player holds, and "Lost to the enemy: Gdynia" when the player loses one, as an empty one falls without a battle. The second comes with the note in the diary (ADR-044). The fall of the player's capital has the front page instead, or the message when front pages are off.
 - **Saves** keep version 14. The war aims are a new field. A game saved before has none, so there the computer keeps defending.
 
 Poland against the computer's Germany (`make balance`, `--only=defence`), 10 games. The seed also moves each starting division of both to a province next door or not, as it hardly changes a war otherwise. After 180 days Poland counts as saved:
@@ -869,3 +869,18 @@ Poland against the computer's Germany (`make balance`, `--only=defence`), 10 gam
 - With Germany as the player nothing changes: `make balance` gives the same numbers for Poland as before.
 - An army's turn takes 2 to 10 ms on the 1939 map.
 - In 8 games of `make simulate` with Poland or France as the player no rule was broken.
+
+## ADR-044: The war diary and the front page
+**Decision:** a tap on the date, marked with a small arrow, opens a diary of the war (#199). A tap on a line closes it and goes to the place on the map. The clock stands still while it is open.
+
+- **What is in it:** your own battles, provinces you took or lost, and scouts you lost. Also every declaration of war and capitulation, as those are public. What others take from each other isn't in it, and nothing about divisions you can't see.
+- **Capitulations** are one line. The provinces that change hands with them are left out.
+- **In the state:** `GameState.news` holds facts, such as who fought and what each lost. The view turns them into sentences. A battle also keeps who the enemies were, because an ally that capitulates later would otherwise count as one.
+- **Saves** keep version 14. The news is saved with the game, at most the newest 300 notes. Older saves load with an empty diary.
+
+**Front page:** when a war starts, a capital falls or a country capitulates, a newspaper page comes up and the clock stops until you tap it away.
+- **Everybody hears** these three, also between other countries. Such notes go out as a `headline` event.
+- **One page per game hour.** Your own country's bad news leads, then capitulations, capitals and wars.
+- **It waits** while a finger is on the screen or a menu, question or the diary is open. Your selection and plan stay as they were. It ignores taps in the first half second, so a tap meant for the map doesn't close it unread.
+- **The switch** is in the diary and holds for the device, not for one game (`user://settings.cfg`).
+- **No newspaper's name** is on it, only "Extra edition". `Press` writes the texts: what happened and what it means in the game, without praise.

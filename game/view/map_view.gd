@@ -51,6 +51,11 @@ var _planning := false
 var _stack_buttons: Dictionary[int, Button] = {}
 var _capitals: Dictionary[String, int] = {}
 var _countries: Array = []
+## The clock's speed when the diary or a front page came up; it stands still while you read.
+var _speed_before: int = 0
+## Notes from the news that wait for a front page.
+var _headlines: Array[Dictionary] = []
+var _press: Press
 
 @onready var _map: Sprite2D = $Map
 @onready var _camera: MapCamera = $Camera
@@ -87,6 +92,8 @@ var _countries: Array = []
 ## Unit type -> its build button in the panel.
 var _build_buttons: Dictionary[String, Button] = {}
 @onready var _start_screen: StartScreen = $Ui/StartScreen
+@onready var _news_log: NewsLog = $Ui/NewsLog
+@onready var _front_page: FrontPage = $Ui/FrontPage
 @onready var _end_screen: EndScreen = $Ui/EndScreen
 @onready var _confirm: ConfirmScreen = $Ui/ConfirmScreen
 @onready var _debug_country: OptionButton = $Ui/DebugPanel/Country
@@ -140,6 +147,11 @@ func _ready() -> void:
 	_odds.state = state
 	_odds.camera = _camera
 	_odds.setup(_provinces)
+	_hud.date_pressed.connect(_on_date_pressed)
+	_news_log.picked.connect(_go_to)
+	_news_log.closed.connect(func() -> void: _clock.speed = _speed_before)
+	_front_page.closed.connect(func() -> void: _clock.speed = _speed_before)
+	_press = Press.new(state, _provinces, _countries)
 	_battle.state = state
 	_battle.place = func(id: int) -> String: return _provinces.get_province(id)["name"]
 	_battle.country_name = _country_name
@@ -260,6 +272,7 @@ func _draw_fronts() -> void:
 
 ## Veils the ground the player doesn't see (#215). GameState makes a new Sight only when something moved.
 func _process(_delta: float) -> void:
+	_print_front_page()
 	var now: Sight = state.sight(state.player)
 	if now == _sight:
 		return
@@ -293,8 +306,6 @@ func _on_events(list: Array[Dictionary]) -> void:
 				province_lut.set_pixel(event["province"], CONTROLLER_ROW, _texel(state.controller_of(event["province"])))
 				lut_changed = true
 				fronts_changed = true
-				if state.owner_of(event["province"]) == state.player and state.at_war(state.player, state.controller_of(event["province"])):
-					lost.append(_provinces.get_province(event["province"])["name"])
 			"armies_changed":
 				fronts_changed = true
 			"front_ended":
@@ -323,6 +334,13 @@ func _on_events(list: Array[Dictionary]) -> void:
 					SaveFile.write(state)
 			"game_over":
 				_on_game_over(event["outcome"])
+			"headline":
+				if FrontPage.wanted():
+					_headlines.append(event["note"].merged({"story": _press.story(event["note"])}))
+				elif event["note"]["type"] == "capital" and event["note"]["country"] == state.player:
+					lost.append(_provinces.get_province(event["note"]["province"])["name"])
+			"ground_lost":
+				lost.append(_provinces.get_province(event["province"])["name"])
 			"country_defeated":
 				messages.append("%s capitulates" % _country_name(event["country"]))
 	if not lost.is_empty():
@@ -461,8 +479,10 @@ func _on_reinforce_pressed() -> void:
 
 
 ## "Battle of Antwerp won. Lost 0.8 divisions, the enemy 2.0, France 0.3", in whole divisions' worth of strength.
+## event: a battle_ended, or a battle in the news, which also says who the enemies were.
 func _battle_text(event: Dictionary) -> String:
-	var hostile: Callable = func(tag: String) -> bool: return tag != state.player and (state.at_war(state.player, tag) or state.is_defeated(tag))
+	var enemies: Array = event.get("enemies", state.enemies_among(event["losses"].keys()))
+	var hostile: Callable = func(tag: String) -> bool: return enemies.has(tag)
 	var enemy := 0.0
 	for tag: String in event["losses"]:
 		if hostile.call(tag):
@@ -473,6 +493,58 @@ func _battle_text(event: Dictionary) -> String:
 		if tag != state.player and not hostile.call(tag):
 			text += ", %s %.1f" % [_country_name(tag), event["losses"][tag] / 100.0]
 	return text
+
+
+func _on_date_pressed() -> void:
+	_speed_before = _clock.speed
+	_clock.speed = 0
+	var lines: Array[Dictionary] = []
+	for note: Dictionary in state.news:
+		lines.append({"date": Hud.format_day(note["hour"]), "text": _news_text(note), "province": _news_place(note)})
+	_news_log.open(lines)
+
+
+## Puts the oldest hour with headlines on a front page, once no finger, menu or other sheet is in the way. What the
+## player was doing on the map stays as it is under the page.
+func _print_front_page() -> void:
+	if not _headlines.is_empty() and not FrontPage.wanted():
+		_headlines.clear()
+	if _headlines.is_empty() or _front_page.visible or _news_log.visible or _confirm.visible or _start_screen.visible \
+			or _army_menu.get_popup().visible or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		return
+	var hour: int = _headlines[0]["hour"]
+	var same_hour: Callable = func(note: Dictionary) -> bool: return note["hour"] == hour
+	_speed_before = _clock.speed
+	_clock.speed = 0
+	_front_page.open("%s, %s" % [_provinces.get_province(_capitals[state.player])["name"], Hud.format_day(hour)], _press.stories(_headlines.filter(same_hour)))
+	_headlines = _headlines.filter(func(note: Dictionary) -> bool: return note["hour"] != hour)
+
+
+func _news_text(note: Dictionary) -> String:
+	match note["type"]:
+		"battle":
+			return _battle_text(note)
+		"taken":
+			return "%s taken from %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"])]
+		"lost":
+			return "%s lost to %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"])]
+		"capital":
+			return "%s, the capital of %s, falls to %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"]), _country_name(note["by"])]
+		"scouts_lost":
+			return _caught_text({"province": note["province"], "lost": true})
+		"war":
+			return "%s declares war on %s" % [_country_name(note["attacker"]), _country_name(note["target"])]
+		_:
+			return "%s capitulates" % _country_name(note["country"])
+
+
+## Where the news happened; for a war or a capitulation the capital of the country it befell.
+func _news_place(note: Dictionary) -> int:
+	return note["province"] if note.has("province") else _capitals[note.get("target", note.get("country"))]
+
+
+func _go_to(province: int) -> void:
+	_camera.focus(MapUnits.map_point(_provinces.get_province(province)), maxf(_camera.zoom.x, 1.0))
 
 
 ## The army whose divisions are exactly the selected ones; 0 if there is none.

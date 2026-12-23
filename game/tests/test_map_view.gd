@@ -9,6 +9,8 @@ var _label_point: Vector2
 func before_each() -> void:
 	SaveFile.path = "user://test_autosave.json"
 	SaveFile.remove()
+	FrontPage.settings_path = "user://test_settings.cfg"
+	DirAccess.remove_absolute(FrontPage.settings_path)
 	MapView.resume = false
 
 
@@ -149,7 +151,7 @@ func _number(view: MapView, tag: String) -> int:
 func test_starts_paused_and_the_hud_speeds_up_time() -> void:
 	var view: MapView = _view()
 	var clock: GameClock = view.get_node("Clock")
-	var date: Label = view.get_node("Ui/Hud/Bar/Date")
+	var date: Button = view.get_node("Ui/Hud/Bar/Date")
 	assert_eq(clock.speed, 0)
 	assert_eq(date.text, "1 Sep 1939, 00:00")
 	view.get_node("Ui/Hud/Bar/X5").pressed.emit()
@@ -1702,3 +1704,237 @@ func test_the_shells_are_at_full_strength_with_scouts_there() -> void:
 	_tap_city(view, "Antwerp")
 	assert_eq(view._toast.text, "Artillery shells Antwerp and stays where it is")
 	assert_string_ends_with(view._unit_text(3), "shelling Antwerp, defenders at 98%")
+
+
+func test_the_diary_lists_the_news_by_day_and_goes_to_the_place() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	var diary: NewsLog = view.get_node("Ui/NewsLog")
+	var button: Button = view.get_node("Ui/Hud/Bar/Date")
+	var rows: Callable = func() -> Array: return diary._list.get_children().map(func(row: Control) -> String: return row.text)
+	button.pressed.emit()
+	assert_true(diary.visible)
+	assert_true(diary.get_node("Paper/Box/Empty").visible)
+	diary.close()
+	view.state.set_controller(_city(view, "Poznań"), "DEU")
+	view.state.hour = 24
+	view.state._note_battle({"province": _city(view, "Warsaw"), "attackers": ["DEU"], "won": true, "losses": {"DEU": 40.0, "POL": 200.0}})
+	DeclareWarCommand.new("DEU", "BEL").apply(view.state)
+	view._clock.speed = 3
+	button.pressed.emit()
+	assert_eq(view._clock.speed, 0, "time stands still while you read")
+	assert_false(diary.get_node("Paper/Box/Empty").visible)
+	var names: Callable = func(city: String) -> String: return view._provinces.get_province(_city(view, city))["name"]
+	assert_eq(rows.call(), [
+		"2 Sep 1939", "Battle of %s won. Lost 0.4 divisions, the enemy 2.0" % names.call("Warsaw"), "Germany declares war on Belgium",
+		"1 Sep 1939", "%s taken from Poland" % names.call("Poznań"),
+	])
+	diary._list.get_child(1).pressed.emit()
+	assert_false(diary.visible)
+	assert_eq(view._clock.speed, 3)
+	assert_almost_eq(view._camera.position, MapUnits.map_point(view._provinces.get_province(_city(view, "Warsaw"))), Vector2.ONE)
+
+
+func test_a_tap_beside_the_diary_closes_it_and_stays_off_the_map() -> void:
+	var window_size: Vector2i = get_window().size
+	get_window().size = Vector2i(1280, 800)
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	await wait_process_frames(2)
+	view._on_date_pressed()
+	await _touch(Vector2(30, 300))
+	assert_false(view._news_log.visible)
+	assert_eq(view._selected, 0)
+	get_window().size = window_size
+
+
+func test_the_names_on_the_map_survive_the_letters_of_the_diary() -> void:
+	MapLabels.FONT.render_range(0, Vector2i(MapLabels.FONT.msdf_size, 0), 0x20, 0x17f)
+	assert_gt(MapLabels.FONT.get_texture_count(0, Vector2i(MapLabels.FONT.msdf_size, 0)), 1)
+	assert_not_null(_view()._labels.texture)
+
+## Germany at war with Poland, France and the United Kingdom, at speed 3.
+func _view_with_news() -> MapView:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	view._clock.speed = 3
+	return view
+
+
+func _page_text(view: MapView, part: String) -> String:
+	return view._front_page.get_node("Paper/Box/" + part).text
+
+
+func test_a_war_makes_the_front_page_and_stops_the_clock_until_a_tap() -> void:
+	var window_size: Vector2i = get_window().size
+	get_window().size = Vector2i(1280, 800)
+	var view: MapView = _view_with_news()
+	view.state.hour = 50
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	await wait_process_frames(2)
+	assert_true(view._front_page.visible)
+	assert_eq(view._clock.speed, 0)
+	assert_eq(_page_text(view, "Dateline"), "Berlin, 3 Sep 1939")
+	assert_eq(_page_text(view, "Headline"), "Germany declares war on the Netherlands")
+	assert_eq(_page_text(view, "Story/Text"), "Our divisions may now cross the border.\n\nThe Netherlands is on the side of France, the United Kingdom and Poland.")
+	assert_false(view._front_page.get_node("Paper/Box/Others").visible)
+	await _touch(Vector2(30, 300))
+	assert_true(view._front_page.visible, "a tap that was on its way")
+	await wait_seconds(0.6)
+	await _touch(Vector2(30, 300))
+	assert_false(view._front_page.visible)
+	assert_eq(view._clock.speed, 3)
+	assert_eq(view._selected, 0, "the map got none of the tap")
+	get_window().size = window_size
+
+
+func test_news_of_one_hour_shares_a_page_with_your_own_first() -> void:
+	var view: MapView = _view_with_news()
+	DeclareWarCommand.new("DEU", "BEL").apply(view.state)
+	view.state.set_controller(_city(view, "Brussels"), "DEU")
+	DeclareWarCommand.new("ITA", "DEU").apply(view.state)
+	view.state.hour = 9
+	DeclareWarCommand.new("ITA", "CHE").apply(view.state)
+	await wait_process_frames(2)
+	assert_eq(_page_text(view, "Headline"), "Italy declares war on Germany")
+	assert_string_starts_with(_page_text(view, "Story/Text"), "Italy is now our enemy, and its divisions may cross our border.")
+	assert_eq(_page_text(view, "Others"), "Brussels falls to Germany\nGermany declares war on Belgium")
+	view._front_page.visible = false
+	view._front_page.closed.emit()
+	await wait_process_frames(2)
+	assert_eq(_page_text(view, "Headline"), "Italy declares war on Switzerland", "the next hour gets its own page")
+	assert_eq(view._speed_before, 3)
+
+
+func test_a_page_waits_for_the_diary_and_keeps_what_you_were_doing() -> void:
+	var view: MapView = _view_with_news()
+	var units: Array[int] = []
+	units.assign(view.state.units.keys().filter(func(id: int) -> bool: return view.state.units[id]["owner"] == "DEU").slice(0, 2))
+	AssignArmyCommand.new("DEU", units).apply(view.state)
+	SetFrontCommand.new("DEU", 1, "POL").apply(view.state)
+	view._pick(units)
+	view._on_plan_toggled(true)
+	view._on_date_pressed()
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	await wait_process_frames(2)
+	assert_false(view._front_page.visible, "you are reading")
+	view._news_log.close()
+	await wait_process_frames(2)
+	assert_true(view._front_page.visible)
+	assert_eq(view._units.selected_units, units)
+	assert_true(view._planning)
+
+
+func test_a_capital_you_take_is_in_your_hands() -> void:
+	var view: MapView = _view_with_news()
+	view.state.set_controller(_city(view, "Warsaw"), "DEU")
+	await wait_process_frames(2)
+	assert_eq(_page_text(view, "Headline"), "Warsaw falls to Germany")
+	assert_string_starts_with(_page_text(view, "Story/Text"), "The capital of Poland is in the hands of Germany.")
+
+
+func test_a_page_that_had_to_wait_tells_how_it_was_then() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("NLD")
+	view._on_date_pressed()
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	await wait_process_frames(2)
+	_netherlands_falls(view)
+	await wait_process_frames(2)
+	var war: Array = view._headlines.filter(func(note: Dictionary) -> bool: return note["type"] == "war")
+	assert_eq(view._press.stories(war)[0]["lines"][1], "The Netherlands is on the side of France, the United Kingdom and Poland.")
+
+
+func test_turning_front_pages_off_also_drops_the_one_that_waits() -> void:
+	var view: MapView = _view_with_news()
+	view._on_date_pressed()
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	await wait_process_frames(2)
+	assert_eq(view._headlines.size(), 1)
+	view._news_log.get_node("Paper/Box/Head/FrontPages").pressed.emit()
+	view._news_log.close()
+	await wait_process_frames(2)
+	assert_false(view._front_page.visible)
+	assert_eq(view._clock.speed, 3)
+
+
+func test_front_pages_can_be_turned_off_for_good() -> void:
+	var view: MapView = _view_with_news()
+	view._on_date_pressed()
+	var switch: Button = view._news_log.get_node("Paper/Box/Head/FrontPages")
+	assert_eq(switch.text, "Front pages: on")
+	switch.pressed.emit()
+	assert_eq(switch.text, "Front pages: off")
+	view._news_log.close()
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	await wait_process_frames(2)
+	assert_false(view._front_page.visible)
+	assert_eq(view._clock.speed, 3)
+	assert_eq(view.state.news.size(), 1, "it is still in the diary")
+	assert_false(FrontPage.wanted(), "also for the next game")
+
+
+func test_what_the_computer_takes_is_told_once_and_stays_in_the_diary() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("POL")
+	view._clock.speed = 0
+	await wait_process_frames(2)
+	assert_false(view._front_page.visible, "the wars of 1939 were on already")
+	var warsaw: int = _city(view, "Warsaw")
+	view.state.set_controller(_city(view, "Gdynia"), "DEU")
+	assert_eq(view._toast.text, "Lost to the enemy: Gdynia")
+	view._show_toast("")
+	view.state.set_controller(warsaw, "DEU")
+	await wait_process_frames(2)
+	assert_eq(view._toast.text, "", "the front page tells it")
+	assert_eq(_page_text(view, "Headline"), "Warsaw falls to Germany")
+	assert_false(view._front_page.get_node("Paper/Box/Others").visible)
+	assert_eq(view.state.news.map(view._news_text), ["Gdynia lost to Germany", "Warsaw, the capital of Poland, falls to Germany"])
+
+
+func test_without_front_pages_the_fall_of_your_capital_is_a_message() -> void:
+	var path: String = FrontPage.settings_path
+	FrontPage.settings_path = "user://test_settings_capital.cfg"
+	FrontPage.set_wanted(false)
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("POL")
+	view.state.set_controller(_city(view, "Warsaw"), "DEU")
+	assert_eq(view._toast.text, "Lost to the enemy: Warsaw")
+	DirAccess.remove_absolute(FrontPage.settings_path)
+	FrontPage.settings_path = path
+
+
+func test_your_own_capitulation_is_on_the_front_page_over_the_end_screen() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("NLD")
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	_netherlands_falls(view)
+	await wait_process_frames(2)
+	assert_true(view._front_page.visible)
+	assert_true(view.get_node("Ui/EndScreen").visible)
+	assert_eq(_page_text(view, "Headline"), "The Netherlands capitulates")
+	assert_eq(_page_text(view, "Others"), "Amsterdam falls to Germany\nGermany declares war on the Netherlands")
+	assert_eq(view._speed_before, 0)
+
+
+
+func test_the_top_bar_keeps_its_width_whatever_the_date() -> void:
+	var view: MapView = _view()
+	var date: Button = view.get_node("Ui/Hud/Bar/Date")
+	var widest := 0.0
+	for month: int in 12:
+		for day: int in 28:
+			date.text = "%d %s 1940, 20:00" % [day + 1, Hud.MONTHS[month]]
+			widest = maxf(widest, date.get_minimum_size().x)
+	assert_between(widest, 200.0, date.custom_minimum_size.x)
+
+
+func test_an_ally_that_gave_up_is_not_counted_with_the_enemy_in_the_battle_message() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("GBR")
+	for id: int in view._provinces.ids():
+		if view.state.owner_of(id) == "FRA":
+			view.state.set_controller(id, "DEU")
+	assert_true(view.state.is_defeated("FRA"))
+	view._on_events([{"type": "battle_ended", "province": _city(view, "Karlsruhe"), "attackers": ["GBR"], "won": true, "losses": {"FRA": 40.0, "GBR": 80.0, "DEU": 200.0}}] as Array[Dictionary])
+	assert_string_ends_with(view._toast.text, "won. Lost 0.8 divisions, the enemy 2.0, France 0.4")

@@ -15,6 +15,8 @@
 [ext_resource type="PackedScene" path="res://ui/start_screen.tscn" id="9_start"]
 [ext_resource type="PackedScene" path="res://ui/resource_bar.tscn" id="10_resources"]
 [ext_resource type="PackedScene" path="res://ui/end_screen.tscn" id="11_end"]
+[ext_resource type="PackedScene" path="res://ui/news_log.tscn" id="16_news"]
+[ext_resource type="PackedScene" path="res://ui/front_page.tscn" id="17_page"]
 [ext_resource type="PackedScene" path="res://ui/army_bar.tscn" id="12_armies"]
 [ext_resource type="PackedScene" path="res://ui/confirm_screen.tscn" id="13_confirm"]
 [ext_resource type="Script" path="res://view/map_odds.gd" id="14_odds"]
@@ -249,8 +251,12 @@ text = "Declare war"
 
 [node name="ArmyBar" parent="Ui" instance=ExtResource("12_armies")]
 
+[node name="NewsLog" parent="Ui" instance=ExtResource("16_news")]
+
 [node name="ConfirmScreen" parent="Ui" instance=ExtResource("13_confirm")]
 
 [node name="StartScreen" parent="Ui" instance=ExtResource("9_start")]
 
 [node name="EndScreen" parent="Ui" instance=ExtResource("11_end")]
+
+[node name="FrontPage" parent="Ui" instance=ExtResource("17_page")]
