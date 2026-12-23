@@ -1962,6 +1962,79 @@ func _assert_clear_of_the_bars(view: MapView, what: String) -> void:
 			assert_false(rect.intersects(view.get_node(bar).get_global_rect()), "%s: %s at %s, %s" % [what, panel.name, rect, bar])
 
 
+func test_back_closes_one_thing_at_a_time_and_then_saves_and_quits() -> void:
+	assert_false(ProjectSettings.get_setting("application/config/quit_on_go_back"), "Godot would quit by itself")
+	var view: MapView = _view_with_stack()
+	var quits := [0]
+	view.quit = func() -> void: quits[0] += 1
+	var back: Callable = func() -> void: view._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	DeclareWarCommand.new("NLD", "BEL").apply(view.state)
+	view._headlines.clear()
+	_choose_army(view, "New army")
+	SetFrontCommand.new("NLD", 1, "BEL").apply(view.state)
+	view._pick(view.state.armies[1]["units"])
+	view._show_selected()
+	view._plan.button_pressed = true
+	assert_true(view._planning)
+	view._clock.speed = 2
+	view._on_date_pressed()
+	view._confirm.open("Sure?", "", "Yes", func() -> void: fail_test("back is not yes"))
+
+	back.call()
+	assert_false(view._confirm.visible)
+	assert_true(view._news_log.visible)
+	back.call()
+	assert_false(view._news_log.visible)
+	assert_eq(view._clock.speed, 2, "the time runs on")
+	assert_true(view._planning)
+	view._army_menu.show_popup()
+	back.call()
+	assert_false(view._army_menu.get_popup().visible)
+	assert_true(view._planning)
+	back.call()
+	assert_false(view._planning)
+	assert_true(view._panel.visible)
+	back.call()
+	assert_false(view._panel.visible)
+	assert_eq(view._units.selected_units, [] as Array[int])
+	view._selected = _city(view, "Antwerp")
+	view._show_selected()
+	back.call()
+	assert_false(view._panel.visible)
+	assert_eq(quits[0], 0)
+	assert_eq(SaveFile.peek(), {})
+
+	back.call()
+	assert_eq(quits[0], 1)
+	assert_false(SaveFile.peek().is_empty(), "saved")
+
+
+func test_back_closes_a_front_page() -> void:
+	var view: MapView = _view_with_news()
+	view.quit = func() -> void: fail_test("the page closes first")
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	await wait_process_frames(2)
+	assert_true(view._front_page.visible)
+	view._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_false(view._front_page.visible)
+
+
+func test_back_quits_on_the_start_and_end_screens_without_a_save() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	var quits := [0]
+	view.quit = func() -> void: quits[0] += 1
+	view._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_eq(quits[0], 1)
+	view._on_country_picked("NLD")
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	_netherlands_falls(view)
+	view._headlines.clear()
+	assert_true(view._end_screen.visible)
+	view._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_eq(quits[0], 2)
+	assert_eq(SaveFile.peek(), {})
+
+
 func test_a_message_waits_while_the_diary_or_a_front_page_is_open() -> void:
 	var view: MapView = _view_with_news()
 	view._show_toast("Still here", 0.3)
