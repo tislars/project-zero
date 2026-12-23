@@ -1689,10 +1689,10 @@ func is_short(country: String) -> bool:
 	return stockpile(country)["manpower"] <= 0.0 and net_income(country)["manpower"] < 0.0
 
 
-## Whether a stock doesn't grow any more.
+## Whether a stock doesn't grow any more because it is full; one that goes down isn't.
 func is_full(country: String, resource: String) -> bool:
 	var most: float = FULL_DAYS * daily_income(country)[resource]
-	return most > 0.0 and stockpile(country)[resource] >= most
+	return most > 0.0 and stockpile(country)[resource] >= most and net_income(country)[resource] >= 0.0
 
 
 ## Whether a country's divisions in a province get supplies (ADR-046): over ground of its own and its allies from a

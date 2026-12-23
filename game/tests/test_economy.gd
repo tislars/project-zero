@@ -129,6 +129,11 @@ func test_a_stock_holds_thirty_days_of_income_and_what_is_above_that_stays() -> 
 	assert_false(state.is_full("BEL", "oil"), "nothing is not a full stock")
 
 
+func test_a_well_filled_stock_that_goes_down_is_not_full() -> void:
+	assert_true(_with_army(1, 1000.0).is_full("NLD", "manpower"))
+	assert_false(_with_army(5, 1000.0).is_full("NLD", "manpower"), "more divisions than it can keep")
+
+
 func test_without_manpower_an_army_weakens_until_it_can_be_kept() -> void:
 	var state: GameState = _with_army(4)
 	state.units[1]["strength"] = 40.0

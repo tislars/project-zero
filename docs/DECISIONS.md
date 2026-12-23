@@ -994,7 +994,7 @@ Poland against the computer's Germany, as in ADR-043, seeds 1 to 8 with and with
 - **Ground** counts at once: what is taken gives half its income and so keeps half as many, until its country capitulates and it counts in full. Lost ground keeps none. A country that capitulates has no divisions left to pay.
 - **A full stock** gets nothing added. What is above it, in an older save or after losing ground, stays until it is spent.
 - **The computer** builds no further than it can keep. In peace, a country that has a war aim, or is somebody's, builds up to half of that: 4 divisions for the Netherlands and Belgium, which built none before.
-- **The player sees** the income after upkeep in the bar, or "full". The factory panel says how many divisions there are, on order, and can be kept. A message and a line in the diary come 10 days before the manpower runs out and when it has, each at most once a month.
+- **The player sees** the income after upkeep in the bar, or "full" when the stock is and doesn't go down. The factory panel says how many divisions there are, on order, and can be kept. A message and a line in the diary come 10 days before the manpower runs out and when it has, each at most once a month.
 - **Saves** keep version 14. A very large army in an older one uses up its stock and then weakens by 1 a day, with those messages.
 
 **The normal start**, the only one a player gets, with a player who does nothing and the mud of ADR-047, one game each:
@@ -1003,6 +1003,13 @@ Poland against the computer's Germany, as in ADR-043, seeds 1 to 8 with and with
 | --- | --- | --- | --- | --- |
 | Netherlands | 105 | 87 | 142 | 122, and falls 21 days later |
 | France | 87 | 82 | 123 | 136 |
+
+**A Netherlands that builds infantry up to 8 divisions**, on the same start, one game each. The eighth stood there on day 59, Poland fell on day 87 and Germany attacked on day 121:
+
+| | Falls after the attack |
+| --- | --- |
+| Spread over the country, takes lost ground back | 30 days |
+| Only stands at the border | 21 days |
 
 **Other starts**, 12 games, **still with twice that mud**:
 
@@ -1016,7 +1023,7 @@ Poland against the computer's Germany, as in ADR-043, seeds 1 to 8 with and with
 A saved Poland counts as 180 days. The Dutch divisions are led by the computer.
 
 **Consequences:**
-- **The Netherlands** lasts 12 days or more when it builds, against 4 to 8 when idle (ADR-045). That is a chance, but the goal of 3 weeks was met once in 3 games. Spending all it had on infantry, without upkeep, it never fell.
+- **The Netherlands** lasts 12 days or more when it builds, against 4 to 8 when idle (ADR-045). That is a chance: on the normal start with today's mud it reached the goal of 3 weeks both times, on other starts with the old mud once in 3 games. Spending all it had on infantry, without upkeep, it never fell.
 - **It takes the Dutch 2 months to get 8 divisions,** as each one leaves less for the next. With 8 nothing is left over, so the 16 for a short time that the design had in mind never came: only a player who saves with a small army gets above 8.
 - **A Netherlands that does nothing** still stood for 3 weeks on the normal start, longer than the 2 weeks of the goal. Why hasn't been looked into.
 - **Poland** is a little harder to save, but with 4 seeds that is within chance. Half the mud should help Germany further; these seeds haven't been played with it.
