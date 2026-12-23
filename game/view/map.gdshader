@@ -15,6 +15,8 @@ uniform float selected_outline_width = 2.5; // in screen pixels, inside the sele
 uniform vec4 selected_outline_colour : source_color = vec4(1.0, 0.93, 0.55, 1.0);
 uniform float selected_brighten = 0.3;
 uniform vec4 veil_colour : source_color = vec4(0.12, 0.13, 0.17, 0.2);
+uniform float snow = 0.0; // 1 in winter
+uniform vec4 snow_colour : source_color = vec4(0.93, 0.95, 0.98, 0.42); // how white the ground gets at most
 uniform float border_width = 1.0; // in screen pixels, at every zoom level
 uniform float country_border_width = 1.5; // reach to each side, so the line is about twice this wide
 uniform float front_width = 5.0; // in screen pixels, on the army's side of the border; MapView scales it with the density
@@ -124,7 +126,11 @@ void fragment() {
 			}
 		}
 	}
+	vec2 map_pixel = UV / TEXTURE_PIXEL_SIZE;
+	float grain = paper(map_pixel, length(fwidth(map_pixel)) * 0.7071);
 	if (id != 0) {
+		// A little uneven, along the grain of the paper, and under the veil.
+		colour = mix(colour, snow_colour.rgb, snow * snow_colour.a * clamp(0.85 + grain * 0.6, 0.0, 1.0));
 		colour = mix(colour, veil_colour.rgb, veil_colour.a * texelFetch(province_lut, ivec2(id, 3), 0).a);
 	}
 	if (selected) {
@@ -141,8 +147,6 @@ void fragment() {
 	} else if (border) {
 		colour = mix(colour, border_colour.rgb, border_colour.a);
 	}
-	vec2 map_pixel = UV / TEXTURE_PIXEL_SIZE;
-	float grain = paper(map_pixel, length(fwidth(map_pixel)) * 0.7071);
 	colour *= paper_tint * (1.0 + grain * 2.0 * (id == 0 ? sea_paper_strength : paper_strength));
 	COLOR = vec4(colour, 1.0);
 }
