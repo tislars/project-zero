@@ -66,15 +66,31 @@ func test_the_smallest_names_show_at_the_largest_zoom_on_any_screen() -> void:
 	assert_eq(MapLabels.text_scale(160, 10.0), 1.0)
 
 
-func test_the_shader_gets_every_province_name_at_its_own_size() -> void:
+## The sizes that the shader gets, as it reads them from the 8-bit colour channel: of the countries or the provinces.
+func _sent_sizes(countries: bool) -> Dictionary[int, bool]:
 	var labels: MapLabels = _view().get_node("Labels")
 	var sent: Dictionary[int, bool] = {}
 	for colour: Color in labels.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
-		if colour.g < 0.5:
-			sent[roundi(colour.r * 255.0)] = true
+		if (colour.g > 0.5) == countries:
+			sent[roundi(colour.r * MapLabels.MAX_SIZE)] = true
+	return sent
+
+
+func test_large_country_names_show_on_every_screen_when_zoomed_out() -> void:
+	var map: Vector2 = _view().get_node("Map").texture.get_size()
+	var large: Array = _sent_sizes(true).keys().filter(func(size: int) -> bool: return size > 51)
+	assert_eq(large.size(), _countries.filter(func(c: Dictionary) -> bool: return c["label"]["size"] > 51).size(), "each its own size")
+	large.sort()
+	for screen: Array in [[1280, 728, 160], [1920, 1200, 320], [1280, 800, 213], [1024, 600, 160], [2560, 1600, 320]]:
+		var zoom: float = MapCamera.min_zoom(Vector2(screen[0], screen[1]), map) / MapLabels.text_scale(screen[2], 10.0)
+		assert_gt(large[-5] * zoom, MapLabels.COUNTRY_SIZES.y, "Poland, Italy, France, Germany and Spain at %s" % [screen])
+
+
+func test_the_shader_gets_every_province_name_at_its_own_size() -> void:
+	var sent: Dictionary[int, bool] = _sent_sizes(false)
 	var sizes: Dictionary[int, bool] = {}
 	for id: int in _provinces.ids():
-		sizes[int(_provinces.get_province(id)["label"]["size"]) * 5] = true
+		sizes[int(_provinces.get_province(id)["label"]["size"])] = true
 	var expected: Array = sizes.keys()
 	var got: Array = sent.keys()
 	expected.sort()

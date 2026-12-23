@@ -1,6 +1,7 @@
 shader_type canvas_item;
 
-uniform vec2 province_sizes; // set by MapLabels, as are the next three
+uniform vec2 province_sizes; // set by MapLabels, as are the next four
+uniform vec2 country_sizes;
 uniform float max_size;
 uniform float ui_scale = 1.0;
 uniform float field_range; // font texture pixels between the farthest distances the field holds
@@ -21,8 +22,9 @@ void vertex() {
 	// MapLabels packs the font size in map pixels in red, and country or province in green.
 	float zoom = length(CANVAS_MATRIX[0].xy) / ui_scale;
 	country = COLOR.g;
-	shown = country > 0.5 ? 1.0 - smoothstep(country_zooms.x, country_zooms.y, zoom)
-			: smoothstep(province_sizes.x, province_sizes.y, COLOR.r * max_size * zoom);
+	float size = COLOR.r * max_size * zoom;
+	shown = country > 0.5 ? smoothstep(country_sizes.x, country_sizes.y, size) * (1.0 - smoothstep(country_zooms.x, country_zooms.y, zoom))
+			: smoothstep(province_sizes.x, province_sizes.y, size);
 	if (shown <= 0.0) {
 		VERTEX = vec2(0.0); // a hidden name shrinks to nothing, so it costs no pixels
 	}
@@ -32,9 +34,7 @@ void fragment() {
 	vec4 field = texture(TEXTURE, UV * TEXTURE_PIXEL_SIZE); // UV is in texture pixels
 	float letter = max(min(field.r, field.g), min(max(field.r, field.g), field.b)) - 0.5;
 	float sharpness = max(field_range / (0.7071 * length(fwidth(UV))), 1.0);
-	// Tiny letters are too blurred for the full gain: it would tint the empty space around them.
-	float gain = STROKE_GAIN * min(sharpness - 1.0, 1.0);
-	float ink_share = clamp(letter * sharpness + 0.5 + gain, 0.0, 1.0);
+	float ink_share = clamp(letter * sharpness + 0.5 + STROKE_GAIN, 0.0, 1.0);
 	float halo_share = smoothstep(-HALO_WIDTH, 0.0, min(letter, field.a - 0.5));
 	float ink_alpha = ink_share * ink.a * mix(1.0, country_ink, country);
 	float halo_alpha = halo_share * (1.0 - ink_share) * mix(halo.a, country_halo, country);

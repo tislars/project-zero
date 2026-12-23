@@ -8,9 +8,11 @@ extends MeshInstance2D
 const FONT: FontFile = preload("res://fonts/OldStandard-Bold.ttf")
 ## Font size on the screen, in density-independent pixels, where a province name starts to show and where it is fully drawn.
 const PROVINCE_SIZES := Vector2(16.0, 21.0)
-## The size travels to the shader as a share of this, in an 8-bit colour channel: whole sizes are 5 steps apart.
-## Country names are larger, but the shader doesn't use their size.
-const MAX_SIZE := 51.0
+## The same for a country name, so that those too small to read are left out.
+const COUNTRY_SIZES := Vector2(8.0, 9.0)
+## The size travels to the shader as a share of this, in an 8-bit colour channel: whole sizes are one step apart.
+## Larger country names count as this size.
+const MAX_SIZE := 255.0
 
 
 func setup(provinces: ProvinceIndex, countries: Array) -> void:
@@ -45,6 +47,7 @@ func setup(provinces: ProvinceIndex, countries: Array) -> void:
 	mesh = letters
 	var shader := material as ShaderMaterial
 	shader.set_shader_parameter("province_sizes", PROVINCE_SIZES)
+	shader.set_shader_parameter("country_sizes", COUNTRY_SIZES)
 	shader.set_shader_parameter("max_size", MAX_SIZE)
 	shader.set_shader_parameter("field_range", float(FONT.msdf_pixel_range))
 	shader.set_shader_parameter("ui_scale", text_scale(DisplayServer.screen_get_dpi(), smallest))
