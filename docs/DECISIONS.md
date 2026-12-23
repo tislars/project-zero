@@ -1105,10 +1105,10 @@ They are data: `objectives` in `scenario_1939.yaml`, with names of provinces tha
 - **Our own models:** `game/tools/miniatures.gd` builds them from simple shapes and has Godot render each once. `tools/build_unit_art.py` paints the renders like old table-top miniatures and packs them with the symbols, bases, smoke and fire into `game/data/unit_art.png`. Both are part of `make art`. The game only draws pictures; no 3D runs on the tablet.
 - **Four armies** have their own helmets, uniforms, colours and tank: Germany, Poland, France and the United Kingdom. The others borrow the closest helmet: Belgium the French one, Denmark, Ireland and Portugal the British one, the rest the Polish one. Trucks, guns and armoured cars differ in colour, and Germany's armoured car has its aerial frame.
 - **`game/data/unit_art.json`** says where each picture is and where each gun ends, so the game and the tool can't disagree.
-- **Miniatures grow with the zoom** up to twice their smallest size, and take the room of their base. Those nearer to the viewer cover those behind them. Attackers stand a base away from the defenders.
+- **Miniatures grow with the zoom** up to twice their smallest size, and take the room of their base. Those nearer to the viewer cover those behind them, but never a tag. Attackers stand a base away from the defenders.
 - **Divisions the player can't make out** (ADR-039) stay a plain paper card with a question mark at every zoom.
 
 **Consequences:**
 - The atlas is 1.3 MB in the repo and about 15 MB in the tablet's memory. It isn't compressed for the GPU, which would blur the thin lines.
-- On a very short road between two provinces an attacker's miniature may jump a little when the battle ends, because there is no room between the bases.
+- On a short road between two provinces there is no room between the bases, so an attacker's miniature is drawn further back than it is. When the battle ends it glides to its place in a moment.
 - The panels (#243) still have the old look.

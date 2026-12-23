@@ -370,3 +370,74 @@ func test_a_miniature_in_front_covers_and_takes_the_tap_from_the_one_behind() ->
 	var far := {"rect": Rect2(10, 10, 60, 20)}
 	assert_eq(units.back_to_front([near, far] as Array[Dictionary], true), [far, near] as Array[Dictionary])
 	assert_eq(units.back_to_front([near, far] as Array[Dictionary], false), [near, far] as Array[Dictionary], "cards keep their order")
+
+
+func _with_camera(units: MapUnits) -> MapUnits:
+	units.camera = autofree(MapCamera.new())
+	units.clock = autofree(GameClock.new())
+	units.clock.state = units.state
+	return units
+
+
+## Two counters close together, the second a little further down the screen.
+func _north_and_south(units: MapUnits, state: GameState) -> Array[Dictionary]:
+	state.add_unit("NLD", 1)
+	state.add_unit("BEL", 3)
+	units._points[1] = Vector2(100, 100)
+	units._points[3] = Vector2(100, 125)
+	units.camera.position = Vector2(100, 110)
+	units.camera.zoom = Vector2(1.5, 1.5)
+	return units.back_to_front(units.layout(units.camera.position, 1.5, units.size, 0.0), true)
+
+
+func test_a_tap_takes_the_figure_on_top_and_a_tag_its_own() -> void:
+	var state: GameState = _state()
+	var units: MapUnits = _with_camera(_units(state))
+	units.size = Vector2(800, 600)
+	var counters: Array[Dictionary] = _north_and_south(units, state)
+	var behind: Dictionary = counters[0]
+	var front: Dictionary = counters[1]
+	assert_eq([behind["units"], front["units"]], [[1], [2]])
+	var behind_base: Rect2 = behind["rect"]
+	var head := Vector2(behind_base.get_center().x + 26.0, behind_base.get_center().y + 4.0)
+	assert_true(units._figure_rect(front["rect"]).has_point(head) and not units._tag_rect(behind_base).has_point(head))
+	assert_eq(units.counter_at(head)["units"], [2], "the head in front, not the base behind it")
+	assert_eq(units.counter_at(units._tag_rect(behind_base).get_center())["units"], [1], "its tag lies on top")
+	assert_eq(units.counter_at(units._tag_rect(front["rect"]).get_center())["units"], [2])
+
+
+func test_a_plan_arrow_ends_clear_of_a_miniature() -> void:
+	var state: GameState = _state()
+	var units: MapUnits = _with_camera(_units(state))
+	units.camera.zoom = Vector2(2, 2)
+	var bare: float = units.edge(3, Vector2.UP)
+	state.add_unit("BEL", 3)
+	assert_gt(units.edge(3, Vector2.UP), bare)
+	assert_gt(units.edge(3, Vector2.UP), MapUnits.reach_above(2.0, 1.0))
+	assert_gt(units.edge(3, Vector2.DOWN), MapUnits.reach_below(2.0, 1.0))
+	assert_gt(units.edge(3, Vector2.RIGHT), units.counter_size(2.0).x / 2.0)
+
+
+func test_a_counter_that_would_jump_glides() -> void:
+	var units: MapUnits = _with_camera(_units(_state()))
+	var counter: Callable = func(x: float) -> Array[Dictionary]:
+		return [{"units": [1], "map": Vector2(x, 0), "rect": Rect2(x * 2.0, 0, 100, 40)}]
+	units._glide(counter.call(0.0), 2.0)
+	units._last_seen[1] = {"map": Vector2.ZERO}
+	var after: Array[Dictionary] = counter.call(20.0)
+	units._glide(after, 2.0)
+	assert_eq(after[0]["rect"].position, Vector2.ZERO, "still where it was")
+	units._last_seen[1] = {"map": Vector2(20, 0)}
+	units.camera.zoom = Vector2(2, 2)
+	units._process(MapUnits.GLIDE_SECONDS)
+	after = counter.call(20.0)
+	units._glide(after, 2.0)
+	assert_between(after[0]["rect"].position.x, 10.0, 39.0, "on its way")
+	units._process(5.0)
+	after = counter.call(20.0)
+	units._glide(after, 2.0)
+	assert_eq(after[0]["rect"].position.x, 40.0, "there")
+	after = counter.call(30.0)
+	units._last_zoom = 1.0
+	units._glide(after, 2.0)
+	assert_eq(after[0]["rect"].position.x, 60.0, "zooming moves no counter")

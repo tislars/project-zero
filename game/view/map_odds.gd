@@ -87,7 +87,7 @@ func _counter(province: int) -> Rect2:
 	var width: float = MapUnits.COUNTER_SIZE.x * ui_scale
 	var above: float = MapUnits.COUNTER_SIZE.y / 2.0 * ui_scale
 	var below: float = above
-	if _miniature_in(province):
+	if MapUnits.miniature_in(state, province, camera.zoom.x, ui_scale):
 		width = MapUnits.size_at(camera.zoom.x, ui_scale).x
 		above = MapUnits.reach_above(camera.zoom.x, ui_scale)
 		below = MapUnits.reach_below(camera.zoom.x, ui_scale)
@@ -106,13 +106,6 @@ func _box(province: int, text: Array[String], above: bool) -> Rect2:
 	box += PADDING * 2.0 * ui_scale
 	var counter: Rect2 = _counter(province).grow(GAP * ui_scale)
 	return Rect2(_on_screen(province) + Vector2(-box.x / 2.0, counter.position.y - box.y if above else counter.end.y), box)
-
-
-func _miniature_in(province: int) -> bool:
-	if not MapUnits.figures_at(camera.zoom.x, ui_scale):
-		return false
-	var sight: Sight = state.sight(state.player)
-	return state.units.keys().any(func(id: int) -> bool: return state.units[id]["province"] == province and sight.sees(id))
 
 
 func _on_screen(province: int) -> Vector2:

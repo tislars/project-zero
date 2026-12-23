@@ -37,6 +37,9 @@ const NUMBER_FONT_SIZE := 14
 const SIZE_NUMBERS: Dictionary[int, String] = {2: "1–2", 5: "3–5", 8: "6+"}
 ## How far from the attacked province's point an attacking counter stands, in counter widths and heights.
 const FRONT_GAP := Vector2(1.05, 1.4)
+## A counter that would jump further than this glides there instead, most of the way in GLIDE_SECONDS.
+const JUMP := 6.0
+const GLIDE_SECONDS := 0.2
 const FADE_SECONDS := 0.8
 ## Sprites by tools/build_unit_art.py, which describes them in the JSON next to it.
 const ART := preload("res://data/unit_art.png")
@@ -118,6 +121,10 @@ var _last_seen: Dictionary[int, Dictionary] = {}
 ## Units that were destroyed or went out of sight, still fading: unit ID, or minus the province of a grey counter -> {map, owner,
 ## type, left_facing, size, left (seconds)}.
 var _fading: Dictionary[int, Dictionary] = {}
+## Units whose counter would have jumped, such as when a battle on a short road ends -> how far on the map they still are
+## from where they belong.
+var _gliding: Dictionary[int, Vector2] = {}
+var _last_zoom := 0.0
 ## Those that came into sight, keyed alike -> the seconds until they show fully.
 var _appearing: Dictionary[int, float] = {}
 ## What the player saw at the last frame.
@@ -172,6 +179,11 @@ func _process(delta: float) -> void:
 		if _appearing[id] <= 0.0:
 			_appearing.erase(id)
 	_watch_sight()
+	for id: int in _gliding.keys():
+		_gliding[id] *= exp(-delta / GLIDE_SECONDS)
+		if _gliding[id].length() * camera.zoom.x < 0.5 * ui_scale:
+			_gliding.erase(id)
+		_dirty = true
 	if clock.speed > 0:
 		_battle_time += delta
 	var view := Vector3(camera.position.x, camera.position.y, camera.zoom.x)
@@ -324,13 +336,17 @@ func back_to_front(counters: Array[Dictionary], figures: bool) -> Array[Dictiona
 ## The topmost counter under a screen point, as in layout(); empty if none.
 func counter_at(screen_point: Vector2) -> Dictionary:
 	var counters: Array[Dictionary] = back_to_front(layout(camera.position, camera.zoom.x, size, clock.tick_fraction()), shows_figures(camera.zoom.x))
-	for i: int in range(counters.size() - 1, -1, -1):
-		if (counters[i]["rect"] as Rect2).grow(6.0 * ui_scale).has_point(screen_point):
-			return counters[i]
-	if shows_figures(camera.zoom.x):  # a miniature rises above its base
-		for i: int in range(counters.size() - 1, -1, -1):
-			if not counters[i].has("size") and _figure_rect(counters[i]["rect"]).has_point(screen_point):
-				return counters[i]
+	var figures: bool = shows_figures(camera.zoom.x)
+	counters.reverse()
+	if figures:  # the tags lie on top of everything
+		for counter: Dictionary in counters:
+			if not counter.has("size") and _tag_rect(counter["rect"]).has_point(screen_point):
+				return counter
+	for counter: Dictionary in counters:
+		if (counter["rect"] as Rect2).grow(6.0 * ui_scale).has_point(screen_point):
+			return counter
+		if figures and not counter.has("size") and _figure_rect(counter["rect"]).has_point(screen_point):
+			return counter
 	return {}
 
 
@@ -423,6 +439,15 @@ static func front_gap(direction: Vector2, cam_zoom: float, density: float) -> fl
 	return minf(room.x / maxf(way.x, 0.001), room.y / maxf(way.y, 0.001))
 
 
+## Whether a miniature the player sees stands on a province's point.
+static func miniature_in(game: GameState, province: int, cam_zoom: float, density: float) -> bool:
+	if not figures_at(cam_zoom, density):
+		return false
+	var sight: Sight = game.sight(game.player)
+	return game.units.keys().any(func(id: int) -> bool:
+		return game.units[id]["province"] == province and game.units[id]["progress_km"] == 0.0 and sight.sees(id))
+
+
 func counter_size(cam_zoom: float) -> Vector2:
 	return size_at(cam_zoom, ui_scale)
 
@@ -470,6 +495,7 @@ func _draw() -> void:
 			_draw_smoke(province, at, effects)
 			_draw_bursts(province, at, effects)
 	var counters: Array[Dictionary] = back_to_front(layout(camera.position, camera.zoom.x, size, fraction), figures)
+	_glide(counters, camera.zoom.x)
 	for id: int in _fading:
 		var anchor: Vector2 = _on_screen(_fading[id]["map"])
 		var extent: Vector2 = (COUNTER_SIZE + Vector2(ROUGH_EXTRA, 0)) * ui_scale if _fading[id].has("size") else counter_size(camera.zoom.x)
@@ -492,13 +518,34 @@ func _draw() -> void:
 		if counter.has("size"):
 			_last_seen[-counter["province"]] = seen.merged({"size": counter["size"]})
 		var fresh: Array = counter["units"].map(func(id: int) -> float: return _appearing.get(id, 0.0)) if not counter.has("size") else [_appearing.get(-counter["province"], 0.0)]
-		_draw_counter(counter, figures, 1.0 - fresh.min() / FADE_SECONDS)
+		counter["alpha"] = 1.0 - fresh.min() / FADE_SECONDS
+		_draw_counter(counter, figures, counter["alpha"])
+	if figures:  # after all figures, so that none covers a tag
+		for counter: Dictionary in counters:
+			if not counter.has("size"):
+				_draw_tag(counter, counter["alpha"])
 	for counter: Dictionary in counters:
 		_draw_shells(counter["arcs"], effects)
 	if not figures:
 		for province: int in battles:
 			_draw_swords(_on_screen(_points[province]) - Vector2(0, COUNTER_SIZE.y * 1.3 * ui_scale))
 	_draw_targets()
+
+
+## Lets counters that would jump glide to their new place.
+func _glide(counters: Array[Dictionary], cam_zoom: float) -> void:
+	for counter: Dictionary in counters:
+		if counter.has("size"):
+			continue
+		var id: int = counter["units"][0]
+		if _last_seen.has(id) and cam_zoom == _last_zoom:
+			var jump: Vector2 = _last_seen[id]["map"] - counter["map"]
+			var pixels: float = jump.length() * cam_zoom
+			if pixels > JUMP * ui_scale and pixels < counter["rect"].size.x * 2.0:
+				_gliding[id] = _gliding.get(id, Vector2.ZERO) + jump
+		if _gliding.has(id):
+			counter["rect"].position += _gliding[id] * cam_zoom
+	_last_zoom = cam_zoom
 
 
 func _on_screen(map: Vector2) -> Vector2:
@@ -664,7 +711,7 @@ func _draw_plans() -> void:
 		var origins: Array[int] = plan_origins(army)
 		for i: int in plan.size():
 			if origins[i] != 0:
-				_draw_arrow(_on_screen(_points[origins[i]]), _on_screen(_points[plan[i]]), army)
+				_draw_arrow(origins[i], plan[i], army)
 
 
 func _draw_targets() -> void:
@@ -678,15 +725,25 @@ func _draw_targets() -> void:
 			_draw_centred(str(i + 1), at, TARGET_FONT_SIZE, _plan_outline(army))
 
 
+## How far from a province's point, in a direction, a line on the screen is clear of the counter there.
+func edge(province: int, direction: Vector2) -> float:
+	var zoom: float = camera.zoom.x
+	var room: Vector2 = COUNTER_SIZE / 2.0 * ui_scale
+	if miniature_in(state, province, zoom, ui_scale):
+		room = Vector2(size_at(zoom, ui_scale).x / 2.0, reach_below(zoom, ui_scale) if direction.y > 0.0 else reach_above(zoom, ui_scale))
+	var edges: Vector2 = (room + Vector2(7, 9) * ui_scale) / direction.abs().max(Vector2(0.001, 0.001))
+	return minf(edges.x, edges.y)
+
+
 ## A tapered arrow between two provinces' points, clear of the counters there and the target's number.
-func _draw_arrow(from: Vector2, to: Vector2, army: int) -> void:
+func _draw_arrow(origin: int, target: int, army: int) -> void:
+	var from: Vector2 = _on_screen(_points[origin])
+	var to: Vector2 = _on_screen(_points[target])
 	var along: Vector2 = from.direction_to(to)
-	var edge: Vector2 = (COUNTER_SIZE / 2.0 + Vector2(7, 9)) * ui_scale / along.abs().max(Vector2(0.001, 0.001))
-	var gap: float = minf(edge.x, edge.y)
-	var tip: Vector2 = to - along * gap
+	var tip: Vector2 = to - along * edge(target, -along)
 	while tip.distance_to(to + target_offset(camera.zoom.x)) < (TARGET_RADIUS + 5.0) * ui_scale:
 		tip -= along
-	from += along * gap
+	from += along * edge(origin, along)
 	var length: float = (tip - from).dot(along)
 	var width: float = ARROW_WIDTH * ui_scale * (1.0 if army == selected_army else 0.7)
 	if length < width:
@@ -784,9 +841,8 @@ func _draw_card(counter: Dictionary, selected: bool, alpha: float) -> void:
 	_draw_strength(counter["units"], Rect2(inside.position.x, inside.end.y - 2.5 * u, inside.size.x, 3.5 * u), alpha)
 
 
-## A miniature on its base, and its tag.
+## A miniature on its base.
 func _draw_miniature(counter: Dictionary, selected: bool, alpha: float) -> void:
-	var u: float = ui_scale
 	var rect: Rect2 = counter["rect"]
 	var s: float = rect.size.x / BASE_SIZE.x
 	var cell := Rect2(rect.get_center() - CELL * s / 2.0, CELL * s)
@@ -795,10 +851,18 @@ func _draw_miniature(counter: Dictionary, selected: bool, alpha: float) -> void:
 		_draw_cell("ring", cell.grow_individual(3.0 * s, 1.5 * s, 3.0 * s, 4.0 * s), Color(HIGHLIGHT, alpha))
 	_draw_cell("base", cell, Color((_colours.get(counter["owner"], Color.GRAY) as Color).lightened(0.12), alpha))
 	_draw_figure(counter, alpha)
+
+
+func _tag_rect(base: Rect2) -> Rect2:
+	return Rect2(Vector2(base.get_center().x - TAG_SIZE.x * ui_scale / 2.0, base.end.y + TAG_GAP * ui_scale), TAG_SIZE * ui_scale)
+
+
+## The paper tag of a miniature: type, strength and number of divisions.
+func _draw_tag(counter: Dictionary, alpha: float) -> void:
+	var u: float = ui_scale
 	var units: Array = counter["units"]
-	if units.is_empty():
-		return
-	var tag := Rect2(Vector2(rect.get_center().x - TAG_SIZE.x * u / 2.0, rect.end.y + TAG_GAP * u), TAG_SIZE * u)
+	var selected: bool = units.any(func(id: int) -> bool: return selected_units.has(id))
+	var tag: Rect2 = _tag_rect(counter["rect"])
 	_draw_box(Rect2(tag.position + Vector2(1.5, 2.0) * u, tag.size), Color(SHADOW, SHADOW.a * alpha))
 	_draw_box(tag.grow(u), Color(HIGHLIGHT if selected else INK, alpha))
 	_draw_box(tag, Color(PAPER, alpha))
