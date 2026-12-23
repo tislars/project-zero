@@ -29,7 +29,7 @@ Project Zero (working title) is an offline single-player WW2 strategy game for A
 - `game/sim/` contains no nodes and no scenes, only `RefCounted` classes. The simulation is deterministic given a fixed seed.
 - The view (`game/view/`, `game/ui/`) reads the state and reacts to events. It contains no game rules.
 - Province IDs: ID = R + G×256 in `provinces.png`. Lossless PNG, with filtering and mipmaps off.
-- Map data: ship only public domain data, Natural Earth and NOAA's ETOPO 2022 (ADR-048). Use GPL sources for reference only.
+- Map data: ship only public domain data, Natural Earth and NOAA's ETOPO 2022 (ADR-049). Use GPL sources for reference only.
 - Project name: the display name lives only in `project.godot` and the export presets, so it is easy to change later.
 - Performance and size: the game must run smoothly on a mid-range tablet, and the APK must stay well under 500 MB. Prefer work at build time (`tools/`) over work at runtime, and mention in the PR when a change adds noticeably to the APK size or frame time.
 

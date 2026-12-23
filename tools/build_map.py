@@ -35,7 +35,7 @@ ADMIN1_SHA256 = "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b0
 CITIES_FILE = "ne_10m_populated_places.zip"
 CITIES_URL = f"https://naciscdn.org/naturalearth/10m/cultural/{CITIES_FILE}"
 CITIES_SHA256 = "cd149186f03d2603e0410da399b980a4357d0ac32d3a2305a49ed3dffcc41d7b"
-# What the map's sheet of paper is drawn from (ADR-048): Natural Earth layers, and NOAA's ETOPO 2022 for the heights.
+# What the map's sheet of paper is drawn from (ADR-049): Natural Earth layers, and NOAA's ETOPO 2022 for the heights.
 SHEET_URL = "https://naciscdn.org/naturalearth/10m/{folder}/{file}"
 SHEET_LAYERS = (  # layer, folder, file, checksum
     ("land", "physical", "ne_10m_land.zip", "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc"),

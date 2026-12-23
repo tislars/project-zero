@@ -11,6 +11,8 @@ const ISLAND := 5
 ## The player leads the Netherlands, which holds every province but East, at war with Belgium. West is the capital.
 func _state() -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL", "FRA"] as Array[String])
+	for tag: String in state.country_tags():
+		state.imports[tag] = {"manpower": 20.0}
 	state.capitals["NLD"] = WEST
 	state.set_controller(EAST, "BEL")
 	DeclareWarCommand.new("BEL", "NLD").apply(state)

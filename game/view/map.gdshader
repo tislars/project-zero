@@ -1,6 +1,6 @@
 shader_type canvas_item;
 
-// The staff map (ADR-048): tools/ground.py draws the paper with all that never changes; this shader washes the
+// The staff map (ADR-049): tools/ground.py draws the paper with all that never changes; this shader washes the
 // countries over it and draws the borders.
 const float TIE_NUDGE = 0.01;
 // Paper grain: value-noise octaves as (cell size in map pixels, weight). They are finer than the sheet itself, which
