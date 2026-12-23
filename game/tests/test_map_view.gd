@@ -1191,6 +1191,8 @@ func test_the_panels_say_who_is_cut_off_and_what_it_costs() -> void:
 	view.state.units[1]["cut_off"] = 12
 	assert_string_contains(view._unit_text(1), "cut off, supplies for 2 days\n")
 	assert_string_contains(view._group_text([1, 3] as Array[int]), "\n1 cut off, supplies for 2 days")
+	view.state.units[1]["cut_off"] = GameState.SUPPLIES_LAST
+	assert_string_contains(view._unit_text(1), "cut off for 2 days, losing strength\n")
 	for id: int in view.state.units:
 		view.state.units[id]["cut_off"] = GameState.SUPPLIES_LAST + 4 * 24
 	assert_string_contains(view._unit_text(1), "cut off for 6 days, attack -20%\n")
@@ -1202,10 +1204,12 @@ func test_the_panels_say_who_is_cut_off_and_what_it_costs() -> void:
 
 func test_a_message_and_the_diary_say_which_divisions_are_cut_off() -> void:
 	var view: MapView = _view_with_battle()
-	var event: Dictionary = {"type": "cut_off", "province": _city(view, "Antwerp"), "divisions": 2}
+	var event: Dictionary = {"type": "cut_off", "province": _city(view, "Antwerp"), "divisions": 2, "more": 0}
 	view._on_events([event] as Array[Dictionary])
 	assert_eq(view._toast.text, "2 divisions cut off in Antwerp")
 	assert_eq(view._news_text(event), "2 divisions cut off in Antwerp")
+	assert_eq(view._news_text(event.merged({"more": 1}, true)), "2 divisions cut off in Antwerp and 1 other province")
+	assert_eq(view._news_text(event.merged({"more": 7}, true)), "2 divisions cut off in Antwerp and 7 other provinces")
 
 
 func test_a_tap_on_the_swords_opens_the_battle_panel_and_a_second_closes_it() -> void:
@@ -2275,7 +2279,7 @@ func test_the_season_is_shown_and_announced_a_week_ahead() -> void:
 	assert_eq([snow.call("Map"), snow.call("Terrain")], [1.0, 1.0])
 	SkipSeasonCommand.new().apply(view.state)
 	assert_eq(date.text, "1 Mar 1940, 00:00\nMud until 1 May")
-	assert_eq(view._toast.text, "Mud\nTanks and trucks 40% slower, the rest 20%")
+	assert_eq(view._toast.text, "Mud\nTanks and trucks 20% slower, the rest 10%")
 	assert_eq(snow.call("Map"), 0.0)
 
 
@@ -2284,7 +2288,7 @@ func test_the_province_panel_counts_the_season_in_the_speeds() -> void:
 	view.state.hour = 30 * 24
 	var text: String = view._terrain_text(_city(view, "Poznań"))
 	assert_string_contains(text, ", mud")
-	assert_string_contains(text, "speed 60%")
+	assert_string_contains(text, "speed 80%")
 
 
 func test_a_saved_winter_game_opens_with_snow() -> void:

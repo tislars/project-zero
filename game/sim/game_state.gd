@@ -1729,9 +1729,12 @@ func _supply() -> void:
 		data["cut_off"] = 0 if supplied else data["cut_off"] + 1
 		if country == player and data["cut_off"] == CUT_OFF_NEWS:
 			news_of[data["province"]] = news_of.get(data["province"], 0) + 1
-	for province: int in news_of:
-		_report({"type": "cut_off", "province": province, "divisions": news_of[province]})
-		_note({"type": "cut_off", "province": province, "divisions": news_of[province]})
+	if not news_of.is_empty():
+		var most: int = news_of.values().max()
+		var divisions: int = news_of.values().reduce(func(a: int, b: int) -> int: return a + b)
+		var note: Dictionary = {"type": "cut_off", "province": news_of.find_key(most), "divisions": divisions, "more": news_of.size() - 1}
+		_report(note.duplicate())
+		_note(note)
 
 
 ## The share of its attack that a unit keeps without supplies.
@@ -1884,7 +1887,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		state.armies[int(key)] = army
 	state.aims = data.get("aims", {})  # nor these: such a game goes on without attacks
 	for note: Dictionary in data.get("news", []):  # not in saves from before #199
-		for key: String in ["hour", "province", "divisions", "days", "keeps"]:
+		for key: String in ["hour", "province", "divisions", "days", "keeps", "more"]:
 			if note.has(key):
 				note[key] = int(note[key])
 		state.news.append(note)
