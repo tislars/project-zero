@@ -51,7 +51,7 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 			firing = firing.filter(func(a: int) -> bool: return there.any(func(d: int) -> bool: return foes.call(a, d)))
 		if at_border.is_empty():
 			for id: int in there if firing.is_empty() else []:
-				strengths[id] = minf(100.0, strengths[id] + GameState.RECOVERY_PER_HOUR)
+				strengths[id] = minf(100.0, strengths[id] + state.recovery(province))
 		else:
 			var damage: Dictionary = state.battle_damage(province, at_border, there, strengths, 1.0, 1.0, planned, firing, counts)
 			for id: int in damage:

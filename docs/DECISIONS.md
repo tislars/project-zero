@@ -919,3 +919,32 @@ Scripted as a player in 6 of those games: infantry every day, two or three divis
 - A France that spends all it has on infantry has over 140 divisions by day 180. Poland then held in 3 of 8 games, until day 240, as Germany guards against what it sees.
 - **Speed:** an army's hour in the west takes 4 to 13 ms at the median on a busy server, as in Poland. The worst took 14 to 69 ms, but 171 ms against that largest France, where the hour of the defence took up to 272 ms (#204).
 - Poland against Germany plays as before: `make balance --only=defence` gives the same numbers for an idle Poland in 10 games.
+
+## ADR-047: Seasons and mud
+**Decision:** the date sets one season for the whole map, and that sets how fast divisions march and recover (#203).
+
+| Season | Speed | Recovery |
+| --- | --- | --- |
+| Dry: May to September | full | full |
+| Mud: October, November, March, April | tanks, trucks and armoured cars 60%, the rest 80% | full |
+| Winter: December to February | everyone 75% | half, a quarter in mountains |
+
+- **From the date alone:** `Seasons` holds the rules, and nothing about them is saved. Saves keep version 14, and an older game gets the season of its date.
+- **One place for the speed:** `GameState.speed_effect` is what terrain and season leave of it. The computer and the player go by the same rules.
+- **A change on the way** slows only the part of a march that is left. Arrival times count each season with its own speed, so a division arrives in the hour it was said to, also after 1 October. The odds use those times. They count recovery as it is now, as the difference is less than a tenth of a strength point an hour.
+- **Routes stay the same:** a season slows a type down by the same share on every terrain, so the fastest route is still the fastest.
+- **On the screen:** the season is the second line of the date button. A message comes a week ahead and on the day itself. Winter has a light layer of snow, drawn in the shaders of the map and its symbols, under the veil.
+- **For testing:** "Skip season" among the debug buttons moves the date to the next season. Nothing else happens in between.
+
+Poland against the computer's Germany, as in ADR-043, seeds 1 to 8 with and without seasons:
+
+| Poland | Games | Saved before | Saved now | Falls on day, before | Now |
+| --- | --- | --- | --- | --- | --- |
+| Does nothing | 8 | 0 | 0 | 28 to 63, 38 on average | 28 to 77, 41 on average |
+| Defended by the computer | 8 | 0 | 2 | from 40 | from 43 |
+| The same, all it has spent on infantry | 7 | 1 | 4 | from 55 | from 77 |
+
+**Consequences:**
+- A Poland that does nothing always fell. One that is defended is clearly safer than before, more than ADR-043 meant with "hard". With this few games the shares are rough. The numbers are those of the approved proposal, and Lars decides about them in the PR.
+- The first month plays exactly as before.
+- **Speed:** the average hour takes as long as before, within the noise of the server.
