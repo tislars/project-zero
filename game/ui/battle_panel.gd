@@ -18,6 +18,10 @@ const VERDICTS: Dictionary = {
 }
 ## Sight's sizes in words.
 const SIZE_NAMES: Dictionary[int, String] = {2: "a few", 5: "several", 8: "many"}
+## Lines of divisions per side that leave the bars at the top free at 1280x800, with the buttons and without.
+const LINES := 5
+const LINES_WITHOUT_BUTTONS := 7
+const LINE_HEIGHT := 34.0
 
 var state: GameState
 ## The province shown.
@@ -55,10 +59,12 @@ func open(p_province: int, forecast: Dictionary, country: String) -> void:
 	_title.text = ("Battle for %s" if state.battle_at(province) else "Attack on %s") % place.call(province)
 	_odds.text = verdict(forecast, odds)
 	_odds.add_theme_color_override("font_color", VERDICTS[odds][1])
-	_attackers.text = "%s\n%s" % [_names(attackers, "attack"), _divisions(forecast["attackers"], state.battle_at(province))]
-	if not forecast["guns"].is_empty():
-		_attackers.text += "\n" + _guns_text(forecast["guns"])
-	_defenders.text = "%s\n%s" % [_names(defenders, "defend"), _divisions(forecast["defenders"], true)]
+	_buttons.visible = state.fights(country, province)
+	var room: int = LINES if _buttons.visible else LINES_WITHOUT_BUTTONS
+	room += int(maxf(get_viewport_rect().size.y - 800.0, 0.0) / LINE_HEIGHT)
+	var guns_text: String = "" if forecast["guns"].is_empty() else "\n" + _guns_text(forecast["guns"])
+	_attackers.text = "%s\n%s%s" % [_names(attackers, "attack"), _divisions(forecast["attackers"], state.battle_at(province), room - guns_text.count("\n")), guns_text]
+	_defenders.text = "%s\n%s" % [_names(defenders, "defend"), _divisions(forecast["defenders"], true, room)]
 	var why: Array[String] = []
 	if forecast["terrain"] < 1.0:
 		# On plains only guns that are made to defend lose anything.
@@ -68,10 +74,8 @@ func open(p_province: int, forecast: Dictionary, country: String) -> void:
 		why.append("planned +%d%%" % roundi((forecast["plan"] - 1.0) * 100))
 	_why.text = ("" if why.is_empty() else "Attack: %s\n" % ", ".join(why)) + "Dug in: defence +%d%%" % roundi((GameState.DEFENDER_BONUS - 1.0) * 100)
 	_outcome.text = _outcome_text(forecast, attackers, defenders, country)
-	_buttons.visible = state.fights(country, province)
 	if _buttons.visible:
 		_show_orders(country)
-	reset_size()
 
 
 ## What the buttons would do; greyed out with the reason when they can't.
@@ -94,18 +98,30 @@ func _show_orders(country: String) -> void:
 		_reinforce.text += "%s, %s" % [count(sent.size()), duration.call(ceili(hours.min()))]
 
 
-## Per unit type how many there are and their average strength, then those still on their way.
-func _divisions(arrivals: Dictionary, count_the_way: bool) -> String:
+## Per unit type how many there are and their average strength, then those still on their way. The types that don't fit
+## in this many lines are taken together.
+func _divisions(arrivals: Dictionary, count_the_way: bool, room: int) -> String:
 	var unknown: int = arrivals.keys().filter(func(id: int) -> bool: return id < 0).size()
 	var here: Array = arrivals.keys().filter(func(id: int) -> bool: return id > 0 and (arrivals[id] == 0 or not count_the_way))
-	var lines: Array[String] = []
+	var coming: Array = arrivals.values().filter(func(hours: int) -> bool: return hours > 0 and count_the_way)
+	var strengths: Dictionary[String, Array] = {}
 	for unit_type: String in state.unit_types:
-		var strengths: Array = here.filter(func(id: int) -> bool: return state.units[id]["type"] == unit_type).map(func(id: int) -> float: return state.units[id]["strength"])
-		if not strengths.is_empty():
-			lines.append("%d %s, %d%%" % [strengths.size(), state.unit_types[unit_type]["name"].to_lower(), ceili(strengths.reduce(func(a: float, b: float) -> float: return a + b) / strengths.size())])
+		var found: Array = here.filter(func(id: int) -> bool: return state.units[id]["type"] == unit_type).map(func(id: int) -> float: return state.units[id]["strength"])
+		if not found.is_empty():
+			strengths[state.unit_types[unit_type]["name"].to_lower()] = found
+	room -= int(unknown > 0) + int(not coming.is_empty())
+	if strengths.size() > room:
+		var others: Array = []
+		for type_name: String in strengths.keys().slice(room - 1):
+			others += strengths[type_name]
+			strengths.erase(type_name)
+		strengths["others"] = others
+	var lines: Array[String] = []
+	for type_name: String in strengths:
+		var found: Array = strengths[type_name]
+		lines.append("%d %s, %d%%" % [found.size(), type_name, ceili(found.reduce(func(a: float, b: float) -> float: return a + b) / found.size())])
 	if unknown > 0:
 		lines.append(unknown_text(unknown))
-	var coming: Array = arrivals.values().filter(func(hours: int) -> bool: return hours > 0 and count_the_way)
 	if not coming.is_empty():
 		lines.append("+%d in %s" % [coming.size(), duration.call(coming.min())])
 	return "\n".join(lines)
@@ -142,9 +158,12 @@ func _owners_of(ids: Dictionary) -> Array[String]:
 	return result
 
 
-## "France attacks", or "France and Britain attack".
+## "France attacks", "France and Britain attack", or "France and 2 allies attack".
 func _names(countries: Array[String], verb: String) -> String:
-	return " and ".join(countries.map(country_name)) + " " + verb + ("s" if countries.size() == 1 else "")
+	var names: Array = countries.map(country_name)
+	if names.size() > 2:
+		names = [names[0], "%d allies" % (names.size() - 1)]
+	return " and ".join(names) + " " + verb + ("s" if countries.size() == 1 else "")
 
 
 ## "Good odds", or "Good odds, estimate" when some of the defenders are only estimated.

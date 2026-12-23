@@ -21,10 +21,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -474.0
-offset_top = -108.0
+offset_left = -24.0
+offset_top = -100.0
 offset_right = -24.0
-offset_bottom = -108.0
+offset_bottom = -100.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 0
@@ -32,7 +32,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_battle")
 script = ExtResource("1_battle")
 
 [node name="Box" type="VBoxContainer" parent="."]
-theme_override_constants/separation = 10
+theme_override_constants/separation = 6
 
 [node name="Head" type="HBoxContainer" parent="Box"]
 theme_override_constants/separation = 16
@@ -50,20 +50,28 @@ theme_override_font_sizes/font_size = 28
 theme_override_constants/separation = 16
 
 [node name="Attackers" type="Label" parent="Box/Sides"]
+custom_maximum_size = Vector2(252, -1)
+autowrap_mode = 3
 theme_override_font_sizes/font_size = 22
 size_flags_horizontal = 3
 size_flags_vertical = 0
 
 [node name="Defenders" type="Label" parent="Box/Sides"]
+custom_maximum_size = Vector2(252, -1)
+autowrap_mode = 3
 theme_override_font_sizes/font_size = 22
 size_flags_horizontal = 3
 size_flags_vertical = 0
 
 [node name="Why" type="Label" parent="Box"]
+custom_maximum_size = Vector2(520, -1)
+autowrap_mode = 3
 theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(0.78, 0.8, 0.84, 1)
 
 [node name="Outcome" type="Label" parent="Box"]
+custom_maximum_size = Vector2(520, -1)
+autowrap_mode = 3
 theme_override_font_sizes/font_size = 22
 
 [node name="Buttons" type="HBoxContainer" parent="Box"]

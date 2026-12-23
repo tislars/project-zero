@@ -19,6 +19,9 @@ const STACK_ROWS := 5
 ## …or this many with an army selected, whose buttons need the room on an 800-pixel-high screen.
 const ARMY_STACK_ROWS := 3
 const STACK_ROW_HEIGHT := 64.0
+const PANEL_GAP := 8.0
+## So many fit on a line.
+const MOST_ENEMIES := 5
 
 ## The starting position for a new game; empty for a blank map (tests).
 @export var scenario: String = Scenario.PATH_1939
@@ -86,9 +89,9 @@ var _press: Press
 @onready var _resources: ResourceBar = $Ui/ResourceBar
 @onready var _debug: Control = $Ui/DebugPanel
 @onready var _declare_war: Button = $Ui/ProvincePanel/Box/DeclareWar
-@onready var _build: Control = $Ui/ProvincePanel/Box/Build
-@onready var _build_list: Control = $Ui/ProvincePanel/Box/Build/List
-@onready var _queue: Label = $Ui/ProvincePanel/Box/Build/Queue
+@onready var _build: Control = $Ui/BuildPanel
+@onready var _build_list: Control = $Ui/BuildPanel/Box/List
+@onready var _queue: Label = $Ui/BuildPanel/Box/Queue
 ## Unit type -> its build button in the panel.
 var _build_buttons: Dictionary[String, Button] = {}
 @onready var _start_screen: StartScreen = $Ui/StartScreen
@@ -156,9 +159,11 @@ func _ready() -> void:
 	_battle.place = func(id: int) -> String: return _provinces.get_province(id)["name"]
 	_battle.country_name = _country_name
 	_battle.duration = _duration
+	_battle.resized.connect(_fit_army_bar)
 	_battle.retreat.connect(_on_retreat_pressed)
 	_battle.reinforce.connect(_on_reinforce_pressed)
 	_camera.tapped.connect(_on_tapped)
+	_panel.resized.connect(_on_panel_resized)
 	_declare_war.pressed.connect(_on_declare_war_pressed)
 	_stack_all.toggled.connect(_on_all_toggled)
 	_light_up_when_pressed(_stack_all)
@@ -450,6 +455,10 @@ func _show_battle() -> void:
 	_battle.visible = not forecast.is_empty() and not forecast["odds"] in ["open", "unknown"]
 	if _battle.visible:
 		_battle.open(province, forecast, country)
+	_fit_army_bar()
+
+
+func _fit_army_bar() -> void:
 	_army_bar.bottom_margin = ArmyBar.BOTTOM_MARGIN if not _battle.visible else _battle.size.y - _battle.offset_bottom + 8.0
 
 
@@ -845,17 +854,34 @@ func _show_selected() -> void:
 	var owner_tag: String = state.owner_of(_selected)
 	_declare_war.visible = not state.player.is_empty() and owner_tag != state.player and not state.at_war(state.player, owner_tag)
 	var controller: String = state.controller_of(_selected)
-	_name.text = "%s\n%s" % [_provinces.get_province(_selected)["name"], owner_tag]
+	_show_factory()
+	# The build buttons need the height, so above them the text takes fewer lines.
+	_name.text = ("%s, %s" if _build.visible else "%s\n%s") % [_provinces.get_province(_selected)["name"], owner_tag]
 	if controller != owner_tag:
 		_name.text += " (held by %s)" % controller
 	if state.allied(state.player, controller):
 		_name.text += "\nally, your divisions may cross"
 	_name.text += _sight_text(_selected)
 	var enemies: Array[String] = _tags.filter(func(tag: String) -> bool: return state.at_war(owner_tag, tag))
+	if _build.visible and enemies.size() > MOST_ENEMIES:
+		enemies = enemies.slice(0, 3) + (["%d more" % (enemies.size() - 3)] as Array[String])
 	if not enemies.is_empty():
 		_name.text += "\nat war with " + ", ".join(enemies)
 	_terrain.text = _terrain_text(_selected)
-	_show_factory()
+
+
+## Keeps the build panel right below the province's, and the division list as tall as the screen has room for.
+func _on_panel_resized() -> void:
+	# Offsets, as setting the position would also fix the height.
+	_build.offset_top = _panel.position.y + _panel.size.y + PANEL_GAP
+	_build.offset_bottom = _build.offset_top
+	_fit_stack()
+
+
+func _fit_stack() -> void:
+	var rest: float = _panel.size.y - _stack_scroll.custom_minimum_size.y
+	var rows: int = mini(_stack.size(), STACK_ROWS if _selected_army() == 0 else ARMY_STACK_ROWS)
+	_stack_scroll.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 2.0 * _panel.position.y - rest, STACK_ROW_HEIGHT, rows * STACK_ROW_HEIGHT)
 
 
 ## What the player knows of the divisions in a province that it doesn't see fully.
@@ -879,7 +905,7 @@ func _show_stack() -> void:
 		var button: Button = _stack_buttons[id]
 		button.text = "%s, %d%%" % [_type_name(state.units[id]["type"]), ceili(state.units[id]["strength"])]
 		button.set_pressed_no_signal(_units.selected_units.has(id))
-	_stack_scroll.custom_minimum_size.y = mini(_stack.size(), STACK_ROWS if _selected_army() == 0 else ARMY_STACK_ROWS) * STACK_ROW_HEIGHT
+	_fit_stack()
 	_stack_all.set_pressed_no_signal(_units.selected_units.size() == _stack.size())
 
 
@@ -933,7 +959,7 @@ func _show_factory() -> void:
 		names.append(_type_name(order["type"]))
 	_queue.text = "Building %s, %s left" % [names[0], _duration(orders[0]["hours_left"])]
 	if names.size() > 1:
-		_queue.text += "\nthen " + ", ".join(names.slice(1))
+		_queue.text += ", then " + ", ".join(names.slice(1))
 
 
 ## "Forest" and what it leaves of the attack and speed of each unit type the player has.

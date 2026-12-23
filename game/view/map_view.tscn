@@ -100,9 +100,13 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 theme_override_constants/separation = 12
 
 [node name="ProvinceName" type="Label" parent="Ui/ProvincePanel/Box"]
+custom_maximum_size = Vector2(486, -1)
+autowrap_mode = 3
 theme_override_font_sizes/font_size = 28
 
 [node name="Terrain" type="Label" parent="Ui/ProvincePanel/Box"]
+custom_maximum_size = Vector2(486, -1)
+autowrap_mode = 3
 visible = false
 theme_override_font_sizes/font_size = 22
 
@@ -150,6 +154,8 @@ theme_override_font_sizes/font_size = 22
 text = "End front"
 
 [node name="FrontHint" type="Label" parent="Ui/ProvincePanel/Box"]
+custom_maximum_size = Vector2(486, -1)
+autowrap_mode = 3
 visible = false
 theme_override_font_sizes/font_size = 20
 
@@ -176,16 +182,23 @@ custom_minimum_size = Vector2(0, 64)
 theme_override_font_sizes/font_size = 28
 text = "Declare war"
 
-[node name="Build" type="VBoxContainer" parent="Ui/ProvincePanel/Box"]
+[node name="BuildPanel" type="PanelContainer" parent="Ui"]
 visible = false
+offset_left = 24.0
+offset_top = 24.0
+mouse_filter = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Box" type="VBoxContainer" parent="Ui/BuildPanel"]
 theme_override_constants/separation = 8
 
-[node name="List" type="GridContainer" parent="Ui/ProvincePanel/Box/Build"]
+[node name="List" type="GridContainer" parent="Ui/BuildPanel/Box"]
 theme_override_constants/h_separation = 8
 theme_override_constants/v_separation = 8
 columns = 2
 
-[node name="Queue" type="Label" parent="Ui/ProvincePanel/Box/Build"]
+[node name="Queue" type="Label" parent="Ui/BuildPanel/Box"]
+text_overrun_behavior = 3
 theme_override_font_sizes/font_size = 22
 
 [node name="BattlePanel" parent="Ui" instance=ExtResource("15_battle")]
