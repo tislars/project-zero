@@ -6,7 +6,8 @@ extends RefCounted
 ## A forecast holds: odds for the attacker ("good", "even", "poor", or "open" for a province without defenders),
 ## won, hours (from the first one to fight), attackers and defenders (unit -> hours until it arrives),
 ## attackers_in_time (how many arrive before the end), the share of their strength that those in time have left at the
-## end (attackers_left, defenders_left), and what the terrain and a plan do to the attack.
+## end (attackers_left, defenders_left), what the terrain, a plan and a lack of supply do to the attack, and what the last
+## does to the defenders (enemy_supply).
 ## estimate says that some of the defenders are only estimated (Sight).
 ## planned names attackers that a plan would send, for a forecast before it does. guns (unit -> hours) is the artillery
 ## that shells the province from next door (ADR-035). most is the strength no defender has more of, for a forecast of an
@@ -51,7 +52,8 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 			firing = firing.filter(func(a: int) -> bool: return there.any(func(d: int) -> bool: return foes.call(a, d)))
 		if at_border.is_empty():
 			for id: int in there if firing.is_empty() else []:
-				strengths[id] = minf(100.0, strengths[id] + GameState.RECOVERY_PER_HOUR)
+				if state.unit(id).get("cut_off", 0) < GameState.SUPPLIES_LAST:
+					strengths[id] = minf(100.0, strengths[id] + GameState.RECOVERY_PER_HOUR)
 		else:
 			var damage: Dictionary = state.battle_damage(province, at_border, there, strengths, 1.0, 1.0, planned, firing, counts)
 			for id: int in damage:
@@ -79,6 +81,8 @@ static func forecast(state: GameState, province: int, attackers: Dictionary, def
 		"attackers_in_time": in_time.size(), "attackers_left": attackers_left, "defenders_left": defenders_left,
 		"terrain": _on_average(state, firing_in_time, targets, func(id: int) -> float: return state.terrain_effect(state.units[id]["type"], province, "attack")),
 		"plan": _on_average(state, firing_in_time, targets, func(id: int) -> float: return state.plan_effect(id, province, planned.has(id))),
+		"supply": _on_average(state, firing_in_time, targets, state.supply_effect),
+		"enemy_supply": 1.0 if held.is_empty() else held.reduce(func(sum: float, id: int) -> float: return sum + state.supply_effect(id), 0.0) / held.size(),
 	}
 
 
@@ -283,7 +287,7 @@ static func _alike(state: GameState, province: int, side: Dictionary, planned: A
 	for id: int in side:
 		var unit: Dictionary = state.unit(id)
 		var strength: float = minf(unit["strength"], most)
-		var key: Array = [unit["owner"], unit["type"], strength, side[id], state.plan_effect(id, province, planned.has(id))]
+		var key: Array = [unit["owner"], unit["type"], strength, side[id], state.plan_effect(id, province, planned.has(id)), state.supply_effect(id)]
 		if not first.has(key):
 			first[key] = id
 			strengths[id] = strength
