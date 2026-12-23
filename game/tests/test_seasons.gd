@@ -1,5 +1,5 @@
 extends GutTest
-## Seasons (ADR-045): the date sets how fast divisions march and recover.
+## Seasons (ADR-047): the date sets how fast divisions march and recover.
 
 const FIXTURE := "res://tests/fixtures/route_graph.json"
 const WEST := 1

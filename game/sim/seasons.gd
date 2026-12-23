@@ -1,6 +1,6 @@
 class_name Seasons
 extends RefCounted
-## The season on the whole map and what it does to divisions (ADR-045). It follows from the date alone.
+## The season on the whole map and what it does to divisions (ADR-047). It follows from the date alone.
 
 const DRY := "dry"
 const MUD := "mud"
