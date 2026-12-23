@@ -60,6 +60,7 @@ var _speed_before: int = 0
 ## Notes from the news that wait for a front page.
 var _headlines: Array[Dictionary] = []
 var _press: Press
+var _goals: Goals
 
 @onready var _map: Sprite2D = $Map
 @onready var _camera: MapCamera = $Camera
@@ -93,6 +94,7 @@ var _press: Press
 @onready var _build: Control = $Ui/BuildPanel
 @onready var _build_list: Control = $Ui/BuildPanel/Box/List
 @onready var _queue: Label = $Ui/BuildPanel/Box/Queue
+@onready var _keeps: Label = $Ui/BuildPanel/Box/Keeps
 ## Unit type -> its build button in the panel.
 var _build_buttons: Dictionary[String, Button] = {}
 @onready var _start_screen: StartScreen = $Ui/StartScreen
@@ -158,6 +160,7 @@ func _ready() -> void:
 	_news_log.closed.connect(func() -> void: _clock.speed = _speed_before)
 	_front_page.closed.connect(func() -> void: _clock.speed = _speed_before)
 	_press = Press.new(state, _provinces, _countries)
+	_goals = Goals.new(state, _provinces, _country_name)
 	_battle.state = state
 	_battle.place = func(id: int) -> String: return _provinces.get_province(id)["name"]
 	_battle.country_name = _country_name
@@ -180,7 +183,10 @@ func _ready() -> void:
 		_build_list.add_child(button)
 		_build_buttons[unit_type] = button
 	_start_screen.setup(_countries, _saved_text())
-	_start_screen.picked.connect(_on_country_picked)
+	_start_screen.picked.connect(func(tag: String) -> void:
+		_on_country_picked(tag)
+		if state.objectives.has(tag):
+			_on_date_pressed())
 	_start_screen.continued.connect(_on_continue_pressed)
 	_end_screen.new_game.connect(_on_new_game_pressed)
 	_start_screen.visible = not scenario.is_empty() and state.player.is_empty()
@@ -238,13 +244,17 @@ func _saved_text() -> String:
 
 
 ## The game is decided: pause, drop the autosave so Continue can't bring it back, and say how it ended.
-func _on_game_over(outcome: String) -> void:
+func _on_game_over(outcome: String, by_objectives: bool = false) -> void:
 	_clock.speed = 0
 	SaveFile.remove()
 	var date: String = Hud.format_date(state.hour)
 	date = date.substr(0, date.find(","))
 	if outcome == "lost":
 		_end_screen.open("Defeat", "%s capitulated on %s." % [_country_name(state.player), date], false)
+		return
+	if by_objectives:
+		var done: Array = _goals.lines().filter(func(goal: Dictionary) -> bool: return goal["state"] == "done")
+		_end_screen.open("Victory", "%s reached its objectives on %s.\n%s" % [_country_name(state.player), date, "\n".join(done.map(func(goal: Dictionary) -> String: return goal["text"]))], true)
 		return
 	var beaten: Array[String] = []
 	for tag: String in _tags:
@@ -368,6 +378,8 @@ func _on_events(list: Array[Dictionary]) -> void:
 					messages.append(_caught_text(event))
 			"cut_off":
 				messages.append(_cut_off_text(event))
+			"manpower_low", "manpower_out":
+				messages.append(_news_text(event))
 			"battle_started":
 				if state.controller_of(event["province"]) == state.player:
 					attacked.append(_provinces.get_province(event["province"])["name"])
@@ -383,7 +395,9 @@ func _on_events(list: Array[Dictionary]) -> void:
 					_show_snow()
 					messages.append("%s\n%s" % [state.season.capitalize(), _season_text(state.season)])
 			"game_over":
-				_on_game_over(event["outcome"])
+				_on_game_over(event["outcome"], event.get("by_objectives", false))
+			"objective":
+				messages.append(_objective_text(event))
 			"headline":
 				if FrontPage.wanted():
 					_headlines.append(event["note"].merged({"story": _press.story(event["note"])}))
@@ -575,7 +589,7 @@ func _on_date_pressed() -> void:
 	var lines: Array[Dictionary] = []
 	for note: Dictionary in state.news:
 		lines.append({"date": Hud.format_day(note["hour"]), "text": _news_text(note), "province": _news_place(note)})
-	_news_log.open(lines)
+	_news_log.open(lines, _goals.lines())
 
 
 ## Puts the oldest hour with headlines on a front page, once no finger, menu or other sheet is in the way. What the
@@ -606,6 +620,12 @@ func _news_text(note: Dictionary) -> String:
 			return "%s, the capital of %s, falls to %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"]), _country_name(note["by"])]
 		"cut_off":
 			return _cut_off_text(note)
+		"objective":
+			return _objective_text(note)
+		"manpower_low":
+			return "Manpower runs out in %d days: you have %d divisions and can keep %d" % [note["days"], note["divisions"], note["keeps"]]
+		"manpower_out":
+			return "No manpower left, so your army weakens: %d divisions, and you can keep %d" % [note["divisions"], note["keeps"]]
 		"scouts_lost":
 			return _caught_text({"province": note["province"], "lost": true})
 		"war":
@@ -614,9 +634,13 @@ func _news_text(note: Dictionary) -> String:
 			return "%s capitulates" % _country_name(note["country"])
 
 
-## Where the news happened; for a war or a capitulation the capital of the country it befell.
+func _objective_text(event: Dictionary) -> String:
+	return "Objective %s: %s" % [event["state"], _goals.text(state.objectives[state.player][event["objective"]])]
+
+
+## Where the news happened; for a war or a capitulation the capital of the country it befell, for an objective the player's.
 func _news_place(note: Dictionary) -> int:
-	return note["province"] if note.has("province") else _capitals[note.get("target", note.get("country"))]
+	return note["province"] if note.has("province") else _capitals[note.get("target", note.get("country", state.player))]
 
 
 func _go_to(province: int) -> void:
@@ -1035,6 +1059,8 @@ func _show_factory() -> void:
 		return
 	for unit_type: String in _build_buttons:
 		_build_buttons[unit_type].disabled = not state.can_build(tag, _selected, unit_type)
+	var on_order: int = _provinces.ids().filter(state.is_factory).reduce(func(sum: int, p: int) -> int: return sum + state.queue(p).filter(func(o: Dictionary) -> bool: return o["owner"] == tag).size(), 0)
+	_keeps.text = "You have %d divisions%s and can keep %d" % [state.divisions_of(tag), ", %d on order," % on_order if on_order > 0 else "", state.keeps(tag)]
 	var orders: Array = state.queue(_selected)
 	if orders.is_empty():
 		_queue.text = "Factory: idle"

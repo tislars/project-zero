@@ -29,6 +29,150 @@
    }
   ]
  },
+ "objectives": {
+  "DEU": [
+   {
+    "kind": "take",
+    "places": [
+     394
+    ]
+   },
+   {
+    "kind": "take",
+    "places": [
+     245
+    ]
+   },
+   {
+    "kind": "hold",
+    "places": [
+     26,
+     36,
+     37,
+     39,
+     41,
+     62,
+     408
+    ],
+    "date": "1940-09-01",
+    "called": "the seven German steel provinces"
+   }
+  ],
+  "FRA": [
+   {
+    "kind": "hold",
+    "places": [
+     245
+    ],
+    "date": "1940-09-01"
+   },
+   {
+    "kind": "take",
+    "places": [
+     62
+    ]
+   },
+   {
+    "kind": "lose",
+    "count": 5,
+    "date": "1940-09-01"
+   }
+  ],
+  "GBR": [
+   {
+    "kind": "stands",
+    "country": "FRA",
+    "date": "1940-09-01"
+   },
+   {
+    "kind": "take",
+    "places": [
+     60,
+     50,
+     51
+    ]
+   },
+   {
+    "kind": "stands",
+    "country": "BEL",
+    "date": "1940-09-01"
+   }
+  ],
+  "POL": [
+   {
+    "kind": "hold",
+    "places": [
+     394
+    ],
+    "date": "1939-10-31"
+   },
+   {
+    "kind": "own",
+    "count": 10,
+    "date": "1940-01-01"
+   },
+   {
+    "kind": "take",
+    "places": [
+     427
+    ]
+   }
+  ],
+  "NLD": [
+   {
+    "kind": "stands",
+    "country": "NLD",
+    "date": "1940-09-01"
+   },
+   {
+    "kind": "hold",
+    "places": [
+     362,
+     360
+    ],
+    "date": "1940-09-01"
+   },
+   {
+    "kind": "take_from_attacker"
+   }
+  ],
+  "BEL": [
+   {
+    "kind": "stands",
+    "country": "BEL",
+    "date": "1940-09-01"
+   },
+   {
+    "kind": "hold",
+    "places": [
+     14,
+     17
+    ],
+    "date": "1940-09-01"
+   },
+   {
+    "kind": "take_from_attacker"
+   }
+  ],
+  "ITA": [
+   {
+    "kind": "take",
+    "places": [
+     168
+    ]
+   },
+   {
+    "kind": "own",
+    "count": 60,
+    "date": "1940-09-01"
+   },
+   {
+    "kind": "lose",
+    "count": 0,
+    "date": "1940-09-01"
+   }
+  ]
+ },
  "divisions": [
   {
    "owner": "DEU",

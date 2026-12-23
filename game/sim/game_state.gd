@@ -34,6 +34,15 @@ const CUT_OFF_ATTACK := 0.05
 const LEAST_ATTACK := 0.5
 ## The player hears of it after this many hours, as contact is often back sooner.
 const CUT_OFF_NEWS := 12
+## ADR-048: a division at full strength costs this much manpower a day. Without manpower in stock divisions don't recover,
+## and lose SHORT_LOSS strength a day, down to CUT_OFF_STRENGTH.
+const UPKEEP := 1.0
+const SHORT_LOSS := 1.0
+## A stock holds the income of this many days.
+const FULL_DAYS := 30
+## The player hears it this many days before the manpower runs out, and again no sooner than NEWS_AGAIN days later.
+const LOW_DAYS := 10
+const NEWS_AGAIN := 30
 ## ADR-032: an enemy nobody knows counts as this type.
 const UNKNOWN_TYPE := "infantry"
 
@@ -100,6 +109,8 @@ var next_army_id: int = 1
 var news: Array[Dictionary] = []
 ## The countries that capitulated while the player fought them; those that did as allies are not in it.
 var beaten: Array[String] = []
+## Country -> its objectives (Objectives), of which only the player's are judged. Without any, only beating every enemy wins.
+var objectives: Dictionary = {}
 ## Unit type -> its fastest routes over the terrain (ADR-022).
 var _routers: Dictionary[String, Router] = {}
 ## Country tag -> its capital province, from the map's capital cities.
@@ -285,7 +296,7 @@ func _check_capitulation(country: String) -> void:
 	_hold_allied_ground(own)
 	_report({"type": "country_defeated", "country": country, "by": victor})
 	_note({"type": "defeated", "country": country, "by": victor})
-	if not player.is_empty() and (country == player or outcome(player) == "won"):
+	if not player.is_empty() and (country == player or _has_beaten_all(player)):
 		_report({"type": "game_over", "outcome": outcome(player)})
 	_update_battles()
 
@@ -305,17 +316,36 @@ func _hold_allied_ground(provinces: Array[int]) -> void:
 				_extend_stretch(province, enemy)
 
 
-## "lost" once the country has capitulated; "won" once it has beaten an enemy and has no wars left
-## (capitulation ends wars, ADR-021); else "playing".
+## "lost" once the country has capitulated; "won" once it has beaten every enemy or reached enough objectives; else
+## "playing".
 func outcome(country: String) -> String:
 	if is_defeated(country):
 		return "lost"
+	return "won" if _has_beaten_all(country) or Objectives.won(self, country) else "playing"
+
+
+## Whether a country has beaten an enemy and has no wars left (capitulation ends wars, ADR-021).
+func _has_beaten_all(country: String) -> bool:
 	if _wars.keys().any(func(key: String) -> bool: return key.split("|").has(country)):
-		return "playing"
-	for other: String in capitals:
-		if other != country and is_defeated(other) and _owner[capitals[other]] == country:
-			return "won"
-	return "playing"
+		return false
+	return capitals.keys().any(func(other: String) -> bool: return other != country and is_defeated(other) and _owner[capitals[other]] == country)
+
+
+## Settles the player's objectives that are done or have failed. The last one it needs ends the game.
+func _judge_objectives() -> void:
+	if not objectives.has(player) or is_defeated(player):
+		return
+	var had_won: bool = Objectives.won(self, player)
+	for i: int in objectives[player].size():
+		var goal: Dictionary = objectives[player][i]
+		if goal["state"] != "open":
+			continue
+		goal["state"] = Objectives.verdict(self, player, goal)
+		if goal["state"] != "open":
+			_report({"type": "objective", "objective": i, "state": goal["state"]})
+			_note({"type": "objective", "objective": i, "state": goal["state"]})
+	if not had_won and Objectives.won(self, player) and not _has_beaten_all(player):
+		_report({"type": "game_over", "outcome": "won", "by_objectives": true})
 
 
 ## Whether the computer plays this country and has war aims for it.
@@ -348,6 +378,7 @@ func tick() -> Array[Dictionary]:
 	if ai_enabled and hour % Ai.EVERY_HOURS == 0:
 		Ai.run(self)
 	Offensive.run(self)
+	_judge_objectives()
 	return _emit_collected()
 
 
@@ -526,6 +557,9 @@ func _find_allies() -> void:
 
 func declare_war(attacker: String, target: String) -> void:
 	_wars[_war_key(attacker, target)] = true
+	for goal: Dictionary in objectives.get(target, []):
+		if goal.has("attackers"):
+			goal["attackers"].append(attacker)
 	_find_allies()
 	_report({"type": "war_declared", "attacker": attacker, "target": target})
 	_note({"type": "war", "attacker": attacker, "target": target})
@@ -1528,6 +1562,11 @@ func provinces_owned_by(country: String) -> Array[int]:
 	return result
 
 
+## The provinces a country has on the map of 1939, whoever holds them now.
+func homeland(country: String) -> Array:
+	return _provinces.ids().filter(func(p: int) -> bool: return _provinces.get_province(p)["country_1939"] == country)
+
+
 func provinces_controlled_by(country: String) -> Array[int]:
 	return provinces_controlled_by_any([country])
 
@@ -1623,9 +1662,67 @@ func _collect_income() -> void:
 		var income: Dictionary = daily_income(country)
 		var stock: Dictionary = stockpile(country)
 		for resource: String in income:
-			stock[resource] += income[resource]
+			var net: float = income[resource] - (upkeep(country) if resource == "manpower" else 0.0)
+			stock[resource] = clampf(stock[resource] + net, 0.0, maxf(stock[resource], FULL_DAYS * income[resource]))
 		stockpiles[country] = stock
+	_tell_manpower()
 	_report({"type": "resources_changed"})
+
+
+## Tells the player that manpower runs out, or that it has.
+func _tell_manpower() -> void:
+	if player.is_empty():
+		return
+	var net: float = net_income(player)["manpower"]
+	var left: float = stockpile(player)["manpower"]
+	if net >= 0.0 or left > LOW_DAYS * -net:
+		return
+	var type: String = "manpower_low" if left > 0.0 else "manpower_out"
+	if news.any(func(n: Dictionary) -> bool: return n["type"] == type and n["hour"] > hour - NEWS_AGAIN * 24):
+		return
+	var note: Dictionary = {"type": type, "country": player, "days": ceili(left / -net), "divisions": divisions_of(player), "keeps": keeps(player)}
+	_report(note)
+	_note(note.duplicate())
+
+
+func divisions_of(country: String) -> int:
+	return units.values().filter(func(u: Dictionary) -> bool: return u["owner"] == country).size()
+
+
+## What a country's divisions cost a day (ADR-048): manpower, less for those that are weakened.
+func upkeep(country: String) -> float:
+	var result := 0.0
+	for data: Dictionary in units.values():
+		if data["owner"] == country:
+			result += UPKEEP * data["strength"] / 100.0
+	return result
+
+
+## The income that is left after upkeep.
+func net_income(country: String) -> Dictionary:
+	var income: Dictionary = daily_income(country)
+	income["manpower"] -= upkeep(country)
+	return income
+
+
+## How many divisions at full strength a country's income can keep.
+func keeps(country: String) -> int:
+	return kept_by(daily_income(country))
+
+
+static func kept_by(income: Dictionary) -> int:
+	return floori(income["manpower"] / UPKEEP)
+
+
+## Whether a country has no manpower left for all its divisions.
+func is_short(country: String) -> bool:
+	return stockpile(country)["manpower"] <= 0.0 and net_income(country)["manpower"] < 0.0
+
+
+## Whether a stock doesn't grow any more because it is full; one that goes down isn't.
+func is_full(country: String, resource: String) -> bool:
+	var most: float = FULL_DAYS * daily_income(country)[resource]
+	return most > 0.0 and stockpile(country)[resource] >= most and net_income(country)[resource] >= 0.0
 
 
 ## Whether a country's divisions in a province get supplies (ADR-046): over ground of its own and its allies from a
@@ -1677,10 +1774,14 @@ func supply_effect(id: int) -> float:
 
 
 func _recover() -> void:
+	var short: Array = _countries.filter(is_short)
 	for id: int in units:
 		var data: Dictionary = units[id]
 		if data["cut_off"] >= SUPPLIES_LAST:
 			data["strength"] = minf(data["strength"], maxf(CUT_OFF_STRENGTH, data["strength"] - CUT_OFF_LOSS / 24.0))
+		elif short.has(data["owner"]):
+			if hour % 24 == 0:
+				data["strength"] = minf(data["strength"], maxf(CUT_OFF_STRENGTH, data["strength"] - SHORT_LOSS))
 		elif data["strength"] < 100.0 and not _fighting.has(id) and not _shelled.has(id) and friendly(data["owner"], data["province"]):
 			data["strength"] = minf(100.0, data["strength"] + recovery(data["province"]))
 
@@ -1758,6 +1859,7 @@ func to_dict() -> Dictionary:
 		"aims": aims.duplicate(true),
 		"news": news.duplicate(true),
 		"beaten": beaten.duplicate(),
+		"objectives": objectives.duplicate(true),
 		"player": player,
 		"ai_enabled": ai_enabled,
 		"stockpiles": stockpiles.duplicate(true),
@@ -1816,11 +1918,14 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		state.armies[int(key)] = army
 	state.aims = data.get("aims", {})  # nor these: such a game goes on without attacks
 	for note: Dictionary in data.get("news", []):  # not in saves from before #199
-		for key: String in ["hour", "province", "divisions", "more"]:
+		for key: String in ["hour", "province", "divisions", "days", "keeps", "more", "objective"]:
 			if note.has(key):
 				note[key] = int(note[key])
 		state.news.append(note)
 	state.beaten.assign(data.get("beaten", []))  # nor this
+	state.objectives = data.get("objectives", {})  # nor these: such a game is won by beating every enemy
+	for goals: Array in state.objectives.values():
+		goals.map(Objectives.typed)
 	state.player = data["player"]
 	state.ai_enabled = data["ai_enabled"]
 	for tag: String in data["stockpiles"]:

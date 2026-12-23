@@ -390,16 +390,48 @@ func test_the_resource_bar_shows_the_players_stock_and_income() -> void:
 	assert_false(bar.visible, "no country chosen yet")
 	view._on_country_picked("DEU")
 	assert_true(bar.visible)
-	var income: Dictionary = view.state.daily_income("DEU")
-	assert_eq(bar.get_node("Text").text, ResourceBar.format({"manpower": 200.0, "steel": 100.0, "oil": 70.0}, income))
+	var income: Dictionary = view.state.net_income("DEU")
+	assert_eq(income["manpower"], view.state.daily_income("DEU")["manpower"] - 14.0, "after upkeep")
+	assert_eq(bar.get_node("Text").text, ResourceBar.format({"manpower": 200.0, "steel": 100.0, "oil": 70.0}, income, []))
 	assert_string_starts_with(bar.get_node("Text").text, "Manpower 200 (+")
 	for i: int in 24:
 		view.state.tick()
-	assert_string_starts_with(bar.get_node("Text").text, "Manpower %d (+" % floori(200.0 + income["manpower"]))
+	assert_string_starts_with(bar.get_node("Text").text, "Manpower %d (+" % floori(view.state.stockpile("DEU")["manpower"]))
+	assert_almost_eq(view.state.stockpile("DEU")["manpower"], 200.0 + income["manpower"], 2.0, "weakened divisions cost less")
 
 
 func test_resource_bar_format() -> void:
-	assert_eq(ResourceBar.format({"manpower": 54.9, "steel": 9.0, "oil": 5.0}, {"manpower": 53.6, "steel": 9.0, "oil": 5.0}), "Manpower 54 (+54)    Steel 9 (+9)    Oil 5 (+5)")
+	assert_eq(ResourceBar.format({"manpower": 54.9, "steel": 9.0, "oil": 5.0}, {"manpower": 53.6, "steel": 9.0, "oil": 5.0}, []), "Manpower 54 (+54)    Steel 9 (+9)    Oil 5 (+5)")
+	assert_eq(ResourceBar.format({"manpower": 54.9, "steel": 90.0, "oil": 5.0}, {"manpower": -3.4, "steel": 9.0, "oil": 0.0}, ["steel"]), "Manpower 54 (-3)    Steel 90 (full)    Oil 5 (+0)")
+
+
+func test_the_resource_bar_says_when_a_stock_is_full() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("NLD")
+	view.state.stockpiles["NLD"]["steel"] = 150.0
+	view.state.tick()
+	view.get_node("Ui/ResourceBar").refresh()
+	assert_string_contains(view.get_node("Ui/ResourceBar/Text").text, "Steel 150 (full)")
+
+
+func test_the_player_is_told_that_manpower_runs_out() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("NLD")
+	view._clock.speed = 0
+	for i: int in 10:
+		view.state.add_unit("NLD", _city(view, "Amsterdam"))
+	view.state.stockpiles["NLD"]["manpower"] = 24.0
+	view.state.hour = 23
+	view.state.tick()
+	var low := "Manpower runs out in 6 days: you have 12 divisions and can keep 8"
+	assert_eq(view._toast.text, low)
+	view.state.stockpiles["NLD"]["manpower"] = 1.0
+	view.state.hour = 47
+	view.state.tick()
+	var out := "No manpower left, so your army weakens: 12 divisions, and you can keep 8"
+	assert_eq(view._toast.text, out)
+	assert_eq(view.state.news.map(view._news_text), [low, out])
+	assert_eq(view.state.news.map(view._news_place), [_city(view, "Amsterdam"), _city(view, "Amsterdam")])
 
 
 func _germany_at(city: String) -> MapView:
@@ -414,6 +446,7 @@ func test_tapping_your_factory_opens_the_build_panel() -> void:
 	var build: Control = view.get_node("Ui/BuildPanel")
 	assert_true(build.visible)
 	assert_eq(view.get_node("Ui/BuildPanel/Box/Queue").text, "Factory: idle")
+	assert_eq(view.get_node("Ui/BuildPanel/Box/Keeps").text, "You have 14 divisions and can keep 56")
 	assert_eq(view._build_buttons["armour"].text, "Armour, 6 days\n15 manpower, 45 steel, 30 oil\nBreaks through open ground")
 	assert_false(view._build_buttons["armour"].disabled)
 
@@ -424,6 +457,7 @@ func test_the_build_button_queues_and_pays() -> void:
 	view._build_buttons["infantry"].pressed.emit()
 	assert_eq(view.state.stockpile("DEU")["steel"], 40.0)
 	assert_eq(view.get_node("Ui/BuildPanel/Box/Queue").text, "Building Armour, 6 days left, then Infantry")
+	assert_eq(view.get_node("Ui/BuildPanel/Box/Keeps").text, "You have 14 divisions, 2 on order, and can keep 56")
 
 
 func test_the_build_button_is_greyed_out_when_you_cannot_afford_it() -> void:
@@ -2265,3 +2299,60 @@ func test_a_saved_winter_game_opens_with_snow() -> void:
 	MapView.resume = true
 	var view: MapView = _view(Scenario.PATH_1939)
 	assert_eq(view.get_node("Map").material.get_shader_parameter("snow"), 1.0)
+
+
+func test_choosing_a_country_shows_its_objectives_first() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._start_screen.picked.emit("DEU")
+	var log: NewsLog = view.get_node("Ui/NewsLog")
+	assert_true(log.visible)
+	assert_true(log._goals.visible)
+	assert_eq(log._goals.get_node("Title").text, "Objectives: 2 of these 3 win the game")
+	assert_eq(log._goals.get_node("List").get_children().map(func(l: Label) -> String: return l.text),
+		["Take Warsaw", "Open", "Take Paris", "Open", "Hold the seven German steel provinces on 1 Sep 1940", "7 of 7 held"])
+	log.close()
+	var denmark: MapView = _view(Scenario.PATH_1939)
+	denmark._start_screen.picked.emit("DNK")
+	assert_false(denmark.get_node("Ui/NewsLog").visible, "nothing to read")
+	denmark._on_date_pressed()
+	assert_false(denmark.get_node("Ui/NewsLog/Paper/Box/Goals").visible)
+
+
+func test_every_objective_has_words_and_fits_the_paper() -> void:
+	var expected: Dictionary = {
+		"FRA": ["Hold Paris on 1 Sep 1940", "Take Saarbrücken", "Have no more than 5 provinces in enemy hands on 1 Sep 1940"],
+		"GBR": ["Keep France independent until 1 Sep 1940", "Take Hamburg, Bremen or Emden", "Keep Belgium independent until 1 Sep 1940"],
+		"POL": ["Hold Warsaw on 31 Oct 1939", "Hold at least 10 provinces on 1 Jan 1940", "Take Kaliningrad"],
+		"NLD": ["Be independent on 1 Sep 1940", "Hold Amsterdam and The Hague on 1 Sep 1940", "Take a province from a country that attacked you"],
+		"BEL": ["Be independent on 1 Sep 1940", "Hold Brussels and Antwerp on 1 Sep 1940", "Take a province from a country that attacked you"],
+		"ITA": ["Take Alpes-Maritimes", "Hold at least 60 provinces on 1 Sep 1940", "Have no province in enemy hands on 1 Sep 1940"],
+	}
+	var view: MapView = _view(Scenario.PATH_1939)
+	for tag: String in expected:
+		view.state.player = tag
+		view._on_date_pressed()
+		assert_eq(view._goals.lines().map(func(goal: Dictionary) -> String: return goal["text"]), expected[tag])
+		await wait_process_frames(2)
+		assert_lte(view.get_node("Ui/NewsLog/Paper").size.x, 760.0)
+		view._news_log.close()
+
+
+func test_an_objective_reached_is_news_and_the_second_wins() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	view.state.ai_enabled = false
+	view.state.set_controller(_city(view, "Warsaw"), "DEU")
+	view.state.tick()
+	assert_string_contains(view._toast.text, "Objective done: Take Warsaw")
+	assert_false(view._end_screen.visible)
+	assert_true(view.state.news.map(view._news_text).has("Objective done: Take Warsaw"))
+	assert_eq(view._news_place(view.state.news.back()), _city(view, "Berlin"))
+	view.state.set_controller(_city(view, "Paris"), "DEU")
+	view.state.tick()
+	assert_true(view._end_screen.visible)
+	assert_eq(view._end_screen.get_node("Panel/Box/Title").text, "Victory")
+	assert_eq(view._end_screen.get_node("Panel/Box/Detail").text, "Germany reached its objectives on 1 Sep 1939.\nTake Warsaw\nTake Paris")
+	assert_true(view._end_screen.get_node("Panel/Box/KeepPlaying").visible)
+	view._end_screen.get_node("Panel/Box/KeepPlaying").pressed.emit()
+	view.state.tick()
+	assert_false(view._end_screen.visible)

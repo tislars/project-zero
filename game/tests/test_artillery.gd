@@ -15,6 +15,8 @@ func _state(mine: Array, theirs: Array, terrain: Variant = null, p_seed: int = 1
 	var index := ProvinceIndex.load_from(FIXTURE)
 	index.get_province(SOUTH)["terrain"] = terrain
 	var state := GameState.create(index, ["NLD", "BEL"] as Array[String], p_seed)
+	for tag: String in state.country_tags():
+		state.imports[tag] = {"manpower": 20.0}
 	state.fog = false
 	for province: int in [SOUTH, EAST]:
 		state.set_owner(province, "BEL")
