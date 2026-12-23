@@ -76,6 +76,7 @@ func open(p_province: int, forecast: Dictionary, country: String) -> void:
 	_outcome.text = _outcome_text(forecast, attackers, defenders, country)
 	if _buttons.visible:
 		_show_orders(country)
+	reset_size.call_deferred()
 
 
 ## What the buttons would do; greyed out with the reason when they can't.

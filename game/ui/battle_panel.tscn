@@ -38,13 +38,13 @@ theme_override_constants/separation = 6
 theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="Box/Head"]
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 24
 size_flags_horizontal = 3
 clip_text = true
 text_overrun_behavior = 3
 
 [node name="Odds" type="Label" parent="Box/Head"]
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 24
 
 [node name="Sides" type="HBoxContainer" parent="Box"]
 theme_override_constants/separation = 16

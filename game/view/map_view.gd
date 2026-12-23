@@ -163,7 +163,7 @@ func _ready() -> void:
 	_battle.retreat.connect(_on_retreat_pressed)
 	_battle.reinforce.connect(_on_reinforce_pressed)
 	_camera.tapped.connect(_on_tapped)
-	_panel.resized.connect(_on_panel_resized)
+	_panel.resized.connect(_on_panel_resized, CONNECT_DEFERRED)
 	_declare_war.pressed.connect(_on_declare_war_pressed)
 	_stack_all.toggled.connect(_on_all_toggled)
 	_light_up_when_pressed(_stack_all)
@@ -278,6 +278,7 @@ func _draw_fronts() -> void:
 ## Veils the ground the player doesn't see (#215). GameState makes a new Sight only when something moved.
 func _process(_delta: float) -> void:
 	_print_front_page()
+	_toast_timer.paused = _front_page.visible or _news_log.visible
 	var now: Sight = state.sight(state.player)
 	if now == _sight:
 		return
@@ -843,6 +844,7 @@ func _show_selected() -> void:
 	_planning = _planning and _plan_box.visible
 	_plan.set_pressed_no_signal(_planning)
 	_terrain.visible = _selected != 0
+	_name.add_theme_font_size_override("font_size", 22 if _stack_box.visible else 28)
 	if unit != 0:
 		_name.text = _unit_text(unit) if army == 0 else "%s\n%s" % [state.armies[army]["name"], _unit_text(unit)]
 		return
@@ -879,9 +881,11 @@ func _on_panel_resized() -> void:
 
 
 func _fit_stack() -> void:
-	var rest: float = _panel.size.y - _stack_scroll.custom_minimum_size.y
+	var rest: float = _panel.get_combined_minimum_size().y - _stack_scroll.custom_minimum_size.y
 	var rows: int = mini(_stack.size(), STACK_ROWS if _selected_army() == 0 else ARMY_STACK_ROWS)
 	_stack_scroll.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 2.0 * _panel.position.y - rest, STACK_ROW_HEIGHT, rows * STACK_ROW_HEIGHT)
+	# A panel grows with its text by itself, but only shrinks when told.
+	_panel.set_deferred("offset_bottom", _panel.offset_top)
 
 
 ## What the player knows of the divisions in a province that it doesn't see fully.

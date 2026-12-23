@@ -1960,3 +1960,85 @@ func _assert_clear_of_the_bars(view: MapView, what: String) -> void:
 		assert_true(screen.encloses(rect), "%s: %s at %s on the screen" % [what, panel.name, rect])
 		for bar: String in ["Ui/Hud", "Ui/ResourceBar"]:
 			assert_false(rect.intersects(view.get_node(bar).get_global_rect()), "%s: %s at %s, %s" % [what, panel.name, rect, bar])
+
+
+func test_a_message_waits_while_the_diary_or_a_front_page_is_open() -> void:
+	var view: MapView = _view_with_news()
+	view._show_toast("Still here", 0.3)
+	view._on_date_pressed()
+	await wait_seconds(0.5)
+	assert_true(view._toast.visible, "behind the diary")
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	view._news_log.close()
+	await wait_seconds(0.5)
+	assert_true(view._front_page.visible)
+	assert_true(view._toast.visible, "behind the page")
+	view._front_page.visible = false
+	view._front_page.closed.emit()
+	await wait_seconds(0.5)
+	assert_false(view._toast.visible)
+
+
+func test_an_army_whose_guns_open_fire_keeps_its_panel_on_the_screen() -> void:
+	var before: Vector2i = get_window().size
+	get_window().size = Vector2i(1280, 800)
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	var state: GameState = view.state
+	var home: int = _city(view, "Opole")
+	var target: int = _city(view, "Katowice")
+	var mine: Array[int] = []
+	for unit_type: String in state.unit_types:
+		mine.append(state.add_unit("DEU", home, unit_type))
+		mine.append(state.add_unit("DEU", home, unit_type))
+	state.add_unit("POL", target, "infantry")
+	AssignArmyCommand.new("DEU", mine).apply(state)
+	SetFrontCommand.new("DEU", 1, "POL").apply(state)
+	SetPlanCommand.new("DEU", 1, [target]).apply(state)
+	state.armies[1]["detached"] = [mine[0]]
+	view._pick(mine)
+	view._show_selected()
+	await wait_process_frames(4)
+	assert_gte(view._stack_scroll.size.y, 2.5 * MapView.STACK_ROW_HEIGHT, "room for the divisions")
+	var quiet: float = view._panel.size.y
+	var guns: Array = mine.filter(func(id: int) -> bool: return state.units[id]["type"] == "artillery")
+	for id: int in guns:
+		state.units[id]["shelling"] = target
+	view._show_selected()
+	await wait_process_frames(4)
+	assert_string_contains(view._name.text, "shelling Katowice")
+	assert_eq(view._panel.size.y, view._panel.get_combined_minimum_size().y, "no empty strip")
+	_assert_clear_of_the_bars(view, "shelling")
+	for id: int in guns:
+		state.units[id]["shelling"] = 0
+	view._show_selected()
+	await wait_process_frames(4)
+	assert_eq(view._panel.size.y, quiet)
+	get_window().size = before
+
+
+func test_the_battle_panel_shrinks_with_its_text() -> void:
+	var before: Vector2i = get_window().size
+	get_window().size = Vector2i(1280, 800)
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	var state: GameState = view.state
+	var mine: Array[int] = []
+	for unit_type: String in state.unit_types:
+		mine.append(state.add_unit("DEU", _city(view, "Opole"), unit_type))
+	AssignArmyCommand.new("DEU", mine).apply(state)
+	SetFrontCommand.new("DEU", 1, "POL").apply(state)
+	SetPlanCommand.new("DEU", 1, [_city(view, "Katowice")]).apply(state)
+	view._pick(mine)
+	view._show_selected()
+	await wait_process_frames(4)
+	var tall: float = view._battle.size.y
+	RunPlanCommand.new("DEU", 1, true).apply(state)
+	for i: int in 12:
+		state.tick()
+		await wait_process_frames(4)
+		if view._battle.visible:
+			assert_eq(view._battle.size.y, view._battle.get_combined_minimum_size().y, "no empty strip at hour %d" % i)
+	assert_true(view._battle.visible)
+	assert_lt(view._battle.size.y, tall)
+	get_window().size = before
