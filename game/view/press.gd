@@ -3,9 +3,7 @@ extends RefCounted
 ## Writes the stories on the front page: what happened, in the plain words of a newspaper of the time.
 
 const WITH_ARTICLE: Array[String] = ["GBR", "NLD"]
-const TOWN := preload("res://data/terrain_art.png")
-## The church and houses in terrain_art.png.
-const TOWN_CELL := Vector2(1, 4)
+const TOWN := preload("res://data/town.png")
 
 var _state: GameState
 ## Country tag -> its name.
@@ -42,7 +40,7 @@ func story(note: Dictionary) -> Dictionary:
 				"headline": "%s falls to %s" % [_city(note["country"]), _name(note["by"])],
 				"lines": ["The capital of %s is in the hands of %s." % [_name(note["country"]), _name(note["by"])],
 					"The country can fight on while it holds more than half of its provinces."],
-				"drawing": _cut(TOWN, TOWN_CELL, Vector2.ONE * MapTerrain.CELL),
+				"drawing": TOWN,
 			}
 		"defeated":
 			return {
