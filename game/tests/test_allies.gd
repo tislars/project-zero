@@ -441,19 +441,28 @@ func test_divisions_go_where_they_can_when_the_neediest_province_is_cut_off() ->
 		assert_eq(state.units[id]["route"], [SOUTH])
 
 
-func test_without_allies_divisions_stay_when_the_neediest_province_is_cut_off() -> void:
+func test_without_allies_only_divisions_at_the_front_stay_when_the_neediest_province_is_cut_off() -> void:
 	var state: GameState = _state()
 	_give(state, WEST, "DEU")
 	_give(state, SOUTH, "DEU")
 	var ids: Array[int] = [state.add_unit("DEU", WEST), state.add_unit("DEU", WEST)]
-	Ai.spread(state, "DEU", ids, {WEST: 0.0, NORTH: 5.0, SOUTH: 1.0}, Ai.headings(state, "DEU"), 0, GameState.Ground.FRIENDLY)
-	assert_true(ids.all(state.is_idle))
+	Ai.spread(state, "DEU", ids, {WEST: 1.0, NORTH: 50.0, SOUTH: 5.0}, Ai.headings(state, "DEU"), 0, GameState.Ground.FRIENDLY)
+	assert_true(ids.all(state.is_idle), "at the front")
+	Ai.spread(state, "DEU", ids, {WEST: 0.0, NORTH: 50.0, SOUTH: 5.0}, Ai.headings(state, "DEU"), 0, GameState.Ground.FRIENDLY)
+	for id: int in ids:
+		assert_eq(state.units[id]["route"], [SOUTH], "in the rear")
+
+
+func test_the_attacking_computer_skips_a_province_that_is_cut_off_also_from_the_front() -> void:
+	var state: GameState = _state()
+	_give(state, WEST, "DEU")
+	_give(state, SOUTH, "DEU")
 	state.ai_enabled = true
 	state.player = "GBR"
 	state.aims = {"DEU": [{"against": ["GBR"]}]}
-	Ai.spread(state, "DEU", ids, {WEST: 0.0, NORTH: 5.0, SOUTH: 1.0}, Ai.headings(state, "DEU"), 0, GameState.Ground.FRIENDLY)
-	for id: int in ids:
-		assert_eq(state.units[id]["route"], [SOUTH], "the attacking computer")
+	var id: int = state.add_unit("DEU", WEST)
+	Ai.spread(state, "DEU", [id] as Array[int], {WEST: 1.0, NORTH: 50.0, SOUTH: 5.0}, Ai.headings(state, "DEU"), 0, GameState.Ground.FRIENDLY)
+	assert_eq(state.units[id]["route"], [SOUTH])
 
 
 func test_artillery_on_its_way_to_an_ally_turns_back_when_war_is_declared() -> void:
