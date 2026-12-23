@@ -1151,6 +1151,29 @@ func test_the_battle_panel_shows_what_a_plan_adds() -> void:
 	assert_lte(view._battle.size.x, 480.0, "stays narrow")
 
 
+func test_the_panels_say_who_is_cut_off_and_what_it_costs() -> void:
+	var view: MapView = _view_with_battle()
+	var antwerp: int = _city(view, "Antwerp")
+	view.state.units[1]["cut_off"] = 12
+	assert_string_contains(view._unit_text(1), "cut off, supplies for 2 days\n")
+	assert_string_contains(view._group_text([1, 3] as Array[int]), "\n1 cut off, supplies for 2 days")
+	for id: int in view.state.units:
+		view.state.units[id]["cut_off"] = GameState.SUPPLIES_LAST + 4 * 24
+	assert_string_contains(view._unit_text(1), "cut off for 6 days, attack -20%\n")
+	view._battle.open(antwerp, Odds.at(view.state, antwerp, "NLD"), "NLD")
+	assert_string_contains(view._battle._why.text, "cut off -20%")
+	assert_string_ends_with(view._battle._why.text, "Defenders cut off: they hit 20% less hard")
+	assert_lte(view._battle.size.x, 480.0, "stays narrow")
+
+
+func test_a_message_and_the_diary_say_which_divisions_are_cut_off() -> void:
+	var view: MapView = _view_with_battle()
+	var event: Dictionary = {"type": "cut_off", "province": _city(view, "Antwerp"), "divisions": 2}
+	view._on_events([event] as Array[Dictionary])
+	assert_eq(view._toast.text, "2 divisions cut off in Antwerp")
+	assert_eq(view._news_text(event), "2 divisions cut off in Antwerp")
+
+
 func test_a_tap_on_the_swords_opens_the_battle_panel_and_a_second_closes_it() -> void:
 	var view: MapView = _view_with_battle()
 	var swords: Vector2 = _province_point(view, _city(view, "Antwerp")) - Vector2(0, MapUnits.COUNTER_SIZE.y * 1.3 * view._units.ui_scale)

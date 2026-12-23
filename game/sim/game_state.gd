@@ -1581,8 +1581,8 @@ func _collect_income() -> void:
 	_report({"type": "resources_changed"})
 
 
-## Whether a country's divisions in a province get supplies (ADR-046): over ground of its own and its allies from a capital
-## or factory of one of them that its owner still holds. Always for a country without a capital on the map.
+## Whether a country's divisions in a province get supplies (ADR-046): over ground of its own and its allies from a
+## capital, factory or port of one of them that its owner still holds. Always for a country without a capital on the map.
 func is_supplied(country: String, province: int) -> bool:
 	if not _supplied.has(country):
 		_supplied[country] = _find_supplied(country)
@@ -1593,7 +1593,7 @@ func _find_supplied(country: String) -> Dictionary:
 	var result: Dictionary[int, bool] = {}
 	var next: Array[int] = []
 	for province: int in _controller:
-		if _owner[province] == _controller[province] and friendly(country, province) and (is_factory(province) or capitals.get(_owner[province]) == province):
+		if _owner[province] == _controller[province] and friendly(country, province) and (is_factory(province) or capitals.get(_owner[province]) == province or _provinces.get_province(province).get("port", false)):
 			result[province] = true
 			next.append(province)
 	while not next.is_empty():

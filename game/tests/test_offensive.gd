@@ -157,3 +157,34 @@ func test_a_run_on_the_1939_map_is_cheap() -> void:
 	gut.p("Offensive.run on the 1939 map: median %.2f ms, worst %.2f ms, host load x%.2f" % [times[times.size() / 2] / 1000.0, times[-1] / 1000.0, load_factor])
 	assert_gt(times.size(), 40)
 	assert_lt(times[times.size() / 2] / 1000.0, 9.0 * load_factor)
+
+
+func test_an_army_whose_plan_stopped_restores_contact_with_divisions_that_are_cut_off() -> void:
+	var state: GameState = _state(0, 0)
+	state.set_owner(NORTH, "BEL")
+	state.set_owner(SOUTH, "BEL")
+	state.set_controller(NORTH, "BEL")
+	state.set_controller(SOUTH, "BEL")
+	state.set_controller(EAST, "NLD")
+	var ids: Array = [state.add_unit("NLD", EAST), state.add_unit("NLD", WEST), state.add_unit("NLD", WEST)]
+	AssignArmyCommand.new("NLD", ids).apply(state)
+	SetFrontCommand.new("NLD", 1, "BEL").apply(state)
+	SetPlanCommand.new("NLD", 1, [NORTH, SOUTH]).apply(state)
+	for i: int in 3:
+		state.add_unit("BEL", NORTH)
+	Offensive.restore_contact(state, "NLD")
+	assert_eq(state.armies[1]["plan"], [NORTH, SOUTH], "contact may be back by itself")
+	state.units[ids[0]]["cut_off"] = GameState.CUT_OFF_NEWS
+	state.armies[1]["attacking"] = true
+	Offensive.restore_contact(state, "NLD")
+	assert_eq(state.armies[1]["plan"], [NORTH, SOUTH], "a running plan goes on")
+	state.armies[1]["attacking"] = false
+	Offensive.restore_contact(state, "NLD")
+	assert_true(state.armies[1]["attacking"])
+	assert_eq(state.armies[1]["plan"], [SOUTH, NORTH], "nobody is in South, and three are in North")
+	SetPlanCommand.new("NLD", 1, [NORTH]).apply(state)
+	state.armies[1]["attacking"] = false
+	for i: int in 3:
+		state.add_unit("BEL", SOUTH)
+	Offensive.restore_contact(state, "NLD")
+	assert_eq(state.armies[1]["plan"], [NORTH], "too strong now, so the plan goes on")
