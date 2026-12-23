@@ -1109,7 +1109,10 @@ func _group_text(ids: Array[int]) -> String:
 
 
 func _cut_off_text(event: Dictionary) -> String:
-	return "%s cut off in %s" % [BattlePanel.count(event["divisions"]), _provinces.get_province(event["province"])["name"]]
+	var text: String = "%s cut off in %s" % [BattlePanel.count(event["divisions"]), _provinces.get_province(event["province"])["name"]]
+	if event["more"] == 0:
+		return text
+	return text + " and %d other %s" % [event["more"], "province" if event["more"] == 1 else "provinces"]
 
 
 ## How long divisions still have supplies, or what the lack of them costs; empty for those that aren't cut off.
@@ -1119,7 +1122,8 @@ func _supply_text(unit: int) -> String:
 		return ""
 	if hours < GameState.SUPPLIES_LAST:
 		return "cut off, supplies for %s\n" % _duration(GameState.SUPPLIES_LAST - hours)
-	return "cut off for %s, attack -%d%%\n" % [_duration(hours), roundi((1.0 - state.supply_effect(unit)) * 100.0)]
+	var lost: int = roundi((1.0 - state.supply_effect(unit)) * 100.0)
+	return "cut off for %s, %s\n" % [_duration(hours), "losing strength" if lost == 0 else "attack -%d%%" % lost]
 
 
 func _caught_text(event: Dictionary) -> String:
