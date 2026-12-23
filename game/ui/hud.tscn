@@ -29,9 +29,11 @@ theme_override_constants/separation = 8
 
 [node name="Date" type="Button" parent="Bar"]
 custom_minimum_size = Vector2(250, 64)
-theme_override_font_sizes/font_size = 24
+theme_override_constants/line_spacing = -4
+theme_override_font_sizes/font_size = 21
 icon_alignment = 2
-text = "1 Sep 1939, 00:00"
+text = "1 Sep 1939, 00:00
+Dry until 1 Oct"
 
 [node name="Pause" type="Button" parent="Bar"]
 custom_minimum_size = Vector2(64, 64)

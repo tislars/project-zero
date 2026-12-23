@@ -29,7 +29,7 @@ Project Zero (working title) is an offline single-player WW2 strategy game for A
 - `game/sim/` contains no nodes and no scenes, only `RefCounted` classes. The simulation is deterministic given a fixed seed.
 - The view (`game/view/`, `game/ui/`) reads the state and reacts to events. It contains no game rules.
 - Province IDs: ID = R + G×256 in `provinces.png`. Lossless PNG, with filtering and mipmaps off.
-- Map data: ship only Natural Earth (public domain). Use GPL sources for reference only.
+- Map data: ship only public domain data, Natural Earth and NOAA's ETOPO 2022 (ADR-048). Use GPL sources for reference only.
 - Project name: the display name lives only in `project.godot` and the export presets, so it is easy to change later.
 - Performance and size: the game must run smoothly on a mid-range tablet, and the APK must stay well under 500 MB. Prefer work at build time (`tools/`) over work at runtime, and mention in the PR when a change adds noticeably to the APK size or frame time.
 
@@ -39,7 +39,7 @@ Project Zero (working title) is an offline single-player WW2 strategy game for A
 | --- | --- |
 | `make image` | Builds the `project-zero-dev` Docker image with the toolchain |
 | `make check` | Opens the Godot project headless and quits |
-| `make map` | Runs `tools/build_map.py` and produces `game/data/provinces.png`, `provinces.json` and `out/preview.png` |
+| `make map` | Runs `tools/build_map.py` and produces `game/data/provinces.png`, `provinces.json`, `ground.webp` and `out/preview.png` |
 | `make art` | Draws the unit and battle sprites into `game/data/unit_art.png` and the app icon into `game/icon/` |
 | `make test` | pytest (tools) and GUT headless (game) |
 | `make balance` | Plays the Netherlands against Belgium and Germany against Poland headless, planned attack against brute force, in about a minute |

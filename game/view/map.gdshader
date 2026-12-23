@@ -1,6 +1,6 @@
 shader_type canvas_item;
 
-// The staff map (ADR-045): tools/ground.py draws the paper with all that never changes; this shader washes the
+// The staff map (ADR-048): tools/ground.py draws the paper with all that never changes; this shader washes the
 // countries over it and draws the borders.
 const float TIE_NUDGE = 0.01;
 // Paper grain: value-noise octaves as (cell size in map pixels, weight). They are finer than the sheet itself, which
@@ -28,6 +28,8 @@ uniform float selected_outline_width = 2.5; // in screen pixels, inside the sele
 uniform vec4 selected_outline_colour : source_color = vec4(1.0, 0.85, 0.4, 1.0);
 uniform float selected_brighten = 0.12;
 uniform vec4 veil_colour : source_color = vec4(0.16, 0.12, 0.08, 0.16);
+uniform float snow = 0.0; // 1 in winter
+uniform vec4 snow_colour : source_color = vec4(0.86, 0.86, 0.82, 0.55); // how white the ground gets at most
 uniform float border_width = 1.0; // in screen pixels, at every zoom level
 uniform float country_border_width = 1.5; // reach to each side, so the line is about twice this wide
 uniform float front_width = 5.0; // in screen pixels, on the army's side of the border; MapView scales it with the density
@@ -144,10 +146,14 @@ void fragment() {
 			}
 		}
 	}
+	float grain = paper(map_pixel, map_pixels);
 	if (id != 0) {
+		// Thinner where the sheet is dark, so hills, woods, rivers and towns show through. Under the veil.
+		float light = dot(colour, vec3(0.3, 0.59, 0.11));
+		colour = mix(colour, snow_colour.rgb * clamp(light * 1.7, 0.0, 1.0), snow * snow_colour.a);
 		colour = mix(colour, veil_colour.rgb, veil_colour.a * texelFetch(province_lut, ivec2(id, 3), 0).a);
 	}
-	colour *= 1.0 + paper(map_pixel, map_pixels) * 2.0 * paper_strength;
+	colour *= 1.0 + grain * 2.0 * paper_strength;
 	vec2 from_lamp = SCREEN_UV - 0.5;
 	colour *= 0.98 - smoothstep(0.02, 0.5, dot(from_lamp, from_lamp)) * lamp;
 	if (selected) {

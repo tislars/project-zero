@@ -1,4 +1,4 @@
-"""Draw the sheet under the country colours: old paper with hills, height lines, rivers, towns and the sea floor (ADR-045).
+"""Draw the sheet under the country colours: old paper with hills, height lines, rivers, towns and the sea floor (ADR-048).
 
 Everything is drawn once at build time; the game only tints the sheet and draws borders on it. Sizes are in map pixels.
 """

@@ -163,14 +163,14 @@ func test_starts_paused_and_the_hud_speeds_up_time() -> void:
 	var clock: GameClock = view.get_node("Clock")
 	var date: Button = view.get_node("Ui/Hud/Bar/Date")
 	assert_eq(clock.speed, 0)
-	assert_eq(date.text, "1 Sep 1939, 00:00")
+	assert_eq(date.text, "1 Sep 1939, 00:00\nDry until 1 Oct")
 	view.get_node("Ui/Hud/Bar/X5").pressed.emit()
 	assert_eq(clock.speed, 5)
 	clock._process(1.0)
-	assert_eq(date.text, "1 Sep 1939, 02:00")
+	assert_eq(date.text, "1 Sep 1939, 02:00\nDry until 1 Oct")
 	view.get_node("Ui/Hud/Bar/Pause").pressed.emit()
 	clock._process(1.0)
-	assert_eq(date.text, "1 Sep 1939, 02:00")
+	assert_eq(date.text, "1 Sep 1939, 02:00\nDry until 1 Oct")
 
 
 func test_taps_on_the_hud_stay_off_the_map() -> void:
@@ -1161,6 +1161,33 @@ func test_the_battle_panel_shows_what_a_plan_adds() -> void:
 	assert_lte(view._battle.size.x, 480.0, "stays narrow")
 
 
+func test_the_panels_say_who_is_cut_off_and_what_it_costs() -> void:
+	var view: MapView = _view_with_battle()
+	var antwerp: int = _city(view, "Antwerp")
+	view.state.units[1]["cut_off"] = 12
+	assert_string_contains(view._unit_text(1), "cut off, supplies for 2 days\n")
+	assert_string_contains(view._group_text([1, 3] as Array[int]), "\n1 cut off, supplies for 2 days")
+	view.state.units[1]["cut_off"] = GameState.SUPPLIES_LAST
+	assert_string_contains(view._unit_text(1), "cut off for 2 days, losing strength\n")
+	for id: int in view.state.units:
+		view.state.units[id]["cut_off"] = GameState.SUPPLIES_LAST + 4 * 24
+	assert_string_contains(view._unit_text(1), "cut off for 6 days, attack -20%\n")
+	view._battle.open(antwerp, Odds.at(view.state, antwerp, "NLD"), "NLD")
+	assert_string_contains(view._battle._why.text, "cut off -20%")
+	assert_string_ends_with(view._battle._why.text, "Defenders cut off: they hit 20% less hard")
+	assert_lte(view._battle.size.x, 480.0, "stays narrow")
+
+
+func test_a_message_and_the_diary_say_which_divisions_are_cut_off() -> void:
+	var view: MapView = _view_with_battle()
+	var event: Dictionary = {"type": "cut_off", "province": _city(view, "Antwerp"), "divisions": 2, "more": 0}
+	view._on_events([event] as Array[Dictionary])
+	assert_eq(view._toast.text, "2 divisions cut off in Antwerp")
+	assert_eq(view._news_text(event), "2 divisions cut off in Antwerp")
+	assert_eq(view._news_text(event.merged({"more": 1}, true)), "2 divisions cut off in Antwerp and 1 other province")
+	assert_eq(view._news_text(event.merged({"more": 7}, true)), "2 divisions cut off in Antwerp and 7 other provinces")
+
+
 func test_a_tap_on_the_swords_opens_the_battle_panel_and_a_second_closes_it() -> void:
 	var view: MapView = _view_with_battle()
 	var swords: Vector2 = _province_point(view, _city(view, "Antwerp")) - Vector2(0, MapUnits.COUNTER_SIZE.y * 1.3 * view._units.ui_scale)
@@ -1902,6 +1929,37 @@ func test_what_the_computer_takes_is_told_once_and_stays_in_the_diary() -> void:
 	assert_eq(view.state.news.map(view._news_text), ["Gdynia lost to Germany", "Warsaw, the capital of Poland, falls to Germany"])
 
 
+## Germany declares war on two neutral countries in one hour.
+func _germany_turns_west(view: MapView) -> void:
+	view._on_country_picked("NLD")
+	view.state.together(func() -> void:
+		for target: String in ["BEL", "NLD"]:
+			DeclareWarCommand.new("DEU", target).apply(view.state))
+
+
+func test_two_wars_on_one_day_share_a_front_page() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	_germany_turns_west(view)
+	await wait_process_frames(2)
+	assert_eq(_page_text(view, "Headline"), "Germany declares war on the Netherlands")
+	assert_eq(_page_text(view, "Others"), "Germany declares war on Belgium")
+	assert_eq(view._headlines.size(), 0)
+
+
+func test_without_front_pages_a_declaration_of_war_is_a_message() -> void:
+	var path: String = FrontPage.settings_path
+	FrontPage.settings_path = "user://test_settings_war.cfg"
+	FrontPage.set_wanted(false)
+	var view: MapView = _view(Scenario.PATH_1939)
+	_germany_turns_west(view)
+	assert_eq(view._toast.text, "Germany declares war on Belgium\nGermany declares war on Netherlands")
+	view._show_toast("")
+	DeclareWarCommand.new("NLD", "ITA").apply(view.state)
+	assert_eq(view._toast.text, "", "the player knows")
+	DirAccess.remove_absolute(FrontPage.settings_path)
+	FrontPage.settings_path = path
+
+
 func test_without_front_pages_the_fall_of_your_capital_is_a_message() -> void:
 	var path: String = FrontPage.settings_path
 	FrontPage.settings_path = "user://test_settings_capital.cfg"
@@ -1932,10 +1990,11 @@ func test_the_top_bar_keeps_its_width_whatever_the_date() -> void:
 	var view: MapView = _view()
 	var date: Button = view.get_node("Ui/Hud/Bar/Date")
 	var widest := 0.0
-	for month: int in 12:
-		for day: int in 28:
-			date.text = "%d %s 1940, 20:00" % [day + 1, Hud.MONTHS[month]]
-			widest = maxf(widest, date.get_minimum_size().x)
+	for day: int in 366:
+		view.state.hour = day * 24 + 20
+		view.get_node("Ui/Hud")._show_date()
+		widest = maxf(widest, date.get_minimum_size().x)
+		assert_lte(date.get_minimum_size().y, 64.0)
 	assert_between(widest, 200.0, date.custom_minimum_size.x)
 
 
@@ -2171,3 +2230,48 @@ func test_the_battle_panel_shrinks_with_its_text() -> void:
 	assert_true(view._battle.visible)
 	assert_lt(view._battle.size.y, tall)
 	get_window().size = before
+
+
+func test_the_season_is_shown_and_announced_a_week_ahead() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	var date: Button = view.get_node("Ui/Hud/Bar/Date")
+	var snow: Callable = func(layer: String) -> float: return view.get_node(layer).material.get_shader_parameter("snow")
+	view.state.hour = 83 * 24 - 1
+	view.state.tick()
+	assert_eq(date.text, "23 Nov 1939, 00:00\nMud until 1 Dec")
+	assert_false(view._toast.text.contains("Winter"))
+	view.state.hour = 84 * 24 - 1
+	view.state.tick()
+	assert_eq(date.text, "24 Nov 1939, 00:00\nWinter in 7 days")
+	assert_string_contains(view._toast.text, "Winter in a week\nEveryone 25% slower, recovery at 50%, in mountains at 25%")
+	view.state.hour = 91 * 24 - 1
+	view._hud._show_date()
+	assert_eq(date.text, "30 Nov 1939, 23:00\nWinter in 1 day")
+	assert_eq(snow.call("Map"), 0.0)
+	view.state.tick()
+	assert_eq(date.text, "1 Dec 1939, 00:00\nWinter until 1 Mar")
+	assert_string_contains(view._toast.text, "Winter\nEveryone")
+	assert_eq(snow.call("Map"), 1.0)
+	SkipSeasonCommand.new().apply(view.state)
+	assert_eq(date.text, "1 Mar 1940, 00:00\nMud until 1 May")
+	assert_eq(view._toast.text, "Mud\nTanks and trucks 20% slower, the rest 10%")
+	assert_eq(snow.call("Map"), 0.0)
+
+
+func test_the_province_panel_counts_the_season_in_the_speeds() -> void:
+	var view: MapView = _germany_at("Essen")
+	view.state.hour = 30 * 24
+	var text: String = view._terrain_text(_city(view, "Poznań"))
+	assert_string_contains(text, ", mud")
+	assert_string_contains(text, "speed 80%")
+
+
+func test_a_saved_winter_game_opens_with_snow() -> void:
+	var first: MapView = _view(Scenario.PATH_1939)
+	first._on_country_picked("DEU")
+	first.state.hour = 100 * 24
+	SaveFile.write(first.state)
+	MapView.resume = true
+	var view: MapView = _view(Scenario.PATH_1939)
+	assert_eq(view.get_node("Map").material.get_shader_parameter("snow"), 1.0)

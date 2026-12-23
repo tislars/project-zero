@@ -143,6 +143,10 @@ resources:
   factories:
     add: {}
     remove: {}
+  ports:  # where supplies reach a loose part of a country without a factory (ADR-046)
+    ESP: [Balearic Islands]
+    FRA: [Corse-du-Sud]
+    ITA: [Cagliari]
 
 # Terrain per 1939 country (ADR-022), by province name: the terrain that shapes most of the province.
 # Provinces with a city of a million people are city, unless listed here; anything else is plains.

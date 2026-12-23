@@ -138,6 +138,8 @@ func _ready() -> void:
 	$Ui/DebugPanel/Give.pressed.connect(_on_give_pressed)
 	$Ui/DebugPanel/Spawn.pressed.connect(_on_spawn_pressed)
 	$Ui/DebugPanel/War.pressed.connect(_on_war_pressed)
+	$Ui/DebugPanel/Season.pressed.connect(_on_season_pressed)
+	_show_snow()
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", 0)
 	_camera.map_size = _map.texture.get_size()
 	_camera.reset_view()
@@ -368,6 +370,8 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"scouts_caught":
 				if event["country"] == state.player:
 					messages.append(_caught_text(event))
+			"cut_off":
+				messages.append(_cut_off_text(event))
 			"battle_started":
 				if state.controller_of(event["province"]) == state.player:
 					attacked.append(_provinces.get_province(event["province"])["name"])
@@ -377,6 +381,11 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"time_changed":
 				if event["hour"] % 24 == 0 and not state.player.is_empty():
 					SaveFile.write(state)
+				if event["hour"] == state.season_ends - Hud.SEASON_AHEAD_DAYS * 24:
+					messages.append("%s in a week\n%s" % [Seasons.at(state.season_ends).capitalize(), _season_text(Seasons.at(state.season_ends))])
+				elif event["hour"] == state.season_began:
+					_show_snow()
+					messages.append("%s\n%s" % [state.season.capitalize(), _season_text(state.season)])
 			"game_over":
 				_on_game_over(event["outcome"])
 			"headline":
@@ -384,6 +393,8 @@ func _on_events(list: Array[Dictionary]) -> void:
 					_headlines.append(event["note"].merged({"story": _press.story(event["note"])}))
 				elif event["note"]["type"] == "capital" and event["note"]["country"] == state.player:
 					lost.append(_provinces.get_province(event["note"]["province"])["name"])
+				elif event["note"]["type"] == "war" and event["note"]["attacker"] != state.player:
+					messages.append(_news_text(event["note"]))
 			"ground_lost":
 				lost.append(_provinces.get_province(event["province"])["name"])
 			"country_defeated":
@@ -401,6 +412,23 @@ func _on_events(list: Array[Dictionary]) -> void:
 		if lut_changed:
 			_lut_texture.update(province_lut)
 		_show_selected()
+
+
+func _show_snow() -> void:
+	(_map.material as ShaderMaterial).set_shader_parameter("snow", float(state.season == Seasons.WINTER))
+
+
+func _season_text(season: String) -> String:
+	if season == Seasons.DRY:
+		return "Divisions march at full speed again"
+	var slower: Callable = func(unit_type: String) -> int: return roundi((1.0 - Seasons.speed(season, unit_type)) * 100)
+	if season == Seasons.MUD:
+		return "Tanks and trucks %d%% slower, the rest %d%%" % [slower.call("armour"), slower.call("infantry")]
+	return "Everyone %d%% slower, recovery at %d%%, in mountains at %d%%" % [slower.call("infantry"), roundi(Seasons.WINTER_RECOVERY * 100), roundi(Seasons.MOUNTAIN_RECOVERY * 100)]
+
+
+func _on_season_pressed() -> void:
+	SkipSeasonCommand.new().apply(state)
 
 
 func _on_give_pressed() -> void:
@@ -579,6 +607,8 @@ func _news_text(note: Dictionary) -> String:
 			return "%s lost to %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"])]
 		"capital":
 			return "%s, the capital of %s, falls to %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"]), _country_name(note["by"])]
+		"cut_off":
+			return _cut_off_text(note)
 		"scouts_lost":
 			return _caught_text({"province": note["province"], "lost": true})
 		"war":
@@ -915,6 +945,8 @@ func _show_selected() -> void:
 		_name.text += " (held by %s)" % controller
 	if state.allied(state.player, controller):
 		_name.text += "\nally, your divisions may cross"
+	if not state.is_supplied(controller, _selected):
+		_name.text += "\ncut off from supplies"
 	_name.text += _sight_text(_selected)
 	var enemies: Array[String] = _tags.filter(func(tag: String) -> bool: return state.at_war(owner_tag, tag))
 	if _build.visible and enemies.size() > MOST_ENEMIES:
@@ -1020,11 +1052,11 @@ func _show_factory() -> void:
 
 ## "Forest" and what it leaves of the attack and speed of each unit type the player has.
 func _terrain_text(province: int) -> String:
-	var lines: Array[String] = [state.terrain_of(province).capitalize()]
+	var lines: Array[String] = [state.terrain_of(province).capitalize() + ("" if state.season == Seasons.DRY else ", %s" % state.season)]
 	var mine: Array = state.units.keys().filter(_commands).map(func(id: int) -> String: return state.units[id]["type"])
 	for unit_type: String in state.unit_types:
 		var attack: float = state.terrain_effect(unit_type, province, "attack")
-		var speed: float = state.terrain_effect(unit_type, province, "speed")
+		var speed: float = state.speed_effect(unit_type, province)
 		if mine.has(unit_type) and (attack < 1.0 or speed < 1.0):
 			lines.append("%s: attack %d%%, speed %d%%" % [_type_name(unit_type), roundi(attack * 100), roundi(speed * 100)])
 	return "\n".join(lines)
@@ -1062,6 +1094,10 @@ func _group_text(ids: Array[int]) -> String:
 		counts[state.units[id]["type"]] = counts.get(state.units[id]["type"], 0) + 1
 	var types: Array = counts.keys().map(func(t: String) -> String: return "%d %s" % [counts[t], _type_name(t).to_lower()])
 	var text := "%d divisions (%s), %d%% strength\n%s" % [ids.size(), state.units[ids[0]]["owner"], ceili(strength / ids.size()), ", ".join(types)]
+	var cut_off: Array = ids.filter(func(id: int) -> bool: return state.units[id]["cut_off"] > 0)
+	if not cut_off.is_empty():
+		var longest: int = cut_off.reduce(func(a: int, b: int) -> int: return a if state.units[a]["cut_off"] >= state.units[b]["cut_off"] else b)
+		text += "\n" + ("" if cut_off.size() == ids.size() else "%d " % cut_off.size()) + _supply_text(longest).strip_edges()
 	var shelling: Dictionary = {}
 	for id: int in ids:
 		if state.shells(id) != 0:
@@ -1073,6 +1109,24 @@ func _group_text(ids: Array[int]) -> String:
 		return text
 	var away: int = state.armies[army]["detached"].size()
 	return "%s\n%s%s" % [state.armies[army]["name"], text, "\n%d away from the front" % away if away > 0 else ""]
+
+
+func _cut_off_text(event: Dictionary) -> String:
+	var text: String = "%s cut off in %s" % [BattlePanel.count(event["divisions"]), _provinces.get_province(event["province"])["name"]]
+	if event["more"] == 0:
+		return text
+	return text + " and %d other %s" % [event["more"], "province" if event["more"] == 1 else "provinces"]
+
+
+## How long divisions still have supplies, or what the lack of them costs; empty for those that aren't cut off.
+func _supply_text(unit: int) -> String:
+	var hours: int = state.units[unit]["cut_off"]
+	if hours == 0:
+		return ""
+	if hours < GameState.SUPPLIES_LAST:
+		return "cut off, supplies for %s\n" % _duration(GameState.SUPPLIES_LAST - hours)
+	var lost: int = roundi((1.0 - state.supply_effect(unit)) * 100.0)
+	return "cut off for %s, %s\n" % [_duration(hours), "losing strength" if lost == 0 else "attack -%d%%" % lost]
 
 
 func _caught_text(event: Dictionary) -> String:
@@ -1101,7 +1155,7 @@ func _shelling_text(unit: int) -> String:
 
 func _unit_text(unit: int) -> String:
 	var data: Dictionary = state.units[unit]
-	var text := "%s (%s), %d%% strength\n" % [_type_name(data["type"]), data["owner"], ceili(data["strength"])]
+	var text := "%s (%s), %d%% strength\n%s" % [_type_name(data["type"]), data["owner"], ceili(data["strength"]), _supply_text(unit)]
 	if state.in_battle(unit):
 		return text + "in battle at %s" % _provinces.get_province(state.battle_of(unit))["name"]
 	if state.shells(unit) != 0:

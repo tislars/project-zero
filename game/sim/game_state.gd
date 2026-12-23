@@ -25,6 +25,15 @@ const MOST_CAUGHT := 0.5
 const CAUGHT_LOSS := 40.0
 ## ADR-025: a division attacks this much better where its army's plan sent it.
 const PLAN_BONUS := 1.5
+## ADR-046: a division that is cut off lives on what it has for this many hours. After that it no longer recovers, and
+## loses CUT_OFF_LOSS strength a day, down to CUT_OFF_STRENGTH, and CUT_OFF_ATTACK of its attack a day, down to LEAST_ATTACK.
+const SUPPLIES_LAST := 48
+const CUT_OFF_LOSS := 5.0
+const CUT_OFF_STRENGTH := 30.0
+const CUT_OFF_ATTACK := 0.05
+const LEAST_ATTACK := 0.5
+## The player hears of it after this many hours, as contact is often back sooner.
+const CUT_OFF_NEWS := 12
 ## ADR-032: an enemy nobody knows counts as this type.
 const UNKNOWN_TYPE := "infantry"
 
@@ -37,6 +46,9 @@ const HEADLINES: Array[String] = ["capital", "defeated", "war"]
 ## The events after which countries may see other things; battles, marches and shelling say so themselves.
 const SIGHT_EVENTS: Array[String] = ["unit_spawned", "unit_moved", "unit_destroyed", "controller_changed", "war_declared", "country_defeated"]
 
+## The events after which supply may take another way.
+const SUPPLY_EVENTS: Array[String] = ["controller_changed", "owner_changed", "war_declared", "country_defeated"]
+
 ## Which ground a route may cross, see route_for.
 enum Ground {OPEN, FRIENDLY, OWN}
 
@@ -44,7 +56,17 @@ static var _type_cache: Dictionary = {}
 ## 1939-09-01 00:00 UTC; game hour 0.
 const START_UNIX := -957312000
 
-var hour: int = 0
+var hour: int = 0:
+	set(value):
+		hour = value
+		if hour < season_began or hour >= season_ends:
+			season = Seasons.at(hour)
+			season_began = hour
+			season_ends = Seasons.ends(hour)
+## The season of this hour (Seasons), the hour from which it is known to hold and the first hour of the next one.
+var season: String = Seasons.at(0)
+var season_began: int = 0
+var season_ends: int = Seasons.ends(0)
 var rng_seed: int = 0
 var next_unit_id: int = 1
 ## The country the player commands (ADR-020); empty before one is chosen.
@@ -61,7 +83,7 @@ var _queues: Dictionary[int, Array] = {}
 ## progress_km along the leg to route[0], back_from, back_over, by_plan (its route is an attack a plan ordered),
 ## retaking (its front sent it to hold a province the enemy has taken since, and it goes on to take it back),
 ## shelling (the province artillery is to shell, once it stands next to it; 0 for none, ADR-035),
-## fired_at (the province it shelled by order in the last hour, 0 for none)}. Negative progress means the unit is walking back
+## fired_at (the province it shelled by order in the last hour, 0 for none), cut_off (hours without supply)}. Negative progress means the unit is walking back
 ## into its province from back_from, after breaking off an attack; before that over the road from back_from through back_over, as far as it is
 ## further away than back_from. For scouts that stand on enemy ground back_from is where they came from (ADR-041).
 var units: Dictionary[int, Dictionary] = {}
@@ -99,6 +121,8 @@ var _fighting: Dictionary[int, bool] = {}
 var fog := true
 ## Country -> what it sees, until something moves; see sight().
 var _sights: Dictionary[String, Sight] = {}
+## Country -> the provinces where its divisions get supplies, until ground changes hands; see is_supplied().
+var _supplied: Dictionary[String, Dictionary] = {}
 ## The units shelled this hour, which don't recover.
 var _shelled: Dictionary[int, bool] = {}
 ## The provinces with another holder, or whose holder is in a new war, since the last _check_marches.
@@ -311,6 +335,7 @@ func tick() -> Array[Dictionary]:
 	_march()
 	_fight()
 	_shell()
+	_supply()
 	_recover()
 	if hour % CATCH_HOURS == 0:
 		_catch_scouts()
@@ -517,7 +542,7 @@ static func _war_key(a: String, b: String) -> String:
 func add_unit(owner_tag: String, province: int, unit_type: String = "infantry") -> int:
 	var id: int = next_unit_id
 	next_unit_id += 1
-	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0, "back_from": 0, "back_over": [], "by_plan": false, "retaking": false, "shelling": 0, "fired_at": 0}
+	units[id] = {"id": id, "owner": owner_tag, "type": unit_type, "strength": 100.0, "province": province, "route": [], "progress_km": 0.0, "back_from": 0, "back_over": [], "by_plan": false, "retaking": false, "shelling": 0, "fired_at": 0, "cut_off": 0}
 	_report({"type": "unit_spawned", "unit": id})
 	return id
 
@@ -741,7 +766,7 @@ func km_per_hour(unit: int) -> float:
 	return _speed_into(data["type"], data["province"] if data["route"].is_empty() else data["route"][0])
 
 
-## Hours a unit has been on its leg; negative for the hours it still needs to walk back into its province.
+## Dry hours (_on_calendar) a unit has been on its leg; negative for those it still needs to walk back into its province.
 func _hours_on_leg(unit: int) -> float:
 	var data: Dictionary = units[unit]
 	var km: float = data["progress_km"]
@@ -750,9 +775,9 @@ func _hours_on_leg(unit: int) -> float:
 		var road: Array = _road_to(unit)
 		for i: int in range(1, road.size() - 1):
 			var leg: float = distance_km(road[i - 1], road[i])
-			hours -= leg / _speed_into(data["type"], road[i - 1])
+			hours -= leg / _dry_speed_into(data["type"], road[i - 1])
 			km += leg
-	return hours + km / km_per_hour(unit)
+	return hours + km / km_per_hour(unit) * Seasons.speed(season, data["type"])
 
 
 ## Its progress_km an hour from now, each part of the road back at its own speed. Past its province or the end of its
@@ -779,7 +804,35 @@ func _km_in_an_hour(unit: int) -> float:
 
 
 func _speed_into(unit_type: String, province: int) -> float:
+	return _km_per_hour[unit_type] * speed_effect(unit_type, province)
+
+
+## The share of its speed a unit type keeps into a province now: by its terrain and the season.
+func speed_effect(unit_type: String, province: int) -> float:
+	return terrain_effect(unit_type, province, "speed") * Seasons.speed(season, unit_type)
+
+
+func _dry_speed_into(unit_type: String, province: int) -> float:
 	return _km_per_hour[unit_type] * terrain_effect(unit_type, province, "speed")
+
+
+## The hours from now in which a unit type does what takes it this many on dry ground, each season on the way at its own
+## speed. A season slows a type down alike on all terrain, so it never changes which route is the fastest.
+func _on_calendar(unit_type: String, dry_hours: float) -> float:
+	var passed := 0.0
+	var from: int = hour + 1  # an hour's march goes at the speed of the season in which it ends
+	var now: String = season
+	var ends: int = season_ends
+	while true:
+		var speed: float = Seasons.speed(now, unit_type)
+		if dry_hours <= (ends - from) * speed:
+			return passed + dry_hours / speed
+		dry_hours -= (ends - from) * speed
+		passed += ends - from
+		from = ends
+		now = Seasons.at(from)
+		ends = Seasons.ends(from)
+	return passed
 
 
 ## The share of its attack or speed a unit type keeps when it goes into a province (ADR-022).
@@ -871,15 +924,26 @@ func eta_hours(unit: int, until: int = 0) -> int:
 	if data["route"].is_empty() and data["progress_km"] >= 0.0:
 		return 0
 	var route: Array = data["route"].slice(0, data["route"].find(until) + 1) if data["route"].has(until) else data["route"]
-	return ceili(route_hours(data["type"], [data["province"]] + route) - _hours_on_leg(unit) - 0.000001)
+	return ceili(_on_calendar(data["type"], _dry_hours(data["type"], [data["province"]] + route) - _hours_on_leg(unit)) - 0.000001)
 
 
-## How long a unit type takes to march a whole route, its start included.
+## How long a unit type takes to march a whole route from now, its start included.
 func route_hours(unit_type: String, route: Array) -> float:
+	return _on_calendar(unit_type, _dry_hours(unit_type, route))
+
+
+func _dry_hours(unit_type: String, route: Array) -> float:
 	var hours := 0.0
 	for i: int in range(1, route.size()):
-		hours += distance_km(route[i - 1], route[i]) / _speed_into(unit_type, route[i])
+		hours += distance_km(route[i - 1], route[i]) / _dry_speed_into(unit_type, route[i])
 	return hours
+
+
+## The same up to the border of its last province.
+func _dry_hours_to_border(unit_type: String, route: Array) -> float:
+	var from: int = route[-2]
+	var to: int = route[-1]
+	return _dry_hours(unit_type, route) - (distance_km(from, to) - border_km(from, to)) / _dry_speed_into(unit_type, to)
 
 
 ## Hours until a unit can attack a province: until it is at the border on its route there, or on the way from the
@@ -887,14 +951,12 @@ func route_hours(unit_type: String, route: Array) -> float:
 func hours_to(unit: int, target: int) -> float:
 	var data: Dictionary = units[unit]
 	var route: Array = data["route"].slice(0, data["route"].find(target) + 1) if data["route"].has(target) else [target]
-	return maxf(0.0, attack_hours(data["type"], [data["province"]] + route) - _hours_on_leg(unit))
+	return maxf(0.0, _on_calendar(data["type"], _dry_hours_to_border(data["type"], [data["province"]] + route) - _hours_on_leg(unit)))
 
 
-## How long a unit type takes to march a route up to the border of its last province.
+## How long a unit type takes from now to march a route up to the border of its last province.
 func attack_hours(unit_type: String, route: Array) -> float:
-	var from: int = route[-2]
-	var to: int = route[-1]
-	return route_hours(unit_type, route) - (distance_km(from, to) - border_km(from, to)) / _speed_into(unit_type, to)
+	return _on_calendar(unit_type, _dry_hours_to_border(unit_type, route))
 
 
 func distance_km(from: int, to: int) -> float:
@@ -1156,8 +1218,9 @@ func battle_damage(province: int, attacking_units: Array, defending: Array, stre
 			var numbers: Dictionary = _stats(id)["attack"]
 			var terrain: float = terrain_effect(units[id]["type"], province, "attack")
 			var plan: float = plan_effect(id, province, planned.has(id))
+			var supply: float = supply_effect(id)
 			for kind: String in attack:
-				attack[kind] += numbers[kind] * strengths[id] / 100.0 * terrain * plan * counts.get(id, 1)
+				attack[kind] += numbers[kind] * strengths[id] / 100.0 * terrain * plan * supply * counts.get(id, 1)
 		var hit: int = volley[1].reduce(number, 0)
 		for id: int in volley[1]:
 			var stats: Dictionary = _stats(id)
@@ -1166,8 +1229,9 @@ func battle_damage(province: int, attacking_units: Array, defending: Array, stre
 		var defence: Dictionary[String, float] = {"soft": 0.0, "armoured": 0.0}
 		for id: int in volley[0]:
 			var numbers: Dictionary = _stats(id)["attack"]
+			var supply: float = supply_effect(id)
 			for kind: String in defence:
-				defence[kind] += numbers[kind] * strengths[id] / 100.0 * counts.get(id, 1)
+				defence[kind] += numbers[kind] * strengths[id] / 100.0 * supply * counts.get(id, 1)
 		var hit: int = volley[1].reduce(number, 0)
 		for id: int in volley[1]:
 			var stats: Dictionary = _stats(id)
@@ -1419,7 +1483,7 @@ func attack_against(unit_type: String, targets: Dictionary) -> float:
 ## it does. Whether an attack is wise is up to Odds.
 func attack_power(unit: int, province: int, against: Dictionary) -> float:
 	var stats: Dictionary = _stats(unit)
-	var dealt: float = attack_against(units[unit]["type"], against["targets"]) * terrain_effect(units[unit]["type"], province, "attack")
+	var dealt: float = attack_against(units[unit]["type"], against["targets"]) * terrain_effect(units[unit]["type"], province, "attack") * supply_effect(unit)
 	return sqrt(dealt * stats["defence"] * against["staying"][stats["target"]]) * units[unit]["strength"] / 100.0
 
 
@@ -1564,16 +1628,78 @@ func _collect_income() -> void:
 	_report({"type": "resources_changed"})
 
 
+## Whether a country's divisions in a province get supplies (ADR-046): over ground of its own and its allies from a
+## capital, factory or port of one of them that its owner still holds. Always for a country without a capital on the map.
+func is_supplied(country: String, province: int) -> bool:
+	if not _supplied.has(country):
+		_supplied[country] = _find_supplied(country)
+	return not capitals.has(country) or _supplied[country].has(province)
+
+
+func _find_supplied(country: String) -> Dictionary:
+	var friends: Array = _countries.filter(func(tag: String) -> bool: return tag == country or allied(country, tag))
+	var ground: Array[int] = provinces_controlled_by_any(friends)
+	var left: Dictionary[int, bool] = {}
+	for province: int in ground:
+		left[province] = true
+	var next: Array[int] = ground.filter(func(p: int) -> bool: return _owner[p] == _controller[p] \
+		and (is_factory(p) or capitals.get(_owner[p]) == p or _provinces.get_province(p).get("port", false)))
+	var result: Dictionary[int, bool] = {}
+	while not next.is_empty():
+		var province: int = next.pop_back()
+		if left.erase(province):
+			result[province] = true
+			next.append_array(neighbours(province))
+	return result
+
+
+## Counts the hours that each unit is cut off, and tells the player about its own.
+func _supply() -> void:
+	var news_of: Dictionary[int, int] = {}
+	for data: Dictionary in units.values():
+		var country: String = data["owner"]
+		var supplied: bool = is_supplied(country, data["province"]) or scouting(data["id"]) and neighbours(data["province"]).any(func(p: int) -> bool: return is_supplied(country, p))
+		data["cut_off"] = 0 if supplied else data["cut_off"] + 1
+		if country == player and data["cut_off"] == CUT_OFF_NEWS:
+			news_of[data["province"]] = news_of.get(data["province"], 0) + 1
+	if not news_of.is_empty():
+		var most: int = news_of.values().max()
+		var divisions: int = news_of.values().reduce(func(a: int, b: int) -> int: return a + b)
+		var note: Dictionary = {"type": "cut_off", "province": news_of.find_key(most), "divisions": divisions, "more": news_of.size() - 1}
+		_report(note.duplicate())
+		_note(note)
+
+
+## The share of its attack that a unit keeps without supplies.
+func supply_effect(id: int) -> float:
+	var hours: int = units[id]["cut_off"] if id > 0 else 0
+	return maxf(LEAST_ATTACK, 1.0 - CUT_OFF_ATTACK * (maxi(0, hours - SUPPLIES_LAST) / 24))
+
+
 func _recover() -> void:
 	for id: int in units:
 		var data: Dictionary = units[id]
-		if data["strength"] < 100.0 and not _fighting.has(id) and not _shelled.has(id) and friendly(data["owner"], data["province"]):
-			data["strength"] = minf(100.0, data["strength"] + RECOVERY_PER_HOUR)
+		if data["cut_off"] >= SUPPLIES_LAST:
+			data["strength"] = minf(data["strength"], maxf(CUT_OFF_STRENGTH, data["strength"] - CUT_OFF_LOSS / 24.0))
+		elif data["strength"] < 100.0 and not _fighting.has(id) and not _shelled.has(id) and friendly(data["owner"], data["province"]):
+			data["strength"] = minf(100.0, data["strength"] + recovery(data["province"]))
+
+
+## The strength a unit in a province recovers in an hour now.
+func recovery(province: int) -> float:
+	return RECOVERY_PER_HOUR * Seasons.recovery(season, terrain_of(province))
+
+
+## Tells listeners the date after it was set by hand.
+func report_time() -> void:
+	_report({"type": "time_changed", "hour": hour})
 
 
 func _report(event: Dictionary) -> void:
 	if event["type"] in SIGHT_EVENTS:
 		_sights.clear()
+	if event["type"] in SUPPLY_EVENTS:
+		_supplied.clear()
 	if _ticking:
 		_tick_events.append(event)
 	else:
@@ -1600,6 +1726,11 @@ func _note_battle(event: Dictionary) -> void:
 ## Which of these countries the player fights or has beaten.
 func enemies_among(countries: Array) -> Array:
 	return countries.filter(func(tag: String) -> bool: return at_war(player, tag) or beaten.has(tag))
+
+
+## The game hour of a date as from date_of.
+static func hour_of(date: Dictionary) -> int:
+	return (int(Time.get_unix_time_from_datetime_dict(date.merged({"minute": 0, "second": 0}))) - START_UNIX) / 3600
 
 
 ## Calendar date of a game hour: year, month, day and hour.
@@ -1671,6 +1802,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		unit["shelling"] = int(unit.get("shelling", 0))  # nor from before ADR-035
 		unit["fired_at"] = int(unit.get("fired_at", 0))  # nor from before ADR-039
 		unit["retaking"] = unit.get("retaking", false)
+		unit["cut_off"] = int(unit.get("cut_off", 0))  # nor from before ADR-046
 		state.units[int(key)] = unit
 	state.next_army_id = int(data["next_army_id"])
 	for key: Variant in data["armies"]:
@@ -1684,7 +1816,7 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		state.armies[int(key)] = army
 	state.aims = data.get("aims", {})  # nor these: such a game goes on without attacks
 	for note: Dictionary in data.get("news", []):  # not in saves from before #199
-		for key: String in ["hour", "province"]:
+		for key: String in ["hour", "province", "divisions", "more"]:
 			if note.has(key):
 				note[key] = int(note[key])
 		state.news.append(note)

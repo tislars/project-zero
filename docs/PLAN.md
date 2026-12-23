@@ -28,7 +28,7 @@ Almost every grand strategy project in Godot is built on the same idea: a bitmap
 | https://bdshrk.github.io/portfolio/map-game | Map built from files at runtime, factories, game speeds, Dijkstra | Shows this path works in Godot |
 | https://projects.cs.ut.ee/province-map-builder | Godot plugin that turns a map image into a region map | Fallback if the Python pipeline disappoints |
 
-The Call of War look comes from a few things: thick country borders, thin province borders, flat country colours, striped occupied territory, and names on the map. That fits the chosen "Political Overlay" style, and a single shader can draw all of it.
+The Call of War look comes from a few things: thick country borders, thin province borders, flat country colours, striped occupied territory, and names on the map. A single shader can draw all of it. The colours are now a wash over an old paper map (ADR-048).
 
 ## 3. Map architecture in Godot 4
 
@@ -59,6 +59,8 @@ No compute shader is needed. A LUT plus a fragment shader is enough, and it work
 | Source | Content | Licence | Use |
 | --- | --- | --- | --- |
 | Natural Earth 10m admin-1 | States and provinces worldwide, modern de facto borders | Public domain | Base data |
+| Natural Earth 10m land, lakes, rivers, towns | The ground under the countries (ADR-048) | Public domain | `ground.webp` |
+| NOAA ETOPO 2022 | Heights and sea depth (ADR-048) | Public domain | `ground.webp` |
 | https://github.com/aourednik/historical-basemaps | Country borders by year (including 1938) | GPL-3.0 | Visual reference only, do not ship |
 
 The 1939 map needs manual corrections: Poland, the Baltic states, Austria, Sudetenland, Alsace-Lorraine and the colonies.
@@ -235,7 +237,7 @@ The design is in ADR-022. The agent works in the order of this table, not by iss
 | Jagged borders when zoomed in | Pixel-perfect first; HQX or a distance field later |
 | Texture memory on the tablet | Start at 4096 wide, measure on the device, add tiles only when needed |
 | Agent works outside scope | Small issues, scope rule in CLAUDE.md, reviewer subagent before every merge |
-| Map data licensing | Ship Natural Earth only |
+| Map data licensing | Ship public domain only: Natural Earth and ETOPO 2022 |
 
 ## 9. Open decisions
 

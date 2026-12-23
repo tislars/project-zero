@@ -8,7 +8,7 @@ extends SceneTree
 ## - brute, from home: the same, but straight from the factories, without a front first.
 ## Then Poland against a Germany played by the computer (ADR-043). Then Germany against Poland by plan, with one army and
 ## with four that each hold a part of the border, and by brute force.
-## Options: --seeds=N --first=N (the first seed) --sizes=5,7,9,12 --only=campaign|world|defence --trace (the events of the first seed).
+## Options: --seeds=N --first=N (the first seed) --sizes=5,7,9,12 --only=campaign|world|defence --countries=POL,NLD,BEL,FRA (that defend) --trace (the events of the first seed).
 
 const ME := "NLD"
 const ENEMY := "BEL"
@@ -39,7 +39,7 @@ var _trace := false
 
 
 func _initialize() -> void:
-	var args: Dictionary = {"seeds": "5", "first": "1", "sizes": "5,7,9,12", "only": ""}
+	var args: Dictionary = {"seeds": "5", "first": "1", "sizes": "5,7,9,12", "only": "", "countries": "POL"}
 	for arg: String in OS.get_cmdline_user_args():
 		var parts: PackedStringArray = arg.trim_prefix("--").split("=", true, 1)
 		args[parts[0]] = parts[1] if parts.size() > 1 else ""
@@ -60,10 +60,11 @@ func _initialize() -> void:
 					results.append(_campaign(p_seed, int(size), way))
 				_print_row(int(size), way, results)
 	if args["only"] in ["", "defence"]:
-		for way: String in [IDLE, COMPUTER, THRIFTY]:
-			_print_row("POL", way, range(first, first + seeds).map(func(p_seed: int) -> Dictionary:
-				_trace = args.has("trace") and p_seed == first
-				return _defence(p_seed, "POL", "DEU", way)))
+		for country: String in args["countries"].split(","):
+			for way: String in [IDLE, COMPUTER, THRIFTY]:
+				_print_row(country, way, range(first, first + seeds).map(func(p_seed: int) -> Dictionary:
+					_trace = args.has("trace") and p_seed == first
+					return _defence(p_seed, country, "DEU", way)))
 	if args["only"] in ["", "world"]:
 		for armies: int in [1, 4, 0]:
 			_print_row("DEU-POL", "brute" if armies == 0 else "planned, armies: %d" % armies, range(first, first + seeds).map(func(p_seed: int) -> Dictionary: return _poland(p_seed, armies)))
@@ -170,7 +171,7 @@ func _poland(p_seed: int, armies: int) -> Dictionary:
 
 
 ## A country against the computer that attacks it. Counts as won when it still stands. The seed hardly changes a war, so it
-## also moves each division of both to a province beside its own, or not.
+## also moves each division of both to a province beside its own, or not. The days count from the declaration of war.
 func _defence(p_seed: int, me: String, enemy: String, way: String) -> Dictionary:
 	var state: GameState = _new_state(p_seed, me if way == IDLE else "")
 	var rng := RandomNumberGenerator.new()
@@ -181,7 +182,10 @@ func _defence(p_seed: int, me: String, enemy: String, way: String) -> Dictionary
 		state.units[id]["province"] = near[rng.randi() % near.size()]
 	var losses := 0.0
 	var destroyed := 0
+	var began := 0
 	while not state.is_defeated(me) and state.hour < WORLD_DAYS * 24:
+		if not state.at_war(me, enemy):
+			began = state.hour + 1
 		if way == THRIFTY and state.hour % 24 == 0:
 			_spend_on_infantry(state, me)
 		var before: Dictionary = _strengths(state, enemy)
@@ -192,7 +196,7 @@ func _defence(p_seed: int, me: String, enemy: String, way: String) -> Dictionary
 			_log(state, happened, 0, [me, enemy])
 			if state.hour % 240 == 0:
 				print("  day %d: %s %d divisions, %s %d in armies of %s" % [state.hour / 24, me, _units(state, me).size(), enemy, _units(state, enemy).size(), Offensive.armies_of(state, enemy).map(func(a: int) -> int: return state.armies[a]["units"].size())])
-	return {"won": not state.is_defeated(me), "days": state.hour / 24.0, "lost": destroyed, "losses": losses}
+	return {"won": not state.is_defeated(me), "days": (state.hour - began) / 24.0, "lost": destroyed, "losses": losses}
 
 
 func _spend_on_infantry(state: GameState, country: String) -> void:
