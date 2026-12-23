@@ -43,7 +43,7 @@ func _initialize() -> void:
 	view._army_bar.refresh()
 	print("READY ", Time.get_ticks_msec())
 	print("BATTLES ", s.battle_provinces().map(func(p: int) -> String: return view._provinces.get_province(p)["name"]))
-	for shot: Array in [["far", "Berlin", 0.4, Vector2(-450, 330)], ["mid", "Wrocław", 0.62, Vector2(60, -30)], ["near", "Wrocław", 1.35, Vector2(130, -20)]]:
+	for shot: Array in [["far", "Berlin", 0.4, Vector2(-450, 330)], ["mid", "Wrocław", 0.62, Vector2(60, -30)], ["near", "Wrocław", 1.35, Vector2(130, -20)], ["close", "Kalisz", 2.2, Vector2(-60, -10)]]:
 		var at: Vector2 = MapUnits.map_point(view._provinces.get_province(names[shot[1]])) + shot[3]
 		view._camera.focus(at, shot[2])
 		if shot[0] == "near":

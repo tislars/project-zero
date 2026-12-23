@@ -43,16 +43,18 @@
  const FIRE := Color(1.0, 0.6, 0.15)
  const DASH := 10.0
  ## From this zoom on, scaled by the screen's density, figures stand on the plates.
-@@ -30,7 +30,7 @@
+@@ -30,7 +30,9 @@
  const FRONT_GAP := 1.3
  const FADE_SECONDS := 0.8
  ## Sprites by tools/build_unit_art.py, which sets the cell size, the scale, the ground line and the order of the cells.
 -const ART := preload("res://data/unit_art.png")
-+static var ART: Texture2D = load("res://data/unit_art.png") if Look.id == 0 else Look.texture("unit_art_%d" % Look.id)
++static var ART: Texture2D = load("res://data/unit_art.png") if Look.id == 0 else Look.texture("unit_art_2_DEU" if Look.id == 2 else "unit_art_%d" % Look.id)
++static var ARMY_ART: Dictionary[String, Texture2D] = {}
++var _sheet: Texture2D
  const CELL := Vector2(64, 56)
  const ART_SCALE := 3.0
  const GROUND := 51.0
-@@ -43,7 +43,7 @@
+@@ -43,7 +45,7 @@
  	"artillery": Vector2(0, 5), "artillery_paint": Vector2(1, 5), "eye": Vector2(2, 5), "armoured_car_small": Vector2(3, 5),
  	"armoured_car": Vector2(0, 6), "armoured_car_paint": Vector2(1, 6),
  }
@@ -61,16 +63,33 @@
  ## How far a figure's cloth or hull takes on the owner's colour.
  const PAINT := 0.62
  ## Where the shot leaves the gun, from the middle of the ground line, facing right, and the flash's size.
-@@ -358,7 +358,7 @@
+@@ -358,13 +360,15 @@
  
  ## Whether figures stand on the plates at this zoom.
  func shows_figures(cam_zoom: float) -> bool:
 -	return cam_zoom >= minf(FIGURE_ZOOM * ui_scale, MapCamera.MAX_ZOOM / 2.0)
-+	return cam_zoom >= minf((0.8 if Look.id == 1 else FIGURE_ZOOM) * ui_scale, MapCamera.MAX_ZOOM / 2.0)
++	return cam_zoom >= minf((0.8 if Look.id in [1, 2] else FIGURE_ZOOM) * ui_scale, MapCamera.MAX_ZOOM / 2.0)
  
  
  func _draw() -> void:
-@@ -661,6 +661,9 @@
+ 	if state == null:
+ 		return
+ 	_watch_sight()  # an event may ask for a drawing before the next _process
++	if Look.id == 2:
++		FIGURE_SCALE = 1.5 * clampf(camera.zoom.x / ui_scale / 1.35, 0.85, 1.5)
+ 	var fraction: float = clock.tick_fraction()
+ 	var figures: bool = shows_figures(camera.zoom.x)
+ 	for id: int in state.capitals.values():
+@@ -424,7 +428,7 @@
+ func _draw_cell(cell: String, rect: Rect2, colour: Color = Color.WHITE, flipped: bool = false) -> void:
+ 	if flipped:
+ 		rect.size.x = -rect.size.x
+-	draw_texture_rect_region(ART, rect, Rect2(CELLS[cell] * CELL * ART_SCALE, CELL * ART_SCALE), colour)
++	draw_texture_rect_region(_sheet if _sheet != null else ART, rect, Rect2(CELLS[cell] * CELL * ART_SCALE, CELL * ART_SCALE), colour)
+ 
+ 
+ func _draw_box(rect: Rect2, colour: Color) -> void:
+@@ -661,6 +665,9 @@
  
  
  func _draw_counter(counter: Dictionary, figures: bool, alpha: float = 1.0) -> void:
@@ -80,7 +99,7 @@
  	var rect: Rect2 = counter["rect"]
  	var line: float = 2.0 * ui_scale
  	var ink := Color(INK, alpha)
-@@ -749,3 +752,115 @@
+@@ -749,3 +756,152 @@
  		var flash: Vector2 = CELL / CELL.x * FLASH_SIZES[type] * s
  		var muzzle: Vector2 = ground + MUZZLES[type] * Vector2(side, 1) * s
  		_draw_cell("burst", Rect2(muzzle - flash / 2.0, flash), tint)
@@ -133,6 +152,9 @@
 +	var paper := Color(PAPER, alpha)
 +	var life: Color = Color("#8f2f22").lerp(Color("#7f8f4a"), strength)
 +	life.a = alpha
++	if Look.id == 2 and figures and not unknown:
++		_draw_miniature(counter, own, type, number, strength, selected, alpha)
++		return
 +	if Look.id == 2:
 +		# A cardboard counter: washed in the owner's colour, the symbol in ink.
 +		var wide: float = 12.0 if unknown else 0.0
@@ -196,6 +218,40 @@
 +	draw_rect(Rect2(tag.position + Vector2(14, 5) * u, Vector2(15, 4) * u), Color(0, 0, 0, 0.8 * alpha))
 +	draw_rect(Rect2(tag.position + Vector2(14, 5) * u, Vector2(15 * strength, 4) * u), life)
 +	_draw_centred(number if number != "" else "1", tag.position + Vector2(35.5, 6.5) * u, 13, paper)
++
++
++## A painted miniature on a round base in its country's colour, with a paper tag: its symbol, how many, and its strength.
++func _draw_miniature(counter: Dictionary, own: Color, type: String, number: String, strength: float, selected: bool, alpha: float) -> void:
++	var u: float = ui_scale
++	var s: float = FIGURE_SCALE * u
++	var ground: Vector2 = counter["rect"].get_center() + Vector2(0, 12) * u
++	var round := func(centre: Vector2, reach: Vector2) -> PackedVector2Array:
++		var ring := PackedVector2Array()
++		for i: int in 40:
++			ring.append(centre + Vector2.from_angle(i * TAU / 40.0) * reach)
++		return ring
++	var wide := Vector2(29, 10.5) * s
++	draw_colored_polygon(round.call(ground + Vector2(5, 7) * u, wide + Vector2(3, 2) * u), Color(0.08, 0.05, 0.02, 0.38 * alpha))
++	if selected:
++		draw_colored_polygon(round.call(ground + Vector2(0, 1.5) * u, wide + Vector2(4, 4.5) * u), Color(HIGHLIGHT, alpha))
++	draw_colored_polygon(round.call(ground + Vector2(0, 3.5) * u, wide + Vector2(1, 1) * u), Color(0.09, 0.065, 0.04, alpha))
++	draw_colored_polygon(round.call(ground + Vector2(0, 2.6) * u, wide), Color(own.darkened(0.45), alpha))
++	draw_colored_polygon(round.call(ground, wide), Color(own.lightened(0.08), alpha))
++	draw_colored_polygon(round.call(ground, wide * 0.9), Color(own.darkened(0.12), alpha))
++	var sheet: String = Look.army_art(counter["owner"])
++	if not ARMY_ART.has(sheet):
++		ARMY_ART[sheet] = Look.texture("unit_art_2_" + sheet)
++	_sheet = ARMY_ART[sheet]
++	_draw_figure(counter.merged({"rect": Rect2(counter["rect"].position + Vector2(0, 11) * u, counter["rect"].size)}, true), true, alpha)
++	_sheet = null
++	var tag := Rect2(ground + Vector2(-29, wide.y / u + 3.0) * u, Vector2(58, 19) * u)
++	draw_rect(Rect2(tag.position + Vector2(1.5, 2) * u, tag.size), Color(0, 0, 0, 0.35 * alpha))
++	draw_rect(tag.grow(1.0 * u), Color(INK, alpha))
++	draw_rect(tag, Color(PAPER, alpha))
++	_draw_symbol(type, Rect2(tag.position + Vector2(4, 4) * u, Vector2(18, 10.5) * u), Color(INK, alpha), 1.4 * u)
++	draw_rect(Rect2(tag.position + Vector2(26, 7.5) * u, Vector2(17, 4) * u), Color(INK, 0.25 * alpha))
++	draw_rect(Rect2(tag.position + Vector2(26, 7.5) * u, Vector2(17 * strength, 4) * u), Color(INK, alpha))
++	_draw_centred(number if number != "" else "1", tag.position + Vector2(50.5, 9.5) * u, 16, Color(INK, alpha))
 --- a/game/view/map_labels.gd
 +++ b/game/view/map_labels.gd
 @@ -5,7 +5,7 @@

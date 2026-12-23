@@ -1,6 +1,7 @@
 # Look options (prototype)
 
-Four darker looks for Lars to choose from: 1 iron, 2 staff map, 3 blackout, 4 aerial. Nothing here is part of the game;
+**Lars chose 2, the staff map, with historic 3D models** (painted miniatures, `art2.py`). The others were 1 iron, 3 blackout and 4 aerial;
+their sprites came from an `art.py` that is only in the history of this folder. Nothing here is part of the game;
 delete this folder once a look is built properly.
 
 To make the screenshots again, with `WORK` an empty folder and `REPO` this repository:
@@ -11,8 +12,8 @@ To make the screenshots again, with `WORK` an empty folder and `REPO` this repos
    import settings of OldStandard-Bold (distance field).
 3. `tiles.py $WORK/geo/t` downloads the heights. Put Natural Earth's 10m land, lakes, urban areas, rivers and Europe rivers as GeoJSON in
    `$WORK/geo/ne`. `layers.py` (needs scipy) then makes `relief.png` and `cover.png`.
-4. Run `models.gd` with `$WORK/units` as its argument, then `art.py`, for the unit sprites.
-5. `one.sh 1` writes three screenshots to `$WORK/out/1`.
+4. Run `models.gd` with `$WORK/units` as its argument, then `art2.py`, for one sprite atlas per army.
+5. `one.sh 2` writes four screenshots to `$WORK/out/2`.
 
 Still to settle before one goes into the game:
 
@@ -22,3 +23,5 @@ Still to settle before one goes into the game:
   small texture when a province changes hands.
 - `relief.png` and `cover.png` are 20 MB as PNG.
 - Woods follow the game's terrain per province, not real forests.
+- Belgium, the Netherlands, Italy and the other smaller countries borrow the models of the big four (`Look.army_art`).
+- The models hide province names under them, as the figures do today.

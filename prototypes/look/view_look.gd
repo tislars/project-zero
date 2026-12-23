@@ -13,7 +13,7 @@ const LOOKS: Array[Dictionary] = [
 	{"paper": "#d9d2bd", "ink": "#0c0d0d", "font": "BarlowCondensed-SemiBold", "ui": "BarlowCondensed-Medium", "label": "#e6e0cf", "halo": "#0a0b0b", "country_ink": 0.85,
 		"panel": "#1c1f1eee", "edge": "#6b5f3f", "text": "#ddd5bf", "accent": "#c9a24b", "button": "#2b2f2d", "figure": 1.3},
 	{"paper": "#cdbf9b", "ink": "#1d1710", "font": "OldStandard-Bold", "ui": "CourierPrime-Bold", "label": "#1d1710", "halo": "#cbbd97", "country_ink": 0.85,
-		"panel": "#b9aa84f2", "edge": "#3a2f1f", "text": "#1d1710", "accent": "#8c2f22", "button": "#c9bb95", "figure": 0.9},
+		"panel": "#b9aa84f2", "edge": "#3a2f1f", "text": "#1d1710", "accent": "#8c2f22", "button": "#c9bb95", "figure": 1.5},
 	{"paper": "#cfd2cc", "ink": "#050607", "font": "BarlowCondensed-SemiBold", "ui": "BarlowCondensed-Medium", "label": "#aeb3ae", "halo": "#050607", "country_ink": 0.8,
 		"panel": "#0b0d0ef0", "edge": "#3b4240", "text": "#c5cac4", "accent": "#d08a35", "button": "#15191a", "figure": 1.0},
 	{"paper": "#e4dfcf", "ink": "#0b0d08", "font": "OldStandard-Bold", "ui": "BarlowCondensed-Medium", "label": "#efe9d6", "halo": "#0d0f0a", "country_ink": 0.8,
@@ -112,6 +112,11 @@ static func dress(ui: Node) -> void:
 	for n: Node in ui.get_children():
 		if n is Control:
 			n.theme = theme
+
+
+## Whose miniatures a country uses: the big four have their own, the rest borrow the nearest in helmet and uniform.
+static func army_art(tag: String) -> String:
+	return {"DEU": "DEU", "POL": "POL", "FRA": "FRA", "GBR": "GBR", "BEL": "FRA", "ESP": "POL", "IRL": "GBR", "PRT": "GBR", "DNK": "GBR"}.get(tag, "POL")
 
 
 static func texture(name: String) -> ImageTexture:
