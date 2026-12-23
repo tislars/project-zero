@@ -870,7 +870,7 @@ Scripted as a player in 6 of those games: infantry every day, two or three divis
 - The goal for a Poland that does nothing was day 20 to 45. The average is within it, but 3 of 16 games take up to three weeks longer. In the one looked at, one of the two armies waited a month for good odds at its first target.
 - **The own border behind the armies is mostly empty:** about 70% of the time for the provinces next to Poland. A Poland that sends its divisions into those holds 8 to 16 German provinces at most. It still fell in 3 of 3 games, on day 69 to 107. Divisions then stay home to take the ground back.
 - With Germany as the player nothing changes: `make balance` gives the same numbers for Poland as before.
-- **Speed:** against a Poland that fights back, an hour with an army's turn takes 7 to 12 ms on the server, 17 to 26 ms at the 95th percentile and 28 to 38 ms at worst. The hour of the defence is as slow or slower. The time goes to the routes and forecasts of one army, so more hours don't split it (#204).
+- **Speed:** against a Poland that fights back, an hour with an army's turn takes 7 to 12 ms on the server, 17 to 26 ms at the 95th percentile and 28 to 61 ms at worst. The hour of the defence is as slow or slower. The time goes to the routes and forecasts of one army, so more hours don't split it (#204).
 - In 8 games of `make simulate` with Poland or France as the player no rule was broken.
 
 ## ADR-044: The war diary and the front page
