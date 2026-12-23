@@ -12,6 +12,8 @@ const EAST := 4
 ## Germany.
 func _state() -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["GBR", "FRA", "DEU", "ITA"] as Array[String], 1)
+	for tag: String in state.country_tags():
+		state.imports[tag] = {"manpower": 20.0}
 	for pair: Array in [[WEST, "GBR"], [NORTH, "FRA"], [SOUTH, "FRA"], [EAST, "DEU"]]:
 		_give(state, pair[0], pair[1])
 	DeclareWarCommand.new("GBR", "DEU").apply(state)

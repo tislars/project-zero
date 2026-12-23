@@ -390,16 +390,48 @@ func test_the_resource_bar_shows_the_players_stock_and_income() -> void:
 	assert_false(bar.visible, "no country chosen yet")
 	view._on_country_picked("DEU")
 	assert_true(bar.visible)
-	var income: Dictionary = view.state.daily_income("DEU")
-	assert_eq(bar.get_node("Text").text, ResourceBar.format({"manpower": 200.0, "steel": 100.0, "oil": 70.0}, income))
+	var income: Dictionary = view.state.net_income("DEU")
+	assert_eq(income["manpower"], view.state.daily_income("DEU")["manpower"] - 14.0, "after upkeep")
+	assert_eq(bar.get_node("Text").text, ResourceBar.format({"manpower": 200.0, "steel": 100.0, "oil": 70.0}, income, []))
 	assert_string_starts_with(bar.get_node("Text").text, "Manpower 200 (+")
 	for i: int in 24:
 		view.state.tick()
-	assert_string_starts_with(bar.get_node("Text").text, "Manpower %d (+" % floori(200.0 + income["manpower"]))
+	assert_string_starts_with(bar.get_node("Text").text, "Manpower %d (+" % floori(view.state.stockpile("DEU")["manpower"]))
+	assert_almost_eq(view.state.stockpile("DEU")["manpower"], 200.0 + income["manpower"], 2.0, "weakened divisions cost less")
 
 
 func test_resource_bar_format() -> void:
-	assert_eq(ResourceBar.format({"manpower": 54.9, "steel": 9.0, "oil": 5.0}, {"manpower": 53.6, "steel": 9.0, "oil": 5.0}), "Manpower 54 (+54)    Steel 9 (+9)    Oil 5 (+5)")
+	assert_eq(ResourceBar.format({"manpower": 54.9, "steel": 9.0, "oil": 5.0}, {"manpower": 53.6, "steel": 9.0, "oil": 5.0}, []), "Manpower 54 (+54)    Steel 9 (+9)    Oil 5 (+5)")
+	assert_eq(ResourceBar.format({"manpower": 54.9, "steel": 90.0, "oil": 5.0}, {"manpower": -3.4, "steel": 9.0, "oil": 0.0}, ["steel"]), "Manpower 54 (-3)    Steel 90 (full)    Oil 5 (+0)")
+
+
+func test_the_resource_bar_says_when_a_stock_is_full() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("NLD")
+	view.state.stockpiles["NLD"]["steel"] = 150.0
+	view.state.tick()
+	view.get_node("Ui/ResourceBar").refresh()
+	assert_string_contains(view.get_node("Ui/ResourceBar/Text").text, "Steel 150 (full)")
+
+
+func test_the_player_is_told_that_manpower_runs_out() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("NLD")
+	view._clock.speed = 0
+	for i: int in 10:
+		view.state.add_unit("NLD", _city(view, "Amsterdam"))
+	view.state.stockpiles["NLD"]["manpower"] = 24.0
+	view.state.hour = 23
+	view.state.tick()
+	var low := "Manpower runs out in 6 days: you have 12 divisions and can keep 8"
+	assert_eq(view._toast.text, low)
+	view.state.stockpiles["NLD"]["manpower"] = 1.0
+	view.state.hour = 47
+	view.state.tick()
+	var out := "No manpower left, so your army weakens: 12 divisions, and you can keep 8"
+	assert_eq(view._toast.text, out)
+	assert_eq(view.state.news.map(view._news_text), [low, out])
+	assert_eq(view.state.news.map(view._news_place), [_city(view, "Amsterdam"), _city(view, "Amsterdam")])
 
 
 func _germany_at(city: String) -> MapView:
@@ -414,6 +446,7 @@ func test_tapping_your_factory_opens_the_build_panel() -> void:
 	var build: Control = view.get_node("Ui/BuildPanel")
 	assert_true(build.visible)
 	assert_eq(view.get_node("Ui/BuildPanel/Box/Queue").text, "Factory: idle")
+	assert_eq(view.get_node("Ui/BuildPanel/Box/Keeps").text, "You have 14 divisions and can keep 56")
 	assert_eq(view._build_buttons["armour"].text, "Armour, 6 days\n15 manpower, 45 steel, 30 oil\nBreaks through open ground")
 	assert_false(view._build_buttons["armour"].disabled)
 
@@ -424,6 +457,7 @@ func test_the_build_button_queues_and_pays() -> void:
 	view._build_buttons["infantry"].pressed.emit()
 	assert_eq(view.state.stockpile("DEU")["steel"], 40.0)
 	assert_eq(view.get_node("Ui/BuildPanel/Box/Queue").text, "Building Armour, 6 days left, then Infantry")
+	assert_eq(view.get_node("Ui/BuildPanel/Box/Keeps").text, "You have 14 divisions, 2 on order, and can keep 56")
 
 
 func test_the_build_button_is_greyed_out_when_you_cannot_afford_it() -> void:
