@@ -13,11 +13,18 @@ wars:
   - [DEU, POL]
   - [DEU, GBR]
   - [DEU, FRA]
-# What the computer attacks for, one step after another: a step starts when all countries of the one before have fallen.
+# What the computer attacks for, one step after another. A step without a date starts when all countries of the one before
+# have fallen. One with a date doesn't hold up the ones after it, and its armies gather some weeks ahead. divisions:
+# an attack on the side, with no more than that. with: on that country's side, once the first step of that one is done.
 aims:
   DEU:
     - against: [POL]
-    - against: [NLD, BEL, FRA]  # neutral ones too, on one day
+    - {against: [DNK], date: 1940-04-09, divisions: 6}
+    - {against: [NLD, BEL], date: 1940-05-10}
+    - {against: [LUX], date: 1940-05-10, divisions: 3}
+    - against: [FRA]
+  ITA:
+    - {against: [FRA, GBR], date: 1940-06-10, with: DEU}
 divisions:
   DEU: {Wrocław: {infantry: 1, armour: 1, armoured_car: 1}, Opole: 1, Szczecin: {motorised: 1}, Kaliningrad: 1, Olsztyn: 1, Moravian-Silesian: 1, Berlin: 1, Saarbrücken: {infantry: 1, anti_tank: 1}, Koblenz: 1, Karlsruhe: {artillery: 1}, Düsseldorf: 1}
   POL: {Warsaw: 1, Poznań: 1, Kraków: 1, Katowice: 1, Bydgoszcz: 1, Łódź: {anti_tank: 1}}

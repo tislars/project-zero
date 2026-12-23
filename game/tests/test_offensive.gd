@@ -165,21 +165,72 @@ func test_nobody_is_attacked_by_itself_when_the_attacker_is_the_player() -> void
 	assert_eq([state._wars.size(), state.armies.size()], [0, 0])
 
 
-func test_germany_turns_west_when_poland_has_fallen_and_its_armies_stand_there() -> void:
+func test_germany_attacks_on_the_real_dates_once_poland_has_fallen() -> void:
 	var state: GameState = _world("NLD")
 	_tick(state, 24)
 	for province: int in state.provinces_owned_by("POL"):
 		state.set_controller(province, "DEU")
 	assert_true(state.is_defeated("POL"))
-	while state.hour < 24 * 60 and not state.at_war("DEU", "NLD"):
-		assert_false(state.at_war("DEU", "BEL"))
+	_tick(state, 24 * 3)
+	assert_eq(_armies(state, "DEU"), [], "it only defends until the armies gather")
+	state.hour = 24 * 195
+	var wars: Array = []
+	while state.hour < 24 * 253:
 		state.tick()
-	assert_between(state.hour, 24 * 3, 24 * 40)
-	assert_true(state.at_war("DEU", "BEL"), "both on the same day")
-	assert_eq(state.news.filter(func(n: Dictionary) -> bool: return n["type"] == "war").map(func(n: Dictionary) -> int: return n["hour"]), [state.hour, state.hour])
-	var there: Array = state.sight("NLD").divisions(state.provinces_controlled_by("DEU").filter(func(p: int) -> bool: return state._provinces.get_province(p)["name"] == "Düsseldorf")[0])
-	assert_false(there.is_empty(), "the player sees them gather")
+		if state.hour == 24 * 251:
+			var there: Array = state.sight("NLD").divisions(state.provinces_controlled_by("DEU").filter(func(p: int) -> bool: return state._provinces.get_province(p)["name"] == "Düsseldorf")[0])
+			assert_false(there.is_empty(), "the player sees them gather")
+	wars = state.news.filter(func(n: Dictionary) -> bool: return n["type"] == "war").map(func(n: Dictionary) -> Array: return [n["target"], n["hour"]])
+	assert_eq(wars, [["DNK", 221 * 24 + 1], ["NLD", 252 * 24 + 1], ["BEL", 252 * 24 + 1], ["LUX", 252 * 24 + 1]])
 	assert_true(state.units.values().any(func(u: Dictionary) -> bool: return u["owner"] == "DEU" and u["province"] == state.capitals["DEU"]))
+
+
+func test_a_date_holds_up_the_aims_after_it_but_no_war_that_is_there() -> void:
+	var state: GameState = _neutrals("BEL")
+	state._countries.append("DEU")
+	state.aims = {"NLD": [{"against": ["BEL"], "date": 100 * 24, "divisions": 2}, {"against": ["FRA"], "date": 120 * 24}, {"against": ["DEU"]}]}
+	assert_eq(Offensive.goals(state, "NLD"), [])
+	state.hour = 55 * 24
+	assert_eq(Offensive.goals(state, "NLD"), ["BEL"], "its armies gather")
+	state.hour = 75 * 24
+	assert_eq(Offensive.goals(state, "NLD"), ["FRA", "DEU", "BEL"], "two main ones and one on the side")
+	state.hour = 0
+	state.declare_war("FRA", "NLD")
+	assert_eq(Offensive.goals(state, "NLD"), ["FRA"])
+
+
+func test_an_attack_on_the_side_gets_its_share_and_waits_for_the_date() -> void:
+	var state: GameState = _neutrals("BEL")
+	state.aims = {"NLD": [{"against": ["BEL"], "date": 20 * 24, "divisions": 2}, {"against": ["FRA"], "date": 20 * 24}]}
+	_tick(state, 24 * 20)
+	assert_eq(_armies(state).map(func(a: Dictionary) -> Array: return [a["front"], a["units"].size()]), [["FRA", 3], ["FRA", 3], ["BEL", 2]])
+	assert_eq(state._wars, {} as Dictionary)
+	_tick(state, 24)
+	assert_eq(state.news.map(func(n: Dictionary) -> int: return n["hour"]), [481, 481])
+
+
+func test_divisions_that_come_free_spread_over_the_enemies() -> void:
+	var state: GameState = _neutrals("BEL")
+	_tick(state, 24)
+	for i: int in 6:
+		state.add_unit("NLD", WEST)
+	_tick(state, 24)
+	assert_eq([Offensive._against(state, "NLD", "BEL"), Offensive._against(state, "NLD", "FRA")], [7, 7])
+
+
+func test_a_country_joins_another_once_that_one_has_its_first_aim() -> void:
+	var state: GameState = _neutrals("BEL")
+	state.capitals["FRA"] = SOUTH
+	state.aims = {"BEL": [{"against": ["FRA"]}], "NLD": [{"against": ["DEU"], "date": 0, "with": "BEL"}]}
+	state._countries.append("DEU")
+	assert_eq(Offensive.goals(state, "NLD"), [])
+	state.set_owner(SOUTH, "BEL")
+	assert_eq(Offensive.goals(state, "NLD"), ["DEU"], "though Belgium is the player's")
+	_tick(state, 25)
+	assert_true(state.at_war("NLD", "DEU"), "without a border there is nothing to wait for")
+	state.declare_war("NLD", "BEL")
+	state._wars.erase("DEU|NLD")
+	assert_eq(Offensive.goals(state, "NLD"), [], "not next to its enemy")
 
 
 func test_an_order_of_the_player_gives_the_computers_armies_no_extra_turn() -> void:

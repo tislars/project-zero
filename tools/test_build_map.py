@@ -1,5 +1,6 @@
 import hashlib
 import json
+from datetime import date
 
 import geopandas as gpd
 import numpy as np
@@ -660,11 +661,19 @@ def test_scenario_records_fill_in_imports_and_keep_stockpiles():
     assert records["stockpiles"] == {"DEU": {"manpower": 200, "steel": 60, "oil": 40}}
 
 
+def test_scenario_records_turn_the_date_of_a_war_aim_into_its_game_hour():
+    scenario = {"wars": [], "divisions": {}, "aims": {"DEU": [{"against": ["BEL"], "date": date(1940, 5, 10), "divisions": 3}]}}
+    records = build_map.scenario_records(scenario, scenario_provinces(), {"DEU": {}, "BEL": {}})
+    assert records["aims"] == {"DEU": [{"against": ["BEL"], "date": 252 * 24, "divisions": 3}]}
+
+
 @pytest.mark.parametrize("scenario, error", [
     ({"wars": [["DEU", "XXX"]], "divisions": {}}, "unknown country"),
     ({"wars": [["DEU", "DEU"]], "divisions": {}}, "with itself"),
     ({"wars": [], "divisions": {}, "aims": {"DEU": [{"against": ["XXX"]}]}}, "unknown country"),
     ({"wars": [], "divisions": {}, "aims": {"DEU": [{"against": ["DEU"]}]}}, "itself"),
+    ({"wars": [], "divisions": {}, "aims": {"DEU": [{"against": ["POL"], "with": "XXX"}]}}, "unknown country"),
+    ({"wars": [], "divisions": {}, "aims": {"DEU": [{"against": ["POL"], "dat": 1}]}}, "unknown keys"),
     ({"wars": [], "divisions": {"XXX": {"Berlin": 1}}}, "unknown country"),
     ({"wars": [], "divisions": {"DEU": {"Warsaw": 1}}}, "not a DEU province"),
     ({"wars": [], "divisions": {"DEU": {"Atlantis": 1}}}, "not a DEU province"),

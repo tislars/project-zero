@@ -5,6 +5,7 @@ import hashlib
 import json
 import logging
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 import geopandas as gpd
@@ -49,6 +50,7 @@ BIG_CITY_POP = 1_000_000  # a merged province containing a city this big is name
 PROVINCES_PNG = ROOT / "game" / "data" / "provinces.png"
 PROVINCES_JSON = ROOT / "game" / "data" / "provinces.json"
 COUNTRIES_JSON = ROOT / "game" / "data" / "countries.json"
+START = date(1939, 9, 1)  # game hour 0
 SCENARIO_FILE = ROOT / "data" / "scenario_1939.yaml"
 UNITS_FILE = ROOT / "data" / "units.yaml"
 UNITS_JSON = ROOT / "game" / "data" / "units.json"
@@ -693,7 +695,7 @@ def unit_records(units: dict) -> dict:
 
 
 def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict, unit_types=frozenset({"infantry"})) -> dict:
-    """scenario_1939.json: wars as tag pairs, war aims per country, one entry per starting division with its province ID, daily
+    """scenario_1939.json: wars as tag pairs, war aims per country (a date as its game hour), one entry per starting division with its province ID, daily
     imports per country (its own amounts over the defaults) and starting stockpiles (ADR-019).
     Divisions name their provinces, looked up among the country's own 1939 provinces; a count means
     infantry, a mapping gives counts per unit type."""
@@ -711,6 +713,11 @@ def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict, uni
             for target in step["against"]:
                 if known(target) == known(tag):
                     raise ValueError(f"scenario: {tag} has itself as a war aim")
+            if "with" in step:
+                known(step["with"])
+            if step.keys() - {"against", "date", "divisions", "with"}:
+                raise ValueError(f"scenario: unknown keys in a war aim of {tag}")
+    aims = {tag: [{**step, "date": (step["date"] - START).days * 24} if "date" in step else step for step in steps] for tag, steps in aims.items()}
     divisions = []
     for tag, placed in scenario["divisions"].items():
         own = dict(zip(gdf.loc[gdf["owner"] == known(tag), "name"], gdf.loc[gdf["owner"] == tag, "id"].astype(int)))

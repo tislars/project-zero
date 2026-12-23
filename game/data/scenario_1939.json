@@ -22,10 +22,39 @@
    },
    {
     "against": [
+     "DNK"
+    ],
+    "date": 5304,
+    "divisions": 6
+   },
+   {
+    "against": [
      "NLD",
-     "BEL",
+     "BEL"
+    ],
+    "date": 6048
+   },
+   {
+    "against": [
+     "LUX"
+    ],
+    "date": 6048,
+    "divisions": 3
+   },
+   {
+    "against": [
      "FRA"
     ]
+   }
+  ],
+  "ITA": [
+   {
+    "against": [
+     "FRA",
+     "GBR"
+    ],
+    "date": 6792,
+    "with": "DEU"
    }
   ]
  },

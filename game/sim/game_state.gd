@@ -101,7 +101,8 @@ var units: Dictionary[int, Dictionary] = {}
 ## are off the border now stay in, ADR-028), its units ordered away from that front by hand, the provinces to
 ## attack in order, those with the ones it has taken since the plan was drawn (ADR-031), and whether it is attacking (ADR-022). A unit is in one army at most.
 var armies: Dictionary[int, Dictionary] = {}
-## Country -> its war aims, in order: each {against: countries}. The computer attacks for them (Offensive).
+## Country -> its war aims, in order: each {against: countries}, and for some {date: hour, divisions: most, with: country}
+## (ADR-051). The computer attacks for them (Offensive).
 var aims: Dictionary = {}
 var next_army_id: int = 1
 ## What the player's country has heard, oldest first: its battles, the ground it took and lost and the scouts it lost,

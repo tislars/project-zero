@@ -51,7 +51,7 @@ static func _at_war(state: GameState, country: String) -> bool:
 
 ## Whether a country has a war aim, or is one of a country that still stands (ADR-048).
 static func _expects_war(state: GameState, country: String) -> bool:
-	return not Offensive.goals(state, country).is_empty() or state.aims.keys().any(func(tag: String) -> bool:
+	return state.aims.get(country, []).any(func(aim: Dictionary) -> bool: return not Offensive.left(state, country, aim).is_empty()) or state.aims.keys().any(func(tag: String) -> bool:
 		return not state.is_defeated(tag) and state.aims[tag].any(func(aim: Dictionary) -> bool: return aim["against"].has(country)))
 
 
