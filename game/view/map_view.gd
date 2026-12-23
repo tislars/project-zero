@@ -273,6 +273,7 @@ func _draw_fronts() -> void:
 ## Veils the ground the player doesn't see (#215). GameState makes a new Sight only when something moved.
 func _process(_delta: float) -> void:
 	_print_front_page()
+	_toast_timer.paused = _front_page.visible or _news_log.visible
 	var now: Sight = state.sight(state.player)
 	if now == _sight:
 		return
