@@ -411,9 +411,9 @@ func _germany_at(city: String) -> MapView:
 
 func test_tapping_your_factory_opens_the_build_panel() -> void:
 	var view: MapView = _germany_at("Essen")
-	var build: Control = view.get_node("Ui/ProvincePanel/Box/Build")
+	var build: Control = view.get_node("Ui/BuildPanel")
 	assert_true(build.visible)
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/Build/Queue").text, "Factory: idle")
+	assert_eq(view.get_node("Ui/BuildPanel/Box/Queue").text, "Factory: idle")
 	assert_eq(view._build_buttons["armour"].text, "Armour, 6 days\n15 manpower, 45 steel, 30 oil\nBreaks through open ground")
 	assert_false(view._build_buttons["armour"].disabled)
 
@@ -423,7 +423,7 @@ func test_the_build_button_queues_and_pays() -> void:
 	view._build_buttons["armour"].pressed.emit()
 	view._build_buttons["infantry"].pressed.emit()
 	assert_eq(view.state.stockpile("DEU")["steel"], 40.0)
-	assert_eq(view.get_node("Ui/ProvincePanel/Box/Build/Queue").text, "Building Armour, 6 days left\nthen Infantry")
+	assert_eq(view.get_node("Ui/BuildPanel/Box/Queue").text, "Building Armour, 6 days left, then Infantry")
 
 
 func test_the_build_button_is_greyed_out_when_you_cannot_afford_it() -> void:
@@ -464,7 +464,7 @@ func test_the_panels_name_the_new_types() -> void:
 
 func test_no_build_panel_on_a_foreign_or_non_factory_province() -> void:
 	var view: MapView = _germany_at("Paris")
-	assert_false(view.get_node("Ui/ProvincePanel/Box/Build").visible)
+	assert_false(view.get_node("Ui/BuildPanel").visible)
 
 
 func test_picking_a_country_hands_the_others_to_the_ai() -> void:
@@ -1940,6 +1940,74 @@ func test_an_ally_that_gave_up_is_not_counted_with_the_enemy_in_the_battle_messa
 	assert_string_ends_with(view._toast.text, "won. Lost 0.8 divisions, the enemy 2.0, France 0.4")
 
 
+func test_no_panel_runs_under_the_bar_or_off_the_screen(size: Vector2i = use_parameters([Vector2i(1280, 800), Vector2i(2560, 1600)])) -> void:
+	var before: Vector2i = get_window().size
+	get_window().size = size
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	var state: GameState = view.state
+	for tag: String in ["NLD", "BEL", "LUX", "DNK", "CHE"]:
+		DeclareWarCommand.new("DEU", tag).apply(state)
+	view._headlines.clear()
+	var home: int = _city(view, "Opole")
+	var target: int = _city(view, "Katowice")
+	var mine: Array[int] = []
+	for unit_type: String in state.unit_types:
+		mine.append(state.add_unit("DEU", home, unit_type))
+		mine.append(state.add_unit("DEU", home, unit_type))
+		for tag: String in ["POL", "FRA", "GBR"]:
+			state.add_unit(tag, target, unit_type)
+
+	state.stockpiles["DEU"] = {"manpower": 9999.0, "steel": 9999.0, "oil": 9999.0}
+	for id: int in view._provinces.ids():
+		if not state.is_factory(id) or state.owner_of(id) != "DEU":
+			continue
+		for unit_type: String in state.unit_types:
+			BuildUnitCommand.new("DEU", id, unit_type).apply(state)
+		view._selected = id
+		view._show_selected()
+		await wait_process_frames(2)
+		assert_true(view._build.visible)
+		_assert_clear_of_the_bars(view, view._provinces.get_province(id)["name"])
+
+	AssignArmyCommand.new("DEU", mine).apply(state)
+	SetFrontCommand.new("DEU", 1, "POL").apply(state)
+	SetPlanCommand.new("DEU", 1, [target]).apply(state)
+	state.armies[1]["detached"] = [mine[0]]
+	view._selected = 0
+	view._pick(mine)
+	view._show_selected()
+	await wait_process_frames(3)
+	assert_true(view._attack.is_visible_in_tree())
+	_assert_clear_of_the_bars(view, "army")
+
+	for id: int in mine:
+		if not state.unit_types[state.units[id]["type"]]["name"] in ["Artillery", "Armoured cars"]:
+			state.set_route(id, PackedInt32Array([home, target]))
+			state.units[id]["progress_km"] = state.border_km(home, target)
+	state._update_battles()
+	view._pick([] as Array[int])
+	view._selected = target
+	view._show_selected()
+	await wait_process_frames(3)
+	assert_true(view._battle._buttons.is_visible_in_tree())
+	assert_string_starts_with(view._battle._defenders.text, "Poland and 2 allies defend\n")
+	assert_eq(view._battle._defenders.text.contains("others"), size.y == 800, "all types where there is room")
+	_assert_clear_of_the_bars(view, "battle")
+	get_window().size = before
+
+
+func _assert_clear_of_the_bars(view: MapView, what: String) -> void:
+	var screen: Rect2 = view.get_viewport_rect()
+	for panel: Control in [view._panel, view._build, view._battle]:
+		if not panel.is_visible_in_tree():
+			continue
+		var rect: Rect2 = panel.get_global_rect()
+		assert_true(screen.encloses(rect), "%s: %s at %s on the screen" % [what, panel.name, rect])
+		for bar: String in ["Ui/Hud", "Ui/ResourceBar"]:
+			assert_false(rect.intersects(view.get_node(bar).get_global_rect()), "%s: %s at %s, %s" % [what, panel.name, rect, bar])
+
+
 func test_back_closes_one_thing_at_a_time_and_then_saves_and_quits() -> void:
 	assert_false(ProjectSettings.get_setting("application/config/quit_on_go_back"), "Godot would quit by itself")
 	var view: MapView = _view_with_stack()
@@ -2028,3 +2096,68 @@ func test_a_message_waits_while_the_diary_or_a_front_page_is_open() -> void:
 	view._front_page.closed.emit()
 	await wait_seconds(0.5)
 	assert_false(view._toast.visible)
+
+
+func test_an_army_whose_guns_open_fire_keeps_its_panel_on_the_screen() -> void:
+	var before: Vector2i = get_window().size
+	get_window().size = Vector2i(1280, 800)
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	var state: GameState = view.state
+	var home: int = _city(view, "Opole")
+	var target: int = _city(view, "Katowice")
+	var mine: Array[int] = []
+	for unit_type: String in state.unit_types:
+		mine.append(state.add_unit("DEU", home, unit_type))
+		mine.append(state.add_unit("DEU", home, unit_type))
+	state.add_unit("POL", target, "infantry")
+	AssignArmyCommand.new("DEU", mine).apply(state)
+	SetFrontCommand.new("DEU", 1, "POL").apply(state)
+	SetPlanCommand.new("DEU", 1, [target]).apply(state)
+	state.armies[1]["detached"] = [mine[0]]
+	view._pick(mine)
+	view._show_selected()
+	await wait_process_frames(4)
+	assert_gte(view._stack_scroll.size.y, 2.5 * MapView.STACK_ROW_HEIGHT, "room for the divisions")
+	var quiet: float = view._panel.size.y
+	var guns: Array = mine.filter(func(id: int) -> bool: return state.units[id]["type"] == "artillery")
+	for id: int in guns:
+		state.units[id]["shelling"] = target
+	view._show_selected()
+	await wait_process_frames(4)
+	assert_string_contains(view._name.text, "shelling Katowice")
+	assert_eq(view._panel.size.y, view._panel.get_combined_minimum_size().y, "no empty strip")
+	_assert_clear_of_the_bars(view, "shelling")
+	for id: int in guns:
+		state.units[id]["shelling"] = 0
+	view._show_selected()
+	await wait_process_frames(4)
+	assert_eq(view._panel.size.y, quiet)
+	get_window().size = before
+
+
+func test_the_battle_panel_shrinks_with_its_text() -> void:
+	var before: Vector2i = get_window().size
+	get_window().size = Vector2i(1280, 800)
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	var state: GameState = view.state
+	var mine: Array[int] = []
+	for unit_type: String in state.unit_types:
+		mine.append(state.add_unit("DEU", _city(view, "Opole"), unit_type))
+	AssignArmyCommand.new("DEU", mine).apply(state)
+	SetFrontCommand.new("DEU", 1, "POL").apply(state)
+	SetPlanCommand.new("DEU", 1, [_city(view, "Katowice")]).apply(state)
+	view._pick(mine)
+	view._show_selected()
+	await wait_process_frames(4)
+	var tall: float = view._battle.size.y
+	RunPlanCommand.new("DEU", 1, true).apply(state)
+	for i: int in 12:
+		state.tick()
+		await wait_process_frames(4)
+		if view._battle.visible:
+			assert_eq(view._battle.size.y, view._battle.get_combined_minimum_size().y, "no empty strip at hour %d" % i)
+	assert_true(view._battle.visible)
+	assert_lt(view._battle.size.y, tall)
+	get_window().size = before
