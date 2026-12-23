@@ -109,6 +109,8 @@ var next_army_id: int = 1
 var news: Array[Dictionary] = []
 ## The countries that capitulated while the player fought them; those that did as allies are not in it.
 var beaten: Array[String] = []
+## Country -> its objectives (Objectives), of which only the player's are judged. Without any, only beating every enemy wins.
+var objectives: Dictionary = {}
 ## Unit type -> its fastest routes over the terrain (ADR-022).
 var _routers: Dictionary[String, Router] = {}
 ## Country tag -> its capital province, from the map's capital cities.
@@ -294,7 +296,7 @@ func _check_capitulation(country: String) -> void:
 	_hold_allied_ground(own)
 	_report({"type": "country_defeated", "country": country, "by": victor})
 	_note({"type": "defeated", "country": country, "by": victor})
-	if not player.is_empty() and (country == player or outcome(player) == "won"):
+	if not player.is_empty() and (country == player or _has_beaten_all(player)):
 		_report({"type": "game_over", "outcome": outcome(player)})
 	_update_battles()
 
@@ -314,17 +316,36 @@ func _hold_allied_ground(provinces: Array[int]) -> void:
 				_extend_stretch(province, enemy)
 
 
-## "lost" once the country has capitulated; "won" once it has beaten an enemy and has no wars left
-## (capitulation ends wars, ADR-021); else "playing".
+## "lost" once the country has capitulated; "won" once it has beaten every enemy or reached enough objectives; else
+## "playing".
 func outcome(country: String) -> String:
 	if is_defeated(country):
 		return "lost"
+	return "won" if _has_beaten_all(country) or Objectives.won(self, country) else "playing"
+
+
+## Whether a country has beaten an enemy and has no wars left (capitulation ends wars, ADR-021).
+func _has_beaten_all(country: String) -> bool:
 	if _wars.keys().any(func(key: String) -> bool: return key.split("|").has(country)):
-		return "playing"
-	for other: String in capitals:
-		if other != country and is_defeated(other) and _owner[capitals[other]] == country:
-			return "won"
-	return "playing"
+		return false
+	return capitals.keys().any(func(other: String) -> bool: return other != country and is_defeated(other) and _owner[capitals[other]] == country)
+
+
+## Settles the player's objectives that are done or have failed. The last one it needs ends the game.
+func _judge_objectives() -> void:
+	if not objectives.has(player) or is_defeated(player):
+		return
+	var had_won: bool = Objectives.won(self, player)
+	for i: int in objectives[player].size():
+		var goal: Dictionary = objectives[player][i]
+		if goal["state"] != "open":
+			continue
+		goal["state"] = Objectives.verdict(self, player, goal)
+		if goal["state"] != "open":
+			_report({"type": "objective", "objective": i, "state": goal["state"]})
+			_note({"type": "objective", "objective": i, "state": goal["state"]})
+	if not had_won and Objectives.won(self, player) and not _has_beaten_all(player):
+		_report({"type": "game_over", "outcome": "won", "by_objectives": true})
 
 
 ## Whether the computer plays this country and has war aims for it.
@@ -357,6 +378,7 @@ func tick() -> Array[Dictionary]:
 	if ai_enabled and hour % Ai.EVERY_HOURS == 0:
 		Ai.run(self)
 	Offensive.run(self)
+	_judge_objectives()
 	return _emit_collected()
 
 
@@ -535,6 +557,9 @@ func _find_allies() -> void:
 
 func declare_war(attacker: String, target: String) -> void:
 	_wars[_war_key(attacker, target)] = true
+	for goal: Dictionary in objectives.get(target, []):
+		if goal.has("attackers"):
+			goal["attackers"].append(attacker)
 	_find_allies()
 	_report({"type": "war_declared", "attacker": attacker, "target": target})
 	_note({"type": "war", "attacker": attacker, "target": target})
@@ -1537,6 +1562,11 @@ func provinces_owned_by(country: String) -> Array[int]:
 	return result
 
 
+## The provinces a country has on the map of 1939, whoever holds them now.
+func homeland(country: String) -> Array:
+	return _provinces.ids().filter(func(p: int) -> bool: return _provinces.get_province(p)["country_1939"] == country)
+
+
 func provinces_controlled_by(country: String) -> Array[int]:
 	return provinces_controlled_by_any([country])
 
@@ -1829,6 +1859,7 @@ func to_dict() -> Dictionary:
 		"aims": aims.duplicate(true),
 		"news": news.duplicate(true),
 		"beaten": beaten.duplicate(),
+		"objectives": objectives.duplicate(true),
 		"player": player,
 		"ai_enabled": ai_enabled,
 		"stockpiles": stockpiles.duplicate(true),
@@ -1887,11 +1918,14 @@ static func from_dict(data: Dictionary, provinces: ProvinceIndex) -> GameState:
 		state.armies[int(key)] = army
 	state.aims = data.get("aims", {})  # nor these: such a game goes on without attacks
 	for note: Dictionary in data.get("news", []):  # not in saves from before #199
-		for key: String in ["hour", "province", "divisions", "days", "keeps", "more"]:
+		for key: String in ["hour", "province", "divisions", "days", "keeps", "more", "objective"]:
 			if note.has(key):
 				note[key] = int(note[key])
 		state.news.append(note)
 	state.beaten.assign(data.get("beaten", []))  # nor this
+	state.objectives = data.get("objectives", {})  # nor these: such a game is won by beating every enemy
+	for goals: Array in state.objectives.values():
+		goals.map(Objectives.typed)
 	state.player = data["player"]
 	state.ai_enabled = data["ai_enabled"]
 	for tag: String in data["stockpiles"]:

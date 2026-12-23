@@ -1075,3 +1075,26 @@ A saved Poland counts as 180 days. The Dutch divisions are led by the computer.
 - France puts up to 5 of its 10 divisions in Mainz, as it has the longest border with Germany.
 - With this few games the shares are rough. They show no sign that Poland gets easier to save or that the west is attacked later. That it came earlier on the normal start may be chance.
 - **Speed:** the run at midnight, the busiest, is as fast as before. The one at noon takes 10 to 25% longer.
+
+## ADR-052: Objectives per country
+**Decision:** Germany, France, Britain, Poland, the Netherlands, Belgium and Italy each have three objectives, and a player who reaches two of them wins (#111). Beating every enemy still wins, and is the only way for the other countries. A player who capitulates loses, whatever they had reached.
+
+They are data: `objectives` in `scenario_1939.yaml`, with names of provinces that the map build checks and turns into IDs. The kinds:
+
+| Kind | Done | Failed for good |
+| --- | --- | --- |
+| `take`: any one of these places | as soon as it is taken, also if it is lost later | never |
+| `take_from_attacker`: a province of a country that declared war on the player during the game | the same | never |
+| `hold`: all of these places | held on the date | not held on the date |
+| `own`: at least so many provinces | on the date | on the date |
+| `lose`: no more than so many of its own provinces in other hands | on the date | on the date |
+| `stands`: a country that must not capitulate | on the date | when it capitulates |
+
+- **Only the date counts.** What is lost before it can be taken back.
+- **Real dates**, not days since the start, so they mean the same with another start date.
+- **Choices:** a German harbour city is Hamburg, Bremen or Emden, on the North Sea. Königsberg is called Kaliningrad on the map, and the Saar is Saarbrücken. The sixty days of Warsaw end on 31 October 1939. "Lose" and "own" count who holds a province now. Italy is at peace at first and starts with 51 provinces, so it has to take ground for two of its three.
+- **Playing on** after a win is possible, and the objectives still open are judged as before. Beating every enemy later shows the end screen again.
+
+**In the state:** `objectives`, for each country with how each one stands; only the player's are judged, every hour. Saves keep version 14. An older save has none and is won by beating every enemy.
+
+**Measured** before upkeep (ADR-048), one game per country on the normal start with a player who does nothing, until 3 September 1940. The Netherlands, France and Poland are beaten on day 148, 220 and 31. Germany reaches one objective, the steel. Britain won on 1 September 1940 without doing anything, as France still stood and nobody lands in Britain. So its third objective is not "lose no British province" but **Belgium still standing on that date**: Belgium fell on day 154 of that game. It counts while Belgium is still neutral, and fails whoever makes it capitulate. If Germany never attacks Belgium, Britain gets it for free.

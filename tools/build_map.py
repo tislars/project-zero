@@ -77,6 +77,15 @@ UNITS_JSON = ROOT / "game" / "data" / "units.json"
 RESOURCES = ("manpower", "steel", "oil")
 TARGETS = ("soft", "armoured")
 SCENARIO_JSON = ROOT / "game" / "data" / "scenario_1939.json"
+# Kind of objective -> the field that says what it is about, and whether it is judged on a date.
+OBJECTIVES = {
+    "take": {"field": "places", "dated": False},
+    "take_from_attacker": {"field": None, "dated": False},
+    "hold": {"field": "places", "dated": True},
+    "own": {"field": "count", "dated": True},
+    "lose": {"field": "count", "dated": True},
+    "stands": {"field": "country", "dated": True},
+}
 PREVIEW_PNG = ROOT / "out" / "preview.png"
 TOWN_PNG = ROOT / "game" / "data" / "town.png"
 GROUND_WEBP = ROOT / "game" / "data" / "ground.webp"
@@ -726,8 +735,37 @@ def unit_records(units: dict) -> dict:
     return units
 
 
+def objective_record(goal: dict, places: dict, countries: dict) -> dict:
+    """One objective of data/scenario_1939.yaml (ADR-052) with province IDs for names."""
+    goal = dict(goal)
+    day, called = goal.pop("date", None), goal.pop("called", None)
+    if len(goal) != 1:
+        raise ValueError(f"scenario: an objective has one kind, not {sorted(goal)}")
+    (kind, value), = goal.items()
+    if kind not in OBJECTIVES:
+        raise ValueError(f"scenario: unknown kind of objective {kind}")
+    if (day is not None) != OBJECTIVES[kind]["dated"]:
+        raise ValueError(f"scenario: {kind} needs {'a' if OBJECTIVES[kind]['dated'] else 'no'} date")
+    field = OBJECTIVES[kind]["field"]
+    if field == "places":
+        for name in value:
+            if len(places.get(name, [])) != 1:
+                raise ValueError(f"scenario: {name} in an objective is not one province")
+        value = [places[name][0] for name in value]
+    elif field == "country" and value not in countries:
+        raise ValueError(f"scenario: unknown country {value}")
+    record = {"kind": kind}
+    if field:
+        record[field] = value
+    if day is not None:
+        record["date"] = day.isoformat()
+    if called:
+        record["called"] = called
+    return record
+
+
 def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict, unit_types=frozenset({"infantry"})) -> dict:
-    """scenario_1939.json: wars as tag pairs, war aims per country, one entry per starting division with its province ID, daily
+    """scenario_1939.json: wars as tag pairs, war aims and objectives per country, one entry per starting division with its province ID, daily
     imports per country (its own amounts over the defaults) and starting stockpiles (ADR-019).
     Divisions name their provinces, looked up among the country's own 1939 provinces; a count means
     infantry, a mapping gives counts per unit type."""
@@ -773,7 +811,9 @@ def scenario_records(scenario: dict, gdf: gpd.GeoDataFrame, countries: dict, uni
                 raise ValueError(f"scenario: unknown resource {resource} in {tag}'s stockpile")
             if amount < 0:
                 raise ValueError(f"scenario: negative stockpile of {resource} for {tag}")
-    return {"wars": [list(pair) for pair in scenario["wars"]], "aims": aims, "divisions": divisions, "imports": imports, "stockpiles": stockpiles}
+    places = gdf.groupby("name")["id"].apply(lambda ids: [int(i) for i in ids]).to_dict()
+    objectives = {known(tag): [objective_record(goal, places, countries) for goal in goals] for tag, goals in scenario.get("objectives", {}).items()}
+    return {"wars": [list(pair) for pair in scenario["wars"]], "aims": aims, "objectives": objectives, "divisions": divisions, "imports": imports, "stockpiles": stockpiles}
 
 
 def write_json(records: list | dict, path: Path) -> None:

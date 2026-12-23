@@ -2309,3 +2309,60 @@ func test_a_saved_winter_game_opens_with_snow() -> void:
 	MapView.resume = true
 	var view: MapView = _view(Scenario.PATH_1939)
 	assert_eq(view.get_node("Map").material.get_shader_parameter("snow"), 1.0)
+
+
+func test_choosing_a_country_shows_its_objectives_first() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._start_screen.picked.emit("DEU")
+	var log: NewsLog = view.get_node("Ui/NewsLog")
+	assert_true(log.visible)
+	assert_true(log._goals.visible)
+	assert_eq(log._goals.get_node("Title").text, "Objectives: 2 of these 3 win the game")
+	assert_eq(log._goals.get_node("List").get_children().map(func(l: Label) -> String: return l.text),
+		["Take Warsaw", "Open", "Take Paris", "Open", "Hold the seven German steel provinces on 1 Sep 1940", "7 of 7 held"])
+	log.close()
+	var denmark: MapView = _view(Scenario.PATH_1939)
+	denmark._start_screen.picked.emit("DNK")
+	assert_false(denmark.get_node("Ui/NewsLog").visible, "nothing to read")
+	denmark._on_date_pressed()
+	assert_false(denmark.get_node("Ui/NewsLog/Paper/Box/Goals").visible)
+
+
+func test_every_objective_has_words_and_fits_the_paper() -> void:
+	var expected: Dictionary = {
+		"FRA": ["Hold Paris on 1 Sep 1940", "Take Saarbrücken", "Have no more than 5 provinces in enemy hands on 1 Sep 1940"],
+		"GBR": ["Keep France independent until 1 Sep 1940", "Take Hamburg, Bremen or Emden", "Keep Belgium independent until 1 Sep 1940"],
+		"POL": ["Hold Warsaw on 31 Oct 1939", "Hold at least 10 provinces on 1 Jan 1940", "Take Kaliningrad"],
+		"NLD": ["Be independent on 1 Sep 1940", "Hold Amsterdam and The Hague on 1 Sep 1940", "Take a province from a country that attacked you"],
+		"BEL": ["Be independent on 1 Sep 1940", "Hold Brussels and Antwerp on 1 Sep 1940", "Take a province from a country that attacked you"],
+		"ITA": ["Take Alpes-Maritimes", "Hold at least 60 provinces on 1 Sep 1940", "Have no province in enemy hands on 1 Sep 1940"],
+	}
+	var view: MapView = _view(Scenario.PATH_1939)
+	for tag: String in expected:
+		view.state.player = tag
+		view._on_date_pressed()
+		assert_eq(view._goals.lines().map(func(goal: Dictionary) -> String: return goal["text"]), expected[tag])
+		await wait_process_frames(2)
+		assert_lte(view.get_node("Ui/NewsLog/Paper").size.x, 760.0)
+		view._news_log.close()
+
+
+func test_an_objective_reached_is_news_and_the_second_wins() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("DEU")
+	view.state.ai_enabled = false
+	view.state.set_controller(_city(view, "Warsaw"), "DEU")
+	view.state.tick()
+	assert_string_contains(view._toast.text, "Objective done: Take Warsaw")
+	assert_false(view._end_screen.visible)
+	assert_true(view.state.news.map(view._news_text).has("Objective done: Take Warsaw"))
+	assert_eq(view._news_place(view.state.news.back()), _city(view, "Berlin"))
+	view.state.set_controller(_city(view, "Paris"), "DEU")
+	view.state.tick()
+	assert_true(view._end_screen.visible)
+	assert_eq(view._end_screen.get_node("Panel/Box/Title").text, "Victory")
+	assert_eq(view._end_screen.get_node("Panel/Box/Detail").text, "Germany reached its objectives on 1 Sep 1939.\nTake Warsaw\nTake Paris")
+	assert_true(view._end_screen.get_node("Panel/Box/KeepPlaying").visible)
+	view._end_screen.get_node("Panel/Box/KeepPlaying").pressed.emit()
+	view.state.tick()
+	assert_false(view._end_screen.visible)

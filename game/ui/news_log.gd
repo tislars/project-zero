@@ -1,14 +1,17 @@
 class_name NewsLog
 extends Control
-## The news so far, the newest day first, on a sheet of paper. A tap on a line picks its place; a tap beside the paper closes it.
+## The objectives and below them the news so far, the newest day first, on a sheet of paper. A tap on a line picks its place; a tap beside the paper closes it.
 
 signal picked(province: int)
 signal closed
 
 const ROW_HEIGHT := 64.0
 const INK := Color(0.09, 0.07, 0.05)
+## Ink for how an objective stands.
+const INKS: Dictionary[String, Color] = {"open": INK, "done": Color(0.13, 0.36, 0.13), "failed": Color(0.6, 0.12, 0.08)}
 
 @onready var _list: Control = $Paper/Box/Scroll/List
+@onready var _goals: Control = $Paper/Box/Goals
 
 
 func _ready() -> void:
@@ -22,11 +25,23 @@ func _ready() -> void:
 		_show_switch())
 
 
-## lines: {date, text, province}, oldest first.
-func open(lines: Array[Dictionary]) -> void:
-	for row: Node in _list.get_children():
-		_list.remove_child(row)
+## lines: {date, text, province}, oldest first. goals: {text, status, state}; none hides that part.
+func open(lines: Array[Dictionary], goals: Array[Dictionary] = []) -> void:
+	for row: Node in _list.get_children() + _goals.get_node("List").get_children():
+		row.get_parent().remove_child(row)
 		row.queue_free()
+	_goals.visible = not goals.is_empty()
+	_goals.get_node("Title").text = "Objectives: %d of these %d win the game" % [Objectives.TO_WIN, goals.size()]
+	for goal: Dictionary in goals:
+		for part: String in ["text", "status"]:
+			var label := Label.new()
+			label.text = goal[part]
+			label.add_theme_font_size_override("font_size", 24)
+			label.add_theme_color_override("font_color", INKS[goal["state"]])
+			if part == "text":
+				label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_goals.get_node("List").add_child(label)
 	_show_switch()
 	$Paper/Box/Empty.visible = lines.is_empty()
 	var by_date: Dictionary[String, Array] = {}

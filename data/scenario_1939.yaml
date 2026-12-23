@@ -18,6 +18,39 @@ aims:
   DEU:
     - against: [POL]
     - against: [NLD, BEL, FRA]  # neutral ones too, on one day
+# Three objectives per country (ADR-052); a player who reaches two of them wins. Countries that aren't listed win by beating
+# every enemy, as the others can too. take: any one of these places. hold: all of them on that date. own: at least so many
+# provinces. lose: no more than so many of its own provinces in other hands. stands: that country hasn't capitulated.
+# take_from_attacker: any province of a country that declared war on it. called: a name for a list of places.
+objectives:
+  DEU:
+    - take: [Warsaw]
+    - take: [Paris]
+    - {hold: [Plzeň, Moravian-Silesian, Dortmund, Essen, Düsseldorf, Saarbrücken, Opole], date: 1940-09-01, called: the seven German steel provinces}
+  FRA:
+    - {hold: [Paris], date: 1940-09-01}
+    - take: [Saarbrücken]
+    - {lose: 5, date: 1940-09-01}
+  GBR:
+    - {stands: FRA, date: 1940-09-01}
+    - take: [Hamburg, Bremen, Emden]
+    - {stands: BEL, date: 1940-09-01}
+  POL:
+    - {hold: [Warsaw], date: 1939-10-31}  # 60 days
+    - {own: 10, date: 1940-01-01}
+    - take: [Kaliningrad]  # Königsberg
+  NLD:
+    - {stands: NLD, date: 1940-09-01}
+    - {hold: [Amsterdam, The Hague], date: 1940-09-01}
+    - take_from_attacker: true
+  BEL:
+    - {stands: BEL, date: 1940-09-01}
+    - {hold: [Brussels, Antwerp], date: 1940-09-01}
+    - take_from_attacker: true
+  ITA:
+    - take: [Alpes-Maritimes]  # Nice
+    - {own: 60, date: 1940-09-01}
+    - {lose: 0, date: 1940-09-01}
 divisions:
   DEU: {Wrocław: {infantry: 1, armour: 1, armoured_car: 1}, Opole: 1, Szczecin: {motorised: 1}, Kaliningrad: 1, Olsztyn: 1, Moravian-Silesian: 1, Berlin: 1, Saarbrücken: {infantry: 1, anti_tank: 1}, Koblenz: 1, Karlsruhe: {artillery: 1}, Düsseldorf: 1}
   POL: {Warsaw: 1, Poznań: 1, Kraków: 1, Katowice: 1, Bydgoszcz: 1, Łódź: {anti_tank: 1}}
