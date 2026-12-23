@@ -7,11 +7,11 @@ uniform float ui_scale = 1.0;
 uniform float field_range; // font texture pixels between the farthest distances the field holds
 // Zoom, over the screen's density, where country names start to fade and where they are gone.
 uniform vec2 country_zooms = vec2(0.5, 0.68);
-uniform vec4 ink : source_color = vec4(0.09, 0.07, 0.05, 1.0);
-uniform vec4 halo : source_color = vec4(0.95, 0.92, 0.84, 0.7);
+uniform vec4 ink : source_color = vec4(0.114, 0.09, 0.063, 1.0);
+uniform vec4 halo : source_color = vec4(0.796, 0.741, 0.592, 0.45);
 // Country names are paler, so the counters and borders on top stand out.
-uniform float country_ink = 0.8;
-uniform float country_halo = 0.25;
+uniform float country_ink = 0.85;
+uniform float country_halo = 0.12;
 const float STROKE_GAIN = 0.35; // screen pixels every edge moves out, so thin strokes don't fade in small letters
 const float HALO_WIDTH = 0.4; // how far the halo fades out, as a share of field_range; at most half
 

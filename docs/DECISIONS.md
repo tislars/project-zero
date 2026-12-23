@@ -192,7 +192,7 @@ Factory provinces, where divisions are built, are those with a city of at least 
 **Consequences:**
 - Enemies hit back but never start a new front, so the player controls how big the war gets. Wars along historical lines (Italy in 1940 and so on) can come later as scenario events.
 - An army can't slip past a defended province without a fight (#106), without a zone-of-control rule the player has to learn.
-- Counterattacks stay on the country's own soil: the AI attacks enemies standing in or holding its provinces at strong odds and pulls back when they turn poor (ADR-034); it never invades.
+- Counterattacks stay on the country's own soil: the AI attacks enemies standing in or holding its provinces at strong odds and pulls back when they turn poor (ADR-034). It never invades, but may take one weak spot (ADR-050).
 - Without upkeep (since then ADR-048 adds it, and a second cap), the AI caps its army: it builds up to 1.5 divisions per front province, or half the enemy divisions on and next to its front if that is more, plus one for the capital. A country with a long front grows (Poland from 6 to about 22), France keeps pace when Germany masses on its short border, and Britain builds up only once Germans stand across the Channel.
 - One autosave and no slots keeps the UI small; a pause menu with Save and Load can come later.
 - Victory has no objectives or score yet; objectives per country are an idea for later (#111).
@@ -223,6 +223,8 @@ Armies, fronts and plans live in GameState, and are saved. The player changes th
 - A bigger map, sea and air move from M6 to M8: more provinces with the same rules would not make the game more interesting.
 
 ## ADR-023: Terrain is drawn as symbols placed at build time
+*Replaced by ADR-049: hills, woods and towns are part of the paper.*
+
 **Decision:** `tools/terrain_art.py`, run by `make map`, draws a small atlas of trees, hills, mountains, houses and fields and picks a place for every symbol. The game turns the list into one mesh above the map and below the names and counters. The drawings are our own, made by that script; no outside art is used.
 
 **Consequences:**
@@ -1027,10 +1029,54 @@ A saved Poland counts as 180 days. The Dutch divisions are led by the computer.
 **Consequences:**
 - **The Netherlands** lasts 12 days or more when it builds, against 4 to 8 when idle (ADR-045). That is a chance: on the normal start with today's mud it reached the goal of 3 weeks both times, on other starts with the old mud once in 3 games. Spending all it had on infantry, without upkeep, it never fell.
 - **It takes the Dutch 2 months to get 8 divisions,** as each one leaves less for the next. With 8 nothing is left over, so the 16 for a short time that the design had in mind never came: only a player who saves with a small army gets above 8.
-- **A Netherlands that does nothing** still stood for 3 weeks on the normal start, longer than the 2 weeks of the goal. Why hasn't been looked into.
+- **A Netherlands that does nothing** still stood for 3 weeks on the normal start, longer than the 2 weeks of the goal. With weak spots (ADR-050) it falls after 1 week.
 - **Poland** is a little harder to save, but with 4 seeds that is within chance. Half the mud should help Germany further; these seeds haven't been played with it.
 - **Germany** isn't held back: played by the computer it stops at about 40 divisions of the 56 to 73 it can keep.
 - **Speed:** the computer's run at midnight takes 1 ms longer (10 instead of 9), as the Netherlands and Belgium now order divisions in peace. The other runs take as long as before.
+
+## ADR-049: The map is a staff map
+**Decision:** the map looks like an old paper map under a lamp (#241). Lars chose this look out of four, because the bright flat colours looked childish. It replaces the "Political Overlay" look and the symbols of ADR-023.
+
+- **The sheet:** `tools/ground.py`, run by `make map`, draws everything that never changes into `game/data/ground.webp`: paper with folds, hills lit from the north-west, a height line every 250 metres, woods, towns, rivers, lakes and the sea floor. Countries outside the game show as darker land.
+- **Sources, all public domain:** Natural Earth 10m for land, lakes, rivers and towns, and NOAA's ETOPO 2022 (15 arc-seconds) for heights and sea depth. Checksums are pinned. `make map` downloads 250 MB more, once, into `data/raw/`. The height tiles of the prototype ask for credits, so they aren't used.
+- **Woods follow the game's terrain** (ADR-022), not the real ones, so the map shows what counts in battle. Hills and towns are the real ones.
+- **Countries** are a thin wash over the paper, stronger along their borders. `MapBorders` has the GPU work out the distance to the nearest border in three small passes, once at the start and again when land changes owner. The map shader then needs one texture read for it instead of the 130 of the prototype.
+- **Colours** in `countries.yaml` and of the armies are muted to match. Snow (ADR-047) is thinner on dark parts, so the hills show through.
+
+**Consequences:**
+- The sheet is 2 MB in the repo. In the game it is compressed for the GPU, about 10 MB in the APK and in memory.
+- On a computer without a GPU a frame takes as long as with the old map. It hasn't been measured on the tablet.
+- Changing a province's terrain or the map's area means running `make map` again.
+- The borders of countries towards land outside the game get no stronger wash, and no snow falls there.
+- Towns are those of today, so they are larger than in 1939, and some lakes are newer.
+- The counters (#242) and panels (#243) still have the old look.
+
+## ADR-050: Countries that defend take one weak spot
+**Decision:** a computer country without a war aim may take one enemy province next to its own ground (#197), so an attacker can't leave its own border empty for free.
+
+- **Who:** every country the computer plays that defends, not only Poland, France and Britain. So the Netherlands and Belgium do it too once they are attacked. A country with a war aim leaves it to its armies (ADR-043).
+- **One, and no further:** it takes no other while it holds enemy ground or has divisions on the way there. The province must be next to its own ground, belong to the enemy and be held by the enemy: ground that an ally lost doesn't count.
+- **How strong:** the strong odds of a counterattack (ADR-034), at what the country can see. At least as many divisions must go as it knows of in the provinces around it, as it would lose the province again otherwise.
+- **What stays home:** counterattacks on its own ground go first. Every province the divisions leave keeps one that holds ground, and so has every own province with a known enemy next door. An own border province with nobody opposite may be empty, as Poland always has some of those.
+- **After that** the province is a part of its front like any other: the divisions stay, are joined, or go home where they are needed more (ADR-021, ADR-042). On the way there they turn back when the odds become poor.
+- **Cut off there,** they get weaker (ADR-046) and fight their way back to their own ground at strong odds. Otherwise they stay.
+- **Once a day,** at noon, in another run than the building.
+- **Saves** keep version 14 and need nothing new.
+
+**Measured**, with the games on the same starts. "Before" comes from ADR-046 and ADR-047 and the games behind them; those against Poland were played without seasons:
+
+| | Games | Before | With weak spots |
+| --- | --- | --- | --- |
+| Normal start as the Netherlands, idle | 1 | Poland falls on day 105, war in the west on day 142 | day 84 and day 120 |
+| Poland defended by the computer, seeds 1 to 4 | 4 | falls on day 80, 69 and 87, saved once | day 76, 70 and 68, saved once |
+| Poland idle, seeds 1 and 2 | 2 | falls on day 28 and 30 | day 27 and 31 |
+| Germany against Poland by plan with four armies, seed 1 | 1 | won in 32.8 days | 33.0 days |
+
+**Consequences:**
+- **As Germany, doing nothing on the normal start** you lose Mainz to France on day 11 and Gorzów to Poland on day 19, both empty. Nothing more is lost in 180 days.
+- France puts up to 5 of its 10 divisions in Mainz, as it has the longest border with Germany.
+- With this few games the shares are rough. They show no sign that Poland gets easier to save or that the west is attacked later. That it came earlier on the normal start may be chance.
+- **Speed:** the run at midnight, the busiest, is as fast as before. The one at noon takes 10 to 25% longer.
 
 ## ADR-051: War on the real dates
 **Decision:** the computer attacks on the dates of 1940, once Poland has fallen (#198). That replaces "as soon as the armies stand ready" of ADR-045.

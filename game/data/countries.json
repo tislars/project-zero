@@ -2,7 +2,7 @@
  {
   "tag": "BEL",
   "name": "Belgium",
-  "colour": "#d8b743",
+  "colour": "#a08f5a",
   "capital": 14,
   "label": {
    "at": [
@@ -16,7 +16,7 @@
  {
   "tag": "CHE",
   "name": "Switzerland",
-  "colour": "#b0607e",
+  "colour": "#8c8579",
   "capital": 24,
   "label": {
    "at": [
@@ -30,7 +30,7 @@
  {
   "tag": "DEU",
   "name": "Germany",
-  "colour": "#5f655c",
+  "colour": "#5a6058",
   "capital": 82,
   "label": {
    "at": [
@@ -44,7 +44,7 @@
  {
   "tag": "DNK",
   "name": "Denmark",
-  "colour": "#c0725f",
+  "colour": "#8e7763",
   "capital": 92,
   "label": {
    "at": [
@@ -58,7 +58,7 @@
  {
   "tag": "ESP",
   "name": "Spain",
-  "colour": "#d39a4a",
+  "colour": "#ac894d",
   "capital": 137,
   "label": {
    "at": [
@@ -72,7 +72,7 @@
  {
   "tag": "FRA",
   "name": "France",
-  "colour": "#3f6db0",
+  "colour": "#4b6079",
   "capital": 245,
   "label": {
    "at": [
@@ -86,7 +86,7 @@
  {
   "tag": "GBR",
   "name": "United Kingdom",
-  "colour": "#b5473c",
+  "colour": "#8b5c50",
   "capital": 288,
   "label": {
    "at": [
@@ -100,7 +100,7 @@
  {
   "tag": "IRL",
   "name": "Ireland",
-  "colour": "#5c9e52",
+  "colour": "#608055",
   "capital": 298,
   "label": {
    "at": [
@@ -114,7 +114,7 @@
  {
   "tag": "ITA",
   "name": "Italy",
-  "colour": "#4d8f6a",
+  "colour": "#587b5a",
   "capital": 339,
   "label": {
    "at": [
@@ -128,7 +128,7 @@
  {
   "tag": "LUX",
   "name": "Luxembourg",
-  "colour": "#4fa3a8",
+  "colour": "#607d7b",
   "capital": 358,
   "label": {
    "at": [
@@ -142,7 +142,7 @@
  {
   "tag": "NLD",
   "name": "Netherlands",
-  "colour": "#e0782e",
+  "colour": "#a07547",
   "capital": 362,
   "label": {
    "at": [
@@ -156,7 +156,7 @@
  {
   "tag": "POL",
   "name": "Poland",
-  "colour": "#c04f6a",
+  "colour": "#8a5348",
   "capital": 394,
   "label": {
    "at": [
@@ -170,7 +170,7 @@
  {
   "tag": "PRT",
   "name": "Portugal",
-  "colour": "#8a9a3e",
+  "colour": "#79824c",
   "capital": 413,
   "label": {
    "at": [

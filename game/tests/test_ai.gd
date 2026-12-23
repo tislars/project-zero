@@ -192,13 +192,99 @@ func test_an_empty_occupied_province_is_taken_back() -> void:
 	assert_eq(state.controller_of(SOUTH), "NLD")
 
 
-func test_the_ai_never_invades_enemy_soil() -> void:
-	var state: GameState = _state(4)
-	SpawnUnitCommand.new("BEL", EAST).apply(state)
-	state.units[5]["strength"] = 5.0
+## The Dutch with these divisions in West, North and South, dug in at a border with an East that nobody holds.
+func _at_the_border(counts: Array) -> GameState:
+	var state: GameState = _state(0)
+	state.player = "BEL"
+	state.hour = Ai.WEAK_SPOT_HOUR
+	for i: int in 3:
+		for n: int in counts[i]:
+			state.add_unit("NLD", [WEST, NORTH, SOUTH][i])
+	return state
+
+
+func _going_east(state: GameState) -> int:
+	Ai.run(state)
+	return _destinations(state, "NLD").count(EAST)
+
+
+func test_a_weak_spot_next_door_is_taken_with_what_the_border_can_spare() -> void:
+	var state: GameState = _at_the_border([1, 2, 1])
+	assert_eq(_going_east(state), 1)
+	for i: int in 24 * 5:
+		state.tick()
+	assert_eq(state.controller_of(EAST), "NLD")
+	assert_eq(_going_east(_at_the_border([1, 1, 1])), 0, "nobody to spare")
+	assert_eq(_going_east(_at_the_border([2, 2, 0])), 1, "nobody threatens South")
+	state = _at_the_border([2, 2, 0])
+	state.units[state.add_unit("BEL", EAST)]["strength"] = 5.0
+	assert_eq(_going_east(state), 0, "the own border comes first")
+
+
+func test_a_country_with_a_war_aim_leaves_weak_spots_to_its_armies() -> void:
+	var state: GameState = _at_the_border([1, 2, 1])
+	state.aims = {"NLD": [{"against": ["BEL"]}]}
+	assert_eq(_going_east(state), 0)
+
+
+func test_a_weak_spot_needs_strong_odds() -> void:
+	var state: GameState = _at_the_border([1, 2, 1])
+	state.units[state.add_unit("BEL", EAST)]["strength"] = 5.0
+	assert_eq(_going_east(state), 1)
+	state = _at_the_border([1, 2, 1])
+	state.add_unit("BEL", EAST)
+	assert_eq(_going_east(state), 0)
+
+
+func test_more_enemies_next_to_it_than_can_go_make_it_no_weak_spot() -> void:
+	for spare: int in [1, 2]:
+		var state: GameState = _at_the_border([1, 1 + spare, 0])
+		state.set_owner(SOUTH, "BEL")
+		state.set_controller(SOUTH, "BEL")
+		for i: int in 2:
+			state.add_unit("BEL", SOUTH)
+		assert_eq(_going_east(state), 0 if spare == 1 else 2)
+
+
+func test_a_country_that_defends_takes_one_province_at_most() -> void:
+	var state: GameState = _at_the_border([1, 3, 3])
+	state.set_owner(SOUTH, "BEL")
+	assert_eq(_going_east(state), 0, "it holds South already")
+	state = _at_the_border([1, 3, 3])
+	assert_eq(_going_east(state), 1)
+	state.set_owner(WEST, "BEL")
+	state.set_controller(WEST, "BEL")
+	state.capitals.erase("NLD")
+	Ai.run(state)
+	assert_eq(_destinations(state, "NLD").count(WEST), 0, "one is on its way to East already")
+
+
+func test_ground_that_an_ally_lost_is_no_weak_spot() -> void:
+	var state: GameState = _at_the_border([1, 2, 1])
+	state.set_owner(EAST, "FRA")
+	assert_eq(_going_east(state), 0)
+
+
+func test_an_attack_on_a_weak_spot_breaks_off_when_the_enemy_reinforces() -> void:
+	var state: GameState = _at_the_border([1, 2, 1])
+	assert_eq(_going_east(state), 1)
+	for i: int in 3:
+		state.add_unit("BEL", EAST)
 	for i: int in 24 * 3:
 		state.tick()
-	assert_eq(state.controller_of(EAST), "BEL", "a weak Belgian division in Belgium is left alone")
+	assert_eq(_destinations(state, "NLD").count(EAST), 0)
+	assert_eq(state.units.values().filter(func(u: Dictionary) -> bool: return u["owner"] == "NLD").size(), 4)
+
+
+func test_divisions_cut_off_in_a_weak_spot_fight_their_way_back() -> void:
+	var state: GameState = _at_the_border([1, 0, 0])
+	state.set_controller(EAST, "NLD")
+	for i: int in 2:
+		state.add_unit("NLD", EAST)
+	state.set_controller(NORTH, "BEL")
+	state.set_controller(SOUTH, "BEL")
+	Ai.run(state)
+	assert_gt(_destinations(state, "NLD").count(NORTH) + _destinations(state, "NLD").count(SOUTH), 0)
 
 
 func test_attackers_pull_back_when_the_enemy_reinforces() -> void:
@@ -410,7 +496,9 @@ func test_half_a_year_of_1939_with_an_idle_player_holds_the_front() -> void:
 		state.tick()
 	var moved: Array = provinces.ids().filter(func(id: int) -> bool: return state.controller_of(id) != start[id])
 	gut.p("180 days: %d divisions, %d s" % [state.units.size(), (Time.get_ticks_msec() - began) / 1000])
-	assert_eq(moved, [], "the AI never invades; the probes on #110 cover a front under pressure")
+	var takers: Array = moved.map(state.controller_of)
+	assert_true(takers.all(func(tag: String) -> bool: return takers.count(tag) == 1), "each takes one weak spot at most (ADR-050): %s" % [takers])
+	assert_true(moved.all(func(id: int) -> bool: return start[id] == "DEU" and state.neighbours(id).any(func(n: int) -> bool: return start[n] == state.controller_of(id))))
 	assert_true(state.country_tags().all(func(tag: String) -> bool: return not state.is_defeated(tag)))
 	assert_lt(state.units.size(), 300, "armies stay in the tens per country")
 
