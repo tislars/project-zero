@@ -7,10 +7,10 @@ signal tapped(army: int)
 const ROW_HEIGHT := 80.0
 const BOTTOM_MARGIN := 24.0
 const STRIPE_WIDTH := 10.0
-## Told apart from each other and from the country colours; armies past the last start over.
+## The inks of a staff map, told apart from each other and from the country colours; armies past the last start over.
 const COLOURS: Array[Color] = [
-	Color("#ff3df0"), Color("#00e5ff"), Color("#ffe600"), Color("#ffffff"),
-	Color("#7cff4f"), Color("#ff8a00"), Color("#8f7bff"), Color("#1a1a1a"),
+	Color("#9c2a1e"), Color("#23456e"), Color("#2f5a35"), Color("#5b3a66"),
+	Color("#b0750f"), Color("#17696c"), Color("#a83a6a"), Color("#1d1710"),
 ]
 
 var state: GameState:

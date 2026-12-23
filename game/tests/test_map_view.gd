@@ -103,6 +103,16 @@ func test_owner_change_updates_only_that_texel() -> void:
 	assert_eq(changed, 1)
 
 
+func test_the_border_wash_is_drawn_again_only_when_land_changes_owner() -> void:
+	var view: MapView = _view()
+	var last: SubViewport = view.get_node("Borders").get_child(0)
+	last.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	view.state.set_controller(_province, "DEU")
+	assert_eq(last.render_target_update_mode, SubViewport.UPDATE_DISABLED, "occupied land keeps its border")
+	view.state.set_owner(_province, "DEU")
+	assert_eq(last.render_target_update_mode, SubViewport.UPDATE_ONCE)
+
+
 func _country(tag: String) -> Dictionary:
 	var countries: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json"))
 	return countries.filter(func(c: Dictionary) -> bool: return c["tag"] == tag)[0]
