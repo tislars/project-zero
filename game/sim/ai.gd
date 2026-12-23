@@ -4,8 +4,8 @@ extends RefCounted
 ## needed most: a front province's need is its threat (enemy ground and enemy strength next door)
 ## shared by the divisions already there. The capital always keeps one division. Before that, divisions
 ## next to their own soil held or entered by the enemy counterattack it when the odds are strong; they never
-## invade enemy soil. Once a day, after income, each country orders new divisions from its factories,
-## nearest the front first, up to an army size set by the length of its front or the enemy divisions at it.
+## invade enemy soil: that is for the armies of a country with a war aim (Offensive). Once a day, after income, each
+## country orders new divisions from its factories, nearest the front first, up to an army size set by the length of its front or the enemy divisions at it.
 ## Anti-tank guns go where the enemy's armour is, and artillery shells the enemy from a front province that another
 ## division holds (ADR-038). Its armoured cars hunt enemy ones and look for armour (ADR-041).
 
@@ -71,18 +71,24 @@ static func _defend(state: GameState, country: String) -> void:
 	var guns: Array[int] = []
 	var others: Array[int] = []
 	var scouts: Array[int] = []
+	var in_army: Dictionary = {}  # those attack (Offensive), but hold the province where they are
+	for army: int in Offensive.armies_of(state, country):
+		for id: int in state.armies[army]["units"]:
+			in_army[id] = true
 	var ids: Array = state.units.keys()
 	ids.sort()
 	for id: int in ids:
 		if state.units[id]["owner"] == country:
 			mine.append(id)
+			if in_army.has(id) and not state.holds_ground(id):
+				continue
 			(guns if state.is_artillery(id) else others if state.holds_ground(id) else scouts).append(id)
 	var enemies: Array = _enemies(state, country)
 	var ground: Array[int] = state.provinces_controlled_by(country)
 	var standing: Dictionary = seen(state, country, enemies, ground)
 	var threats: Dictionary = threat(state, country, enemies, mine, ground, standing)
 	var capital: int = state.capitals.get(country, 0)
-	var idle: Array[int] = others.filter(state.is_idle)
+	var idle: Array[int] = others.filter(func(id: int) -> bool: return state.is_idle(id) and not in_army.has(id))
 	for province: int in headings(state, country, guns):
 		var with_guns: Array = idle.filter(func(id: int) -> bool: return state.units[id]["province"] == province)
 		if threats.get(province, 0.0) > 0.0 and not with_guns.is_empty():
@@ -235,7 +241,8 @@ static func headings(state: GameState, country: String, ids: Array = state.units
 
 ## Sends each idle division to the threatened province that needs it most, the nearest one if several do.
 ## A division that can't reach that province stays, which also keeps the border from moving about. Only the fronts of a
-## country with allies skip it instead, as much of their stretch may be out of reach (ADR-037).
+## country with allies skip it instead, as much of their stretch may be out of reach (ADR-037), and those of the attacking
+## computer, as a part of the border can be cut off, such as East Prussia (ADR-043).
 ## With a capital, that province always keeps a division. Updates defenders, as from headings().
 ## The computer (own ground) sends the last division of a front province after the others, and only when the next one gets
 ## there before it is gone, or to a province that needs it more where none stands or is on its way (ADR-042). Guns and
@@ -279,7 +286,7 @@ static func spread(state: GameState, country: String, idle: Array[int], threats:
 					standing[here] -= 1
 				relief[best] = minf(relief.get(best, INF), state.eta_hours(id))
 				break
-			if ground == GameState.Ground.OWN or not state.has_allies(country):
+			if ground == GameState.Ground.OWN or not (state.has_allies(country) or state.is_attacker(country)):
 				best = here
 			else:
 				unreachable.append(best)

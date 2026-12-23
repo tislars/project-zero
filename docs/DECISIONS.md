@@ -836,6 +836,43 @@ When the tanks stand still for 90 days, front provinces next to them are empty f
 
 The notes on Moselle, Gdynia, marching orders, speed and the lost game were measured before the armoured cars came in.
 
+## ADR-043: The computer attacks for its war aims
+**Decision:** a computer country with a war aim attacks with the armies, plans, odds and sight of the player (#197). It gets no extra divisions. Lars chose that a good player can save Poland, but that it should be hard.
+
+- **War aims** are steps per country in `scenario_1939.yaml`, each with the countries it is against. A step starts when all countries of the one before have capitulated. A date can be added to a step later (#198). Now there is one: Germany against Poland. A country without an aim left, or without a war against it, defends (ADR-021).
+- **Home first:** one division stays in the capital, and as many at the borders with other enemies as they have provinces, or half the enemy divisions seen there if that is more. The rest joins the attack, nearest first. New divisions fill up the guard before they join.
+- **Armies:** one for every three spare divisions at the start, four at most, each with a part of the border. Once a day new divisions join the smallest, and every plan is filled up to four targets towards the enemy's capital. That is how the scripted player of `make balance` already played, so both now use `Offensive.command`.
+- **A part of the front that is cut off is skipped,** such as East Prussia until the corridor falls: a division goes to the province that needs it most of those it can reach, like those of a country with allies (ADR-037). Otherwise up to 7 divisions stood still far from the front for weeks. For a player without allies they still do (#232).
+- **Defence stays with `Ai`:** divisions in an army count as defenders of the province where they are, but only `Fronts` moves them. When the goal has fallen, the armies are disbanded and their divisions defend.
+- **An hour of its own:** orders come in the first hour of the day, and each army moves in another hour, never in that of the defence or the player's armies. An order by the player now runs only the armies of the player, or every tap would give the computer an extra turn.
+- **News:** "Under attack: Poznań" when a battle starts in a province the player holds, and "Lost to the enemy: Gdynia" when the player loses one, as an empty one falls without a battle. The second comes with the note in the diary (ADR-044). The fall of the player's capital has the front page instead, or the message when front pages are off.
+- **Saves** keep version 14. The war aims are a new field. A game saved before has none, so there the computer keeps defending.
+
+Poland against the computer's Germany (`make balance`, `--only=defence`), 16 games. The seed also moves each starting division of both to a province next door or not, as it hardly changes a war otherwise. After 180 days Poland counts as saved:
+
+| Poland | Saved | Falls on day | Germany loses, in divisions |
+| --- | --- | --- | --- |
+| Does nothing | 0 of 16 | 28 to 65, 40 on average | 6.9 |
+| Defended by the computer | 2 of 16 | from 40 | 30.5 |
+| The same, all it has spent on infantry | 3 of 16 | from 50 | 31.1 |
+
+Scripted as a player in 6 of those games: infantry every day, two or three divisions in Warsaw and the rest along the border lasts 51 days on average, about 1.5 times as long as doing nothing. Taking lost provinces back as well saves Poland in 1 of 6, and otherwise lasts 49 to 109 days.
+
+**Why Germany builds no more than others while it attacks:** its army has the size of ADR-021, 1.5 divisions for each front province. Four games each with another size, measured before divisions skipped a part of the front they can't reach:
+
+| Divisions per front province | Does nothing | Defended by the computer | And all spent on infantry |
+| --- | --- | --- | --- |
+| 3 | day 34 | day 69, never saved | day 66, never saved |
+| 1.5 | day 37 | day 103, never saved | 1 of 4 saved |
+| 1 | day 41 | 2 of 4 saved | 3 of 4 saved |
+
+**Consequences:**
+- The goal for a Poland that does nothing was day 20 to 45. The average is within it, but 3 of 16 games take up to three weeks longer. In the one looked at, one of the two armies waited a month for good odds at its first target.
+- **The own border behind the armies is mostly empty:** about 70% of the time for the provinces next to Poland. A Poland that sends its divisions into those holds 8 to 16 German provinces at most. It still fell in 3 of 3 games, on day 69 to 107. Divisions then stay home to take the ground back.
+- With Germany as the player nothing changes: `make balance` gives the same numbers for Poland as before.
+- **Speed:** against a Poland that fights back, an hour with an army's turn takes 7 to 12 ms on the server, 17 to 26 ms at the 95th percentile and 28 to 61 ms at worst. The hour of the defence is as slow or slower. The time goes to the routes and forecasts of one army, so more hours don't split it (#204).
+- In 8 games of `make simulate` with Poland or France as the player no rule was broken.
+
 ## ADR-044: The war diary and the front page
 **Decision:** a tap on the date, marked with a small arrow, opens a diary of the war (#199). A tap on a line closes it and goes to the place on the map. The clock stands still while it is open.
 

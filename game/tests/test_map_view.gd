@@ -1651,6 +1651,22 @@ func test_scouts_sent_too_far_say_why_they_stay() -> void:
 	assert_eq(view._toast.text, "Armoured cars scout one province beyond your land, no further")
 
 
+func test_an_attack_on_your_own_province_is_in_the_news() -> void:
+	var view: MapView = _view_with_scouts()
+	var home: int = view.state.units[3]["province"]
+	var names: Callable = func(p: int) -> String: return view._provinces.get_province(p)["name"]
+	view._show_toast("")
+	view._on_events([{"type": "battle_started", "province": _city(view, "Antwerp")}] as Array[Dictionary])
+	assert_eq(view._toast.text, "", "not your own attacks")
+	view._on_events([{"type": "battle_started", "province": home}] as Array[Dictionary])
+	assert_eq(view._toast.text, "Under attack: %s" % names.call(home))
+	view.state.set_controller(home, "BEL")
+	assert_eq(view._toast.text, "Lost to the enemy: %s" % names.call(home))
+	view._show_toast("")
+	view.state.set_controller(home, "NLD")
+	assert_eq(view._toast.text, "", "taken back")
+
+
 func test_caught_scouts_are_in_the_news() -> void:
 	var view: MapView = _view_with_scouts()
 	view.state.units[3]["strength"] = 60.0
@@ -1856,6 +1872,36 @@ func test_front_pages_can_be_turned_off_for_good() -> void:
 	assert_eq(view._clock.speed, 3)
 	assert_eq(view.state.news.size(), 1, "it is still in the diary")
 	assert_false(FrontPage.wanted(), "also for the next game")
+
+
+func test_what_the_computer_takes_is_told_once_and_stays_in_the_diary() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("POL")
+	view._clock.speed = 0
+	await wait_process_frames(2)
+	assert_false(view._front_page.visible, "the wars of 1939 were on already")
+	var warsaw: int = _city(view, "Warsaw")
+	view.state.set_controller(_city(view, "Gdynia"), "DEU")
+	assert_eq(view._toast.text, "Lost to the enemy: Gdynia")
+	view._show_toast("")
+	view.state.set_controller(warsaw, "DEU")
+	await wait_process_frames(2)
+	assert_eq(view._toast.text, "", "the front page tells it")
+	assert_eq(_page_text(view, "Headline"), "Warsaw falls to Germany")
+	assert_false(view._front_page.get_node("Paper/Box/Others").visible)
+	assert_eq(view.state.news.map(view._news_text), ["Gdynia lost to Germany", "Warsaw, the capital of Poland, falls to Germany"])
+
+
+func test_without_front_pages_the_fall_of_your_capital_is_a_message() -> void:
+	var path: String = FrontPage.settings_path
+	FrontPage.settings_path = "user://test_settings_capital.cfg"
+	FrontPage.set_wanted(false)
+	var view: MapView = _view(Scenario.PATH_1939)
+	view._on_country_picked("POL")
+	view.state.set_controller(_city(view, "Warsaw"), "DEU")
+	assert_eq(view._toast.text, "Lost to the enemy: Warsaw")
+	DirAccess.remove_absolute(FrontPage.settings_path)
+	FrontPage.settings_path = path
 
 
 func test_your_own_capitulation_is_on_the_front_page_over_the_end_screen() -> void:

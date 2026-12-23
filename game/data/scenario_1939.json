@@ -13,6 +13,15 @@
    "FRA"
   ]
  ],
+ "aims": {
+  "DEU": [
+   {
+    "against": [
+     "POL"
+    ]
+   }
+  ]
+ },
  "divisions": [
   {
    "owner": "DEU",
