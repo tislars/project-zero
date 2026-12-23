@@ -366,6 +366,8 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"scouts_caught":
 				if event["country"] == state.player:
 					messages.append(_caught_text(event))
+			"cut_off":
+				messages.append(_cut_off_text(event))
 			"battle_started":
 				if state.controller_of(event["province"]) == state.player:
 					attacked.append(_provinces.get_province(event["province"])["name"])
@@ -602,6 +604,8 @@ func _news_text(note: Dictionary) -> String:
 			return "%s lost to %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"])]
 		"capital":
 			return "%s, the capital of %s, falls to %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"]), _country_name(note["by"])]
+		"cut_off":
+			return _cut_off_text(note)
 		"scouts_lost":
 			return _caught_text({"province": note["province"], "lost": true})
 		"war":
@@ -938,6 +942,8 @@ func _show_selected() -> void:
 		_name.text += " (held by %s)" % controller
 	if state.allied(state.player, controller):
 		_name.text += "\nally, your divisions may cross"
+	if not state.is_supplied(controller, _selected):
+		_name.text += "\ncut off from supplies"
 	_name.text += _sight_text(_selected)
 	var enemies: Array[String] = _tags.filter(func(tag: String) -> bool: return state.at_war(owner_tag, tag))
 	if _build.visible and enemies.size() > MOST_ENEMIES:
@@ -1085,6 +1091,10 @@ func _group_text(ids: Array[int]) -> String:
 		counts[state.units[id]["type"]] = counts.get(state.units[id]["type"], 0) + 1
 	var types: Array = counts.keys().map(func(t: String) -> String: return "%d %s" % [counts[t], _type_name(t).to_lower()])
 	var text := "%d divisions (%s), %d%% strength\n%s" % [ids.size(), state.units[ids[0]]["owner"], ceili(strength / ids.size()), ", ".join(types)]
+	var cut_off: Array = ids.filter(func(id: int) -> bool: return state.units[id]["cut_off"] > 0)
+	if not cut_off.is_empty():
+		var longest: int = cut_off.reduce(func(a: int, b: int) -> int: return a if state.units[a]["cut_off"] >= state.units[b]["cut_off"] else b)
+		text += "\n" + ("" if cut_off.size() == ids.size() else "%d " % cut_off.size()) + _supply_text(longest).strip_edges()
 	var shelling: Dictionary = {}
 	for id: int in ids:
 		if state.shells(id) != 0:
@@ -1096,6 +1106,24 @@ func _group_text(ids: Array[int]) -> String:
 		return text
 	var away: int = state.armies[army]["detached"].size()
 	return "%s\n%s%s" % [state.armies[army]["name"], text, "\n%d away from the front" % away if away > 0 else ""]
+
+
+func _cut_off_text(event: Dictionary) -> String:
+	var text: String = "%s cut off in %s" % [BattlePanel.count(event["divisions"]), _provinces.get_province(event["province"])["name"]]
+	if event["more"] == 0:
+		return text
+	return text + " and %d other %s" % [event["more"], "province" if event["more"] == 1 else "provinces"]
+
+
+## How long divisions still have supplies, or what the lack of them costs; empty for those that aren't cut off.
+func _supply_text(unit: int) -> String:
+	var hours: int = state.units[unit]["cut_off"]
+	if hours == 0:
+		return ""
+	if hours < GameState.SUPPLIES_LAST:
+		return "cut off, supplies for %s\n" % _duration(GameState.SUPPLIES_LAST - hours)
+	var lost: int = roundi((1.0 - state.supply_effect(unit)) * 100.0)
+	return "cut off for %s, %s\n" % [_duration(hours), "losing strength" if lost == 0 else "attack -%d%%" % lost]
 
 
 func _caught_text(event: Dictionary) -> String:
@@ -1124,7 +1152,7 @@ func _shelling_text(unit: int) -> String:
 
 func _unit_text(unit: int) -> String:
 	var data: Dictionary = state.units[unit]
-	var text := "%s (%s), %d%% strength\n" % [_type_name(data["type"]), data["owner"], ceili(data["strength"])]
+	var text := "%s (%s), %d%% strength\n%s" % [_type_name(data["type"]), data["owner"], ceili(data["strength"]), _supply_text(unit)]
 	if state.in_battle(unit):
 		return text + "in battle at %s" % _provinces.get_province(state.battle_of(unit))["name"]
 	if state.shells(unit) != 0:

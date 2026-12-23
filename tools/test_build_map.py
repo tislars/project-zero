@@ -764,6 +764,13 @@ def test_province_records_carry_the_economy():
     assert records[1]["resources"] == {} and records[1]["factory"] is False
 
 
+def test_ports_of_loose_parts():
+    rules = {"steel": {}, "oil": {}, "ports": {"NLD": ["Drenthe"]}}
+    assert [record.get("port", False) for record in build_map.economy(economy_provinces(), {}, {}, rules).values()] == [False, True, False]
+    records = build_map.province_records(named_squares().assign(adm1_code=["A-1", "A-2", "A-3"], owner=["NLD"] * 3), {1: [2], 2: [1, 3], 3: [2]}, (0, -5, 30, 15), 30, economy={2: {"port": True}})
+    assert [record.get("port", False) for record in records] == [False, True, False]
+
+
 def test_terrain_is_plains_unless_listed_or_a_big_city():
     rules = {"NLD": {"forest": ["Drenthe"]}}
     cities = {1: city(1_000_000), 3: city(999_999)}
