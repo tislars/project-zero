@@ -21,6 +21,8 @@ const ATTACK_PER_THREAT := 4.0
 const DIVISIONS_PER_FRONT := 1.5
 ## …or half the enemy divisions on or next to its front, if that is more, so a short front isn't outbuilt.
 const ENEMY_SHARE := 0.5
+## In peace, a country that expects war builds up to this share of what it can keep (ADR-048).
+const PEACE_SHARE := 0.5
 ## Stock the AI never spends.
 const RESERVE: Dictionary = {"manpower": 10.0, "steel": 5.0, "oil": 0.0}
 ## One division in this many is anti-tank, if at least one in this many of the enemies it sees at the front is armoured, and one
@@ -36,14 +38,23 @@ const FIRE_BACK_MARGIN := 5.0
 
 static func run(state: GameState) -> void:
 	for country: String in state.country_tags():
-		if country != state.player and not state.is_defeated(country) and _at_war(state, country):
+		if country == state.player or state.is_defeated(country):
+			continue
+		var at_war: bool = _at_war(state, country)
+		if at_war:
 			_defend(state, country)
-			if state.hour % 24 == 0:
-				_produce(state, country)
+		if state.hour % 24 == 0 and (at_war or _expects_war(state, country)):
+			_produce(state, country, at_war)
 
 
 static func _at_war(state: GameState, country: String) -> bool:
 	return state.country_tags().any(func(other: String) -> bool: return state.at_war(country, other))
+
+
+## Whether a country has a war aim, or is one of a country that still stands (ADR-048).
+static func _expects_war(state: GameState, country: String) -> bool:
+	return not Offensive.goals(state, country).is_empty() or state.aims.keys().any(func(tag: String) -> bool:
+		return not state.is_defeated(tag) and state.aims[tag].any(func(aim: Dictionary) -> bool: return aim["against"].has(country)))
 
 
 static func _enemies(state: GameState, country: String) -> Array:
@@ -425,9 +436,11 @@ static func _break_off_if_outmatched(state: GameState, country: String, target: 
 		state.set_route(id, PackedInt32Array([state.units[id]["province"]]))
 
 
-static func _produce(state: GameState, country: String) -> void:
-	var front: Array[int] = state.provinces_controlled_by(country).filter(func(p: int) -> bool:
-		return state.neighbours(p).any(func(n: int) -> bool: return state.at_war(country, state.controller_of(n))))
+static func _produce(state: GameState, country: String, at_war: bool) -> void:
+	var front: Array[int] = []
+	if at_war:
+		front = state.provinces_controlled_by(country).filter(func(p: int) -> bool:
+			return state.neighbours(p).any(func(n: int) -> bool: return state.at_war(country, state.controller_of(n))))
 	var factories: Array[int] = state.provinces_owned_by(country).filter(func(p: int) -> bool:
 		return state.is_factory(p) and state.controller_of(p) == country)
 	if factories.is_empty():
@@ -443,12 +456,15 @@ static func _produce(state: GameState, country: String) -> void:
 		counts[division["type"]] = counts.get(division["type"], 0) + 1
 	var enemies: Array = seen(state, country, _enemies(state, country), front).values().reduce(func(all: Array, ids: Array) -> Array: return all + ids, [])
 	var target: int = maxi(floori(DIVISIONS_PER_FRONT * front.size()), ceili(ENEMY_SHARE * enemies.size())) + 1
+	var income: Dictionary = state.daily_income(country)
+	var keeps: int = GameState.kept_by(income)
+	target = mini(target, keeps) if at_war else floori(PEACE_SHARE * keeps)
+	var line: int = front.size() + 1 if at_war else target
 	# Goes by those it can make out: the rest count as infantry, which would hide the armour that its scouts or a battle show.
 	var made_out: Array = enemies.filter(func(id: int) -> bool: return id > 0)
 	var against_armour: bool = not made_out.is_empty() and made_out.filter(_is_armoured.bind(state)).size() * MIX >= made_out.size()
-	var income: Dictionary = state.daily_income(country)
 	for i: int in range(army.size(), target):
-		var unit_type: String = next_type(state, country, counts, income, against_armour, front.size() + 1)
+		var unit_type: String = next_type(state, country, counts, income, against_armour, line)
 		if not _affordable(state, country, unit_type):
 			return
 		factories.sort_custom(func(a: int, b: int) -> bool:

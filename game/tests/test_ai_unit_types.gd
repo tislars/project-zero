@@ -14,6 +14,8 @@ const PLENTY: Dictionary = {"manpower": 1000.0, "steel": 1000.0, "oil": 1000.0}
 ## last two. Province -> unit types, per side.
 func _state(dutch: Dictionary = {}, belgian: Dictionary = {}) -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
+	for tag: String in state.country_tags():
+		state.imports[tag] = {"manpower": 20.0}
 	state.fog = false
 	for id: int in state._provinces.ids():
 		state._provinces.get_province(id)["factory"] = id == WEST
@@ -54,7 +56,7 @@ func _has_guard(state: GameState, province: int) -> bool:
 func _orders(enemies: Array, stock: Dictionary, dutch: Array = [], income: Dictionary = {}) -> Array:
 	var state: GameState = _state({WEST: dutch}, {EAST: enemies})
 	state.stockpiles["NLD"] = stock.duplicate()
-	state.imports["NLD"] = income
+	state.imports["NLD"] = income.merged({"manpower": 20.0})
 	Ai.run(state)
 	return state.queue(WEST).map(func(order: Dictionary) -> String: return order["type"])
 
@@ -428,5 +430,5 @@ func test_the_armour_its_scouts_find_counts_among_those_it_sees() -> void:
 		state._sights.clear()
 		state.stockpiles["NLD"] = PLENTY.duplicate()
 		assert_eq(state.sight("NLD").size(NORTH), 8, "many it can't make out")
-		Ai._produce(state, "NLD")
+		Ai._produce(state, "NLD", true)
 		assert_eq(state.queue(WEST)[0]["type"], "anti_tank" if found == "armour" else "infantry")

@@ -62,6 +62,7 @@ var _headlines: Array[Dictionary] = []
 var _press: Press
 
 @onready var _map: Sprite2D = $Map
+@onready var _borders: MapBorders = $Borders
 @onready var _camera: MapCamera = $Camera
 @onready var _panel: Control = $Ui/ProvincePanel
 @onready var _name: Label = $Ui/ProvincePanel/Box/ProvinceName
@@ -93,6 +94,7 @@ var _press: Press
 @onready var _build: Control = $Ui/BuildPanel
 @onready var _build_list: Control = $Ui/BuildPanel/Box/List
 @onready var _queue: Label = $Ui/BuildPanel/Box/Queue
+@onready var _keeps: Label = $Ui/BuildPanel/Box/Keeps
 ## Unit type -> its build button in the panel.
 var _build_buttons: Dictionary[String, Button] = {}
 @onready var _start_screen: StartScreen = $Ui/StartScreen
@@ -283,7 +285,9 @@ func _build_province_lut() -> void:
 		province_lut.set_pixel(id, CONTROLLER_ROW, _texel(state.controller_of(id)))
 	_draw_fronts()
 	_lut_texture = ImageTexture.create_from_image(province_lut)
+	_borders.setup(_map.texture, _lut_texture)
 	(_map.material as ShaderMaterial).set_shader_parameter("province_lut", _lut_texture)
+	(_map.material as ShaderMaterial).set_shader_parameter("border_distance", _borders.texture)
 	(_map.material as ShaderMaterial).set_shader_parameter("front_width", FRONT_WIDTH * _units.ui_scale)
 
 
@@ -344,6 +348,7 @@ func _on_events(list: Array[Dictionary]) -> void:
 		match event["type"]:
 			"owner_changed":
 				province_lut.set_pixel(event["province"], OWNER_ROW, _texel(state.owner_of(event["province"])))
+				_borders.refresh()
 				lut_changed = true
 			"controller_changed":
 				province_lut.set_pixel(event["province"], CONTROLLER_ROW, _texel(state.controller_of(event["province"])))
@@ -368,6 +373,8 @@ func _on_events(list: Array[Dictionary]) -> void:
 					messages.append(_caught_text(event))
 			"cut_off":
 				messages.append(_cut_off_text(event))
+			"manpower_low", "manpower_out":
+				messages.append(_news_text(event))
 			"battle_started":
 				if state.controller_of(event["province"]) == state.player:
 					attacked.append(_provinces.get_province(event["province"])["name"])
@@ -411,8 +418,7 @@ func _on_events(list: Array[Dictionary]) -> void:
 
 
 func _show_snow() -> void:
-	for layer: CanvasItem in [_map, $Terrain]:
-		(layer.material as ShaderMaterial).set_shader_parameter("snow", float(state.season == Seasons.WINTER))
+	(_map.material as ShaderMaterial).set_shader_parameter("snow", float(state.season == Seasons.WINTER))
 
 
 func _season_text(season: String) -> String:
@@ -606,6 +612,10 @@ func _news_text(note: Dictionary) -> String:
 			return "%s, the capital of %s, falls to %s" % [_provinces.get_province(note["province"])["name"], _country_name(note["country"]), _country_name(note["by"])]
 		"cut_off":
 			return _cut_off_text(note)
+		"manpower_low":
+			return "Manpower runs out in %d days: you have %d divisions and can keep %d" % [note["days"], note["divisions"], note["keeps"]]
+		"manpower_out":
+			return "No manpower left, so your army weakens: %d divisions, and you can keep %d" % [note["divisions"], note["keeps"]]
 		"scouts_lost":
 			return _caught_text({"province": note["province"], "lost": true})
 		"war":
@@ -1035,6 +1045,8 @@ func _show_factory() -> void:
 		return
 	for unit_type: String in _build_buttons:
 		_build_buttons[unit_type].disabled = not state.can_build(tag, _selected, unit_type)
+	var on_order: int = _provinces.ids().filter(state.is_factory).reduce(func(sum: int, p: int) -> int: return sum + state.queue(p).filter(func(o: Dictionary) -> bool: return o["owner"] == tag).size(), 0)
+	_keeps.text = "You have %d divisions%s and can keep %d" % [state.divisions_of(tag), ", %d on order," % on_order if on_order > 0 else "", state.keeps(tag)]
 	var orders: Array = state.queue(_selected)
 	if orders.is_empty():
 		_queue.text = "Factory: idle"

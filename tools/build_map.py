@@ -19,8 +19,9 @@ import shapely.geometry
 from shapely.geometry import MultiPolygon, box
 from shapely.ops import nearest_points, polylabel
 
+import ground
 import map_names
-import terrain_art
+import town_art
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
@@ -34,6 +35,27 @@ ADMIN1_SHA256 = "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b0
 CITIES_FILE = "ne_10m_populated_places.zip"
 CITIES_URL = f"https://naciscdn.org/naturalearth/10m/cultural/{CITIES_FILE}"
 CITIES_SHA256 = "cd149186f03d2603e0410da399b980a4357d0ac32d3a2305a49ed3dffcc41d7b"
+# What the map's sheet of paper is drawn from (ADR-049): Natural Earth layers, and NOAA's ETOPO 2022 for the heights.
+SHEET_URL = "https://naciscdn.org/naturalearth/10m/{folder}/{file}"
+SHEET_LAYERS = (  # layer, folder, file, checksum
+    ("land", "physical", "ne_10m_land.zip", "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc"),
+    ("lakes", "physical", "ne_10m_lakes.zip", "0803a06f9c3cb4671d89b68c48b142aad9366ba40f665245e12a913fbc61722a"),
+    ("towns", "cultural", "ne_10m_urban_areas.zip", "2c593114e954ce1adb297ddee5465f05d9e81fa0a26deb13f8500d58a00d7051"),
+    ("rivers", "physical", "ne_10m_rivers_lake_centerlines.zip", "ded71b01870855ccfe19b51f2ec14c9bb48fae23c0e9f3c11974d426433b5c38"),
+    ("rivers", "physical", "ne_10m_rivers_europe.zip", "c730ccb4cbe21c1f03d006de4032a0dc69ade342de941d10aa1facab59019dbf"),
+)
+HEIGHTS_URL = "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/15s/15s_surface_elev_gtif/{file}"
+HEIGHTS = {  # 15 by 15 degrees each, named after their north-west corner
+    "ETOPO_2022_v1_15s_N45E000_surface.tif": "86f7ba59e904807fee7e035ada1ad8e761fd89d658574e91efa9e0e727f8d5d0",
+    "ETOPO_2022_v1_15s_N45E015_surface.tif": "b4983c653eeb75a5a88d0dd5887192f3416aefa211e147e17a0298404cf2d5ea",
+    "ETOPO_2022_v1_15s_N45W015_surface.tif": "4accf0190b62f20c2adc1bf29bd4ee98ddd1be885745276f2476b0d941e0d195",
+    "ETOPO_2022_v1_15s_N60E000_surface.tif": "d69dbf93dcf2f11fb008a57223da41092921ea2f81ef6eeb1807d50609586557",
+    "ETOPO_2022_v1_15s_N60E015_surface.tif": "70f4cc2bb28724db6616182f449ac33b649cc137539d6913a78b8128b4c4eb9c",
+    "ETOPO_2022_v1_15s_N60W015_surface.tif": "195d7c9235fe4ffe3eb6271a0b3d25ad4ebc2be17b33ee8e76ce8d67fa8f41dc",
+    "ETOPO_2022_v1_15s_N75E000_surface.tif": "c1bfb120e78d83f06d68cb6464fac4e23af02a7113d6e9f94dfe2a32db133e22",
+    "ETOPO_2022_v1_15s_N75E015_surface.tif": "7edeb128b4f56a317d80e6918aa07e0fff3b9b29b0a1b6c8389061a854ae979d",
+    "ETOPO_2022_v1_15s_N75W015_surface.tif": "0dc9885aaea2bb63a50ec26bbb9f14f8fb7081b5ef8d9a831450f818f667cfce",
+}
 MAP_CRS = "ESRI:54003"  # Miller cylindrical, ADR-008
 KM_CRS = "EPSG:3035"  # ETRS89 Lambert Azimuthal Equal-Area: distances within a few percent across Europe (ADR-015)
 AREA_CRS = "ESRI:54009"  # Mollweide, equal-area: province sizes are balanced in this CRS (#33)
@@ -56,8 +78,8 @@ RESOURCES = ("manpower", "steel", "oil")
 TARGETS = ("soft", "armoured")
 SCENARIO_JSON = ROOT / "game" / "data" / "scenario_1939.json"
 PREVIEW_PNG = ROOT / "out" / "preview.png"
-TERRAIN_ART_PNG = ROOT / "game" / "data" / "terrain_art.png"
-TERRAIN_ART_JSON = ROOT / "game" / "data" / "terrain_art.json"
+TOWN_PNG = ROOT / "game" / "data" / "town.png"
+GROUND_WEBP = ROOT / "game" / "data" / "ground.webp"
 TERRAIN_PREVIEW_PNG = ROOT / "out" / "terrain.png"
 SEA_COLOUR = (46, 66, 82)
 DEFAULT_WIDTH = 4096
@@ -98,6 +120,18 @@ def ensure_cities(raw_dir: Path) -> Path:
     return ensure_download(Path(raw_dir) / CITIES_FILE, CITIES_URL, CITIES_SHA256)
 
 
+def ensure_sheet(raw_dir: Path) -> dict:
+    """The files that ground.build draws from."""
+    files = {"rivers": [], "heights": [ensure_download(Path(raw_dir) / file, HEIGHTS_URL.format(file=file), checksum) for file, checksum in HEIGHTS.items()]}
+    for layer, folder, file, checksum in SHEET_LAYERS:
+        path = ensure_download(Path(raw_dir) / file, SHEET_URL.format(folder=folder, file=file), checksum)
+        if layer == "rivers":
+            files["rivers"].append(path)
+        else:
+            files[layer] = path
+    return files
+
+
 def ensure_download(target: Path, url: str, checksum: str) -> Path:
     if target.exists():
         if sha256(target) != checksum:
@@ -108,7 +142,7 @@ def ensure_download(target: Path, url: str, checksum: str) -> Path:
     download(url, target)
     if sha256(target) != checksum:
         target.unlink()
-        raise ValueError(f"{url} does not match the pinned checksum; Natural Earth may have a new release")
+        raise ValueError(f"{url} does not match the pinned checksum; there may be a new release")
     return target
 
 
@@ -828,10 +862,9 @@ def main() -> None:
     map_names.add_labels(records, country_list, ids)
     write_json(records, PROVINCES_JSON)
     log.info("wrote %s", PROVINCES_JSON.relative_to(ROOT))
-    terrain_art.atlas().save(TERRAIN_ART_PNG, optimize=True)
-    symbols = terrain_art.place(ids, records)
-    TERRAIN_ART_JSON.write_text(json.dumps(symbols, separators=(",", ":")) + "\n")
-    log.info("wrote %s (%d symbols)", TERRAIN_ART_JSON.relative_to(ROOT), len(symbols))
+    town_art.town().save(TOWN_PNG, optimize=True)
+    Image.fromarray(ground.build(ids, records, extent, ensure_sheet(RAW_DIR))).save(GROUND_WEBP, quality=90, method=6)
+    log.info("wrote %s", GROUND_WEBP.relative_to(ROOT))
     write_json(country_list, COUNTRIES_JSON)
     log.info("wrote %s", COUNTRIES_JSON.relative_to(ROOT))
     units = unit_records(yaml.safe_load(UNITS_FILE.read_text())["units"])

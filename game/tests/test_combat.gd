@@ -11,6 +11,8 @@ const LEG_HOURS := 61  # West to South is 100.5 km; infantry does 40 km a day
 ## NLD at war with BEL; BEL holds South with the given divisions, NLD stands in West with its own.
 func _battle(attackers: Array, defenders: Array, p_seed: int = 1) -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String], p_seed)
+	for tag: String in state.country_tags():
+		state.imports[tag] = {"manpower": 20.0}
 	state.set_owner(SOUTH, "BEL")
 	state.set_controller(SOUTH, "BEL")
 	DeclareWarCommand.new("NLD", "BEL").apply(state)

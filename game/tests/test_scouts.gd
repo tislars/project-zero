@@ -13,6 +13,8 @@ const ISLAND := 5
 ## South. Unit 1 is a Dutch armoured car in West; then the Dutch divisions in West and the Belgian ones in South.
 func _state(theirs: Array = [], mine: Array = [], p_seed: int = 1) -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL", "FRA"] as Array[String], p_seed)
+	for tag: String in state.country_tags():
+		state.imports[tag] = {"manpower": 20.0}
 	for province: int in [SOUTH, EAST, ISLAND]:
 		state.set_owner(province, "BEL")
 		state.set_controller(province, "BEL")

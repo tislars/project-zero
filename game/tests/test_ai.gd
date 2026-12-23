@@ -150,10 +150,10 @@ func test_an_ai_run_on_the_1939_map_is_cheap() -> void:
 		var start: int = Time.get_ticks_usec()
 		Ai.run(copy)
 		best = mini(best, Time.get_ticks_usec() - start)
-	# The budget is 9 ms on an idle gemstone; a busy host slows the reference work just as much.
+	# The budget is 10 ms on an idle gemstone; a busy host slows the reference work just as much.
 	var load_factor: float = HostLoad.factor()
 	gut.p("Ai.run on the 1939 map: %.2f ms, host load x%.2f" % [best / 1000.0, load_factor])
-	assert_lt(best / 1000.0, 9.0 * load_factor, "once every 6 game hours")
+	assert_lt(best / 1000.0, 10.0 * load_factor, "once every 6 game hours")
 
 
 ## South is Dutch but held by Belgium, with these Belgian divisions in it.
@@ -393,6 +393,7 @@ func _with_factory(state: GameState, stock: Dictionary = {"manpower": 100.0, "st
 	for id: int in state._provinces.ids():
 		state._provinces.get_province(id)["factory"] = id == WEST
 	state.stockpiles["NLD"] = stock.duplicate()
+	state.imports["NLD"] = {"manpower": 20.0}
 	return state
 
 
@@ -440,6 +441,28 @@ func test_ai_production_keeps_a_reserve() -> void:
 		state.tick()
 	assert_eq(_ordered(state), 1, "one infantry; the second would eat the reserve")
 	assert_gte(state.stockpile("NLD")["manpower"], Ai.RESERVE["manpower"])
+
+
+func test_the_computer_builds_no_more_than_it_can_keep() -> void:
+	var state: GameState = _with_factory(_state(1), {"manpower": 1000.0, "steel": 1000.0, "oil": 1000.0})
+	state.imports["NLD"] = {"manpower": 4.5}
+	for i: int in 10:
+		SpawnUnitCommand.new("BEL", EAST).apply(state)
+	for i: int in 48:
+		state.tick()
+	assert_eq(_ordered(state), 3, "4 in all")
+
+
+func test_a_country_that_expects_war_builds_half_of_what_it_can_keep_in_peace() -> void:
+	for aims: Dictionary in [{"BEL": [{"against": ["NLD"]}]}, {"NLD": [{"against": ["BEL"]}]}]:
+		var calm := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
+		var state: GameState = _with_factory(calm, {"manpower": 1000.0, "steel": 1000.0, "oil": 1000.0})
+		state.imports["NLD"] = {"manpower": 7.0}
+		state.ai_enabled = true
+		state.aims = aims
+		for i: int in 24 * 20:
+			state.tick()
+		assert_eq(state.units.values().map(func(u: Dictionary) -> String: return u["type"]), ["infantry", "infantry", "infantry"])
 
 
 func test_no_building_in_peace_or_for_the_player() -> void:

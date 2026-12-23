@@ -10,6 +10,8 @@ const EAST := 4
 ## A battle for South, which is Belgian like East: Dutch divisions from West attack the Belgian ones there.
 func _battle(attackers: int, defenders: int) -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String], 1)
+	for tag: String in state.country_tags():
+		state.imports[tag] = {"manpower": 20.0}
 	for province: int in [SOUTH, EAST]:
 		state.set_owner(province, "BEL")
 		state.set_controller(province, "BEL")
