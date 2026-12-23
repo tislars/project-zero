@@ -1,3 +1,4 @@
+import datetime
 import hashlib
 import json
 
@@ -641,9 +642,39 @@ def test_scenario_records_turn_names_into_ids():
             {"owner": "DEU", "province": 1, "type": "infantry"},
             {"owner": "LUX", "province": 4, "type": "infantry"},
         ],
+        "objectives": {},
         "imports": {tag: {} for tag in countries},
         "stockpiles": {},
     }
+
+
+def test_scenario_records_turn_objectives_into_records():
+    day = datetime.date(1940, 9, 1)
+    goals = [{"take": ["Warsaw", "Berlin"]}, {"hold": ["Berlin"], "date": day, "called": "the capital"}, {"own": 10, "date": day}, {"lose": 0, "date": day},
+             {"stands": "POL", "date": day}, {"take_from_attacker": True}]
+    records = build_map.scenario_records({"wars": [], "divisions": {}, "objectives": {"DEU": goals}}, scenario_provinces(), {"DEU": {}, "POL": {}})
+    assert records["objectives"] == {"DEU": [
+        {"kind": "take", "places": [2, 1]},
+        {"kind": "hold", "places": [1], "date": "1940-09-01", "called": "the capital"},
+        {"kind": "own", "count": 10, "date": "1940-09-01"},
+        {"kind": "lose", "count": 0, "date": "1940-09-01"},
+        {"kind": "stands", "country": "POL", "date": "1940-09-01"},
+        {"kind": "take_from_attacker"},
+    ]}
+
+
+@pytest.mark.parametrize("goal, error", [
+    ({"take": ["Atlantis"]}, "not one province"),
+    ({"take": ["Luxembourg"]}, "not one province"),
+    ({"take": ["Berlin"], "date": datetime.date(1940, 9, 1)}, "no date"),
+    ({"hold": ["Berlin"]}, "a date"),
+    ({"stands": "XXX", "date": datetime.date(1940, 9, 1)}, "unknown country"),
+    ({"dance": 1}, "unknown kind"),
+    ({"own": 1, "lose": 1}, "one kind"),
+])
+def test_scenario_records_reject_bad_objectives(goal, error):
+    with pytest.raises(ValueError, match=error):
+        build_map.scenario_records({"wars": [], "divisions": {}, "objectives": {"DEU": [goal]}}, scenario_provinces(), {"DEU": {}})
 
 
 def test_scenario_records_fill_in_imports_and_keep_stockpiles():

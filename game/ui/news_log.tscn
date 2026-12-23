@@ -88,6 +88,24 @@ text = "Close"
 layout_mode = 2
 theme_override_styles/separator = SubResource("StyleBoxLine_rule")
 
+[node name="Goals" type="VBoxContainer" parent="Paper/Box"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Paper/Box/Goals"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+
+[node name="List" type="GridContainer" parent="Paper/Box/Goals"]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="Rule" type="HSeparator" parent="Paper/Box/Goals"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("StyleBoxLine_rule")
+
 [node name="Empty" type="Label" parent="Paper/Box"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
