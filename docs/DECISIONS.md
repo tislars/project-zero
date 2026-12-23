@@ -924,3 +924,35 @@ Poland against the computer's Germany, as in ADR-043, seeds 1 to 8 with and with
 - A Poland that does nothing always fell. One that is defended is clearly safer than before, more than ADR-043 meant with "hard". With this few games the shares are rough. That is one more reason for half the mud, which hasn't been played on these seeds.
 - The first month plays exactly as before.
 - **Speed:** the average hour takes as long as before, within the noise of the server.
+
+## ADR-045: Germany turns west
+**Decision:** when Poland has fallen, the computer's Germany attacks the Netherlands and Belgium, neutral until then, both on the same day (Lars, #197). France follows when one of them has fallen. If Poland is saved, or the player leads Germany, nothing of this happens.
+
+- **One more step** in the war aims (ADR-043): the Netherlands, Belgium and France, in that order. A country attacks the first two of a step that are left. An ally of the attacker is skipped.
+- **Not Luxembourg:** Liège borders both Düsseldorf and Saarbrücken, so the way into Belgium doesn't need it. It has no division, and stays neutral.
+- **First the armies, then the war:** each neutral country gets an army and a plan first. War is declared when three quarters of those divisions stand at its border, 25 to 45 days after Poland's fall in the games below. That test is one function, `Offensive._is_ready`, which a date can replace (#198). With half of them there, war came 8 and 15 days earlier in two games, but an idle Belgium held out 15 to 19 days instead of 7 to 10, so it won almost no time.
+- **What the player sees** of it is what ADR-039 shows of every country: roughly how many divisions stand next door.
+- **The guard:** Germany has no enemy in the east once Poland has fallen, so only the division in Berlin stays. The guard at the French border follows the rule of ADR-043.
+- **Divisions** without an army go to a country that has none yet, in turn the nearest one to each. A lone army with six divisions or more splits up, as the divisions that come free arrive one by one and one army takes one province at a time.
+- **News:** both declarations share one front page (ADR-044). With front pages off, a war that another country declares is a message.
+- **Saves** keep version 14. A game saved with only the aim against Poland keeps that one.
+
+8 games each, all with Poland played by the computer and with other starting places. In one of them Poland held, so that the Netherlands and Belgium were never attacked. Goals are those of the design in #197:
+
+| | Goal | Result |
+| --- | --- | --- |
+| Idle Netherlands | falls within 14 days of the attack | 4 to 8 days |
+| Idle Belgium | the same | 7 to 14 days |
+| Netherlands or Belgium, played by the computer | holds 21 days | **not reached:** 5 to 11 and 11 to 17 days |
+| Netherlands or Belgium, all income spent on infantry from the first day | holds 21 days | never fell, over 60 days or more |
+| The same, only from Poland's fall on (5 games each) | holds 21 days | never fell, over 60 days or more |
+| Idle France | falls between day 90 and 180 | day 150 to 203, 178 on average; **5 of 8 after day 180** |
+| France, played by the computer | stands on day 180 in half of the games | 7 of 8, two of those fell by day 206 |
+
+**Consequences:**
+- **The computer builds nothing while it is at peace,** so its Netherlands and Belgium meet the attack with two and three divisions. That is why they miss the goal.
+- **A player who builds has a close fight** in the Netherlands or Belgium. In the table the computer moves the divisions and strikes back, and then it never fell. A scripted Netherlands that only stands at the border did worse, one game each: building from Poland's fall it fell after 17 days, and building from the attack it still stood after 45. Left where they are built, the divisions hold for 6 days. Germany gets no extra divisions to change that.
+- **The date depends on Poland.** Played by the computer it falls between day 37 and 113, so the west is attacked between day 63 and 150. That makes France fall late: the road west and the conquest itself take about a month and two months.
+- A France that spends all it has on infantry has over 140 divisions by day 180. Poland then held in 3 of 8 games, until day 240, as Germany guards against what it sees.
+- **Speed:** an army's hour in the west takes 4 to 13 ms at the median on a busy server, as in Poland. The worst took 14 to 69 ms, but 171 ms against that largest France, where the hour of the defence took up to 272 ms (#204).
+- Poland against Germany plays as before: `make balance --only=defence` gives the same numbers for an idle Poland in 10 games.

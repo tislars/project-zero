@@ -387,6 +387,8 @@ func _on_events(list: Array[Dictionary]) -> void:
 					_headlines.append(event["note"].merged({"story": _press.story(event["note"])}))
 				elif event["note"]["type"] == "capital" and event["note"]["country"] == state.player:
 					lost.append(_provinces.get_province(event["note"]["province"])["name"])
+				elif event["note"]["type"] == "war" and event["note"]["attacker"] != state.player:
+					messages.append(_news_text(event["note"]))
 			"ground_lost":
 				lost.append(_provinces.get_province(event["province"])["name"])
 			"country_defeated":
