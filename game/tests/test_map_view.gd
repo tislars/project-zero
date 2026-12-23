@@ -1892,3 +1892,20 @@ func test_an_ally_that_gave_up_is_not_counted_with_the_enemy_in_the_battle_messa
 	assert_true(view.state.is_defeated("FRA"))
 	view._on_events([{"type": "battle_ended", "province": _city(view, "Karlsruhe"), "attackers": ["GBR"], "won": true, "losses": {"FRA": 40.0, "GBR": 80.0, "DEU": 200.0}}] as Array[Dictionary])
 	assert_string_ends_with(view._toast.text, "won. Lost 0.8 divisions, the enemy 2.0, France 0.4")
+
+
+func test_a_message_waits_while_the_diary_or_a_front_page_is_open() -> void:
+	var view: MapView = _view_with_news()
+	view._show_toast("Still here", 0.3)
+	view._on_date_pressed()
+	await wait_seconds(0.5)
+	assert_true(view._toast.visible, "behind the diary")
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	view._news_log.close()
+	await wait_seconds(0.5)
+	assert_true(view._front_page.visible)
+	assert_true(view._toast.visible, "behind the page")
+	view._front_page.visible = false
+	view._front_page.closed.emit()
+	await wait_seconds(0.5)
+	assert_false(view._toast.visible)
