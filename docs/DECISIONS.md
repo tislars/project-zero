@@ -193,7 +193,7 @@ Factory provinces, where divisions are built, are those with a city of at least 
 - Enemies hit back but never start a new front, so the player controls how big the war gets. Wars along historical lines (Italy in 1940 and so on) can come later as scenario events.
 - An army can't slip past a defended province without a fight (#106), without a zone-of-control rule the player has to learn.
 - Counterattacks stay on the country's own soil: the AI attacks enemies standing in or holding its provinces at strong odds and pulls back when they turn poor (ADR-034); it never invades.
-- Without upkeep, the AI caps its army: it builds up to 1.5 divisions per front province, or half the enemy divisions on and next to its front if that is more, plus one for the capital. A country with a long front grows (Poland from 6 to about 22), France keeps pace when Germany masses on its short border, and Britain builds up only once Germans stand across the Channel.
+- Without upkeep (since then ADR-048 adds it, and a second cap), the AI caps its army: it builds up to 1.5 divisions per front province, or half the enemy divisions on and next to its front if that is more, plus one for the capital. A country with a long front grows (Poland from 6 to about 22), France keeps pace when Germany masses on its short border, and Britain builds up only once Germans stand across the Channel.
 - One autosave and no slots keeps the UI small; a pause menu with Save and Load can come later.
 - Victory has no objectives or score yet; objectives per country are an idea for later (#111).
 
@@ -913,7 +913,7 @@ Scripted as a player in 6 of those games: infantry every day, two or three divis
 | France, played by the computer | stands on day 180 in half of the games | 7 of 8, two of those fell by day 206 |
 
 **Consequences:**
-- **The computer builds nothing while it is at peace,** so its Netherlands and Belgium meet the attack with two and three divisions. That is why they miss the goal.
+- **The computer builds nothing while it is at peace** (until ADR-048), so its Netherlands and Belgium meet the attack with two and three divisions. That is why they miss the goal.
 - **A player who builds has a close fight** in the Netherlands or Belgium. In the table the computer moves the divisions and strikes back, and then it never fell. A scripted Netherlands that only stands at the border did worse, one game each: building from Poland's fall it fell after 17 days, and building from the attack it still stood after 45. Left where they are built, the divisions hold for 6 days. Germany gets no extra divisions to change that.
 - **The date depends on Poland.** Played by the computer it falls between day 37 and 113, so the west is attacked between day 63 and 150. That makes France fall late: the road west and the conquest itself take about a month and two months.
 - A France that spends all it has on infantry has over 140 divisions by day 180. Poland then held in 3 of 8 games, until day 240, as Germany guards against what it sees.
@@ -981,8 +981,57 @@ Poland against the computer's Germany, as in ADR-043, seeds 1 to 8 with and with
 - The first month plays exactly as before.
 - **Speed:** the average hour takes as long as before, within the noise of the server.
 
+## ADR-048: Divisions cost upkeep
+**Decision:** a division costs 1 manpower a day, and a stock holds at most 30 days of income (#198, #189). An army is as large as its country can keep, whoever plays it.
+
+| | NLD | BEL | POL | FRA | GBR | ITA | DEU |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Divisions it can keep in 1939 | 8 | 8 | 19 | 44 | 35 | 33 | 56, and 73 with Poland |
+| Full stock of manpower | 241 | 253 | 591 | 1328 | 1058 | 1016 | 1708 |
+
+- **Upkeep** goes by strength: a division at 60% costs 0.6. Divisions on order cost nothing yet. It is taken once a day, with the income. Steel and oil have no upkeep.
+- **Too many divisions** live on the stock first. When that is empty none of the country's divisions recover, and each loses 1 strength a day, down to 30%. As weaker divisions cost less, the army settles at what the country can pay. No division disappears by itself, and new ones can still be ordered with the little there is.
+- **Ground** counts at once: what is taken gives half its income and so keeps half as many, until its country capitulates and it counts in full. Lost ground keeps none. A country that capitulates has no divisions left to pay.
+- **A full stock** gets nothing added. What is above it, in an older save or after losing ground, stays until it is spent.
+- **The computer** builds no further than it can keep. In peace, a country that has a war aim, or is somebody's, builds up to half of that: 4 divisions for the Netherlands and Belgium, which built none before.
+- **The player sees** the income after upkeep in the bar, or "full" when the stock is and doesn't go down. The factory panel says how many divisions there are, on order, and can be kept. A message and a line in the diary come 10 days before the manpower runs out and when it has, each at most once a month.
+- **Saves** keep version 14. A very large army in an older one uses up its stock and then weakens by 1 a day, with those messages.
+
+**The normal start**, the only one a player gets, with a player who does nothing and the mud of ADR-047, one game each:
+
+| | Poland falls on day, before | With upkeep | War in the west on day, before | With upkeep |
+| --- | --- | --- | --- | --- |
+| Netherlands | 105 | 87 | 142 | 122, and falls 21 days later |
+| France | 87 | 82 | 123 | 136 |
+
+**A Netherlands that builds infantry up to 8 divisions**, on the same start, one game each. The eighth stood there on day 59, Poland fell on day 87 and Germany attacked on day 121:
+
+| | Falls after the attack |
+| --- | --- |
+| Spread over the country, takes lost ground back | 30 days |
+| Only stands at the border | 21 days |
+
+**Other starts**, 12 games, **still with twice that mud**:
+
+| | Before | With upkeep |
+| --- | --- | --- |
+| Poland, played by the computer, seeds 1 to 4 | 1 saved, 126 days | 1 saved, 115 days |
+| Poland spends all on infantry, seeds 1 to 4 | 3 saved, 154 days | 2 saved, 134 days |
+| Netherlands builds infantry up to 8 (up to 16 once Poland falls), 3 seeds | not played | falls 12, 15 and 37 days after the attack |
+| Germany spends all on infantry, 1 seed | not played | 67 divisions on day 100, never short |
+
+A saved Poland counts as 180 days. The Dutch divisions are led by the computer.
+
+**Consequences:**
+- **The Netherlands** lasts 12 days or more when it builds, against 4 to 8 when idle (ADR-045). That is a chance: on the normal start with today's mud it reached the goal of 3 weeks both times, on other starts with the old mud once in 3 games. Spending all it had on infantry, without upkeep, it never fell.
+- **It takes the Dutch 2 months to get 8 divisions,** as each one leaves less for the next. With 8 nothing is left over, so the 16 for a short time that the design had in mind never came: only a player who saves with a small army gets above 8.
+- **A Netherlands that does nothing** still stood for 3 weeks on the normal start, longer than the 2 weeks of the goal. Why hasn't been looked into.
+- **Poland** is a little harder to save, but with 4 seeds that is within chance. Half the mud should help Germany further; these seeds haven't been played with it.
+- **Germany** isn't held back: played by the computer it stops at about 40 divisions of the 56 to 73 it can keep.
+- **Speed:** the computer's run at midnight takes 1 ms longer (10 instead of 9), as the Netherlands and Belgium now order divisions in peace. The other runs take as long as before.
+
 ## ADR-049: Objectives per country
-**Decision:** Germany, France, Britain, Poland and the Netherlands each have three objectives, and a player who reaches two of them wins (#111). Beating every enemy still wins, and is the only way for the other countries. A player who capitulates loses, whatever they had reached.
+**Decision:** Germany, France, Britain, Poland, the Netherlands, Belgium and Italy each have three objectives, and a player who reaches two of them wins (#111). Beating every enemy still wins, and is the only way for the other countries. A player who capitulates loses, whatever they had reached.
 
 They are data: `objectives` in `scenario_1939.yaml`, with names of provinces that the map build checks and turns into IDs. The kinds:
 
@@ -997,9 +1046,9 @@ They are data: `objectives` in `scenario_1939.yaml`, with names of provinces tha
 
 - **Only the date counts.** What is lost before it can be taken back.
 - **Real dates**, not days since the start, so they mean the same with another start date.
-- **Choices:** a German harbour city is Hamburg, Bremen or Emden, on the North Sea. Königsberg is called Kaliningrad on the map, and the Saar is Saarbrücken. The sixty days of Warsaw end on 31 October 1939. "Lose" and "own" count who holds a province now.
+- **Choices:** a German harbour city is Hamburg, Bremen or Emden, on the North Sea. Königsberg is called Kaliningrad on the map, and the Saar is Saarbrücken. The sixty days of Warsaw end on 31 October 1939. "Lose" and "own" count who holds a province now. Italy is at peace at first and starts with 51 provinces, so it has to take ground for two of its three.
 - **Playing on** after a win is possible, and the objectives still open are judged as before. Beating every enemy later shows the end screen again.
 
 **In the state:** `objectives`, for each country with how each one stands; only the player's are judged, every hour. Saves keep version 14. An older save has none and is won by beating every enemy.
 
-**Measured:** one game per country on the normal start with a player who does nothing, until 3 September 1940. The Netherlands, France and Poland are beaten on day 148, 220 and 31. Germany reaches one objective, the steel. **Britain wins on 1 September 1940** without doing anything: France still stood and nobody lands in Britain.
+**Measured** before upkeep (ADR-048), one game per country on the normal start with a player who does nothing, until 3 September 1940. The Netherlands, France and Poland are beaten on day 148, 220 and 31. Germany reaches one objective, the steel. Britain won on 1 September 1940 without doing anything, as France still stood and nobody lands in Britain. So its third objective is not "lose no British province" but **Belgium still standing on that date**: Belgium fell on day 154 of that game. It counts while Belgium is still neutral, and fails whoever makes it capitulate. If Germany never attacks Belgium, Britain gets it for free.

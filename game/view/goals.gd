@@ -34,7 +34,7 @@ func text(goal: Dictionary) -> String:
 		"lose":
 			return ("Have no province in enemy hands on %s" % day) if goal["count"] == 0 else "Have no more than %d provinces in enemy hands on %s" % [goal["count"], day]
 		"stands":
-			return "Be independent on %s" % day if goal["country"] == _state.player else "Keep %s in the war until %s" % [_country_name.call(goal["country"]), day]
+			return "Be independent on %s" % day if goal["country"] == _state.player else "Keep %s independent until %s" % [_country_name.call(goal["country"]), day]
 		_:
 			return "Take a province from a country that attacked you"
 

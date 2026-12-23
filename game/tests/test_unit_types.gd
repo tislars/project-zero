@@ -4,7 +4,10 @@ const FIXTURE := "res://tests/fixtures/route_graph.json"
 
 
 func _state() -> GameState:
-	return GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
+	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String])
+	for tag: String in state.country_tags():
+		state.imports[tag] = {"manpower": 20.0}
+	return state
 
 
 func test_unit_types_come_from_the_data_file() -> void:

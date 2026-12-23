@@ -93,8 +93,8 @@
     ]
    },
    {
-    "kind": "lose",
-    "count": 0,
+    "kind": "stands",
+    "country": "BEL",
     "date": "1940-09-01"
    }
   ],
@@ -134,6 +134,42 @@
    },
    {
     "kind": "take_from_attacker"
+   }
+  ],
+  "BEL": [
+   {
+    "kind": "stands",
+    "country": "BEL",
+    "date": "1940-09-01"
+   },
+   {
+    "kind": "hold",
+    "places": [
+     14,
+     17
+    ],
+    "date": "1940-09-01"
+   },
+   {
+    "kind": "take_from_attacker"
+   }
+  ],
+  "ITA": [
+   {
+    "kind": "take",
+    "places": [
+     168
+    ]
+   },
+   {
+    "kind": "own",
+    "count": 60,
+    "date": "1940-09-01"
+   },
+   {
+    "kind": "lose",
+    "count": 0,
+    "date": "1940-09-01"
    }
   ]
  },

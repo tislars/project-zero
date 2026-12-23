@@ -165,14 +165,14 @@ func test_a_save_without_objectives_is_won_the_old_way() -> void:
 	assert_eq(state.outcome("NLD"), "won")
 
 
-func test_the_1939_start_has_three_open_objectives_for_five_countries() -> void:
+func test_the_1939_start_has_three_open_objectives_for_seven_countries() -> void:
 	var provinces := ProvinceIndex.load_from("res://data/provinces.json")
 	var tags: Array[String] = []
 	for country: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json")):
 		tags.append(country["tag"])
 	var state := GameState.create(provinces, tags)
 	Scenario.apply(Scenario.load_from(Scenario.PATH_1939), state)
-	assert_eq(state.objectives.keys(), ["DEU", "FRA", "GBR", "POL", "NLD"])
+	assert_eq(state.objectives.keys(), ["DEU", "FRA", "GBR", "POL", "NLD", "BEL", "ITA"])
 	for country: String in state.objectives:
 		assert_eq(state.objectives[country].size(), 3)
 		for goal: Dictionary in state.objectives[country]:
@@ -181,3 +181,54 @@ func test_the_1939_start_has_three_open_objectives_for_five_countries() -> void:
 	assert_eq(state.objectives["DEU"][2]["places"].size(), state.homeland("DEU").filter(func(p: int) -> bool: return provinces.get_province(p)["resources"].has("steel")).size(), "all of them")
 	assert_eq(GameState.date_of(state.objectives["DEU"][2]["hour"]), {"year": 1940, "month": 9, "day": 1, "hour": 0})
 	assert_eq(state.objectives["POL"][0]["hour"], 60 * 24)
+
+
+## The 1939 start without the computer, with only the ground that a test changes.
+func _start_1939(player: String) -> GameState:
+	var tags: Array[String] = []
+	for country: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json")):
+		tags.append(country["tag"])
+	var state := GameState.create(ProvinceIndex.load_from("res://data/provinces.json"), tags)
+	Scenario.apply(Scenario.load_from(Scenario.PATH_1939), state)
+	state.player = player
+	return state
+
+
+func test_belgium_counts_for_britain_while_it_is_neutral_and_until_it_capitulates() -> void:
+	var state: GameState = _start_1939("GBR")
+	var goal: Dictionary = state.objectives["GBR"][2]
+	assert_false(state.at_war("DEU", "BEL"))
+	assert_eq(Objectives.verdict(state, "GBR", goal), "open")
+	state.hour = goal["hour"]
+	assert_eq(Objectives.verdict(state, "GBR", goal), "done", "never attacked")
+	state = _start_1939("GBR")
+	DeclareWarCommand.new("DEU", "BEL").apply(state)
+	for province: int in state.homeland("BEL"):
+		state.set_controller(province, "DEU")
+	state.tick()
+	assert_eq(state.objectives["GBR"].map(func(g: Dictionary) -> String: return g["state"]), ["open", "open", "failed"])
+
+
+func test_belgium_takes_a_province_from_its_attacker() -> void:
+	var state: GameState = _start_1939("BEL")
+	var german: int = state.homeland("DEU")[0]
+	state.set_controller(german, "BEL")
+	assert_eq(Objectives.verdict(state, "BEL", state.objectives["BEL"][2]), "open", "still at peace")
+	DeclareWarCommand.new("DEU", "BEL").apply(state)
+	state.tick()
+	assert_eq(state.objectives["BEL"][2]["state"], "done")
+
+
+func test_italy_is_judged_on_the_date() -> void:
+	var state: GameState = _start_1939("ITA")
+	var goals: Array = state.objectives["ITA"]
+	state.hour = goals[1]["hour"]
+	assert_eq(goals.map(func(g: Dictionary) -> String: return Objectives.verdict(state, "ITA", g)), ["open", "failed", "done"], "waiting isn't enough")
+	DeclareWarCommand.new("ITA", "FRA").apply(state)
+	state.set_controller(goals[0]["places"][0], "ITA")
+	for province: int in state.homeland("FRA").slice(0, 9):
+		state.set_controller(province, "ITA")
+	assert_gte(Objectives.count(state, "ITA", goals[1]), 60)
+	assert_eq(goals.map(func(g: Dictionary) -> String: return Objectives.verdict(state, "ITA", g)), ["done", "done", "done"])
+	state.set_controller(state.homeland("ITA")[0], "FRA")
+	assert_eq(Objectives.verdict(state, "ITA", goals[2]), "failed")
