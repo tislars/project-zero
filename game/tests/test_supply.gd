@@ -142,8 +142,21 @@ func test_the_player_hears_once_that_divisions_are_cut_off() -> void:
 		state.add_unit("NLD", EAST)
 	state.add_unit("BEL", SOUTH)
 	var seen: Array[Dictionary] = _run(state, 24 * 5).filter(func(e: Dictionary) -> bool: return e["type"] == "cut_off")
-	assert_eq(seen, [{"type": "cut_off", "province": EAST, "divisions": 2}] as Array[Dictionary])
-	assert_eq(state.news.filter(func(n: Dictionary) -> bool: return n["type"] == "cut_off"), [{"type": "cut_off", "province": EAST, "divisions": 2, "hour": GameState.CUT_OFF_NEWS}] as Array[Dictionary])
+	assert_eq(seen, [{"type": "cut_off", "province": EAST, "divisions": 2, "more": 0}] as Array[Dictionary])
+	assert_eq(state.news.filter(func(n: Dictionary) -> bool: return n["type"] == "cut_off"), [{"type": "cut_off", "province": EAST, "divisions": 2, "more": 0, "hour": GameState.CUT_OFF_NEWS}] as Array[Dictionary])
+
+
+func test_a_whole_army_that_is_cut_off_is_one_piece_of_news() -> void:
+	var state: GameState = _state()
+	state.player = "NLD"
+	_give(state, SOUTH, "NLD")
+	state.set_controller(WEST, "BEL")
+	state.add_unit("NLD", SOUTH)
+	for i: int in 2:
+		state.add_unit("NLD", EAST)
+	var seen: Array[Dictionary] = _run(state, 24).filter(func(e: Dictionary) -> bool: return e["type"] == "cut_off")
+	assert_eq(seen, [{"type": "cut_off", "province": EAST, "divisions": 3, "more": 1}] as Array[Dictionary], "named after the province with the most")
+	assert_eq(state.news.filter(func(n: Dictionary) -> bool: return n["type"] == "cut_off").size(), 1)
 
 
 func test_scouts_on_enemy_ground_are_supplied_from_next_door() -> void:
