@@ -955,7 +955,7 @@ With armies that restore contact whenever the odds there are good, the last two 
 
 - **From the date alone:** `Seasons` holds the rules, and nothing about them is saved. Saves keep version 14, and an older game gets the season of its date.
 - **One place for the speed:** `GameState.speed_effect` is what terrain and season leave of it. The computer and the player go by the same rules.
-- **A change on the way** slows only the part of a march that is left. Arrival times count each season with its own speed, so a division arrives in the hour it was said to, also after 1 October. The odds use those times. They count recovery as it is now, as the difference is less than a tenth of a strength point an hour.
+- **A change on the way** slows only the part of a march that is left. Arrival times count each season with its own speed, so a division arrives in the hour it was said to, also after 1 October. The odds use those times. They count recovery as it is now, as the difference is at most an eighth of a strength point an hour.
 - **Routes stay the same:** a season slows a type down by the same share on every terrain, so the fastest route is still the fastest.
 - **On the screen:** the season is the second line of the date button. A message comes a week ahead and on the day itself. Winter has a light layer of snow, drawn in the shaders of the map and its symbols, under the veil.
 - **For testing:** "Skip season" among the debug buttons moves the date to the next season. Nothing else happens in between.
