@@ -2187,7 +2187,7 @@ func test_the_season_is_shown_and_announced_a_week_ahead() -> void:
 	assert_eq([snow.call("Map"), snow.call("Terrain")], [1.0, 1.0])
 	SkipSeasonCommand.new().apply(view.state)
 	assert_eq(date.text, "1 Mar 1940, 00:00\nMud until 1 May")
-	assert_eq(view._toast.text, "Mud\nTanks and trucks 40% slower, the rest 20%")
+	assert_eq(view._toast.text, "Mud\nTanks and trucks 20% slower, the rest 10%")
 	assert_eq(snow.call("Map"), 0.0)
 
 
@@ -2196,7 +2196,7 @@ func test_the_province_panel_counts_the_season_in_the_speeds() -> void:
 	view.state.hour = 30 * 24
 	var text: String = view._terrain_text(_city(view, "Poznań"))
 	assert_string_contains(text, ", mud")
-	assert_string_contains(text, "speed 60%")
+	assert_string_contains(text, "speed 80%")
 
 
 func test_a_saved_winter_game_opens_with_snow() -> void:

@@ -8,8 +8,8 @@ const WINTER := "winter"
 ## Month -> its season; the others are dry.
 const MONTHS: Dictionary[int, String] = {10: MUD, 11: MUD, 12: WINTER, 1: WINTER, 2: WINTER, 3: MUD, 4: MUD}
 ## What is left of the speed in mud: of the types below, and of those on foot or behind horses.
-const MUD_SPEED_ENGINES := 0.6
-const MUD_SPEED := 0.8
+const MUD_SPEED_ENGINES := 0.8
+const MUD_SPEED := 0.9
 const ENGINES: Array[String] = ["motorised", "armour", "armoured_car"]
 const WINTER_SPEED := 0.75
 ## What is left of the recovery in winter, and in winter in the mountains.
