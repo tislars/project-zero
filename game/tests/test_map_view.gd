@@ -1892,6 +1892,37 @@ func test_what_the_computer_takes_is_told_once_and_stays_in_the_diary() -> void:
 	assert_eq(view.state.news.map(view._news_text), ["Gdynia lost to Germany", "Warsaw, the capital of Poland, falls to Germany"])
 
 
+## Germany declares war on two neutral countries in one hour.
+func _germany_turns_west(view: MapView) -> void:
+	view._on_country_picked("NLD")
+	view.state.together(func() -> void:
+		for target: String in ["BEL", "NLD"]:
+			DeclareWarCommand.new("DEU", target).apply(view.state))
+
+
+func test_two_wars_on_one_day_share_a_front_page() -> void:
+	var view: MapView = _view(Scenario.PATH_1939)
+	_germany_turns_west(view)
+	await wait_process_frames(2)
+	assert_eq(_page_text(view, "Headline"), "Germany declares war on the Netherlands")
+	assert_eq(_page_text(view, "Others"), "Germany declares war on Belgium")
+	assert_eq(view._headlines.size(), 0)
+
+
+func test_without_front_pages_a_declaration_of_war_is_a_message() -> void:
+	var path: String = FrontPage.settings_path
+	FrontPage.settings_path = "user://test_settings_war.cfg"
+	FrontPage.set_wanted(false)
+	var view: MapView = _view(Scenario.PATH_1939)
+	_germany_turns_west(view)
+	assert_eq(view._toast.text, "Germany declares war on Belgium\nGermany declares war on Netherlands")
+	view._show_toast("")
+	DeclareWarCommand.new("NLD", "ITA").apply(view.state)
+	assert_eq(view._toast.text, "", "the player knows")
+	DirAccess.remove_absolute(FrontPage.settings_path)
+	FrontPage.settings_path = path
+
+
 func test_without_front_pages_the_fall_of_your_capital_is_a_message() -> void:
 	var path: String = FrontPage.settings_path
 	FrontPage.settings_path = "user://test_settings_capital.cfg"
