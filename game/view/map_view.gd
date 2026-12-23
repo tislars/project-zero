@@ -26,6 +26,7 @@ const STACK_ROW_HEIGHT := 64.0
 static var resume := false
 ## Reloads the scene; tests replace it.
 var restart: Callable = func() -> void: get_tree().reload_current_scene()
+var quit: Callable = func() -> void: get_tree().quit()
 var state: GameState
 ## One column per province ID, a row each for the owner, the controller and the front: the country's colour,
 ## and in alpha its number (0 for none), so the shader can tell countries apart for borders and stripes. In the last
@@ -181,9 +182,43 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
+		_go_back()
+	elif what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST]:
+		_save()
+
+
+func _save() -> void:
 	# Not while the end screen is up: the game is over and its save already removed.
-	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and state != null and not state.player.is_empty() and not _end_screen.visible:
+	if state != null and not state.player.is_empty() and not _end_screen.visible:
 		SaveFile.write(state)
+
+
+## Android's back button: closes what is on top, one thing at a time, and the game when nothing is open.
+func _go_back() -> void:
+	if _front_page.visible:
+		_front_page.close()
+	elif _start_screen.visible or _end_screen.visible:
+		quit.call()
+	elif _confirm.visible:
+		_confirm.visible = false
+	elif _news_log.visible:
+		_news_log.close()
+	elif _army_menu.get_popup().visible:
+		_army_menu.get_popup().hide()
+	elif _choosing_front or _planning:
+		_choosing_front = false
+		_planning = false
+		_show_selected()
+	elif _panel.visible:
+		_pick([])
+		_selected = 0
+		_inspected = 0
+		(_map.material as ShaderMaterial).set_shader_parameter("selected_id", 0)
+		_show_selected()
+	else:
+		_save()
+		quit.call()
 
 
 ## "Germany, 3 Sep 1939" for the saved game, or empty when there is none.
@@ -273,6 +308,7 @@ func _draw_fronts() -> void:
 ## Veils the ground the player doesn't see (#215). GameState makes a new Sight only when something moved.
 func _process(_delta: float) -> void:
 	_print_front_page()
+	_toast_timer.paused = _front_page.visible or _news_log.visible
 	var now: Sight = state.sight(state.player)
 	if now == _sight:
 		return
