@@ -46,5 +46,9 @@ func open(dateline: String, stories: Array[Dictionary]) -> void:
 ## Closes on the release: after a press the map would get the rest of the touch.
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and Time.get_ticks_msec() - _opened_at > DEAF_MSEC:
-		visible = false
-		closed.emit()
+		close()
+
+
+func close() -> void:
+	visible = false
+	closed.emit()
