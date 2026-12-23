@@ -1047,7 +1047,7 @@ A saved Poland counts as 180 days. The Dutch divisions are led by the computer.
 - Changing a province's terrain or the map's area means running `make map` again.
 - The borders of countries towards land outside the game get no stronger wash, and no snow falls there.
 - Towns are those of today, so they are larger than in 1939, and some lakes are newer.
-- The counters (#242) and panels (#243) still have the old look.
+- The panels (#243) still have the old look. The counters got theirs in ADR-053.
 
 ## ADR-050: Countries that defend take one weak spot
 **Decision:** a computer country without a war aim may take one enemy province next to its own ground (#197), so an attacker can't leave its own border empty for free.
@@ -1098,3 +1098,17 @@ They are data: `objectives` in `scenario_1939.yaml`, with names of provinces tha
 **In the state:** `objectives`, for each country with how each one stands; only the player's are judged, every hour. Saves keep version 14. An older save has none and is won by beating every enemy.
 
 **Measured** before upkeep (ADR-048), one game per country on the normal start with a player who does nothing, until 3 September 1940. The Netherlands, France and Poland are beaten on day 148, 220 and 31. Germany reaches one objective, the steel. Britain won on 1 September 1940 without doing anything, as France still stood and nobody lands in Britain. So its third objective is not "lose no British province" but **Belgium still standing on that date**: Belgium fell on day 154 of that game. It counts while Belgium is still neutral, and fails whoever makes it capitulate. If Germany never attacks Belgium, Britain gets it for free.
+
+## ADR-053: Cardboard counters and painted miniatures
+**Decision:** zoomed out, divisions are cardboard counters in the owner's colour with the symbols of a staff map. Zoomed in, a painted miniature stands on a round base in that colour, with a paper tag for type, strength and number of divisions (#242). Lars chose this with the staff map (ADR-049). It replaces the flat figures on plates.
+
+- **Our own models:** `game/tools/miniatures.gd` builds them from simple shapes and has Godot render each once. `tools/build_unit_art.py` paints the renders like old table-top miniatures and packs them with the symbols, bases, smoke and fire into `game/data/unit_art.png`. Both are part of `make art`. The game only draws pictures; no 3D runs on the tablet.
+- **Four armies** have their own helmets, uniforms, colours and tank: Germany, Poland, France and the United Kingdom. The others borrow the closest helmet: Belgium the French one, Denmark, Ireland and Portugal the British one, the rest the Polish one. Trucks, guns and armoured cars differ in colour, and Germany's armoured car has its aerial frame.
+- **`game/data/unit_art.json`** says where each picture is and where each gun ends, so the game and the tool can't disagree.
+- **Miniatures grow with the zoom** up to twice their smallest size, and take the room of their base. Those nearer to the viewer cover those behind them. Attackers stand a base away from the defenders.
+- **Divisions the player can't make out** (ADR-039) stay a plain paper card with a question mark at every zoom.
+
+**Consequences:**
+- The atlas is 1.3 MB in the repo and about 15 MB in the tablet's memory. It isn't compressed for the GPU, which would blur the thin lines.
+- On a very short road between two provinces an attacker's miniature may jump a little when the battle ends, because there is no room between the bases.
+- The panels (#243) still have the old look.

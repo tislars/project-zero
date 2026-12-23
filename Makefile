@@ -25,6 +25,8 @@ map: image ## Build the map data from Natural Earth
 	$(RUN) python3 tools/build_map.py
 
 art: image ## Draw the unit and battle sprites and the app icon
+	$(GODOT) --import
+	$(RUN) timeout $(SHOT_TIMEOUT) xvfb-run -a godot --path game --rendering-driver opengl3 --audio-driver Dummy -s res://tools/miniatures.gd
 	$(RUN) python3 tools/build_unit_art.py
 	$(RUN) python3 tools/build_icon.py
 

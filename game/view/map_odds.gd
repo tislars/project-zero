@@ -5,10 +5,8 @@ extends Control
 
 const FONT_SIZES: Array[int] = [16, 14]
 const PADDING := Vector2(8, 1)
-## How far below a province's point a mark starts: clear of a counter and its strength bar.
-const BELOW := 24.0
-## How far above it a mark ends: clear of the figure on the counter.
-const ABOVE := 36.0
+## Between a mark and the counter in its province.
+const GAP := 6.0
 const FINGER := 28.0
 
 var state: GameState
@@ -79,10 +77,21 @@ func place(province: int) -> Dictionary:
 
 
 func _covers_a_neighbour(province: int, box: Rect2) -> bool:
-	var counter: Vector2 = MapUnits.COUNTER_SIZE * ui_scale
-	var head := Vector2(0, counter.y * 0.8)  # of the figure on the counter
 	return state.neighbours(province).any(func(other: int) -> bool:
-		return box.intersects(Rect2(_on_screen(other) - counter / 2.0 - head, counter + head)))
+		var counter: Rect2 = _counter(other)
+		return box.intersects(Rect2(_on_screen(other) + counter.position, counter.size)))
+
+
+## The room a counter in a province takes or may take, around the province's point.
+func _counter(province: int) -> Rect2:
+	var width: float = MapUnits.COUNTER_SIZE.x * ui_scale
+	var above: float = MapUnits.COUNTER_SIZE.y / 2.0 * ui_scale
+	var below: float = above
+	if _miniature_in(province):
+		width = MapUnits.size_at(camera.zoom.x, ui_scale).x
+		above = MapUnits.reach_above(camera.zoom.x, ui_scale)
+		below = MapUnits.reach_below(camera.zoom.x, ui_scale)
+	return Rect2(-width / 2.0, -above, width, above + below)
 
 
 func _line_size(text: Array[String], i: int) -> Vector2:
@@ -95,7 +104,15 @@ func _box(province: int, text: Array[String], above: bool) -> Rect2:
 		var line: Vector2 = _line_size(text, i)
 		box = Vector2(maxf(box.x, line.x), box.y + line.y)
 	box += PADDING * 2.0 * ui_scale
-	return Rect2(_on_screen(province) + Vector2(-box.x / 2.0, -ABOVE * ui_scale - box.y if above else BELOW * ui_scale), box)
+	var counter: Rect2 = _counter(province).grow(GAP * ui_scale)
+	return Rect2(_on_screen(province) + Vector2(-box.x / 2.0, counter.position.y - box.y if above else counter.end.y), box)
+
+
+func _miniature_in(province: int) -> bool:
+	if not MapUnits.figures_at(camera.zoom.x, ui_scale):
+		return false
+	var sight: Sight = state.sight(state.player)
+	return state.units.keys().any(func(id: int) -> bool: return state.units[id]["province"] == province and sight.sees(id))
 
 
 func _on_screen(province: int) -> Vector2:

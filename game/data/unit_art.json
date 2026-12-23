@@ -1,0 +1,292 @@
+{
+ "cell": [
+  64,
+  56
+ ],
+ "scale": 4,
+ "ground": 51,
+ "cells": {
+  "DEU_infantry": [
+   0,
+   0
+  ],
+  "DEU_infantry_fire": [
+   1,
+   0
+  ],
+  "DEU_armour": [
+   2,
+   0
+  ],
+  "DEU_armoured_car": [
+   3,
+   0
+  ],
+  "DEU_motorised": [
+   4,
+   0
+  ],
+  "DEU_motorised_fire": [
+   5,
+   0
+  ],
+  "DEU_anti_tank": [
+   6,
+   0
+  ],
+  "DEU_artillery": [
+   7,
+   0
+  ],
+  "POL_infantry": [
+   0,
+   1
+  ],
+  "POL_infantry_fire": [
+   1,
+   1
+  ],
+  "POL_armour": [
+   2,
+   1
+  ],
+  "POL_armoured_car": [
+   3,
+   1
+  ],
+  "POL_motorised": [
+   4,
+   1
+  ],
+  "POL_motorised_fire": [
+   5,
+   1
+  ],
+  "POL_anti_tank": [
+   6,
+   1
+  ],
+  "POL_artillery": [
+   7,
+   1
+  ],
+  "FRA_infantry": [
+   0,
+   2
+  ],
+  "FRA_infantry_fire": [
+   1,
+   2
+  ],
+  "FRA_armour": [
+   2,
+   2
+  ],
+  "FRA_armoured_car": [
+   3,
+   2
+  ],
+  "FRA_motorised": [
+   4,
+   2
+  ],
+  "FRA_motorised_fire": [
+   5,
+   2
+  ],
+  "FRA_anti_tank": [
+   6,
+   2
+  ],
+  "FRA_artillery": [
+   7,
+   2
+  ],
+  "GBR_infantry": [
+   0,
+   3
+  ],
+  "GBR_infantry_fire": [
+   1,
+   3
+  ],
+  "GBR_armour": [
+   2,
+   3
+  ],
+  "GBR_armoured_car": [
+   3,
+   3
+  ],
+  "GBR_motorised": [
+   4,
+   3
+  ],
+  "GBR_motorised_fire": [
+   5,
+   3
+  ],
+  "GBR_anti_tank": [
+   6,
+   3
+  ],
+  "GBR_artillery": [
+   7,
+   3
+  ],
+  "infantry_symbol": [
+   0,
+   4
+  ],
+  "motorised_symbol": [
+   1,
+   4
+  ],
+  "armour_symbol": [
+   2,
+   4
+  ],
+  "armoured_car_symbol": [
+   3,
+   4
+  ],
+  "artillery_symbol": [
+   4,
+   4
+  ],
+  "anti_tank_symbol": [
+   5,
+   4
+  ],
+  "unknown_symbol": [
+   6,
+   4
+  ],
+  "base": [
+   7,
+   4
+  ],
+  "shadow": [
+   0,
+   5
+  ],
+  "ring": [
+   1,
+   5
+  ],
+  "smoke": [
+   2,
+   5
+  ],
+  "burst": [
+   3,
+   5
+  ],
+  "eye": [
+   4,
+   5
+  ],
+  "white": [
+   5,
+   5
+  ]
+ },
+ "muzzles": {
+  "DEU_infantry_fire": [
+   3.1,
+   -27.8
+  ],
+  "DEU_armour": [
+   28.7,
+   -19.4
+  ],
+  "DEU_armoured_car": [
+   19.1,
+   -22.9
+  ],
+  "DEU_motorised_fire": [
+   -5.9,
+   -13.9
+  ],
+  "DEU_anti_tank": [
+   28.7,
+   -10.3
+  ],
+  "DEU_artillery": [
+   28.1,
+   -27.0
+  ],
+  "POL_infantry_fire": [
+   3.1,
+   -27.7
+  ],
+  "POL_armour": [
+   24.1,
+   -26.1
+  ],
+  "POL_armoured_car": [
+   19.1,
+   -22.9
+  ],
+  "POL_motorised_fire": [
+   -5.9,
+   -13.9
+  ],
+  "POL_anti_tank": [
+   28.7,
+   -10.3
+  ],
+  "POL_artillery": [
+   28.1,
+   -27.0
+  ],
+  "FRA_infantry_fire": [
+   3.2,
+   -27.6
+  ],
+  "FRA_armour": [
+   19.6,
+   -22.4
+  ],
+  "FRA_armoured_car": [
+   19.1,
+   -22.9
+  ],
+  "FRA_motorised_fire": [
+   -5.9,
+   -13.9
+  ],
+  "FRA_anti_tank": [
+   28.7,
+   -10.3
+  ],
+  "FRA_artillery": [
+   28.1,
+   -27.0
+  ],
+  "GBR_infantry_fire": [
+   3.1,
+   -28.2
+  ],
+  "GBR_armour": [
+   24.0,
+   -19.0
+  ],
+  "GBR_armoured_car": [
+   19.1,
+   -22.9
+  ],
+  "GBR_motorised_fire": [
+   -5.9,
+   -13.9
+  ],
+  "GBR_anti_tank": [
+   28.7,
+   -10.3
+  ],
+  "GBR_artillery": [
+   28.1,
+   -27.0
+  ]
+ }
+}

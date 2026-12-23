@@ -58,7 +58,7 @@ func test_a_marching_counter_slides_along_its_leg() -> void:
 	var leg: float = Vector2(100, -10).length()
 	for i: int in 10:
 		state.tick()
-	var at: Vector2 = units.layout(from, 4.0, Vector2(800, 600), 0.5)[0]["map"]
+	var at: Vector2 = units.layout(from, 8.0, Vector2(800, 600), 0.5)[0]["map"]  # so close that nothing makes room at the border yet
 	assert_almost_eq(at.distance_to(from) / from.distance_to(to), 10.5 * KM_PER_HOUR / leg, 0.001)
 
 
@@ -105,8 +105,8 @@ func test_an_attacking_counter_stands_at_the_front_line() -> void:
 	state.units[1]["progress_km"] = 100.4
 	state.tick()
 	assert_true(state.in_battle(1))
-	var attacker: Dictionary = units.layout(_point(1), 1.0, Vector2(800, 600), 0.5).filter(func(c: Dictionary) -> bool: return c["owner"] == "NLD")[0]
-	var gap: float = MapUnits.COUNTER_SIZE.length() * MapUnits.FRONT_GAP
+	var attacker: Dictionary = units.layout(_point(1), 1.5, Vector2(800, 600), 0.5).filter(func(c: Dictionary) -> bool: return c["owner"] == "NLD")[0]
+	var gap: float = MapUnits.front_gap(_point(3) - _point(1), 1.5, 1.0)
 	assert_almost_eq(attacker["map"].distance_to(_point(3)), gap, 0.01, "just short of the defenders")
 	assert_almost_eq((attacker["map"] - _point(3)).angle(), (_point(1) - _point(3)).angle(), 0.001, "on the side it came from")
 	assert_eq(state.battle_provinces(), [3] as Array[int])
@@ -157,7 +157,7 @@ func test_two_divisions_that_attack_each_other_both_show() -> void:
 
 
 func test_a_counter_never_jumps_on_its_way_through_a_battle() -> void:
-	for zoom: float in [2.0, 4.0, 8.0]:
+	for zoom: float in [3.0, 4.0, 8.0]:  # the road here is half as long as most; further out there is no room on it
 		var state: GameState = _state()
 		var units: MapUnits = _units(state)
 		state.set_owner(3, "BEL")
@@ -249,10 +249,27 @@ func test_every_unit_type_has_its_sprites() -> void:
 	for cell: String in MapUnits.CELLS:
 		assert_true(Rect2(Vector2.ZERO, cells).has_point(MapUnits.CELLS[cell]), cell)
 	for type: String in _state().unit_types:
-		assert_has(MapUnits.CELLS, type)
-		assert_has(MapUnits.CELLS, type + "_paint")
-		assert_has(MapUnits.MUZZLES, type)
+		assert_has(MapUnits.CELLS, type + "_symbol")
 		assert_has(MapUnits.FLASH_SIZES, type)
+		for country: String in ["DEU", "POL", "FRA", "GBR", "NLD"]:
+			var figure: String = MapUnits.figure(country, type)
+			var firing: String = figure + "_fire" if MapUnits.CELLS.has(figure + "_fire") else figure
+			assert_has(MapUnits.CELLS, figure)
+			assert_has(MapUnits.MUZZLES, firing)
+
+
+func test_every_country_has_miniatures_and_four_have_their_own() -> void:
+	var own: Array = ["DEU", "POL", "FRA", "GBR"].map(func(country: String) -> String: return MapUnits.figure(country, "infantry"))
+	assert_eq(own, ["DEU_infantry", "POL_infantry", "FRA_infantry", "GBR_infantry"])
+	for country: String in _countries():
+		assert_has(MapUnits.CELLS, MapUnits.figure(country, "armour"), country)
+
+
+func test_miniatures_grow_with_the_zoom_and_cards_do_not() -> void:
+	assert_eq(MapUnits.size_at(0.3, 1.0), MapUnits.size_at(0.6, 1.0))
+	assert_lt(MapUnits.size_at(1.0, 1.0).x, MapUnits.size_at(1.6, 1.0).x)
+	assert_eq(MapUnits.size_at(4.0, 1.0), MapUnits.size_at(8.0, 1.0), "up to a limit")
+	assert_almost_eq(MapUnits.size_at(2.0, 2.0).x, MapUnits.size_at(1.0, 1.0).x * 2.0, 0.01, "the same on a denser screen")
 
 
 func test_battles_stand_still_while_paused() -> void:
@@ -269,10 +286,11 @@ func test_battles_stand_still_while_paused() -> void:
 		assert_almost_eq(units._battle_time - before, 0.5, 0.001, "the same pace at every game speed")
 
 
-func test_a_targets_number_leaves_the_stack_badge_free() -> void:
-	var badge: Vector2 = -MapUnits.COUNTER_SIZE / 2.0  # behind a figure that faces right
-	var radii: float = MapUnits.BADGE_FONT_SIZE * 0.7 + 1.0 + MapUnits.TARGET_RADIUS + 2.5
-	assert_gt(MapUnits.TARGET_OFFSET.distance_to(badge), radii)
+func test_a_targets_number_leaves_the_counter_and_its_signs_free() -> void:
+	var units: MapUnits = _units(_state())
+	for zoom: float in [0.3, 1.0, 4.0]:
+		var corner: Vector2 = -units.counter_size(zoom) / 2.0  # the scouts' eye stands on it, behind a figure that faces right
+		assert_gt(units.target_offset(zoom).distance_to(corner), MapUnits.TARGET_RADIUS + 2.5 + 11.0, "zoom %s" % zoom)
 
 
 func test_firing_guns_show_on_top_and_face_their_target() -> void:
@@ -329,4 +347,26 @@ func test_scouts_do_not_stop_at_the_border_like_attackers() -> void:
 	MoveUnitCommand.new(1, 3).apply(state)
 	state.units[1]["progress_km"] = 95.0
 	var counters: Array[Dictionary] = units.layout(_point(3), 1.0, Vector2(800, 600), 0.0)
-	assert_lt((counters[0]["map"] as Vector2).distance_to(_point(3)), MapUnits.COUNTER_SIZE.x)
+	assert_lt((counters[0]["map"] as Vector2).distance_to(_point(3)), MapUnits.size_at(1.0, 1.0).x)
+
+
+func _countries() -> Array:
+	var facts: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json"))
+	return facts.map(func(country: Dictionary) -> String: return country["tag"])
+
+
+func test_counters_a_front_gap_apart_do_not_touch() -> void:
+	for zoom: float in [0.4, 1.0, 3.0]:
+		var extent: Vector2 = MapUnits.size_at(zoom, 1.0)
+		for degrees: int in range(0, 360, 15):
+			var way := Vector2.from_angle(deg_to_rad(degrees))
+			var other: Vector2 = way * MapUnits.front_gap(way, zoom, 1.0) * zoom
+			assert_false(Rect2(-extent / 2.0, extent).intersects(Rect2(other - extent / 2.0, extent)), "zoom %s, %d degrees" % [zoom, degrees])
+
+
+func test_a_miniature_in_front_covers_and_takes_the_tap_from_the_one_behind() -> void:
+	var units: MapUnits = _units(_state())
+	var near := {"rect": Rect2(0, 40, 60, 20)}
+	var far := {"rect": Rect2(10, 10, 60, 20)}
+	assert_eq(units.back_to_front([near, far] as Array[Dictionary], true), [far, near] as Array[Dictionary])
+	assert_eq(units.back_to_front([near, far] as Array[Dictionary], false), [near, far] as Array[Dictionary], "cards keep their order")
