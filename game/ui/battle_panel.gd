@@ -72,7 +72,11 @@ func open(p_province: int, forecast: Dictionary, country: String) -> void:
 		why.append("%s -%d%%" % ["towed guns" if terrain == "plains" else terrain, roundi((1.0 - forecast["terrain"]) * 100)])
 	if forecast["plan"] > 1.0:
 		why.append("planned +%d%%" % roundi((forecast["plan"] - 1.0) * 100))
+	if forecast["supply"] < 1.0:
+		why.append("cut off -%d%%" % roundi((1.0 - forecast["supply"]) * 100))
 	_why.text = ("" if why.is_empty() else "Attack: %s\n" % ", ".join(why)) + "Dug in: defence +%d%%" % roundi((GameState.DEFENDER_BONUS - 1.0) * 100)
+	if forecast["enemy_supply"] < 1.0:
+		_why.text += "\nDefenders cut off: they hit %d%% less hard" % roundi((1.0 - forecast["enemy_supply"]) * 100)
 	_outcome.text = _outcome_text(forecast, attackers, defenders, country)
 	if _buttons.visible:
 		_show_orders(country)
