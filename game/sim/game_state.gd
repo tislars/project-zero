@@ -56,7 +56,17 @@ static var _type_cache: Dictionary = {}
 ## 1939-09-01 00:00 UTC; game hour 0.
 const START_UNIX := -957312000
 
-var hour: int = 0
+var hour: int = 0:
+	set(value):
+		hour = value
+		if hour < season_began or hour >= season_ends:
+			season = Seasons.at(hour)
+			season_began = hour
+			season_ends = Seasons.ends(hour)
+## The season of this hour (Seasons), the hour from which it is known to hold and the first hour of the next one.
+var season: String = Seasons.at(0)
+var season_began: int = 0
+var season_ends: int = Seasons.ends(0)
 var rng_seed: int = 0
 var next_unit_id: int = 1
 ## The country the player commands (ADR-020); empty before one is chosen.
@@ -756,7 +766,7 @@ func km_per_hour(unit: int) -> float:
 	return _speed_into(data["type"], data["province"] if data["route"].is_empty() else data["route"][0])
 
 
-## Hours a unit has been on its leg; negative for the hours it still needs to walk back into its province.
+## Dry hours (_on_calendar) a unit has been on its leg; negative for those it still needs to walk back into its province.
 func _hours_on_leg(unit: int) -> float:
 	var data: Dictionary = units[unit]
 	var km: float = data["progress_km"]
@@ -765,9 +775,9 @@ func _hours_on_leg(unit: int) -> float:
 		var road: Array = _road_to(unit)
 		for i: int in range(1, road.size() - 1):
 			var leg: float = distance_km(road[i - 1], road[i])
-			hours -= leg / _speed_into(data["type"], road[i - 1])
+			hours -= leg / _dry_speed_into(data["type"], road[i - 1])
 			km += leg
-	return hours + km / km_per_hour(unit)
+	return hours + km / km_per_hour(unit) * Seasons.speed(season, data["type"])
 
 
 ## Its progress_km an hour from now, each part of the road back at its own speed. Past its province or the end of its
@@ -794,7 +804,35 @@ func _km_in_an_hour(unit: int) -> float:
 
 
 func _speed_into(unit_type: String, province: int) -> float:
+	return _km_per_hour[unit_type] * speed_effect(unit_type, province)
+
+
+## The share of its speed a unit type keeps into a province now: by its terrain and the season.
+func speed_effect(unit_type: String, province: int) -> float:
+	return terrain_effect(unit_type, province, "speed") * Seasons.speed(season, unit_type)
+
+
+func _dry_speed_into(unit_type: String, province: int) -> float:
 	return _km_per_hour[unit_type] * terrain_effect(unit_type, province, "speed")
+
+
+## The hours from now in which a unit type does what takes it this many on dry ground, each season on the way at its own
+## speed. A season slows a type down alike on all terrain, so it never changes which route is the fastest.
+func _on_calendar(unit_type: String, dry_hours: float) -> float:
+	var passed := 0.0
+	var from: int = hour + 1  # an hour's march goes at the speed of the season in which it ends
+	var now: String = season
+	var ends: int = season_ends
+	while true:
+		var speed: float = Seasons.speed(now, unit_type)
+		if dry_hours <= (ends - from) * speed:
+			return passed + dry_hours / speed
+		dry_hours -= (ends - from) * speed
+		passed += ends - from
+		from = ends
+		now = Seasons.at(from)
+		ends = Seasons.ends(from)
+	return passed
 
 
 ## The share of its attack or speed a unit type keeps when it goes into a province (ADR-022).
@@ -886,15 +924,26 @@ func eta_hours(unit: int, until: int = 0) -> int:
 	if data["route"].is_empty() and data["progress_km"] >= 0.0:
 		return 0
 	var route: Array = data["route"].slice(0, data["route"].find(until) + 1) if data["route"].has(until) else data["route"]
-	return ceili(route_hours(data["type"], [data["province"]] + route) - _hours_on_leg(unit) - 0.000001)
+	return ceili(_on_calendar(data["type"], _dry_hours(data["type"], [data["province"]] + route) - _hours_on_leg(unit)) - 0.000001)
 
 
-## How long a unit type takes to march a whole route, its start included.
+## How long a unit type takes to march a whole route from now, its start included.
 func route_hours(unit_type: String, route: Array) -> float:
+	return _on_calendar(unit_type, _dry_hours(unit_type, route))
+
+
+func _dry_hours(unit_type: String, route: Array) -> float:
 	var hours := 0.0
 	for i: int in range(1, route.size()):
-		hours += distance_km(route[i - 1], route[i]) / _speed_into(unit_type, route[i])
+		hours += distance_km(route[i - 1], route[i]) / _dry_speed_into(unit_type, route[i])
 	return hours
+
+
+## The same up to the border of its last province.
+func _dry_hours_to_border(unit_type: String, route: Array) -> float:
+	var from: int = route[-2]
+	var to: int = route[-1]
+	return _dry_hours(unit_type, route) - (distance_km(from, to) - border_km(from, to)) / _dry_speed_into(unit_type, to)
 
 
 ## Hours until a unit can attack a province: until it is at the border on its route there, or on the way from the
@@ -902,14 +951,12 @@ func route_hours(unit_type: String, route: Array) -> float:
 func hours_to(unit: int, target: int) -> float:
 	var data: Dictionary = units[unit]
 	var route: Array = data["route"].slice(0, data["route"].find(target) + 1) if data["route"].has(target) else [target]
-	return maxf(0.0, attack_hours(data["type"], [data["province"]] + route) - _hours_on_leg(unit))
+	return maxf(0.0, _on_calendar(data["type"], _dry_hours_to_border(data["type"], [data["province"]] + route) - _hours_on_leg(unit)))
 
 
-## How long a unit type takes to march a route up to the border of its last province.
+## How long a unit type takes from now to march a route up to the border of its last province.
 func attack_hours(unit_type: String, route: Array) -> float:
-	var from: int = route[-2]
-	var to: int = route[-1]
-	return route_hours(unit_type, route) - (distance_km(from, to) - border_km(from, to)) / _speed_into(unit_type, to)
+	return _on_calendar(unit_type, _dry_hours_to_border(unit_type, route))
 
 
 func distance_km(from: int, to: int) -> float:
@@ -1635,7 +1682,17 @@ func _recover() -> void:
 		if data["cut_off"] >= SUPPLIES_LAST:
 			data["strength"] = minf(data["strength"], maxf(CUT_OFF_STRENGTH, data["strength"] - CUT_OFF_LOSS / 24.0))
 		elif data["strength"] < 100.0 and not _fighting.has(id) and not _shelled.has(id) and friendly(data["owner"], data["province"]):
-			data["strength"] = minf(100.0, data["strength"] + RECOVERY_PER_HOUR)
+			data["strength"] = minf(100.0, data["strength"] + recovery(data["province"]))
+
+
+## The strength a unit in a province recovers in an hour now.
+func recovery(province: int) -> float:
+	return RECOVERY_PER_HOUR * Seasons.recovery(season, terrain_of(province))
+
+
+## Tells listeners the date after it was set by hand.
+func report_time() -> void:
+	_report({"type": "time_changed", "hour": hour})
 
 
 func _report(event: Dictionary) -> void:
@@ -1669,6 +1726,11 @@ func _note_battle(event: Dictionary) -> void:
 ## Which of these countries the player fights or has beaten.
 func enemies_among(countries: Array) -> Array:
 	return countries.filter(func(tag: String) -> bool: return at_war(player, tag) or beaten.has(tag))
+
+
+## The game hour of a date as from date_of.
+static func hour_of(date: Dictionary) -> int:
+	return (int(Time.get_unix_time_from_datetime_dict(date.merged({"minute": 0, "second": 0}))) - START_UNIX) / 3600
 
 
 ## Calendar date of a game hour: year, month, day and hour.

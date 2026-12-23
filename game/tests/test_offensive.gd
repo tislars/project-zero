@@ -61,9 +61,9 @@ func test_without_an_aim_or_as_the_player_nobody_attacks() -> void:
 
 func test_divisions_stay_home_to_take_back_own_ground() -> void:
 	var state: GameState = _state(4)
-	assert_eq(Offensive.recruits(state, "NLD", "BEL").size(), 3)
+	assert_eq(Offensive.recruits(state, "NLD", ["BEL"]).size(), 3)
 	state.set_controller(SOUTH, "BEL")
-	assert_eq(Offensive.recruits(state, "NLD", "BEL").size(), 2, "one stays at West, next to it")
+	assert_eq(Offensive.recruits(state, "NLD", ["BEL"]).size(), 2, "one stays at West, next to it")
 
 
 func test_it_waits_at_poor_odds() -> void:
@@ -79,9 +79,9 @@ func test_it_keeps_guards_for_its_other_enemies() -> void:
 	state.set_controller(SOUTH, "FRA")
 	for i: int in 4:
 		state.add_unit("FRA", SOUTH)
-	assert_eq(Offensive.recruits(state, "NLD", "BEL").size(), 3, "at peace with France, only the capital needs one")
+	assert_eq(Offensive.recruits(state, "NLD", ["BEL"]).size(), 3, "at peace with France, only the capital needs one")
 	state.declare_war("FRA", "NLD")
-	assert_eq(Offensive.recruits(state, "NLD", "BEL").size(), 1, "two stay for the four French divisions")
+	assert_eq(Offensive.recruits(state, "NLD", ["BEL"]).size(), 1, "two stay for the four French divisions")
 
 
 func test_an_army_disbands_when_its_aim_has_fallen_and_the_country_defends() -> void:
@@ -91,7 +91,7 @@ func test_an_army_disbands_when_its_aim_has_fallen_and_the_country_defends() -> 
 	assert_eq(_armies(state).size(), 1)
 	state.set_controller(EAST, "NLD")
 	assert_true(state.is_defeated("BEL"))
-	assert_eq(Offensive.goal(state, "NLD"), "")
+	assert_eq(Offensive.goals(state, "NLD"), [])
 	_tick(state, 24)
 	assert_eq(_armies(state), [])
 
@@ -104,9 +104,82 @@ func test_an_aim_waits_until_the_ones_before_it_have_fallen() -> void:
 	state.set_controller(SOUTH, "FRA")
 	state.declare_war("FRA", "NLD")
 	state.aims = {"NLD": [{"against": ["BEL"]}, {"against": ["FRA"]}]}
-	assert_eq(Offensive.goal(state, "NLD"), "BEL")
+	assert_eq(Offensive.goals(state, "NLD"), ["BEL"])
 	state.set_controller(EAST, "NLD")
-	assert_eq(Offensive.goal(state, "NLD"), "FRA")
+	assert_eq(Offensive.goals(state, "NLD"), ["FRA"])
+
+
+func test_two_countries_of_a_step_are_attacked_at_once_but_no_ally() -> void:
+	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL", "FRA", "DEU", "GBR"] as Array[String])
+	state.aims = {"NLD": [{"against": ["BEL", "FRA", "DEU"]}, {"against": ["GBR"]}]}
+	assert_eq(Offensive.goals(state, "NLD"), ["BEL", "FRA"])
+	for other: String in ["NLD", "BEL", "FRA"]:
+		state.declare_war(other, "GBR")
+	assert_eq(Offensive.goals(state, "NLD"), ["DEU"])
+
+
+## Dutch West, next to Belgian North and French South; no wars.
+func _neutrals(player: String) -> GameState:
+	var state: GameState = _state(0, 0)
+	state._wars.clear()
+	state._find_allies()
+	for pair: Array in [[NORTH, "BEL"], [SOUTH, "FRA"]]:
+		state.set_owner(pair[0], pair[1])
+		state.set_controller(pair[0], pair[1])
+	state.aims = {"NLD": [{"against": ["BEL", "FRA"]}]}
+	state.player = player
+	state.news.clear()
+	for i: int in 9:
+		state.add_unit("NLD", WEST)
+	return state
+
+
+func test_neutral_countries_of_a_step_are_attacked_on_the_same_day_by_an_army_each() -> void:
+	var state: GameState = _neutrals("BEL")
+	_tick(state, 24)
+	assert_eq(_armies(state).map(func(a: Dictionary) -> String: return a["front"]), ["BEL", "FRA"])
+	assert_eq(_armies(state).map(func(a: Dictionary) -> int: return a["units"].size()), [4, 4], "one stays in the capital")
+	assert_eq(state._wars, {} as Dictionary, "the armies form first")
+	_tick(state, 24)
+	assert_eq(state.news.map(func(n: Dictionary) -> Array: return [n["type"], n["target"], n["hour"]]), [["war", "BEL", 25], ["war", "FRA", 25]])
+	_tick(state, 24 * 10)
+	assert_eq([state.controller_of(NORTH), state.controller_of(SOUTH)], ["NLD", "NLD"])
+
+
+func test_a_lone_army_splits_up_once_it_has_divisions_for_more() -> void:
+	var state: GameState = _state(3)
+	_tick(state, 24)
+	assert_eq(_armies(state).size(), 1)
+	state.set_controller(EAST, "BEL")
+	for i: int in 6:
+		state.add_unit("BEL", EAST)  # it can't attack
+		state.add_unit("NLD", WEST)
+	_tick(state, 48)
+	assert_eq(_armies(state).map(func(a: Dictionary) -> int: return a["units"].size()), [4, 4])
+	assert_eq(_armies(state).map(func(a: Dictionary) -> int: return a["stretch"].size()), [1, 1])
+
+
+func test_nobody_is_attacked_by_itself_when_the_attacker_is_the_player() -> void:
+	var state: GameState = _neutrals("NLD")
+	_tick(state, 24 * 10)
+	assert_eq([state._wars.size(), state.armies.size()], [0, 0])
+
+
+func test_germany_turns_west_when_poland_has_fallen_and_its_armies_stand_there() -> void:
+	var state: GameState = _world("NLD")
+	_tick(state, 24)
+	for province: int in state.provinces_owned_by("POL"):
+		state.set_controller(province, "DEU")
+	assert_true(state.is_defeated("POL"))
+	while state.hour < 24 * 60 and not state.at_war("DEU", "NLD"):
+		assert_false(state.at_war("DEU", "BEL"))
+		state.tick()
+	assert_between(state.hour, 24 * 3, 24 * 40)
+	assert_true(state.at_war("DEU", "BEL"), "both on the same day")
+	assert_eq(state.news.filter(func(n: Dictionary) -> bool: return n["type"] == "war").map(func(n: Dictionary) -> int: return n["hour"]), [state.hour, state.hour])
+	var there: Array = state.sight("NLD").divisions(state.provinces_controlled_by("DEU").filter(func(p: int) -> bool: return state._provinces.get_province(p)["name"] == "Düsseldorf")[0])
+	assert_false(there.is_empty(), "the player sees them gather")
+	assert_true(state.units.values().any(func(u: Dictionary) -> bool: return u["owner"] == "DEU" and u["province"] == state.capitals["DEU"]))
 
 
 func test_an_order_of_the_player_gives_the_computers_armies_no_extra_turn() -> void:
@@ -135,20 +208,25 @@ func test_aims_and_armies_survive_a_save_and_older_saves_have_no_aims() -> void:
 	assert_eq(GameState.from_dict(saved, state._provinces).aims, {})
 
 
-func test_a_run_on_the_1939_map_is_cheap() -> void:
+func _world(player: String) -> GameState:
 	var provinces := ProvinceIndex.load_from("res://data/provinces.json")
 	var tags: Array[String] = []
 	for country: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://data/countries.json")):
 		tags.append(country["tag"])
 	var state := GameState.create(provinces, tags)
 	Scenario.apply(Scenario.load_from(Scenario.PATH_1939), state)
-	state.player = "POL"
+	state.player = player
 	state.ai_enabled = true
+	return state
+
+
+func test_a_run_on_the_1939_map_is_cheap() -> void:
+	var state: GameState = _world("POL")
 	var times: Array = []
 	for i: int in 24 * 10:
 		state.tick()
 		if state.hour % Ai.EVERY_HOURS > Offensive.ORDER_HOUR and state.hour % Ai.EVERY_HOURS <= Offensive.ORDER_HOUR + _armies(state, "DEU").size():
-			var copy: GameState = GameState.from_dict(state.to_dict(), provinces)
+			var copy: GameState = GameState.from_dict(state.to_dict(), state._provinces)
 			var start: int = Time.get_ticks_usec()
 			Offensive.run(copy)
 			times.append(Time.get_ticks_usec() - start)

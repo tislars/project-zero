@@ -17,6 +17,7 @@ wars:
 aims:
   DEU:
     - against: [POL]
+    - against: [NLD, BEL, FRA]  # neutral ones too, on one day
 divisions:
   DEU: {Wrocław: {infantry: 1, armour: 1, armoured_car: 1}, Opole: 1, Szczecin: {motorised: 1}, Kaliningrad: 1, Olsztyn: 1, Moravian-Silesian: 1, Berlin: 1, Saarbrücken: {infantry: 1, anti_tank: 1}, Koblenz: 1, Karlsruhe: {artillery: 1}, Düsseldorf: 1}
   POL: {Warsaw: 1, Poznań: 1, Kraków: 1, Katowice: 1, Bydgoszcz: 1, Łódź: {anti_tank: 1}}

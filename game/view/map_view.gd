@@ -137,6 +137,8 @@ func _ready() -> void:
 	$Ui/DebugPanel/Give.pressed.connect(_on_give_pressed)
 	$Ui/DebugPanel/Spawn.pressed.connect(_on_spawn_pressed)
 	$Ui/DebugPanel/War.pressed.connect(_on_war_pressed)
+	$Ui/DebugPanel/Season.pressed.connect(_on_season_pressed)
+	_show_snow()
 	(_map.material as ShaderMaterial).set_shader_parameter("selected_id", 0)
 	_camera.map_size = _map.texture.get_size()
 	_camera.reset_view()
@@ -375,6 +377,11 @@ func _on_events(list: Array[Dictionary]) -> void:
 			"time_changed":
 				if event["hour"] % 24 == 0 and not state.player.is_empty():
 					SaveFile.write(state)
+				if event["hour"] == state.season_ends - Hud.SEASON_AHEAD_DAYS * 24:
+					messages.append("%s in a week\n%s" % [Seasons.at(state.season_ends).capitalize(), _season_text(Seasons.at(state.season_ends))])
+				elif event["hour"] == state.season_began:
+					_show_snow()
+					messages.append("%s\n%s" % [state.season.capitalize(), _season_text(state.season)])
 			"game_over":
 				_on_game_over(event["outcome"])
 			"headline":
@@ -382,6 +389,8 @@ func _on_events(list: Array[Dictionary]) -> void:
 					_headlines.append(event["note"].merged({"story": _press.story(event["note"])}))
 				elif event["note"]["type"] == "capital" and event["note"]["country"] == state.player:
 					lost.append(_provinces.get_province(event["note"]["province"])["name"])
+				elif event["note"]["type"] == "war" and event["note"]["attacker"] != state.player:
+					messages.append(_news_text(event["note"]))
 			"ground_lost":
 				lost.append(_provinces.get_province(event["province"])["name"])
 			"country_defeated":
@@ -399,6 +408,24 @@ func _on_events(list: Array[Dictionary]) -> void:
 		if lut_changed:
 			_lut_texture.update(province_lut)
 		_show_selected()
+
+
+func _show_snow() -> void:
+	for layer: CanvasItem in [_map, $Terrain]:
+		(layer.material as ShaderMaterial).set_shader_parameter("snow", float(state.season == Seasons.WINTER))
+
+
+func _season_text(season: String) -> String:
+	if season == Seasons.DRY:
+		return "Divisions march at full speed again"
+	var slower: Callable = func(unit_type: String) -> int: return roundi((1.0 - Seasons.speed(season, unit_type)) * 100)
+	if season == Seasons.MUD:
+		return "Tanks and trucks %d%% slower, the rest %d%%" % [slower.call("armour"), slower.call("infantry")]
+	return "Everyone %d%% slower, recovery at %d%%, in mountains at %d%%" % [slower.call("infantry"), roundi(Seasons.WINTER_RECOVERY * 100), roundi(Seasons.MOUNTAIN_RECOVERY * 100)]
+
+
+func _on_season_pressed() -> void:
+	SkipSeasonCommand.new().apply(state)
 
 
 func _on_give_pressed() -> void:
@@ -1022,11 +1049,11 @@ func _show_factory() -> void:
 
 ## "Forest" and what it leaves of the attack and speed of each unit type the player has.
 func _terrain_text(province: int) -> String:
-	var lines: Array[String] = [state.terrain_of(province).capitalize()]
+	var lines: Array[String] = [state.terrain_of(province).capitalize() + ("" if state.season == Seasons.DRY else ", %s" % state.season)]
 	var mine: Array = state.units.keys().filter(_commands).map(func(id: int) -> String: return state.units[id]["type"])
 	for unit_type: String in state.unit_types:
 		var attack: float = state.terrain_effect(unit_type, province, "attack")
-		var speed: float = state.terrain_effect(unit_type, province, "speed")
+		var speed: float = state.speed_effect(unit_type, province)
 		if mine.has(unit_type) and (attack < 1.0 or speed < 1.0):
 			lines.append("%s: attack %d%%, speed %d%%" % [_type_name(unit_type), roundi(attack * 100), roundi(speed * 100)])
 	return "\n".join(lines)
