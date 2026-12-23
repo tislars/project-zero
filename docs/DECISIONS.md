@@ -950,7 +950,7 @@ With armies that restore contact whenever the odds there are good, the last two 
 | Season | Speed | Recovery |
 | --- | --- | --- |
 | Dry: May to September | full | full |
-| Mud: October, November, March, April | tanks, trucks and armoured cars 60%, the rest 80% | full |
+| Mud: October, November, March, April | tanks, trucks and armoured cars 80%, the rest 90% | full |
 | Winter: December to February | everyone 75% | half, a quarter in mountains |
 
 - **From the date alone:** `Seasons` holds the rules, and nothing about them is saved. Saves keep version 14, and an older game gets the season of its date.
@@ -960,7 +960,15 @@ With armies that restore contact whenever the odds there are good, the last two 
 - **On the screen:** the season is the second line of the date button. A message comes a week ahead and on the day itself. Winter has a light layer of snow, drawn in the shaders of the map and its symbols, under the veil.
 - **For testing:** "Skip season" among the debug buttons moves the date to the next season. Nothing else happens in between.
 
-Poland against the computer's Germany, as in ADR-043, seeds 1 to 8 with and without seasons:
+**Half the mud of the proposal in #203** (which had 60% and 80%). Together with supplies (ADR-046) that held Germany in Poland so long that it hardly turned west (ADR-045). One game each on the normal start:
+
+| Start as the Netherlands, do nothing | Poland falls on day | War in the west on day |
+| --- | --- | --- |
+| No seasons | 87 | 113 |
+| Tanks 40% slower, the rest 20% | 173 | after 200 |
+| Tanks 20% slower, the rest 10% | 105 | 142 |
+
+Poland against the computer's Germany, as in ADR-043, seeds 1 to 8 with and without seasons, **still with the mud of the proposal**:
 
 | Poland | Games | Saved before | Saved now | Falls on day, before | Now |
 | --- | --- | --- | --- | --- | --- |
@@ -969,6 +977,6 @@ Poland against the computer's Germany, as in ADR-043, seeds 1 to 8 with and with
 | The same, all it has spent on infantry | 7 | 1 | 4 | from 55 | from 77 |
 
 **Consequences:**
-- A Poland that does nothing always fell. One that is defended is clearly safer than before, more than ADR-043 meant with "hard". With this few games the shares are rough. The numbers are those of the approved proposal, and Lars decides about them in the PR.
+- A Poland that does nothing always fell. One that is defended is clearly safer than before, more than ADR-043 meant with "hard". With this few games the shares are rough. That is one more reason for half the mud, which hasn't been played on these seeds.
 - The first month plays exactly as before.
 - **Speed:** the average hour takes as long as before, within the noise of the server.

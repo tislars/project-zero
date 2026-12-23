@@ -43,7 +43,7 @@ func test_the_season_slows_each_type_down() -> void:
 		state.hour = 0
 		var dry: float = state.km_per_hour(id)
 		state.hour = OCTOBER
-		assert_almost_eq(state.km_per_hour(id) / dry, 0.6 if unit_type in ["motorised", "armour", "armoured_car"] else 0.8, 0.0001, unit_type)
+		assert_almost_eq(state.km_per_hour(id) / dry, 0.8 if unit_type in ["motorised", "armour", "armoured_car"] else 0.9, 0.0001, unit_type)
 		state.hour = DECEMBER
 		assert_almost_eq(state.km_per_hour(id) / dry, 0.75, 0.0001, unit_type)
 
