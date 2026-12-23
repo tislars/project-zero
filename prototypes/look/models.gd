@@ -1,0 +1,272 @@
+extends SceneTree
+## Renders the unit models to PNGs with a clear background; art.py packs them into an atlas.
+const STEEL := Color(0.17, 0.18, 0.17)
+var hull := Color(0.25, 0.26, 0.215)
+var cloth := Color(0.27, 0.285, 0.235)
+var node: Node3D
+
+func mat(c: Color, metal: float = 0.15, rough: float = 0.75) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.metallic = metal
+	m.roughness = rough
+	return m
+
+func put(mesh: Mesh, at: Vector3, c: Color, rot: Vector3 = Vector3.ZERO, metal: float = 0.15) -> MeshInstance3D:
+	var i := MeshInstance3D.new()
+	i.mesh = mesh
+	i.material_override = mat(c, metal)
+	i.position = at
+	i.rotation_degrees = rot
+	node.add_child(i)
+	return i
+
+func box(size: Vector3, at: Vector3, c: Color, rot: Vector3 = Vector3.ZERO) -> void:
+	var b := BoxMesh.new()
+	b.size = size
+	put(b, at, c, rot)
+
+func cyl(r1: float, r2: float, h: float, at: Vector3, c: Color, rot: Vector3 = Vector3.ZERO, seg: int = 20) -> void:
+	var b := CylinderMesh.new()
+	b.top_radius = r2
+	b.bottom_radius = r1
+	b.height = h
+	b.radial_segments = seg
+	put(b, at, c, rot)
+
+func ball(r: float, at: Vector3, c: Color, squash: float = 1.0) -> void:
+	var b := SphereMesh.new()
+	b.radius = r
+	b.height = r * 2.0
+	put(b, at, c).scale.y = squash
+
+func rod(a: Vector3, b: Vector3, r1: float, r2: float, c: Color) -> void:
+	var m := CylinderMesh.new()
+	m.bottom_radius = r1
+	m.top_radius = r2
+	m.height = a.distance_to(b)
+	m.radial_segments = 14
+	var i := put(m, (a + b) / 2.0, c)
+	i.quaternion = Quaternion(Vector3.UP, (b - a).normalized())
+
+## A wedge plate: the side outline in x/y, pulled out over z.
+func prism(outline: PackedVector2Array, depth: float, z: float, c: Color, taper: float = 1.0) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var top: float = -INF
+	var low: float = INF
+	for p: Vector2 in outline:
+		top = maxf(top, p.y)
+		low = minf(low, p.y)
+	var v := func(p: Vector2, s: float) -> Vector3: return Vector3(p.x, p.y, z + s * depth / 2.0 * lerpf(1.0, taper, (p.y - low) / (top - low)))
+	var n: int = outline.size()
+	for i: int in n:
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[(i + 1) % n]
+		for q: Vector3 in [v.call(a, -1.0), v.call(b, -1.0), v.call(b, 1.0), v.call(a, -1.0), v.call(b, 1.0), v.call(a, 1.0)]:
+			st.add_vertex(q)
+	var idx: PackedInt32Array = Geometry2D.triangulate_polygon(outline)
+	for t: int in range(0, idx.size(), 3):
+		for s: float in [-1.0, 1.0]:
+			for k: int in 3:
+				st.add_vertex(v.call(outline[idx[t + k]], s))
+	st.generate_normals()
+	var i := put(st.commit(), Vector3.ZERO, c)
+	(i.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+
+func wheel(at: Vector3, r: float, w: float, rubber: bool = true) -> void:
+	cyl(r, r, w, at, Color(0.09, 0.09, 0.09) if rubber else hull.darkened(0.3), Vector3(90, 0, 0), 26)
+	cyl(r * 0.62, r * 0.55, w + 0.06, at, hull.darkened(0.12), Vector3(90, 0, 0), 22)
+	cyl(r * 0.2, r * 0.2, w + 0.14, at, STEEL, Vector3(90, 0, 0), 12)
+
+func tank() -> void:
+	for z: float in [-1.15, 1.15]:
+		prism(PackedVector2Array([Vector2(-2.75, 0.75), Vector2(-2.35, 0.08), Vector2(2.2, 0.08), Vector2(2.75, 0.72), Vector2(2.55, 1.02), Vector2(-2.5, 1.02)]), 0.46, z, Color(0.1, 0.1, 0.095))
+		for i: int in 27:
+			box(Vector3(0.07, 0.06, 0.5), Vector3(-2.3 + i * 0.172, 0.07, z), STEEL.lightened(0.1))
+		for i: int in 6:
+			wheel(Vector3(-1.85 + i * 0.73, 0.4, z + 0.1 * signf(z)), 0.33, 0.42)
+		for i: int in 3:
+			wheel(Vector3(-1.3 + i * 1.3, 0.9, z + 0.08 * signf(z)), 0.12, 0.4)
+		wheel(Vector3(2.38, 0.68, z + 0.08 * signf(z)), 0.33, 0.42, false)
+		wheel(Vector3(-2.4, 0.68, z + 0.08 * signf(z)), 0.31, 0.42, false)
+		box(Vector3(5.3, 0.05, 0.62), Vector3(0, 1.1, z), hull.darkened(0.1))
+	prism(PackedVector2Array([Vector2(-2.6, 0.5), Vector2(2.2, 0.4), Vector2(2.65, 0.85), Vector2(1.6, 1.2), Vector2(-2.7, 1.2)]), 1.85, 0, hull.darkened(0.08))
+	prism(PackedVector2Array([Vector2(-2.55, 1.12), Vector2(1.45, 1.12), Vector2(1.3, 1.62), Vector2(-1.35, 1.62), Vector2(-2.5, 1.42)]), 2.1, 0, hull)
+	box(Vector3(0.05, 0.12, 0.5), Vector3(1.4, 1.42, 0.5), Color(0.04, 0.04, 0.04))
+	ball(0.13, Vector3(1.42, 1.35, -0.5), STEEL)
+	prism(PackedVector2Array([Vector2(-1.15, 1.62), Vector2(0.95, 1.62), Vector2(0.72, 2.2), Vector2(-0.9, 2.2)]), 1.7, 0, hull.lightened(0.04), 0.74)
+	box(Vector3(0.62, 0.42, 1.25), Vector3(-1.2, 1.9, 0), hull.darkened(0.06))
+	cyl(0.36, 0.33, 0.3, Vector3(-0.45, 2.33, 0), hull, Vector3.ZERO, 18)
+	cyl(0.27, 0.27, 0.04, Vector3(-0.45, 2.5, 0), hull.darkened(0.25))
+	box(Vector3(0.22, 0.42, 0.72), Vector3(0.93, 1.92, 0), hull.darkened(0.1))
+	rod(Vector3(0.95, 1.93, 0), Vector3(1.7, 1.94, 0), 0.12, 0.1, hull.darkened(0.15))
+	rod(Vector3(1.7, 1.94, 0), Vector3(3.25, 1.97, 0), 0.07, 0.06, STEEL)
+	rod(Vector3(3.15, 1.97, 0), Vector3(3.4, 1.975, 0), 0.1, 0.1, STEEL)
+	box(Vector3(0.9, 0.22, 0.3), Vector3(-1.9, 1.24, 1.15), Color(0.27, 0.22, 0.15))
+	box(Vector3(1.4, 0.08, 0.1), Vector3(0.6, 1.2, 1.32), Color(0.25, 0.2, 0.13))
+	rod(Vector3(-1.4, 1.6, -0.9), Vector3(-1.7, 3.3, -0.9), 0.02, 0.012, STEEL)
+
+func car() -> void:
+	prism(PackedVector2Array([Vector2(-2.5, 1.0), Vector2(-2.1, 0.62), Vector2(2.1, 0.62), Vector2(2.55, 0.95), Vector2(1.2, 1.28), Vector2(-2.0, 1.28)]), 1.9, 0, hull)
+	prism(PackedVector2Array([Vector2(-2.05, 1.27), Vector2(1.2, 1.27), Vector2(0.8, 1.72), Vector2(-1.5, 1.72)]), 1.75, 0, hull.lightened(0.03), 0.7)
+	box(Vector3(0.05, 0.1, 0.35), Vector3(1.02, 1.5, 0.3), Color(0.03, 0.03, 0.03))
+	prism(PackedVector2Array([Vector2(-0.85, 1.72), Vector2(0.65, 1.72), Vector2(0.45, 2.12), Vector2(-0.65, 2.12)]), 1.2, 0, hull, 0.72)
+	rod(Vector3(0.5, 1.93, 0.05), Vector3(2.0, 1.97, 0.05), 0.055, 0.035, STEEL)
+	rod(Vector3(0.5, 1.93, -0.2), Vector3(1.1, 1.95, -0.2), 0.04, 0.03, STEEL)
+	for z: float in [-0.9, 0.9]:
+		for x: float in [-1.75, -0.75, 0.75, 1.75]:
+			wheel(Vector3(x, 0.45, z), 0.45, 0.32)
+			box(Vector3(0.95, 0.06, 0.42), Vector3(x, 0.98, z * 1.04), hull.darkened(0.1))
+	for x: float in [-1.6, 0.6]:
+		rod(Vector3(x, 1.6, 0.5), Vector3(x, 2.45, 0.5), 0.02, 0.02, STEEL)
+		rod(Vector3(x, 1.6, -0.5), Vector3(x, 2.45, -0.5), 0.02, 0.02, STEEL)
+	for z: float in [-0.5, 0.0, 0.5]:
+		rod(Vector3(-1.75, 2.45, z), Vector3(0.75, 2.45, z), 0.025, 0.025, STEEL)
+
+func truck() -> void:
+	var canvas := Color(0.29, 0.27, 0.2)
+	box(Vector3(5.4, 0.16, 0.9), Vector3(0, 0.78, 0), Color(0.1, 0.1, 0.1))
+	box(Vector3(3.1, 0.5, 2.0), Vector3(-1.2, 1.15, 0), hull)
+	for i: int in 4:
+		box(Vector3(0.07, 0.52, 2.06), Vector3(-2.6 + i * 0.93, 1.15, 0), hull.darkened(0.2))
+	prism(PackedVector2Array([Vector2(-2.72, 1.4), Vector2(0.3, 1.4), Vector2(0.3, 2.35), Vector2(-2.72, 2.35)]), 1.96, 0, canvas, 0.86)
+	var arch := CylinderMesh.new()
+	arch.top_radius = 0.84
+	arch.bottom_radius = 0.84
+	arch.height = 3.02
+	put(arch, Vector3(-1.21, 2.33, 0), canvas.lightened(0.05), Vector3(0, 0, 90)).scale = Vector3(0.42, 1, 1)
+	for i: int in 4:
+		box(Vector3(0.05, 0.96, 1.92), Vector3(-2.6 + i * 0.93, 1.88, 0), canvas.darkened(0.25))
+	prism(PackedVector2Array([Vector2(0.4, 0.9), Vector2(1.35, 0.9), Vector2(1.35, 1.45), Vector2(1.15, 2.1), Vector2(0.4, 2.15)]), 1.75, 0, hull, 0.92)
+	prism(PackedVector2Array([Vector2(1.34, 1.48), Vector2(1.38, 1.48), Vector2(1.2, 2.0), Vector2(1.16, 2.0)]), 1.45, 0, Color(0.08, 0.1, 0.11))
+	box(Vector3(0.5, 0.4, 1.8), Vector3(0.85, 1.75, 0), Color(0.08, 0.1, 0.11))
+	prism(PackedVector2Array([Vector2(1.35, 0.8), Vector2(2.6, 0.8), Vector2(2.6, 1.32), Vector2(1.35, 1.5)]), 1.05, 0, hull.lightened(0.03), 0.8)
+	box(Vector3(0.05, 0.45, 0.7), Vector3(2.62, 1.05, 0), Color(0.07, 0.07, 0.07))
+	box(Vector3(0.1, 0.14, 1.9), Vector3(2.8, 0.68, 0), STEEL)
+	for z: float in [-0.85, 0.85]:
+		wheel(Vector3(2.0, 0.46, z), 0.46, 0.28)
+		wheel(Vector3(-0.95, 0.46, z), 0.46, 0.34)
+		wheel(Vector3(-1.95, 0.46, z), 0.46, 0.34)
+		prism(PackedVector2Array([Vector2(1.35, 0.72), Vector2(1.6, 1.02), Vector2(2.35, 1.02), Vector2(2.7, 0.78), Vector2(2.6, 0.95), Vector2(2.4, 1.08), Vector2(1.6, 1.08)]), 0.4, z, hull.darkened(0.1))
+		ball(0.12, Vector3(2.6, 1.22, z * 0.78), Color(0.3, 0.3, 0.27))
+
+## A soldier in a greatcoat; pose 0 walks, 1 aims, 2 kneels.
+func soldier(at: Vector3, pose: int, s: float = 1.0) -> void:
+	var t := func(x: float, y: float, z: float) -> Vector3: return at + Vector3(x, y, z) * s
+	var drop: float = 0.42 if pose == 2 else 0.0
+	var boot := Color(0.08, 0.07, 0.06)
+	var skin := Color(0.5, 0.38, 0.29)
+	if pose == 2:
+		for q: Array in [[Vector3(0, 0.5, 0.1), Vector3(0.4, 0.5, 0.1), Vector3(0.4, 0.05, 0.1)], [Vector3(0, 0.5, -0.1), Vector3(-0.05, 0.1, -0.1), Vector3(-0.45, 0.08, -0.1)]]:
+			rod(t.call(q[0].x, q[0].y, q[0].z), t.call(q[1].x, q[1].y, q[1].z), 0.11 * s, 0.1 * s, cloth.darkened(0.15))
+			rod(t.call(q[1].x, q[1].y, q[1].z), t.call(q[2].x, q[2].y, q[2].z), 0.09 * s, 0.07 * s, boot)
+	else:
+		for q: Array in [[0.1, 0.24, 0.3], [-0.1, -0.16, -0.36]]:
+			rod(t.call(0, 0.92, q[0]), t.call(q[1], 0.5, q[0]), 0.13 * s, 0.1 * s, cloth.darkened(0.15))
+			rod(t.call(q[1], 0.5, q[0]), t.call(q[2], 0.06, q[0]), 0.1 * s, 0.08 * s, boot)
+			rod(t.call(q[2] - 0.04, 0.05, q[0]), t.call(q[2] + 0.17, 0.05, q[0]), 0.07 * s, 0.05 * s, boot)
+	rod(t.call(-0.02, 0.72 - drop, 0), t.call(0.05, 1.05 - drop, 0), 0.25 * s, 0.19 * s, cloth)
+	rod(t.call(0.04, 1.0 - drop, 0), t.call(0.1, 1.45 - drop, 0), 0.19 * s, 0.21 * s, cloth)
+	cyl(0.205 * s, 0.205 * s, 0.05 * s, t.call(0.045, 1.02 - drop, 0), boot)
+	ball(0.17 * s, t.call(0.1, 1.45 - drop, 0.14), cloth)
+	ball(0.17 * s, t.call(0.1, 1.45 - drop, -0.14), cloth)
+	box(Vector3(0.2, 0.36, 0.34) * s, t.call(-0.18, 1.28 - drop, 0), Color(0.24, 0.19, 0.13))
+	cyl(0.07 * s, 0.07 * s, 0.36 * s, t.call(-0.2, 1.5 - drop, 0), Color(0.3, 0.29, 0.24), Vector3(90, 0, 0))
+	ball(0.12 * s, t.call(0.16, 1.66 - drop, 0), skin, 1.2)
+	ball(0.175 * s, t.call(0.13, 1.74 - drop, 0), Color(0.2, 0.22, 0.2), 0.85)
+	cyl(0.215 * s, 0.17 * s, 0.07 * s, t.call(0.13, 1.72 - drop, 0), Color(0.2, 0.22, 0.2))
+	var butt := Vector3(-0.05, 1.1 - drop, 0.22)
+	var tip := Vector3(0.72, 1.62 - drop, 0.1)
+	if pose > 0:
+		butt = Vector3(0.12, 1.5 - drop, 0.16)
+		tip = Vector3(1.25, 1.54 - drop, 0.16)
+	var mid: Vector3 = butt.lerp(tip, 0.55)
+	rod(t.call(butt.x, butt.y, butt.z), t.call(mid.x, mid.y, mid.z), 0.05 * s, 0.035 * s, Color(0.26, 0.16, 0.09))
+	rod(t.call(mid.x, mid.y, mid.z), t.call(tip.x, tip.y, tip.z), 0.022 * s, 0.018 * s, STEEL)
+	rod(t.call(0.1, 1.43 - drop, 0.22), t.call(0.24, 1.16 - drop, 0.32), 0.08 * s, 0.07 * s, cloth)
+	rod(t.call(0.24, 1.16 - drop, 0.32), t.call(mid.x - 0.12, mid.y - 0.03, mid.z), 0.07 * s, 0.05 * s, cloth)
+	rod(t.call(0.12, 1.43 - drop, -0.2), t.call(mid.x + 0.05, mid.y - 0.05, mid.z), 0.08 * s, 0.05 * s, cloth)
+
+func infantry() -> void:
+	soldier(Vector3(-0.95, 0, -0.65), 0)
+	soldier(Vector3(0.75, 0, -0.35), 0)
+	soldier(Vector3(-0.15, 0, 0.75), 0, 1.04)
+
+func infantry_fire() -> void:
+	soldier(Vector3(-0.95, 0, -0.65), 1)
+	soldier(Vector3(0.55, 0, -0.35), 2)
+	soldier(Vector3(-0.25, 0, 0.75), 1, 1.04)
+
+func shield(x: float, h: float, w: float, y: float) -> void:
+	prism(PackedVector2Array([Vector2(x, y), Vector2(x + 0.07, y), Vector2(x - 0.18, y + h), Vector2(x - 0.25, y + h)]), w, 0, hull)
+
+func anti_tank() -> void:
+	for z: float in [-0.7, 0.7]:
+		wheel(Vector3(0.1, 0.42, z), 0.42, 0.2)
+		rod(Vector3(-0.1, 0.55, z * 0.3), Vector3(-2.2, 0.12, z * 0.9), 0.08, 0.06, hull.darkened(0.15))
+	shield(0.35, 0.75, 1.9, 0.35)
+	rod(Vector3(-0.6, 0.82, 0), Vector3(0.7, 0.85, 0), 0.12, 0.1, hull.darkened(0.1))
+	rod(Vector3(0.7, 0.85, 0), Vector3(2.4, 0.9, 0), 0.055, 0.045, STEEL)
+	soldier(Vector3(-0.95, 0, 0.35), 2, 0.95)
+	soldier(Vector3(-1.75, 0, -0.55), 2, 0.95)
+
+func artillery() -> void:
+	for z: float in [-0.85, 0.85]:
+		wheel(Vector3(0, 0.62, z), 0.62, 0.2)
+		for i: int in 6:
+			box(Vector3(0.05, 1.05, 0.24), Vector3(0, 0.62, z), hull.darkened(0.3), Vector3(0, 0, i * 30))
+		rod(Vector3(-0.1, 0.6, z * 0.35), Vector3(-2.4, 0.12, z), 0.11, 0.08, hull.darkened(0.15))
+	shield(0.35, 1.05, 1.7, 0.55)
+	rod(Vector3(-0.8, 0.75, 0), Vector3(1.15, 1.75, 0), 0.2, 0.16, hull.darkened(0.08))
+	rod(Vector3(-0.3, 1.2, 0), Vector3(1.0, 1.87, 0), 0.1, 0.1, hull)
+	rod(Vector3(1.15, 1.75, 0), Vector3(2.35, 2.36, 0), 0.115, 0.1, STEEL)
+	rod(Vector3(2.25, 2.31, 0), Vector3(2.55, 2.46, 0), 0.15, 0.15, STEEL)
+	soldier(Vector3(-1.35, 0, 0.75), 0, 0.92)
+	soldier(Vector3(-1.9, 0, -0.55), 2, 0.92)
+
+func _initialize() -> void:
+	var out: String = OS.get_cmdline_user_args()[0]
+	var vp := SubViewport.new()
+	vp.size = Vector2i(1536, 1344)
+	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(vp)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0, 0, 0, 0)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.72, 0.74, 0.76)
+	env.environment.ambient_light_energy = 0.55
+	vp.add_child(env)
+	for l: Array in [[Vector3(-48, -58, 0), 1.7, Color(1, 0.93, 0.8), true], [Vector3(-15, 140, 0), 0.7, Color(0.85, 0.9, 1), false]]:
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = l[0]
+		sun.light_energy = l[1]
+		sun.light_color = l[2]
+		sun.shadow_enabled = l[3]
+		sun.directional_shadow_max_distance = 40
+		sun.shadow_bias = 0.03
+		vp.add_child(sun)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	vp.add_child(cam)
+	await process_frame
+	for u: Array in [["armour", tank, 5.6, 0.3], ["armoured_car", car, 4.9, 0.0], ["motorised", truck, 5.4, 0.0], ["anti_tank", anti_tank, 4.3, 0.1], ["artillery", artillery, 4.9, 0.1], ["infantry", infantry, 3.25, 0.0], ["infantry_fire", infantry_fire, 3.25, 0.15]]:
+		node = Node3D.new()
+		vp.add_child(node)
+		u[1].call()
+		cam.size = u[2]
+		cam.position = Vector3(u[3], 0, 0) + Vector3(5.5, 5.2, 12.0)
+		cam.look_at(Vector3(u[3], u[2] * (0.27 if u[2] > 3.5 else 0.3), 0))
+		cam.far = 60
+		for i: int in 4:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		vp.get_texture().get_image().save_png("%s/%s.png" % [out, u[0]])
+		node.free()
+	quit()
