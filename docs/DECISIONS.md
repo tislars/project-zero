@@ -914,7 +914,7 @@ Scripted as a player in 6 of those games: infantry every day, two or three divis
 
 **Consequences:**
 - **The computer builds nothing while it is at peace,** so its Netherlands and Belgium meet the attack with two and three divisions. That is why they miss the goal.
-- **A player who builds is safe** in the Netherlands or Belgium. Germany gets no extra divisions to change that.
+- **A player who builds has a close fight** in the Netherlands or Belgium. In the table the computer moves the divisions and strikes back, and then it never fell. A scripted Netherlands that only stands at the border did worse, one game each: building from Poland's fall it fell after 17 days, and building from the attack it still stood after 45. Left where they are built, the divisions hold for 6 days. Germany gets no extra divisions to change that.
 - **The date depends on Poland.** Played by the computer it falls between day 37 and 113, so the west is attacked between day 63 and 150. That makes France fall late: the road west and the conquest itself take about a month and two months.
 - A France that spends all it has on infantry has over 140 divisions by day 180. Poland then held in 3 of 8 games, until day 240, as Germany guards against what it sees.
 - **Speed:** an army's hour in the west takes 4 to 13 ms at the median on a busy server, as in Poland. The worst took 14 to 69 ms, but 171 ms against that largest France, where the hour of the defence took up to 272 ms (#204).
