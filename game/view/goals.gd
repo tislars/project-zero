@@ -1,6 +1,6 @@
 class_name Goals
 extends RefCounted
-## Puts objectives (ADR-049) into words: what to reach, and how it stands.
+## Puts objectives (ADR-052) into words: what to reach, and how it stands.
 
 var _state: GameState
 var _provinces: ProvinceIndex

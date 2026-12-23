@@ -1,6 +1,6 @@
 class_name Objectives
 extends RefCounted
-## What a player can win with besides beating every enemy (ADR-049): objectives from the scenario, for the countries that
+## What a player can win with besides beating every enemy (ADR-052): objectives from the scenario, for the countries that
 ## have them. Each is "open", "done" or "failed"; the last two are for good.
 ## Those with a date are judged on it, so what is lost can be taken back until then. "take" is done once it has happened.
 

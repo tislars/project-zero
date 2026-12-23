@@ -1,5 +1,5 @@
 extends GutTest
-## Objectives per country (ADR-049).
+## Objectives per country (ADR-052).
 
 const WEST := 1
 const NORTH := 2

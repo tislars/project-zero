@@ -18,7 +18,7 @@ aims:
   DEU:
     - against: [POL]
     - against: [NLD, BEL, FRA]  # neutral ones too, on one day
-# Three objectives per country (ADR-049); a player who reaches two of them wins. Countries that aren't listed win by beating
+# Three objectives per country (ADR-052); a player who reaches two of them wins. Countries that aren't listed win by beating
 # every enemy, as the others can too. take: any one of these places. hold: all of them on that date. own: at least so many
 # provinces. lose: no more than so many of its own provinces in other hands. stands: that country hasn't capitulated.
 # take_from_attacker: any province of a country that declared war on it. called: a name for a list of places.
