@@ -11,6 +11,8 @@ const EAST := 4
 ## Dutch West (the capital) and East, with Belgian North and South between them.
 func _state() -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL", "FRA"] as Array[String], 1)
+	for tag: String in state.country_tags():
+		state.imports[tag] = {"manpower": 20.0}
 	state.fog = false
 	for province: int in [NORTH, SOUTH]:
 		_give(state, province, "BEL")

@@ -12,6 +12,8 @@ const MAY := 243 * 24
 
 func _state(at_hour: int = 0) -> GameState:
 	var state := GameState.create(ProvinceIndex.load_from(FIXTURE), ["NLD", "BEL"] as Array[String], 7)
+	for tag: String in state.country_tags():
+		state.imports[tag] = {"manpower": 20.0}
 	state.hour = at_hour
 	return state
 
