@@ -1965,3 +1965,20 @@ func test_back_quits_on_the_start_and_end_screens_without_a_save() -> void:
 	view._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	assert_eq(quits[0], 2)
 	assert_eq(SaveFile.peek(), {})
+
+
+func test_a_message_waits_while_the_diary_or_a_front_page_is_open() -> void:
+	var view: MapView = _view_with_news()
+	view._show_toast("Still here", 0.3)
+	view._on_date_pressed()
+	await wait_seconds(0.5)
+	assert_true(view._toast.visible, "behind the diary")
+	DeclareWarCommand.new("DEU", "NLD").apply(view.state)
+	view._news_log.close()
+	await wait_seconds(0.5)
+	assert_true(view._front_page.visible)
+	assert_true(view._toast.visible, "behind the page")
+	view._front_page.visible = false
+	view._front_page.closed.emit()
+	await wait_seconds(0.5)
+	assert_false(view._toast.visible)
