@@ -441,11 +441,17 @@ static func front_gap(direction: Vector2, cam_zoom: float, density: float) -> fl
 
 ## Whether a miniature the player sees stands on a province's point.
 static func miniature_in(game: GameState, province: int, cam_zoom: float, density: float) -> bool:
-	if not figures_at(cam_zoom, density):
-		return false
+	return figures_at(cam_zoom, density) and occupied(game).has(province)
+
+
+## The provinces on whose point a division the player sees stands, as keys.
+static func occupied(game: GameState) -> Dictionary[int, bool]:
 	var sight: Sight = game.sight(game.player)
-	return game.units.keys().any(func(id: int) -> bool:
-		return game.units[id]["province"] == province and game.units[id]["progress_km"] == 0.0 and sight.sees(id))
+	var provinces: Dictionary[int, bool] = {}
+	for id: int in game.units:
+		if game.units[id]["progress_km"] == 0.0 and sight.sees(id):
+			provinces[game.units[id]["province"]] = true
+	return provinces
 
 
 func counter_size(cam_zoom: float) -> Vector2:
@@ -706,12 +712,15 @@ func _draw_sea_front(front: Dictionary) -> void:
 
 
 func _draw_plans() -> void:
+	var standing: Dictionary[int, bool] = {}
+	if shows_figures(camera.zoom.x) and not _planning().is_empty():
+		standing = occupied(state)
 	for army: int in _planning():
 		var plan: Array = state.armies[army]["plan"]
 		var origins: Array[int] = plan_origins(army)
 		for i: int in plan.size():
 			if origins[i] != 0:
-				_draw_arrow(origins[i], plan[i], army)
+				_draw_arrow(origins[i], plan[i], army, standing)
 
 
 func _draw_targets() -> void:
@@ -725,29 +734,35 @@ func _draw_targets() -> void:
 			_draw_centred(str(i + 1), at, TARGET_FONT_SIZE, _plan_outline(army))
 
 
-## How far from a province's point, in a direction, a line on the screen is clear of the counter there.
-func edge(province: int, direction: Vector2) -> float:
+## How far from a province's point, in a direction, a line on the screen is clear of a card there, or of a miniature.
+func edge(direction: Vector2, miniature: bool) -> float:
 	var zoom: float = camera.zoom.x
 	var room: Vector2 = COUNTER_SIZE / 2.0 * ui_scale
-	if miniature_in(state, province, zoom, ui_scale):
+	if miniature:
 		room = Vector2(size_at(zoom, ui_scale).x / 2.0, reach_below(zoom, ui_scale) if direction.y > 0.0 else reach_above(zoom, ui_scale))
 	var edges: Vector2 = (room + Vector2(7, 9) * ui_scale) / direction.abs().max(Vector2(0.001, 0.001))
 	return minf(edges.x, edges.y)
 
 
 ## A tapered arrow between two provinces' points, clear of the counters there and the target's number.
-func _draw_arrow(origin: int, target: int, army: int) -> void:
-	var from: Vector2 = _on_screen(_points[origin])
-	var to: Vector2 = _on_screen(_points[target])
+## On a short road it starts under a miniature, or else ends under one, rather than not showing.
+func _draw_arrow(origin: int, target: int, army: int, standing: Dictionary[int, bool]) -> void:
+	for clear: Array in [[true, true], [false, true], [false, false]]:
+		if _draw_arrow_between(_on_screen(_points[origin]), _on_screen(_points[target]), army, clear[0] and standing.has(origin), clear[1] and standing.has(target)):
+			return
+
+
+## False if there is no room for it. The last two say whether miniatures stand at its ends.
+func _draw_arrow_between(from: Vector2, to: Vector2, army: int, at_origin: bool, at_target: bool) -> bool:
 	var along: Vector2 = from.direction_to(to)
-	var tip: Vector2 = to - along * edge(target, -along)
+	var tip: Vector2 = to - along * edge(-along, at_target)
 	while tip.distance_to(to + target_offset(camera.zoom.x)) < (TARGET_RADIUS + 5.0) * ui_scale:
 		tip -= along
-	from += along * edge(origin, along)
+	from += along * edge(along, at_origin)
 	var length: float = (tip - from).dot(along)
 	var width: float = ARROW_WIDTH * ui_scale * (1.0 if army == selected_army else 0.7)
 	if length < width:
-		return  # zoomed out too far for an arrow
+		return false
 	var neck: Vector2 = tip - along * minf(width * 1.8, length * 0.8)
 	var side: Vector2 = along.orthogonal() * width
 	var shape := PackedVector2Array([
@@ -756,6 +771,7 @@ func _draw_arrow(origin: int, target: int, army: int) -> void:
 	draw_colored_polygon(shape, _plan_colour(army))
 	shape.append(shape[0])
 	draw_polyline(shape, _plan_outline(army), 2.0 * ui_scale, true)
+	return true
 
 
 func _draw_centred(text: String, at: Vector2, font_size: int, colour: Color) -> void:

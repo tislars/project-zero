@@ -410,12 +410,13 @@ func test_a_plan_arrow_ends_clear_of_a_miniature() -> void:
 	var state: GameState = _state()
 	var units: MapUnits = _with_camera(_units(state))
 	units.camera.zoom = Vector2(2, 2)
-	var bare: float = units.edge(3, Vector2.UP)
+	assert_eq(MapUnits.occupied(state).keys(), [])
 	state.add_unit("BEL", 3)
-	assert_gt(units.edge(3, Vector2.UP), bare)
-	assert_gt(units.edge(3, Vector2.UP), MapUnits.reach_above(2.0, 1.0))
-	assert_gt(units.edge(3, Vector2.DOWN), MapUnits.reach_below(2.0, 1.0))
-	assert_gt(units.edge(3, Vector2.RIGHT), units.counter_size(2.0).x / 2.0)
+	assert_eq(MapUnits.occupied(state).keys(), [3])
+	assert_gt(units.edge(Vector2.UP, true), units.edge(Vector2.UP, false))
+	assert_gt(units.edge(Vector2.UP, true), MapUnits.reach_above(2.0, 1.0))
+	assert_gt(units.edge(Vector2.DOWN, true), MapUnits.reach_below(2.0, 1.0))
+	assert_gt(units.edge(Vector2.RIGHT, true), units.counter_size(2.0).x / 2.0)
 
 
 func test_a_counter_that_would_jump_glides() -> void:
