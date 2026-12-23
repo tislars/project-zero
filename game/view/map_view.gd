@@ -63,6 +63,7 @@ var _press: Press
 var _goals: Goals
 
 @onready var _map: Sprite2D = $Map
+@onready var _borders: MapBorders = $Borders
 @onready var _camera: MapCamera = $Camera
 @onready var _panel: Control = $Ui/ProvincePanel
 @onready var _name: Label = $Ui/ProvincePanel/Box/ProvinceName
@@ -293,7 +294,9 @@ func _build_province_lut() -> void:
 		province_lut.set_pixel(id, CONTROLLER_ROW, _texel(state.controller_of(id)))
 	_draw_fronts()
 	_lut_texture = ImageTexture.create_from_image(province_lut)
+	_borders.setup(_map.texture, _lut_texture)
 	(_map.material as ShaderMaterial).set_shader_parameter("province_lut", _lut_texture)
+	(_map.material as ShaderMaterial).set_shader_parameter("border_distance", _borders.texture)
 	(_map.material as ShaderMaterial).set_shader_parameter("front_width", FRONT_WIDTH * _units.ui_scale)
 
 
@@ -354,6 +357,7 @@ func _on_events(list: Array[Dictionary]) -> void:
 		match event["type"]:
 			"owner_changed":
 				province_lut.set_pixel(event["province"], OWNER_ROW, _texel(state.owner_of(event["province"])))
+				_borders.refresh()
 				lut_changed = true
 			"controller_changed":
 				province_lut.set_pixel(event["province"], CONTROLLER_ROW, _texel(state.controller_of(event["province"])))
@@ -425,8 +429,7 @@ func _on_events(list: Array[Dictionary]) -> void:
 
 
 func _show_snow() -> void:
-	for layer: CanvasItem in [_map, $Terrain]:
-		(layer.material as ShaderMaterial).set_shader_parameter("snow", float(state.season == Seasons.WINTER))
+	(_map.material as ShaderMaterial).set_shader_parameter("snow", float(state.season == Seasons.WINTER))
 
 
 func _season_text(season: String) -> String:

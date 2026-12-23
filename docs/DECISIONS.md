@@ -226,6 +226,8 @@ Armies, fronts and plans live in GameState, and are saved. The player changes th
 - A bigger map, sea and air move from M6 to M8: more provinces with the same rules would not make the game more interesting.
 
 ## ADR-023: Terrain is drawn as symbols placed at build time
+*Replaced by ADR-049: hills, woods and towns are part of the paper.*
+
 **Decision:** `tools/terrain_art.py`, run by `make map`, draws a small atlas of trees, hills, mountains, houses and fields and picks a place for every symbol. The game turns the list into one mesh above the map and below the names and counters. The drawings are our own, made by that script; no outside art is used.
 
 **Consequences:**
@@ -1082,3 +1084,20 @@ They are data: `objectives` in `scenario_1939.yaml`, with names of provinces tha
 **In the state:** `objectives`, for each country with how each one stands; only the player's are judged, every hour. Saves keep version 14. An older save has none and is won by beating every enemy.
 
 **Measured** before upkeep (ADR-048), one game per country on the normal start with a player who does nothing, until 3 September 1940. The Netherlands, France and Poland are beaten on day 148, 220 and 31. Germany reaches one objective, the steel. Britain won on 1 September 1940 without doing anything, as France still stood and nobody lands in Britain. So its third objective is not "lose no British province" but **Belgium still standing on that date**: Belgium fell on day 154 of that game. It counts while Belgium is still neutral, and fails whoever makes it capitulate. If Germany never attacks Belgium, Britain gets it for free.
+
+## ADR-049: The map is a staff map
+**Decision:** the map looks like an old paper map under a lamp (#241). Lars chose this look out of four, because the bright flat colours looked childish. It replaces the "Political Overlay" look and the symbols of ADR-023.
+
+- **The sheet:** `tools/ground.py`, run by `make map`, draws everything that never changes into `game/data/ground.webp`: paper with folds, hills lit from the north-west, a height line every 250 metres, woods, towns, rivers, lakes and the sea floor. Countries outside the game show as darker land.
+- **Sources, all public domain:** Natural Earth 10m for land, lakes, rivers and towns, and NOAA's ETOPO 2022 (15 arc-seconds) for heights and sea depth. Checksums are pinned. `make map` downloads 250 MB more, once, into `data/raw/`. The height tiles of the prototype ask for credits, so they aren't used.
+- **Woods follow the game's terrain** (ADR-022), not the real ones, so the map shows what counts in battle. Hills and towns are the real ones.
+- **Countries** are a thin wash over the paper, stronger along their borders. `MapBorders` has the GPU work out the distance to the nearest border in three small passes, once at the start and again when land changes owner. The map shader then needs one texture read for it instead of the 130 of the prototype.
+- **Colours** in `countries.yaml` and of the armies are muted to match. Snow (ADR-047) is thinner on dark parts, so the hills show through.
+
+**Consequences:**
+- The sheet is 2 MB in the repo. In the game it is compressed for the GPU, about 10 MB in the APK and in memory.
+- On a computer without a GPU a frame takes as long as with the old map. It hasn't been measured on the tablet.
+- Changing a province's terrain or the map's area means running `make map` again.
+- The borders of countries towards land outside the game get no stronger wash, and no snow falls there.
+- Towns are those of today, so they are larger than in 1939, and some lakes are newer.
+- The counters (#242) and panels (#243) still have the old look.
