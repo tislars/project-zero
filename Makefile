@@ -21,7 +21,7 @@ image: ## Build the Docker toolchain image
 check: image ## Open the Godot project headless and quit
 	$(GODOT) --quit
 
-map: image ## Build the map data from Natural Earth
+map: image ## Build the map data from Natural Earth and ETOPO 2022
 	$(RUN) python3 tools/build_map.py
 
 art: image ## Draw the unit and battle sprites and the app icon

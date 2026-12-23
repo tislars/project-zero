@@ -18,6 +18,7 @@ uniform sampler2D border_distance : filter_linear; // by MapBorders
 uniform float wash = 0.24;
 uniform float wash_at_border = 0.76;
 uniform float wash_occupied = 0.6; // at least this strong under stripes, so they read on the paper
+uniform float stripe_ink = 0.3; // stripes are this much darker too, for countries with colours alike and under snow
 uniform float wash_light = 1.7; // keeps the paper's brightness under a mid-tone colour
 uniform float wash_width = 20.0; // in screen pixels
 uniform float wash_least_width = 10.0; // in map pixels, for close up
@@ -89,6 +90,7 @@ void fragment() {
 	// The sheet is a few pixels larger than the map, so both start at the same corner but end elsewhere.
 	vec3 colour = texture(ground, map_pixel / vec2(textureSize(ground, 0))).rgb;
 	int owner = id == 0 ? 0 : owner_number(id);
+	bool striped = false;
 	if (id != 0) {
 		vec3 country_colour = owner_texel(id).rgb;
 		vec4 controller = controller_texel(id);
@@ -96,6 +98,7 @@ void fragment() {
 		// Occupied: diagonal stripes in the controller's colour, half the period wide.
 		if (occupied && mod(FRAGCOORD.x + FRAGCOORD.y, stripe_period) < stripe_period * 0.5) {
 			country_colour = controller.rgb;
+			striped = true;
 		}
 		float away = texture(border_distance, UV).r * BORDER_REACH / clamp(wash_width * map_pixels, wash_least_width, BORDER_REACH);
 		float strength = mix(wash, wash_at_border, pow(max(1.0 - away, 0.0), 0.8));
@@ -151,6 +154,7 @@ void fragment() {
 		// Thinner where the sheet is dark, so hills, woods, rivers and towns show through. Under the veil.
 		float light = dot(colour, vec3(0.3, 0.59, 0.11));
 		colour = mix(colour, snow_colour.rgb * clamp(light * 1.7, 0.0, 1.0), snow * snow_colour.a);
+		colour *= striped ? 1.0 - stripe_ink : 1.0;
 		colour = mix(colour, veil_colour.rgb, veil_colour.a * texelFetch(province_lut, ivec2(id, 3), 0).a);
 	}
 	colour *= 1.0 + grain * 2.0 * paper_strength;

@@ -126,7 +126,7 @@ project-zero/
   docs/PLAN.md
   docs/DECISIONS.md
   tools/              # build_map.py + pytest
-  data/raw/           # Natural Earth downloads (git-ignored)
+  data/raw/           # Natural Earth and ETOPO downloads (git-ignored)
   data/overrides.yaml
   game/               # Godot project
   Makefile
