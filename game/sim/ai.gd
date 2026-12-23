@@ -286,7 +286,8 @@ static func spread(state: GameState, country: String, idle: Array[int], threats:
 					standing[here] -= 1
 				relief[best] = minf(relief.get(best, INF), state.eta_hours(id))
 				break
-			if ground == GameState.Ground.OWN or not (state.has_allies(country) or state.is_attacker(country)):
+			# Without allies, a needy province that is cut off keeps the divisions at the front from moving about (ADR-037).
+			if ground == GameState.Ground.OWN or threats.get(here, 0.0) > 0.0 and not (state.has_allies(country) or state.is_attacker(country)):
 				best = here
 			else:
 				unreachable.append(best)
