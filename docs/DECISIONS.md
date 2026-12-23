@@ -889,6 +889,8 @@ Scripted as a player in 6 of those games: infantry every day, two or three divis
 - **No newspaper's name** is on it, only "Extra edition". `Press` writes the texts: what happened and what it means in the game, without praise.
 
 ## ADR-045: Germany turns west
+**The moment now comes from a date, and Luxembourg is attacked too (ADR-051).**
+
 **Decision:** when Poland has fallen, the computer's Germany attacks the Netherlands and Belgium, neutral until then, both on the same day (Lars, #197). France follows when one of them has fallen. If Poland is saved, or the player leads Germany, nothing of this happens.
 
 - **One more step** in the war aims (ADR-043): the Netherlands, Belgium and France, in that order. A country attacks the first two of a step that are left. An ally of the attacker is skipped.
@@ -1029,3 +1031,36 @@ A saved Poland counts as 180 days. The Dutch divisions are led by the computer.
 - **Poland** is a little harder to save, but with 4 seeds that is within chance. Half the mud should help Germany further; these seeds haven't been played with it.
 - **Germany** isn't held back: played by the computer it stops at about 40 divisions of the 56 to 73 it can keep.
 - **Speed:** the computer's run at midnight takes 1 ms longer (10 instead of 9), as the Netherlands and Belgium now order divisions in peace. The other runs take as long as before.
+
+## ADR-051: War on the real dates
+**Decision:** the computer attacks on the dates of 1940, once Poland has fallen (#198). That replaces "as soon as the armies stand ready" of ADR-045.
+
+| Date | Day | Who |
+| --- | --- | --- |
+| 9 April 1940 | 221 | Germany attacks Denmark, with at most 6 divisions |
+| 10 May 1940 | 252 | Germany attacks the Netherlands, Belgium and Luxembourg (at most 3 divisions); France follows when one of the first two has fallen |
+| 10 June 1940 | 283 | Italy declares war on France and Britain |
+
+- **In the data:** a war aim can have a `date`, a most number of `divisions` and a country it is fought `with` (`scenario_1939.yaml`). An aim with `divisions` is an attack on the side: one army, next to the two main attacks. A Denmark that holds out doesn't delay 10 May.
+- **Armies gather 45 days ahead,** on the player's border too. A Germany that isn't ready on the day waits, and then attacks all countries of that date together.
+- **While Poland holds, nothing happens.** Dates that have passed follow once it falls. A country that is already at war with Germany is attacked from Poland's fall on, without waiting for its date.
+- **Italy** joins when Poland has fallen, also if the player leads Germany, and not if Italy and Germany are at war. It attacks France only at good odds, as every plan does. Nothing is decided for the player's own country.
+- **Between Poland's fall and April** Germany defends: its divisions leave Poland and stand along the French border, and Berlin keeps one. The player sees them pass and gather there, then at Flensburg from the end of February, and from the end of March at the Dutch and Belgian border.
+- **Divisions that come free,** such as those from Denmark, go one by one to the enemy with the fewest against it. All in one army they made the attack on the Netherlands almost twice that on Belgium.
+- **News:** the wars of one day share a front page, and each has a line in the diary. With front pages off they are one message.
+- **Saves** keep version 14. A game saved before this has aims without dates and goes on as in ADR-045.
+
+**Measured** on the normal start, one game each:
+
+| Player | Falls |
+| --- | --- |
+| Netherlands, does nothing | 4 days after the attack |
+| Netherlands, builds 8 divisions as soon as it can | 12 days after |
+| Netherlands, keeps 4, saves, and builds from 13 April on (12 divisions) | not: stood with 10 divisions after 78 days, when the game was stopped |
+| France, does nothing | day 309, 57 days after the attack in the west |
+
+Poland fell on day 83 to 87 and Denmark 12 days after its attack. All dates were met on the day. The divisions of a Netherlands that builds are led by the computer. The game as France was played before the divisions that come free were spread.
+
+**Consequences:**
+- **A Netherlands that saves has a real chance,** and one that builds at once and then waits doesn't. With 8 divisions nothing is left over (ADR-048).
+- **A Dutch game starts with 252 days of waiting,** about 50 minutes at speed 5. A start in April 1940 is the answer to that (#198).

@@ -110,13 +110,13 @@ static func _order(state: GameState, country: String) -> void:
 		command(state, clampi(new[enemy].size() / DIVISIONS_PER_ARMY, 1, most), country, enemy, new[enemy])
 
 
-## Whether it is time to declare war on these countries: each that it borders has an army before it, and most of those
-## divisions are there.
+## Whether it is time to declare war on these countries: each has an army before it, and most of those divisions are there.
+## On a date it does so too without a border, as Italy with Britain.
 static func _is_ready(state: GameState, country: String, neutral: Array) -> bool:
 	var all := 0
 	var there := 0
 	for enemy: String in neutral:
-		if Fronts.border(state, country, enemy).is_empty():
+		if _aim_against(state, country, enemy).has("date") and Fronts.border(state, country, enemy).is_empty():
 			continue
 		var armies: Array = armies_against(state, country, enemy)
 		if armies.is_empty():

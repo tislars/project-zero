@@ -406,7 +406,7 @@ static func _produce(state: GameState, country: String, at_war: bool) -> void:
 	var counts: Dictionary = {}
 	for division: Dictionary in army:
 		counts[division["type"]] = counts.get(division["type"], 0) + 1
-	var enemies: Array = seen(state, country, _enemies(state, country), front).values().reduce(func(all: Array, ids: Array) -> Array: return all + ids, [])
+	var enemies: Array = [] if front.is_empty() else seen(state, country, _enemies(state, country), front).values().reduce(func(all: Array, ids: Array) -> Array: return all + ids, [])
 	var target: int = maxi(floori(DIVISIONS_PER_FRONT * front.size()), ceili(ENEMY_SHARE * enemies.size())) + 1
 	var income: Dictionary = state.daily_income(country)
 	var keeps: int = GameState.kept_by(income)
