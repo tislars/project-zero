@@ -1006,4 +1006,4 @@ Poland against the computer's Germany, as in ADR-043, seeds 1 to 8 with and with
 - **As Germany, doing nothing on the normal start** you lose Mainz to France on day 11 and Gorzów to Poland on day 19, both empty. Nothing more is lost in 180 days.
 - France puts up to 5 of its 10 divisions in Mainz, as it has the longest border with Germany.
 - With this few games the shares are rough. They show no sign that Poland gets easier to save or that the west is attacked later. That it came earlier on the normal start may be chance.
-- **Speed:** the run at midnight, the busiest, is as fast as before. The one at noon takes about 10% longer.
+- **Speed:** the run at midnight, the busiest, is as fast as before. The one at noon takes 10 to 25% longer.
