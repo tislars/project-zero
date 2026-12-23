@@ -691,7 +691,8 @@ func _draw_counter(counter: Dictionary, figures: bool, alpha: float = 1.0) -> vo
 		var sign_size: Vector2 = CELL * 22.0 * ui_scale / 52.0
 		_draw_cell("eye", Rect2(Vector2(rect.position.x if counter["left_facing"] else rect.end.x, rect.position.y) - sign_size / 2.0, sign_size), Color(1, 1, 1, alpha))
 	if counter["units"].any(func(id: int) -> bool: return state.units[id]["cut_off"] > 0):
-		_draw_cut_off(rect.position + Vector2(rect.size.x / 2.0, 0.0), alpha)
+		# On the other side than the number of divisions, and below the gun.
+		_draw_cut_off(Vector2(rect.end.x if figures and not counter["left_facing"] else rect.position.x, rect.end.y - 6.0 * ui_scale), alpha)
 	if count > 1:
 		var font: Font = get_theme_default_font()
 		var font_size: int = roundi(BADGE_FONT_SIZE * ui_scale)
@@ -705,7 +706,7 @@ func _draw_counter(counter: Dictionary, figures: bool, alpha: float = 1.0) -> vo
 		draw_string(font, badge + Vector2(-width / 2.0, (font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
 
 
-## A red sign with an exclamation mark on the top of a counter: divisions here get no supplies (ADR-046).
+## A red sign with an exclamation mark at a corner of a counter: divisions here get no supplies (ADR-046).
 func _draw_cut_off(at: Vector2, alpha: float) -> void:
 	var size: float = 11.0 * ui_scale
 	var corners := PackedVector2Array([at + Vector2(0.0, -size), at + Vector2(size, size * 0.8), at + Vector2(-size, size * 0.8)])

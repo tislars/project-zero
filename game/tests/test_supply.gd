@@ -53,7 +53,12 @@ func test_a_factory_supplies_until_the_enemy_holds_it() -> void:
 
 
 func test_a_loose_part_of_a_country_has_a_source_at_the_start() -> void:
-	var state := GameState.create(ProvinceIndex.load_from("res://data/provinces.json"), ["DEU"] as Array[String])
+	var provinces := ProvinceIndex.load_from("res://data/provinces.json")
+	var tags: Array[String] = []
+	for id: int in provinces.ids():
+		if not tags.has(provinces.get_province(id)["country_1939"]):
+			tags.append(provinces.get_province(id)["country_1939"])
+	var state := GameState.create(provinces, tags)
 	assert_eq(state.province_ids().filter(func(p: int) -> bool: return not state.is_supplied(state.owner_of(p), p)), [])
 
 

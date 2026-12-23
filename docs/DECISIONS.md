@@ -896,8 +896,18 @@ Scripted as a player in 6 of those games: infantry every day, two or three divis
 - **What it costs:** nothing in the first 2 days, so a short break in the line does no harm. Then a division no longer recovers and loses 5 strength a day, down to 30%, and 5% of its attack a day, down to half. That holds for what it does to an attacker as well. It never disappears by itself.
 - **Contact** brings recovery and the full attack back at once. The strength comes back at the normal pace.
 - **Everybody plays by it.** The odds count it on both sides, so the map, plans and the computer do too. They count it as it is now, not how it goes on during a march. A division you can't make out counts as supplied.
-- **The computer's attack goes on** when it cuts itself off, as taking the capital ends the war sooner than going back. Only an army whose plan has stopped turns to a province between its cut-off divisions and their supply, if those next to it have good odds there. The player's plans stay as drawn: the message tells the player.
+- **The computer's attack goes on** when it cuts itself off, as taking the capital ends the war sooner than going back. Making its armies restore contact first cost Germany far more wars (below). The player's plans stay as drawn too: the message tells the player.
 
 **What the player sees:** a red sign on the counter, for divisions you can see, and how long they have been cut off when you tap them. When your own are cut off for 12 hours, a message and a line in the diary say where. The panel of a province says when it gets no supplies, which follows from the map alone. The battle panel names it as a reason.
 
 **In the state:** each division counts its hours without supplies (`cut_off`). Saves keep version 14; in older ones everybody starts at 0. Which provinces are supplied is worked out once per country and only again when ground changes hands.
+
+**Measured** against the computer's Germany, with the same seeds before and after:
+
+| | Games | Before | With supplies |
+| --- | --- | --- | --- |
+| Poland idle | 8 | 0 saved, 37.9 days | the same |
+| Poland defended by the computer | 16 | 2 saved, 96.7 days | 4 saved, 99.8 days |
+| Poland spends all on infantry | 16 | 4 saved, 106.0 days | 5 saved, 110.1 days |
+
+With armies that restore contact whenever the odds there are good, the last two became 7 and 8 saved of 16. A division in a pocket is an easier target: 3 infantry against 3 on plains have poor odds on day 2, even odds on day 4 and good odds on day 7.

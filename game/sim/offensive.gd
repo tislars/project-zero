@@ -18,7 +18,6 @@ static func run(state: GameState) -> void:
 		if not state.is_attacker(country):
 			continue
 		if state.hour % 24 == ORDER_HOUR:
-			restore_contact(state, country)
 			_order(state, country)
 		var turn: int = state.hour % Ai.EVERY_HOURS - ORDER_HOUR - 1
 		var armies: Array = armies_of(state, country)
@@ -125,25 +124,3 @@ static func allied_ground(state: GameState, country: String, enemy: String) -> A
 		return []
 	return state.province_ids().filter(func(p: int) -> bool:
 		return Fronts.faces(state, country, enemy, p) and not state.route_for(mine[0], p, GameState.Ground.FRIENDLY).is_empty())
-
-
-## An army whose plan has stopped and that has divisions cut off attacks a province between them and supply (ADR-046), if
-## those next to it have good odds there now. A running plan goes on: it wins the war sooner than going back does.
-static func restore_contact(state: GameState, country: String) -> void:
-	for army: int in armies_of(state, country):
-		var data: Dictionary = state.armies[army]
-		if data["attacking"] or not data["units"].any(func(id: int) -> bool: return state.units[id]["cut_off"] >= GameState.CUT_OFF_NEWS):
-			continue
-		for link: int in state.provinces_controlled_by(data["front"]):
-			var beside: Array = state.neighbours(link).filter(func(p: int) -> bool: return state.controller_of(p) == country)
-			var supplied: int = beside.filter(func(p: int) -> bool: return state.is_supplied(country, p)).size()
-			if supplied == 0 or supplied == beside.size():
-				continue
-			var ready: Dictionary = {}
-			for id: int in Fronts.assault(state, data):
-				if beside.has(state.units[id]["province"]) and state.is_idle(id):
-					ready[id] = 0
-			if not ready.is_empty() and Odds.is_good(Odds.forecast(state, link, ready, Odds.standing(state, link, country), ready.keys())):
-				SetPlanCommand.new(country, army, [link] + data["plan"].filter(func(p: int) -> bool: return p != link and state.controller_of(p) == data["front"])).apply(state)
-				RunPlanCommand.new(country, army, true).apply(state)
-				break

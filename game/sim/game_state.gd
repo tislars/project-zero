@@ -1590,17 +1590,19 @@ func is_supplied(country: String, province: int) -> bool:
 
 
 func _find_supplied(country: String) -> Dictionary:
+	var friends: Array = _countries.filter(func(tag: String) -> bool: return tag == country or allied(country, tag))
+	var ground: Array[int] = provinces_controlled_by_any(friends)
+	var left: Dictionary[int, bool] = {}
+	for province: int in ground:
+		left[province] = true
+	var next: Array[int] = ground.filter(func(p: int) -> bool: return _owner[p] == _controller[p] \
+		and (is_factory(p) or capitals.get(_owner[p]) == p or _provinces.get_province(p).get("port", false)))
 	var result: Dictionary[int, bool] = {}
-	var next: Array[int] = []
-	for province: int in _controller:
-		if _owner[province] == _controller[province] and friendly(country, province) and (is_factory(province) or capitals.get(_owner[province]) == province or _provinces.get_province(province).get("port", false)):
-			result[province] = true
-			next.append(province)
 	while not next.is_empty():
-		for other: int in neighbours(next.pop_back()):
-			if not result.has(other) and friendly(country, other):
-				result[other] = true
-				next.append(other)
+		var province: int = next.pop_back()
+		if left.erase(province):
+			result[province] = true
+			next.append_array(neighbours(province))
 	return result
 
 
