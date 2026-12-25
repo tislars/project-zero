@@ -40,7 +40,7 @@ Project Zero (working title) is an offline single-player WW2 strategy game for A
 | `make image` | Builds the `project-zero-dev` Docker image with the toolchain |
 | `make check` | Opens the Godot project headless and quits |
 | `make map` | Runs `tools/build_map.py` and produces `game/data/provinces.png`, `provinces.json`, `ground.webp` and `out/preview.png` |
-| `make art` | Draws the unit and battle sprites into `game/data/unit_art.png` and the app icon into `game/icon/` |
+| `make art` | Renders the miniatures, draws the unit and battle sprites into `game/data/unit_art.png` and `.json` and the app icon into `game/icon/` |
 | `make test` | pytest (tools) and GUT headless (game) |
 | `make balance` | Plays the Netherlands against Belgium and Germany against Poland headless, planned attack against brute force, in about a minute |
 | `make simulate` | Plays 24 full games headless, checks the rules every hour and prints a balance table, in about 6 minutes; `ARGS="--player=NLD --seed=3 --days=60"` for a part |

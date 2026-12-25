@@ -5,8 +5,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-import build_unit_art as art
-
+INK = (23, 18, 13)
+PAPER = (242, 235, 214)
 ICON_DIR = Path(__file__).resolve().parent.parent / "game" / "icon"
 FULL = 432  # an adaptive layer is 108 dp, of which a launcher shows at most the middle 72 and always the circle of 66
 SEEN = 288
@@ -54,7 +54,7 @@ def _two_countries(left, right, start, end, sway):
     layer = Layer(right + (255,))
     border = _border(start, end, sway)
     layer.poly(left, [(0, 0), *border, (0, FULL)])
-    layer.line(art.INK, 9, border)
+    layer.line(INK, 9, border)
     return layer.done()
 
 
@@ -82,12 +82,12 @@ def layers():
         points = [start, *sides[0], wings[0], tip, wings[1], *reversed(sides[1])]
         return [(140 + (x - 118) * 0.6, 298 + (y - 306) * 0.6) for x, y in points]
 
-    layer.poly(art.INK, shape(10))
-    layer.poly(art.PAPER, shape(0))
+    layer.poly(INK, shape(10))
+    layer.poly(PAPER, shape(0))
     x, y = 258, 130
-    layer.disc(art.INK, x, y, 33)
-    layer.disc(art.PAPER, x, y, 27)
-    layer.poly(art.INK, [
+    layer.disc(INK, x, y, 33)
+    layer.disc(PAPER, x, y, 27)
+    layer.poly(INK, [
         (x + math.sin(math.pi * i / 5) * r, y - math.cos(math.pi * i / 5) * r) for i, r in enumerate([22, 9] * 5)
     ])
     return layer.done(), _two_countries(GREY, RED, (96, 0), (300, FULL), 40)

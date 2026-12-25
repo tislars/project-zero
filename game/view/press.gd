@@ -47,13 +47,13 @@ func story(note: Dictionary) -> Dictionary:
 				"headline": _first_up("%s capitulates" % _name(note["country"])),
 				"lines": ["With %s and at least half of its provinces lost, the country gives up the fight." % _city(note["country"]),
 					"Its divisions are disbanded and its provinces pass to the victors."],
-				"drawing": _unit("infantry_small"),
+				"drawing": _unit(note["country"], "infantry"),
 			}
 		_:
 			return {
 				"headline": _first_up("%s declares war on %s" % [_name(note["attacker"]), _name(note["target"])]),
 				"lines": [_first_line_of_war(note), _friends(note["target"])],
-				"drawing": _unit("artillery"),
+				"drawing": _unit(note["attacker"], "artillery"),
 			}
 
 
@@ -85,8 +85,8 @@ func _first_up(text: String) -> String:
 	return text[0].to_upper() + text.substr(1)
 
 
-func _unit(type: String) -> AtlasTexture:
-	return _cut(MapUnits.ART, MapUnits.CELLS[type], MapUnits.CELL * MapUnits.ART_SCALE)
+func _unit(country: String, type: String) -> AtlasTexture:
+	return _cut(MapUnits.ART, MapUnits.CELLS[MapUnits.figure(country, type)], MapUnits.CELL * MapUnits.ART_SCALE)
 
 
 func _cut(sheet: Texture2D, cell: Vector2, size: Vector2) -> AtlasTexture:
